@@ -1,5 +1,9 @@
 # Threat model
 
+> **Inherited from MailCraft.** ThoxMail is a fork, and this document came with it. Every release,
+> registration, verification, assessment, test run and signing key it reports was **MailCraft's**
+> (UCS Labs), not ThoxMail's. ThoxMail has none of them yet: see [UPSTREAM.md](UPSTREAM.md).
+
 > **Last reviewed:** 2026-10-15 · **Last updated:** 2026-12-23 · **Change:** minor · **Target:** Microsoft Outlook (Microsoft 365)
 
 What ThoxMail protects, from whom, and how, with the code that does it. Rules for working in the

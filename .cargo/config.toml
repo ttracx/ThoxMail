@@ -2,11 +2,12 @@
 xtask = "run --package xtask --"
 
 [env]
-# The application (client) id ThoxMail presents to Microsoft's sign-in page: the project's own
-# registration (multitenant, personal accounts too, public client with the redirect URI
-# http://localhost). An identifier, not a secret; it is compiled into the desktop app and the CLI
-# as the default. Set the variable yourself to build with another registration.
-THOXMAIL_MS_CLIENT_ID = "6e83816e-f26c-455a-9253-494b784e61fa"
+# The application (client) id ThoxMail presents to Microsoft's sign-in page: a registration of
+# THOX.ai's own (multitenant, personal accounts too, public client with the redirect URI
+# http://localhost). An identifier, not a secret. It is empty until that registration exists:
+# MailCraft's id is another program's and is never shipped here. Without one, Microsoft sign-in
+# needs THOXMAIL_MS_CLIENT_ID in the environment, at build time or when the program starts.
+THOXMAIL_MS_CLIENT_ID = ""
 
 # Issue #232: the project's Google Desktop OAuth client is injected into release builds from the
 # repository secrets of the same names (package.yml); a build from source alone has none.
@@ -15,7 +16,6 @@ THOXMAIL_MS_CLIENT_ID = "6e83816e-f26c-455a-9253-494b784e61fa"
 THOXMAIL_GOOGLE_CLIENT_ID = ""
 THOXMAIL_GOOGLE_CLIENT_SECRET = ""
 
-# Issue #956: where Help › Report a Problem › Send report sends a report the owner wrote, on their
-# click alone: the project's report relay, which files it in a private repository for the
-# maintainers. A fork that sets it empty offers Open on GitHub alone. An address, not a secret.
-THOXMAIL_REPORT_URL = "https://thox.ai/api/report"
+# Issue #956: where Help > Report a Problem > Send report would send a report. Empty: ThoxMail has
+# no report relay, and its reports never go to MailCraft's. Open on GitHub is offered alone.
+THOXMAIL_REPORT_URL = ""

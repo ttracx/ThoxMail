@@ -1,5 +1,9 @@
 # Signing in with your own identity provider
 
+> **Inherited from MailCraft.** ThoxMail is a fork, and this document came with it. Every release,
+> registration, verification, assessment, test run and signing key it reports was **MailCraft's**
+> (UCS Labs), not ThoxMail's. ThoxMail has none of them yet: see [UPSTREAM.md](UPSTREAM.md).
+
 > **Last reviewed:** 2026-11-22 · **Last updated:** 2026-12-06 · **Change:** major
 
 An IMAP account on a mail server of your own (Dovecot for IMAP, Postfix for sending, say) can

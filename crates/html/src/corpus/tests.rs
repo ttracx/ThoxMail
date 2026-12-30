@@ -847,13 +847,13 @@ fn dependencies(krate: &str) -> Vec<String> {
 fn this_crate_has_no_way_to_fetch_anything() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let why = "a new dependency: can it reach the network?";
-    assert_eq!(dependencies("thoxmail-html"), ["thoxmail-link", "thoxmail-names", "proptest", "serde", "serde_json"], "{why}");
+    assert_eq!(dependencies("thoxmail-html"), ["proptest", "serde", "serde_json", "thoxmail-link", "thoxmail-names"], "{why}");
     // `thoxmail-link` only reads an address and `thoxmail-names` only cleans text, and neither
     // brings in a crate that could fetch: `unicode-segmentation` is Unicode's tables of where a
     // letter ends, and depends on nothing. (`proptest` is a dev-dependency in each manifest, and
     // `serde_json` one here, to weigh what the blocks come to written out; the lock lists both
     // kinds alike.)
-    assert_eq!(dependencies("thoxmail-link"), ["thoxmail-names", "proptest"], "{why}");
+    assert_eq!(dependencies("thoxmail-link"), ["proptest", "thoxmail-names"], "{why}");
     assert_eq!(dependencies("thoxmail-names"), ["proptest", "unicode-segmentation"], "{why}");
     assert!(dependencies("unicode-segmentation").is_empty(), "{why}");
     let mut files = vec![root.join("src")];

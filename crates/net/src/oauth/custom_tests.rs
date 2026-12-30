@@ -276,7 +276,7 @@ fn a_secret_goes_in_the_header_and_the_form_names_no_client() {
     let trade = form(&server, 0);
     // §4.1.3: client_id only from a client that doesn't authenticate; never both ways.
     assert!(!trade.contains_key("client_id") && !trade.contains_key("client_secret"), "{trade:?}");
-    assert_eq!(authorization(&server, 0).unwrap(), "Basic bWFpbGNyYWZ0LWRlc2t0b3A6bm90LWEtcmVhbC1jbGllbnQtc2VjcmV0");
+    assert_eq!(authorization(&server, 0).unwrap(), "Basic dGhveG1haWwtZGVza3RvcDpub3QtYS1yZWFsLWNsaWVudC1zZWNyZXQ=");
 }
 
 #[test]

@@ -1,5 +1,9 @@
 # Building and testing the Android app
 
+> **Inherited from MailCraft.** ThoxMail is a fork, and this document came with it. Every release,
+> registration, verification, assessment, test run and signing key it reports was **MailCraft's**
+> (UCS Labs), not ThoxMail's. ThoxMail has none of them yet: see [UPSTREAM.md](UPSTREAM.md).
+
 > **Last reviewed:** 2026-11-17 · **Last updated:** 2026-11-26 · **Change:** minor
 
 The Android app (`apps/thoxmail-android`) is a Gradle project over the Rust library of

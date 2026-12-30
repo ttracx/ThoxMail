@@ -870,7 +870,7 @@ fn row(ui: &mut Ui, label: &str, add: impl FnOnce(&mut Ui)) {
     });
 }
 
-/// The accent choices: five swatches — four named and one of the owner's own colour, which opens a
+/// The accent choices: six swatches — five named and one of the owner's own colour, which opens a
 /// picker under it — the one in use marked with a ring and a tick, each reachable and pressable
 /// from the keyboard.
 fn accent_swatches(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
@@ -878,6 +878,7 @@ fn accent_swatches(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     let custom = app.ui.custom_accent;
     for (i, a) in crate::theme::Accent::ALL.into_iter().enumerate() {
         let name = match a {
+            crate::theme::Accent::Green => tl!("THOX green"),
             crate::theme::Accent::Blue => tl!("Blue"),
             crate::theme::Accent::Teal => tl!("Teal"),
             crate::theme::Accent::Violet => tl!("Violet"),
@@ -1564,15 +1565,15 @@ fn time_zones(app: &mut MailApp, ui: &mut Ui, prefs: &thoxmail_engine::Prefs) {
     });
 }
 
-/// Everyone who has worked on ThoxMail, on GitHub.
-pub(crate) const CONTRIBUTORS_LINK: &str = "https://github.com/ttracx/ThoxMail/graphs/contributors";
+/// Everyone who has worked on MailCraft, the program ThoxMail is based on, on GitHub.
+pub(crate) const CONTRIBUTORS_LINK: &str = "https://github.com/UCSLabs/mailcraft/graphs/contributors";
 
 /// The line of About that credits the people who made the program: a link to the project's
 /// contributors, shown as where it leads, in one piece.
 pub(crate) fn contributors(ui: &mut Ui) {
     crate::rtl::line_wrapped(ui, |ui| {
         ui.spacing_mut().item_spacing.x = 6.0;
-        ui.label(tl!("Made by its contributors:"));
+        ui.label(tl!("MailCraft's contributors:"));
         ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
         let shown = CONTRIBUTORS_LINK.trim_start_matches("https://");
         if ui.link(shown).on_hover_text(CONTRIBUTORS_LINK).clicked() {

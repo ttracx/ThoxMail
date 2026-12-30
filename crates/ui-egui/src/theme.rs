@@ -16,10 +16,10 @@ pub use accent::{
 };
 pub use blue::DarkStyle;
 
-/// ThoxMail's own colour, the teal of its icon (and its darker ink for text on light
-/// backgrounds). The interface itself is neutral greys with a blue accent: see [`Tokens`].
-pub const APP_COLOR: Color32 = Color32::from_rgb(0x0B, 0x7F, 0xAB);
-pub const APP_INK: Color32 = Color32::from_rgb(0x08, 0x62, 0x88);
+/// THOX.ai's brand green, the one of ThoxMail's icon (and its darker ink for text on light
+/// backgrounds). The interface itself is TXF's neutral greys with a green accent: see [`Tokens`].
+pub const APP_COLOR: Color32 = Color32::from_rgb(0x05, 0xA4, 0x51);
+pub const APP_INK: Color32 = Color32::from_rgb(0x03, 0x60, 0x30);
 
 /// The interface theme setting (File › Options › General): `System`, which follows the OS (or
 /// browser) light/dark appearance live and is what a new installation starts with, or a fixed
@@ -303,22 +303,22 @@ pub struct Tokens {
 }
 
 impl Tokens {
-    /// The light palette: a cool grey window, white and near-white sheets, a blue accent.
+    /// The light palette: TXF 5's zinc greys, white and near-white sheets, a green accent.
     ///
     /// The window's own background (title bar, tab strip, module bar, status bar, and what shows
     /// between the panes) is one grey; the ribbon is a card on it and the panes sit beside it.
     pub fn light() -> Self {
-        let window = c(0xF2, 0xF4, 0xF7);
-        let panel = c(0xF8, 0xF9, 0xFB);
+        let window = c(0xF4, 0xF4, 0xF5);
+        let panel = c(0xFA, 0xFA, 0xFA);
         let surface = Color32::WHITE;
-        let border = c(0xDD, 0xE2, 0xEA);
-        let text = c(0x1D, 0x23, 0x30);
-        let hover = c(0xE8, 0xEC, 0xF2);
-        let accent = c(0x0F, 0x68, 0xF0);
+        let border = c(0xE4, 0xE4, 0xE7);
+        let text = c(0x09, 0x09, 0x0B);
+        let hover = c(0xEF, 0xEF, 0xF1);
+        let accent = c(0x04, 0x7C, 0x3D);
         let on_accent = Color32::WHITE;
-        let soft = c(0xE3, 0xED, 0xFF);
-        let selection = c(0xEE, 0xF4, 0xFF);
-        let input_border = c(0x7F, 0x8A, 0x9E);
+        let soft = c(0xE7, 0xF6, 0xEE);
+        let selection = c(0xF0, 0xFA, 0xF4);
+        let input_border = c(0x85, 0x85, 0x8F);
         Tokens {
             dark: false,
             high_contrast: false,
@@ -331,30 +331,30 @@ impl Tokens {
             panel,
             surface,
             border,
-            border_strong: c(0xB8, 0xC0, 0xCD),
+            border_strong: c(0xC4, 0xC4, 0xCA),
             text,
-            text_dim: c(0x5A, 0x62, 0x73),
-            text_disabled: c(0x7F, 0x88, 0x99),
-            icon: c(0x3A, 0x42, 0x52),
+            text_dim: c(0x52, 0x52, 0x5B),
+            text_disabled: c(0x85, 0x85, 0x8F),
+            icon: c(0x3F, 0x3F, 0x46),
             hover,
-            pressed: c(0xD6, 0xDC, 0xE6),
+            pressed: c(0xD9, 0xD9, 0xDE),
             checked: soft,
             accent,
-            accent_text: c(0x06, 0x34, 0xC4),
+            accent_text: c(0x04, 0x7C, 0x3D),
             on_accent,
             danger: c(0xB4, 0x23, 0x18),
             danger_hover: c(0x8E, 0x1B, 0x12),
             on_danger: Color32::WHITE,
             input: Color32::WHITE,
             input_border,
-            group_label: c(0x5A, 0x62, 0x73),
+            group_label: c(0x52, 0x52, 0x5B),
             status_bar: window,
             selection,
             find_highlight: Color32::from_rgba_unmultiplied(0xFF, 0xE0, 0x3D, 0x90),
             flagged_row: c(0xFC, 0xF0, 0xF2),
             overdue: c(0xB4, 0x23, 0x18),
-            off_hours: c(0xF5, 0xF7, 0xFA),
-            today: c(0xEA, 0xF1, 0xFF),
+            off_hours: c(0xF7, 0xF7, 0xF8),
+            today: c(0xEA, 0xF7, 0xF0),
             menu: Color32::WHITE,
             blue: c(0x2F, 0x6F, 0xD0),
             red: c(0xD1, 0x3B, 0x3B),
@@ -368,23 +368,23 @@ impl Tokens {
             shadow_popup: Color32::from_black_alpha(40),
             shadow_window: Color32::from_black_alpha(50),
             text_selection: accent.linear_multiply(0.30),
-            selection_unfocused: c(0xF1, 0xF3, 0xF7),
+            selection_unfocused: c(0xF2, 0xF2, 0xF4),
             selection_edge: accent,
-            selection_edge_unfocused: c(0xA9, 0xB6, 0xCC),
+            selection_edge_unfocused: c(0xA1, 0xA1, 0xAA),
             group_header: Color32::TRANSPARENT,
             selection_pill: soft,
             accent_soft: soft,
-            accent_soft_text: c(0x06, 0x34, 0xC4),
-            pill_quiet: c(0xEC, 0xEF, 0xF4),
+            accent_soft_text: c(0x03, 0x60, 0x30),
+            pill_quiet: c(0xEE, 0xEE, 0xF0),
             hover_subtle: hover.linear_multiply(0.6),
             hover_nav: panel.lerp_to_gamma(hover, 0.7),
             surface_sunken: surface.linear_multiply(0.55),
             focus_ring: accent.linear_multiply(0.5),
-            rule: c(0xC6, 0xCD, 0xD8),
-            border_faint: c(0xEC, 0xEF, 0xF4),
-            track: c(0xD6, 0xDC, 0xE6),
+            rule: c(0xD4, 0xD4, 0xD8),
+            border_faint: c(0xEE, 0xEE, 0xF0),
+            track: c(0xD9, 0xD9, 0xDE),
             lane: window,
-            ribbon_edge: Stroke::new(1.0, c(0xE3, 0xE7, 0xEE)),
+            ribbon_edge: Stroke::new(1.0, c(0xE4, 0xE4, 0xE7)),
             pane_rule: true,
             field_edge: input_border,
             backstage_column: panel,
@@ -404,31 +404,30 @@ impl Tokens {
             ink_on_light: text,
             avatar_shade: 1.0,
             dense: false,
-            sheet_radius: 8,
-            control_radius: 6,
+            sheet_radius: 12,
+            control_radius: 8,
             status_band: false,
             tab_caps: false,
             file_tab_fill: false,
             row_bar: false,
         }
     }
-    /// The dark palette: neutral greys, window to folder pane to list to ribbon, as in the other
-    /// Craft programs (no blue in the greys; only the accent and what it washes are coloured),
-    /// and a lighter blue accent.
+    /// The dark palette: TXF 5's neutral greys, window (#09090B) to folder pane to list (#18181B)
+    /// to ribbon (only the accent and what it washes are coloured), and the brand green.
     pub fn dark() -> Self {
-        let window = c(0x18, 0x18, 0x1A);
-        let panel = c(0x1D, 0x1D, 0x1F);
-        let surface = c(0x22, 0x22, 0x24);
-        let border = c(0x38, 0x38, 0x3C);
-        let text = c(0xEE, 0xEE, 0xF0);
-        let hover = c(0x32, 0x32, 0x36);
-        let accent = c(0x5A, 0xA2, 0xFF);
-        let on_accent = c(0x08, 0x13, 0x2B);
-        let soft = c(0x26, 0x34, 0x51);
-        let selection = c(0x26, 0x2C, 0x39);
-        let input_border = c(0x84, 0x84, 0x8B);
-        let ribbon = c(0x2A, 0x2A, 0x2D);
-        let dim = c(0xB6, 0xB6, 0xBC);
+        let window = c(0x09, 0x09, 0x0B);
+        let panel = c(0x11, 0x11, 0x13);
+        let surface = c(0x18, 0x18, 0x1B);
+        let border = c(0x2E, 0x2E, 0x33);
+        let text = c(0xFA, 0xFA, 0xFA);
+        let hover = c(0x24, 0x24, 0x28);
+        let accent = c(0x05, 0xA4, 0x51);
+        let on_accent = c(0x09, 0x09, 0x0B);
+        let soft = c(0x12, 0x32, 0x1F);
+        let selection = c(0x14, 0x24, 0x1B);
+        let input_border = c(0x7C, 0x7C, 0x86);
+        let ribbon = c(0x21, 0x21, 0x24);
+        let dim = c(0xA1, 0xA1, 0xAA);
         Tokens {
             dark: true,
             high_contrast: false,
@@ -441,16 +440,16 @@ impl Tokens {
             panel,
             surface,
             border,
-            border_strong: c(0x55, 0x55, 0x5B),
+            border_strong: c(0x52, 0x52, 0x5B),
             text,
             text_dim: dim,
-            text_disabled: c(0x7A, 0x7A, 0x80),
-            icon: c(0xDE, 0xDE, 0xE2),
+            text_disabled: c(0x74, 0x74, 0x7D),
+            icon: c(0xE4, 0xE4, 0xE7),
             hover,
-            pressed: c(0x3E, 0x3E, 0x43),
+            pressed: c(0x3A, 0x3A, 0x40),
             checked: soft,
             accent,
-            accent_text: c(0x8F, 0xBF, 0xFF),
+            accent_text: c(0x37, 0xC7, 0x7A),
             on_accent,
             danger: c(0xB4, 0x23, 0x18),
             danger_hover: c(0x8E, 0x1B, 0x12),
@@ -461,10 +460,10 @@ impl Tokens {
             status_bar: window,
             selection,
             find_highlight: Color32::from_rgba_unmultiplied(0xC8, 0xA8, 0x00, 0x70),
-            flagged_row: c(0x3A, 0x2A, 0x2E),
+            flagged_row: c(0x33, 0x20, 0x24),
             overdue: c(0xFF, 0x99, 0x99),
-            off_hours: c(0x1E, 0x1E, 0x20),
-            today: c(0x22, 0x2C, 0x3E),
+            off_hours: c(0x13, 0x13, 0x15),
+            today: c(0x13, 0x29, 0x1D),
             menu: ribbon,
             blue: c(0x6C, 0x9B, 0xEA),
             red: c(0xEE, 0x6A, 0x6A),
@@ -478,23 +477,23 @@ impl Tokens {
             shadow_popup: Color32::from_black_alpha(120),
             shadow_window: Color32::from_black_alpha(140),
             text_selection: accent.linear_multiply(0.45),
-            selection_unfocused: c(0x2A, 0x2A, 0x2E),
+            selection_unfocused: c(0x24, 0x24, 0x28),
             selection_edge: accent,
-            selection_edge_unfocused: c(0x60, 0x60, 0x68),
+            selection_edge_unfocused: c(0x5B, 0x5B, 0x64),
             group_header: Color32::TRANSPARENT,
             selection_pill: soft,
             accent_soft: soft,
-            accent_soft_text: c(0xCF, 0xE0, 0xFF),
-            pill_quiet: c(0x30, 0x30, 0x34),
+            accent_soft_text: c(0xBF, 0xF0, 0xD3),
+            pill_quiet: c(0x27, 0x27, 0x2A),
             hover_subtle: hover.linear_multiply(0.6),
             hover_nav: panel.lerp_to_gamma(hover, 0.7),
             surface_sunken: surface.linear_multiply(0.55),
             focus_ring: accent.linear_multiply(0.5),
-            rule: c(0x46, 0x46, 0x4D),
-            border_faint: c(0x2A, 0x2A, 0x2D),
-            track: c(0x3E, 0x3E, 0x43),
+            rule: c(0x3F, 0x3F, 0x46),
+            border_faint: c(0x21, 0x21, 0x24),
+            track: c(0x3A, 0x3A, 0x40),
             lane: panel,
-            ribbon_edge: Stroke::new(1.0, c(0x33, 0x33, 0x37)),
+            ribbon_edge: Stroke::new(1.0, c(0x2A, 0x2A, 0x2E)),
             pane_rule: true,
             field_edge: input_border,
             backstage_column: panel,
@@ -514,8 +513,8 @@ impl Tokens {
             ink_on_light: surface,
             avatar_shade: 0.9,
             dense: false,
-            sheet_radius: 8,
-            control_radius: 6,
+            sheet_radius: 12,
+            control_radius: 8,
             status_band: false,
             tab_caps: false,
             file_tab_fill: false,
@@ -1620,7 +1619,8 @@ fn visuals(t: &Tokens) -> Visuals {
     v.window_corner_radius = CornerRadius::same(8);
     v.menu_corner_radius = control;
     v.selection.bg_fill = t.text_selection;
-    v.selection.stroke = Stroke::new(1.0, t.accent);
+    // The label of a chosen tab, on that fill: the accent itself is too close to it.
+    v.selection.stroke = Stroke::new(1.0, t.accent_soft_text);
     v.hyperlink_color = t.accent_text;
     v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, t.border);
     v.widgets.noninteractive.fg_stroke = Stroke::new(1.0, t.text);

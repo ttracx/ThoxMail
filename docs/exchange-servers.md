@@ -1,5 +1,9 @@
 # Exchange servers other than Microsoft's
 
+> **Inherited from MailCraft.** ThoxMail is a fork, and this document came with it. Every release,
+> registration, verification, assessment, test run and signing key it reports was **MailCraft's**
+> (UCS Labs), not ThoxMail's. ThoxMail has none of them yet: see [UPSTREAM.md](UPSTREAM.md).
+
 > **Last reviewed:** 2026-10-30 · **Last updated:** 2026-12-02 · **Change:** minor
 
 An Exchange server account (#252) reaches an organisation's own mail server through Exchange Web

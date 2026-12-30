@@ -7,8 +7,8 @@
   <project_license>MIT OR Apache-2.0</project_license>
   <name>ThoxMail</name>
   <summary>Read and write mail, keep a calendar, contacts and tasks</summary>
-  <developer id="io.github.billsecond">
-    <name>MailCraft contributors</name>
+  <developer id="ai.thox">
+    <name>THOX.ai LLC</name>
   </developer>
   <description>
     <p>
@@ -34,13 +34,13 @@
   </keywords>
   <screenshots>
     <screenshot type="default">
-      <caption>The Open Studio Handbook sample with the Navigation pane</caption>
+      <caption>The sample mailbox in the dark theme</caption>
       <image>https://raw.githubusercontent.com/ttracx/ThoxMail/main/docs/images/mail-dark.png</image>
     </screenshot>
   </screenshots>
   <branding>
-    <color type="primary" scheme_preference="light">#b9c7f5</color>
-    <color type="primary" scheme_preference="dark">#2b47b5</color>
+    <color type="primary" scheme_preference="light">#e7f6ee</color>
+    <color type="primary" scheme_preference="dark">#036030</color>
   </branding>
   <requires>
     <display_length compare="ge">760</display_length>

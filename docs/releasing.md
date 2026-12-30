@@ -1,5 +1,9 @@
 # Releasing ThoxMail
 
+> **Inherited from MailCraft.** ThoxMail is a fork, and this document came with it. Every release,
+> registration, verification, assessment, test run and signing key it reports was **MailCraft's**
+> (UCS Labs), not ThoxMail's. ThoxMail has none of them yet: see [UPSTREAM.md](UPSTREAM.md).
+
 > **Last reviewed:** 2026-10-18 · **Last updated:** 2026-12-23 · **Change:** minor · **Status:** releases v0.1.0 to v0.19.0 were built and published by `release.yml` and `package.yml` on GitHub's runners, for every platform in the table below; v0.5.0 is the first with ThoxMail's own release signature (`SHA256SUMS.txt.sig`, verified by the in-use key), and the Windows files are signed by UCS Care Group Limited since v0.17.0; the macOS ones aren't signed with an Apple certificate yet (gap #18).
 
 This file is ThoxMail's release recipe. The scripts in `packaging/` are WordCraft's with ThoxMail's
@@ -259,9 +263,8 @@ match, in the same sitting. The Azure federated credential keeps its subject
 
 Desktop Google sign-in (#232) uses IMAP/SMTP XOAUTH2; it does not ship browser Gmail (#233).
 The [account guide](google-accounts.md) is the user-facing reference. Before advertising Google
-sign-in for general use, the maintainer should (done for ThoxMail's registration in December
-2026: verified by Google after a CASA assessment at AL1; repeat the checks for each
-re-verification and the yearly CASA revalidation):
+sign-in for general use, the maintainer should (not done for ThoxMail: it has no
+registration yet; repeat the checks for each re-verification and the yearly CASA revalidation):
 
 1. Supply and own the official **Desktop app** registration and its matching ID/registration
    value through the approved build configuration. Development accounts and personal test-client

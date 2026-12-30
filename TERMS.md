@@ -36,6 +36,4 @@ of companies, used here only to say what ThoxMail works with.
 
 ## Contact
 
-Email: <support@thox.ai>
-
 Issues and questions in public: <https://github.com/ttracx/ThoxMail/issues>

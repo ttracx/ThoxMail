@@ -1814,7 +1814,7 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "ui.accent",
         "Accent Colour",
         "File › Options",
-        r##"{"accent": "blue"|"teal"|"violet"|"graphite"|"custom"|"#rrggbb", "color"?: "#rrggbb"|[r, g, b]} — with "custom", "color" picks the colour of your own (without it, the one last picked is kept); "#rrggbb" as "accent" itself picks a custom colour straight away"##,
+        r##"{"accent": "green"|"blue"|"teal"|"violet"|"graphite"|"custom"|"#rrggbb", "color"?: "#rrggbb"|[r, g, b]} — with "custom", "color" picks the colour of your own (without it, the one last picked is kept); "#rrggbb" as "accent" itself picks a custom colour straight away"##,
     ),
     ("ui.darkStyle", "Dark Theme Style", "File › Options", r#"{"value": "neutral"|"blue"}"#),
     (
@@ -4579,7 +4579,7 @@ impl MailApp {
                             Ok(json!({"accent": "custom", "color": theme::hex_string(c)}))
                         }
                         None => {
-                            Err("`accent` is blue, teal, violet, graphite, custom or \"#rrggbb\"; with custom, `color` is \"#rrggbb\" or [r, g, b]"
+                            Err("`accent` is green, blue, teal, violet, graphite, custom or \"#rrggbb\"; with custom, `color` is \"#rrggbb\" or [r, g, b]"
                                 .into())
                         }
                     },

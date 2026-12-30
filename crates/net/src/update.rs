@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Whether a new version of ThoxMail is out: one question to GitHub's API about the newest
-//! release of the repository under its new owner ([`RENAMED`]), and, only when GitHub has no
-//! such repository yet, the same question about the one the build names (`CARGO_PKG_REPOSITORY`).
+//! release of the repository the build names (`CARGO_PKG_REPOSITORY`), ThoxMail's own. Upstream's
+//! releases (MailCraft) are never asked about: they are another program's.
 //!
 //! The request is a GET over HTTPS with the crate's fixed `User-Agent` (`ThoxMail`, no version)
 //! and an `Accept` header: no account, address, mailbox detail, identifier or version of this
@@ -31,16 +31,13 @@ use crate::http::{self, Request, Url};
 /// that updates itself takes nothing that isn't (`update_download`). An empty one is no key:
 /// with neither, nothing is ever downloaded. `cargo xtask release-key new` prints both
 /// (docs/releasing.md).
-pub const RELEASE_KEYS: [&str; 2] = ["Mu5RF5oJpFhDGfa5wpgznC39tDC8vbUbyNkiAMdluPQ=", "XV6WRgW06/mGhZCHhFVKMIEZDmLevQduZPLSj/UW5zI="];
+///
+/// ThoxMail has no release key yet, so both are empty and no copy updates itself. MailCraft's keys
+/// are deliberately not carried: a release its maintainers sign is not one of ThoxMail's.
+pub const RELEASE_KEYS: [&str; 2] = ["", ""];
 
 /// The repository this build came from: `https://github.com/{owner}/{repo}`.
 pub const REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
-/// The repository after its organisation is renamed `UCS-Care-Group` → `UCSLabs`, asked first.
-/// Until the rename GitHub has no such repository (404) and [`REPOSITORY`] is asked; after it,
-/// this answers and the old name, which GitHub only redirects, is never asked. Each answer is
-/// checked against the repository asked, so one owner's release never passes as the other's.
-/// lean: two names for one move; the next release after the rename names only `UCSLabs`.
-pub const RENAMED: &str = "https://github.com/ttracx/ThoxMail";
 /// What [`latest_at`] says when GitHub has no such repository or no release of it.
 const NO_RELEASE: &str = "GitHub has no release of ThoxMail";
 /// GitHub's API.
@@ -57,9 +54,9 @@ const MAX_ASSETS: usize = 200;
 
 /// The newest release of this build's repository, when GitHub says there is one that this
 /// build could run. `pre_releases`: the running build is a pre-release itself, so one is not
-/// passed over. Blocks for ten seconds at most, twenty when the new name isn't there yet.
+/// passed over. Blocks for ten seconds at most.
 pub fn latest(pre_releases: bool) -> Result<Release, NetError> {
-    latest_of(API, &[RENAMED, REPOSITORY], pre_releases)
+    latest_at(API, REPOSITORY, pre_releases)
 }
 
 /// [`latest_at`] for each of `repositories` in turn, moving on to the next only when GitHub
@@ -343,33 +340,33 @@ mod tests {
         (url, served)
     }
 
-    const RENAMED_REPO: &str = "https://github.com/ttracx/ThoxMail";
+    const RENAMED_REPO: &str = "https://github.com/new-owner/ThoxMail";
 
     fn release_under(owner: &str, tag: &str) -> Vec<u8> {
         let mut release = release_of(tag);
-        release["html_url"] = Value::String(format!("https://github.com/{owner}/thoxmail/releases/tag/{tag}"));
+        release["html_url"] = Value::String(format!("https://github.com/{owner}/ThoxMail/releases/tag/{tag}"));
         release["assets"] = serde_json::json!([{"name": "thoxmail.msi", "size": 1,
-            "browser_download_url": format!("https://github.com/{owner}/thoxmail/releases/download/{tag}/thoxmail.msi")}]);
+            "browser_download_url": format!("https://github.com/{owner}/ThoxMail/releases/download/{tag}/thoxmail.msi")}]);
         answer(&release)
     }
 
     #[test]
     fn the_new_name_is_asked_first_and_the_old_only_when_github_has_no_such_repository() {
         // After the rename: the new name answers, and the old is never asked.
-        let (url, served) = answering_in_turn(vec![release_under("UCSLabs", "v0.9.0")]);
+        let (url, served) = answering_in_turn(vec![release_under("new-owner", "v0.9.0")]);
         let got = latest_of(&url, &[RENAMED_REPO, REPO], false).unwrap();
-        assert_eq!(got.page, "https://github.com/ttracx/ThoxMail/releases/tag/v0.9.0");
+        assert_eq!(got.page, "https://github.com/new-owner/ThoxMail/releases/tag/v0.9.0");
         assert_eq!(got.assets.len(), 1);
-        assert_eq!(served.join().unwrap(), ["GET /repos/ttracx/ThoxMail/releases/latest HTTP/1.1"]);
+        assert_eq!(served.join().unwrap(), ["GET /repos/new-owner/ThoxMail/releases/latest HTTP/1.1"]);
 
         // Before it: no such repository under the new name, so the old one is asked.
-        let (url, served) = answering_in_turn(vec![json_answer("404 Not Found", "{}"), release_under("UCS-Care-Group", "v0.9.0")]);
+        let (url, served) = answering_in_turn(vec![json_answer("404 Not Found", "{}"), release_under("ttracx", "v0.9.0")]);
         let got = latest_of(&url, &[RENAMED_REPO, REPO], false).unwrap();
         assert_eq!(got.page, "https://github.com/ttracx/ThoxMail/releases/tag/v0.9.0");
         assert_eq!(got.assets.len(), 1);
         assert_eq!(
             served.join().unwrap(),
-            ["GET /repos/ttracx/ThoxMail/releases/latest HTTP/1.1", "GET /repos/ttracx/ThoxMail/releases/latest HTTP/1.1",]
+            ["GET /repos/new-owner/ThoxMail/releases/latest HTTP/1.1", "GET /repos/ttracx/ThoxMail/releases/latest HTTP/1.1",]
         );
 
         // Neither has one: GitHub has no release.
@@ -390,7 +387,7 @@ mod tests {
     #[test]
     fn one_owners_files_never_pass_as_the_others() {
         // Asked under the old name, a release whose files are under the new one keeps none of them.
-        let (url, served) = answering_in_turn(vec![json_answer("404 Not Found", "{}"), release_under("UCSLabs", "v0.9.0")]);
+        let (url, served) = answering_in_turn(vec![json_answer("404 Not Found", "{}"), release_under("new-owner", "v0.9.0")]);
         let got = latest_of(&url, &[RENAMED_REPO, REPO], false).unwrap();
         assert!(got.assets.is_empty());
         assert_eq!(got.page, "https://github.com/ttracx/ThoxMail/releases/tag/v0.9.0");
@@ -544,15 +541,17 @@ mod tests {
     }
 
     #[test]
-    fn the_shipped_release_keys_are_keys() {
-        for key in RELEASE_KEYS {
+    fn the_shipped_release_keys_are_keys_and_none_is_upstreams() {
+        const UPSTREAM: [&str; 2] = ["Mu5RF5oJpFhDGfa5wpgznC39tDC8vbUbyNkiAMdluPQ=", "XV6WRgW06/mGhZCHhFVKMIEZDmLevQduZPLSj/UW5zI="];
+        assert!(RELEASE_KEYS.iter().all(|key| !UPSTREAM.contains(key)));
+        for key in RELEASE_KEYS.into_iter().filter(|key| !key.is_empty()) {
             assert!(thoxmail_charset::base64::STANDARD.decode(key).is_ok_and(|k| k.len() == 32), "{key}");
         }
     }
 
     #[test]
     fn only_a_repository_on_github_is_asked_about() {
-        assert_eq!(owner_and_repo(REPO), Some(("UCS-Care-Group", "thoxmail")));
+        assert_eq!(owner_and_repo(REPO), Some(("ttracx", "ThoxMail")));
         assert_eq!(owner_and_repo("https://github.com/a/b.git"), Some(("a", "b")));
         assert_eq!(owner_and_repo("https://github.com/a/b/"), Some(("a", "b")));
         for bad in [

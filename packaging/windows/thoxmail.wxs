@@ -21,13 +21,13 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
   <Package
       Name="ThoxMail"
-      Manufacturer="MailCraft contributors"
+      Manufacturer="THOX.ai LLC"
       Version="$(var.Version)"
-      UpgradeCode="647FB3CC-7876-4DC8-84D9-CE2DD295D1C7"
+      UpgradeCode="2668C37A-4BB3-48E5-8BB9-25F90687DF5D"
       Scope="perMachine"
       Compressed="yes"
       Language="1033">
-    <SummaryInformation Description="ThoxMail mail and calendar" Manufacturer="MailCraft contributors" />
+    <SummaryInformation Description="ThoxMail mail and calendar" Manufacturer="THOX.ai LLC" />
     <!-- Any other version replaces the one installed: a newer one, the same X.Y.Z (successive
          pre-releases of one X.Y.Z replace each other; MSI versions are numeric, so 1.2.3-rc.1 and
          1.2.3-rc.2 are both 1.2.3; AllowDowngrades takes in AllowSameVersionUpgrades) and an
@@ -95,7 +95,7 @@
 
   <Fragment>
     <ComponentGroup Id="ThoxmailFiles" Directory="INSTALLFOLDER">
-      <Component Id="ThoxmailApp" Guid="6883EF8E-7160-4B89-85C5-0DB6E7264E61">
+      <Component Id="ThoxmailApp" Guid="C8C74A99-5A38-4EF1-807F-ABCC0A0BBE75">
         <File Id="ThoxmailExe" Source="$(var.BinDir)\thoxmail.exe" KeyPath="yes" />
 
         <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\thoxmail.exe" Value="[#ThoxmailExe]" Type="string" />
@@ -116,7 +116,7 @@
            Installer the component is there. An upgrade from a version with the advertised one
            removes it with that version (MajorUpgrade removes the installed product entirely
            first) and this one is made in its place, under the same name, so there is one entry. -->
-      <Component Id="ThoxmailStartMenuShortcut" Guid="4519CE66-DA1F-49C8-840B-0CFDAB9C7B84">
+      <Component Id="ThoxmailStartMenuShortcut" Guid="77816764-E52A-484D-87FA-A697F6979C35">
         <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="ThoxMail"
             Description="ThoxMail mail and calendar" Target="[#ThoxmailExe]" WorkingDirectory="INSTALLFOLDER"
             Advertise="no">
@@ -135,7 +135,7 @@
            A mailbox file (.thoxmail) is ThoxMail's own and opens with it. A second start hands the
            file or link to the window that is already open (apps/thoxmail/src/single_instance.rs).
            Removed again on uninstall. -->
-      <Component Id="ThoxmailFileTypes" Guid="D5E14B14-1BE0-4E96-A849-E5F04AC4D6BB">
+      <Component Id="ThoxmailFileTypes" Guid="AC77ECB6-46C5-4582-A489-10BC7DD78AB2">
         <RegistryValue Root="HKLM" Key="Software\RegisteredApplications" Name="ThoxMail" Value="Software\ThoxMail\Capabilities" Type="string" KeyPath="yes" />
         <RegistryValue Root="HKLM" Key="Software\ThoxMail\Capabilities" Name="ApplicationName" Value="ThoxMail" Type="string" />
         <RegistryValue Root="HKLM" Key="Software\ThoxMail\Capabilities" Name="ApplicationDescription" Value="Mail, calendar, contacts and tasks; opens messages, calendar files and contact cards." Type="string" />
@@ -190,7 +190,7 @@
         <RegistryValue Root="HKLM" Key="Software\Classes\ThoxMail.Url.webcals\shell\open\command" Value="&quot;[#ThoxmailExe]&quot; &quot;%1&quot;" Type="string" />
         <RegistryValue Root="HKLM" Key="Software\ThoxMail\Capabilities\URLAssociations" Name="webcals" Value="ThoxMail.Url.webcals" Type="string" />
       </Component>
-      <Component Id="ThoxmailUpdatePolicy" Guid="3B0C9E57-5A2D-4F0B-9C0E-7D8E2F61A4C3" Condition="DISABLEAUTOMATICUPDATES = 1">
+      <Component Id="ThoxmailUpdatePolicy" Guid="B361C076-37D3-497F-A82C-49889EEDB131" Condition="DISABLEAUTOMATICUPDATES = 1">
         <RegistryValue Root="HKLM" Key="Software\Policies\ThoxMail" Name="DisableAutomaticUpdates" Value="1" Type="integer" KeyPath="yes" />
       </Component>
       <Component Id="ThoxmailCli">

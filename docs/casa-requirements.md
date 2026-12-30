@@ -1,5 +1,9 @@
 # CASA and DASA: the security baseline
 
+> **Inherited from MailCraft.** ThoxMail is a fork, and this document came with it. Every release,
+> registration, verification, assessment, test run and signing key it reports was **MailCraft's**
+> (UCS Labs), not ThoxMail's. ThoxMail has none of them yet: see [UPSTREAM.md](UPSTREAM.md).
+
 > **Last reviewed:** 2026-12-22 · **Last updated:** 2026-12-23 · **Change:** minor · **Spec:** App Defense Alliance ASA-WG v2.2.0 (CASA, on OWASP ASVS 4.0.3, and DASA)
 
 This is ThoxMail's security baseline: the 48 requirements of the App Defense Alliance's **Cloud
@@ -42,8 +46,8 @@ change of its own, with every row checked again.
 | Name | What it is | Standard |
 |---|---|---|
 | **WEB** | The browser build (`apps/thoxmail-web`): static files, WebAssembly drawn to a canvas, mail over JMAP. Planned, not deployed yet (2026-12-22) | CASA |
-| **RELAY** | The problem-report relay, `https://thox.ai/api/report`, on Microsoft Azure. Ours, but its source is in another repository, so what it does on its side is UNKNOWN here | CASA |
-| **HOST** | The website `thox.ai`, its DNS, the GitHub organisation, the `release` environment and the signing and sign-in registrations | CASA |
+| **RELAY** | A problem-report relay. ThoxMail runs none: its builds name no relay address and send no report. Kept so that the rows stay comparable with MailCraft's | CASA |
+| **HOST** | The website of the project (none is set up for ThoxMail yet), its DNS, the GitHub organisation, the `release` environment and the signing and sign-in registrations | CASA |
 | **APP** | The desktop app (`apps/thoxmail`) and the command line (`apps/thoxmail-cli`) | DASA |
 | **INST** | Installers and packages: MSI, portable zip, dmg, deb, rpm, AppImage, Flatpak bundle, tar.gz (`packaging/`) | DASA |
 | **UPD** | The updater (`updater.rs`, `self_update.rs`, `crates/net/src/update*.rs`) | DASA |
@@ -80,7 +84,7 @@ evidence, reviewed by the lab) or 2 (the lab tests the app itself). Google, not 
 chooses the level. The ADA asks for revalidation every year. This document is where the evidence
 starts ([`releasing.md`](releasing.md#google-desktop-oauth-release-readiness)).
 
-**Assessment.** ThoxMail passed its CASA assessment at **Assurance Level 1 (AL1)** in December
+**Assessment.** ThoxMail has had no assessment. MailCraft passed its CASA assessment at **Assurance Level 1 (AL1)** in December
 2026, and Google then verified its access to Gmail. Revalidation is due by December 2027. The
 lab's report is not in this repository, so no row here rests on it. If it holds evidence for an
 UNKNOWN row (a scan, an SSL Labs report), record it there. There has been no DASA assessment.
@@ -385,7 +389,7 @@ repository are noted but don't make it a PASS while a deployed component is unsc
 | ID | Component | Requirement (our words) | Status | Evidence | How to verify | What affects it |
 |---|---|---|---|---|---|---|
 | DASA-1.6.1 | UPD | Updates come over encrypted channels | PASS | `https` only, to GitHub's hosts only (`crates/net/src/update_download.rs`). Tests `only_githubs_hosts_over_https_are_allowed`, `redirects_go_to_allowed_places_only`. | `cargo test -p thoxmail-net --locked update` | `update.rs`, `update_download.rs`, `updater.rs` |
-| DASA-1.6.2 | UPD | Updates are signed, and checked before they are installed | PASS | An ed25519 signature over the release's SHA-256 list is checked against `RELEASE_KEYS` (public keys only), and the file is hashed again just before it is used (`crates/net/src/update.rs`, `apps/thoxmail/src/self_update.rs`). Tests `a_bad_signature_or_a_wrong_checksum_is_refused_and_deleted`, `a_release_signed_by_anyone_else_is_refused_and_nothing_kept`, `the_installer_is_handed_a_checked_copy_and_never_the_download`. V11: v0.18.0's signature verifies. | `cargo test -p thoxmail -p thoxmail-net --locked update` | `update*.rs`, `self_update.rs`, `release_key.rs`, `sign-sums.sh` |
+| DASA-1.6.2 | UPD | Updates are signed, and checked before they are installed | PASS | ThoxMail ships no release key (both `RELEASE_KEYS` are empty), so nothing is downloaded or installed; the check below applies once a key is set. An ed25519 signature over the release's SHA-256 list is checked against `RELEASE_KEYS` (public keys only), and the file is hashed again just before it is used (`crates/net/src/update.rs`, `apps/thoxmail/src/self_update.rs`). Tests `a_bad_signature_or_a_wrong_checksum_is_refused_and_deleted`, `a_release_signed_by_anyone_else_is_refused_and_nothing_kept`, `the_installer_is_handed_a_checked_copy_and_never_the_download`. V11: v0.18.0's signature verifies. | `cargo test -p thoxmail -p thoxmail-net --locked update` | `update*.rs`, `self_update.rs`, `release_key.rs`, `sign-sums.sh` |
 | DASA-1.6.3 | INST | Installers are signed, checked and run with least privilege | FAIL | **MSI:** signed; `signtool verify /pa` passed for the three (V9); per machine, so it elevates (`packaging/windows/thoxmail.wxs`); nothing in it is advertised (#1875), and `windows-smoke` checks the Start menu shortcut after an install and an update. **dmg FAIL:** signed ad hoc only (V10; D5). **deb FAIL:** no package signature (V7; D6): the release signs it once there is a key (`packaging/sign-gpg.sh`, rehearsed in the dry run: `packaging/ci/rehearse-gpg.sh`); rpm, AppImage and Flatpak bundles were not opened. | The release artifact checks workflow; `codesign -dv`, `rpm -K` | `packaging/`, `package.yml`, `release.yml` |
 
 **1.7 Inter-process communication**

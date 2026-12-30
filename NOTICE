@@ -1,3 +1,16 @@
+ThoxMail
+Copyright (c) 2026 THOX.ai LLC, for the changes made to MailCraft.
+Licensed under the MIT License or the Apache License, Version 2.0, at your option
+(LICENSE-MIT, LICENSE-APACHE). The THOX.ai and ThoxMail names, logos and icons are not covered by
+those licences: see TRADEMARKS.md.
+
+ThoxMail is based on MailCraft (https://github.com/UCSLabs/mailcraft, commit c45f0fd). THOX.ai LLC
+renamed it, replaced its icon and theme, and removed its update, report and sign-in identifiers;
+the files changed are in this repository's history. MailCraft's own notice follows. Its paths are
+upstream's: apps/mailcraft is apps/thoxmail here, and crates named mailcraft-* are thoxmail-*.
+
+--------------------------------------------------------------------------------
+
 MailCraft
 Copyright (c) 2026 the MailCraft contributors.
 Licensed under the MIT License or the Apache License, Version 2.0, at your option

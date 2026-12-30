@@ -1,5 +1,9 @@
 # Android store listing and data safety
 
+> **Inherited from MailCraft.** ThoxMail is a fork, and this document came with it. Every release,
+> registration, verification, assessment, test run and signing key it reports was **MailCraft's**
+> (UCS Labs), not ThoxMail's. ThoxMail has none of them yet: see [UPSTREAM.md](UPSTREAM.md).
+
 > **Last reviewed:** 2026-11-13 · **Last updated:** 2026-11-13 · **Change:** major
 
 The words for ThoxMail's Google Play listing: the data-safety answers, each with its reason, and

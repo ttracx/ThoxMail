@@ -43,7 +43,7 @@
   <key>NSRequiresAquaSystemAppearance</key>
   <false/>
   <key>NSHumanReadableCopyright</key>
-  <string>Copyright © the ThoxMail authors. MIT OR Apache-2.0.</string>
+  <string>Copyright © 2026 THOX.ai LLC and the MailCraft contributors. MIT OR Apache-2.0.</string>
 
   <!-- Files ThoxMail opens: messages, calendars, contact cards (the system's own type
        declarations). LSHandlerRank Alternate: ThoxMail is offered in Open With and in the

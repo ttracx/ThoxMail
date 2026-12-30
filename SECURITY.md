@@ -25,8 +25,8 @@ Fixes go into the latest release only. Please check that a problem still happens
 ThoxMail holds itself to every applicable requirement of the App Defense Alliance's Cloud
 Application Security Assessment (CASA) and Desktop Application Security Assessment (DASA), as an
 absolute minimum. Every security review checks
-against them. ThoxMail passed a CASA assessment at assurance level 1 (AL1) in December 2026; it
-has had no DASA assessment. **It doesn't meet that minimum yet:** requirements of both are open or
+against them. ThoxMail has had no assessment under either. (MailCraft, which
+it is based on, passed a CASA assessment at AL1 in December 2026; that result is not ThoxMail's.) **It doesn't meet that minimum yet:** requirements of both are open or
 not yet verified, and gaps are fixed before feature work. [`docs/casa-requirements.md`](docs/casa-requirements.md) lists the requirements,
 where each is met and the gaps still open. A requirement that ThoxMail doesn't meet is a
 vulnerability; one listed there as FAIL is known already, and needs a report only if you found a way

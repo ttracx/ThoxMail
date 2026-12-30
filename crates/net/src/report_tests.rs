@@ -151,11 +151,17 @@ fn a_relay_whose_certificate_isnt_trusted_is_sent_nothing() {
 
 #[test]
 fn only_an_https_address_will_do_as_the_relay() {
-    assert!(is_relay("https://thox.ai/api/report"));
+    assert!(is_relay("https://relay.example/api/report"));
     assert!(is_relay("HTTPS://relay.example/api/report"));
-    for bad in
-        ["http://thox.ai/api/report", "http://127.0.0.1:8080/api/report", "", "thox.ai", "https://", "https://a b/", "https://user@relay.example/"]
-    {
+    for bad in [
+        "http://relay.example/api/report",
+        "http://127.0.0.1:8080/api/report",
+        "",
+        "relay.example",
+        "https://",
+        "https://a b/",
+        "https://user@relay.example/",
+    ] {
         assert!(!is_relay(bad), "{bad}");
     }
     // And the one this build names, when it names one, is such an address.

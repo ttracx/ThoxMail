@@ -30,7 +30,7 @@ pub fn missing(files: &[String], assets_md: &str) -> Vec<String> {
 }
 
 /// Brand files are not under the project licence: their row must say so by pointing at TRADEMARKS.md.
-const TRADEMARKS_DIR: &str = "assets/trademarks/";
+const TRADEMARKS_DIR: &str = "assets/brand/";
 
 fn attributed(file: &str, assets_md: &str) -> bool {
     let key = format!("`{file}`");

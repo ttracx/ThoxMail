@@ -1991,18 +1991,6 @@ msgid "Allow Keeping Tasks in Step with Microsoft To Do"
 msgstr "Zezwól na synchronizację zadań z Microsoft To Do"
 
 #. interface
-#: crates/ui-egui/src/server_sync.rs
-#, fuzzy
-msgid "Allow ThoxMail to keep this mailbox in step with Outlook on the page that opened in your browser…"
-msgstr "Zezwól ThoxMail na synchronizowanie tej skrzynki z Outlookiem na stronie otwartej w przeglądarce…"
-
-#. interface
-#: crates/ui-egui/src/shared_mailboxes.rs
-#, fuzzy
-msgid "Allow ThoxMail to read shared mailboxes on the page that opened in your browser…"
-msgstr "Zezwól programowi ThoxMail na odczyt udostępnionych skrzynek pocztowych na stronie otwartej w przeglądarce…"
-
-#. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Allow New Time Proposals"
@@ -2019,6 +2007,18 @@ msgstr "Zezwól na odczyt kalendarzy innych osób"
 #, fuzzy
 msgid "Allow Sending from Shared Mailboxes"
 msgstr "Zezwól na wysyłanie z udostępnionych skrzynek pocztowych"
+
+#. interface
+#: crates/ui-egui/src/server_sync.rs
+#, fuzzy
+msgid "Allow ThoxMail to keep this mailbox in step with Outlook on the page that opened in your browser…"
+msgstr "Zezwól ThoxMail na synchronizowanie tej skrzynki z Outlookiem na stronie otwartej w przeglądarce…"
+
+#. interface
+#: crates/ui-egui/src/shared_mailboxes.rs
+#, fuzzy
+msgid "Allow ThoxMail to read shared mailboxes on the page that opened in your browser…"
+msgstr "Zezwól programowi ThoxMail na odczyt udostępnionych skrzynek pocztowych na stronie otwartej w przeglądarce…"
 
 #. android
 #: apps/thoxmail-android/app/src/main/kotlin/ai/thox/thoxmail/android/Accounts.kt
@@ -3162,6 +3162,12 @@ msgstr "Odpowiedzi automatyczne są ustawione na wybrany przedział czasu"
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
 #, fuzzy
+msgid "Automatic replies: Microsoft no longer takes the sign-in"
+msgstr "Odpowiedzi automatyczne: Microsoft nie przyjmuje już tego logowania"
+
+#. interface
+#: crates/ui-egui/src/auto_replies.rs
+#, fuzzy
 msgid "Automatic replies: ThoxMail may change them"
 msgstr "Odpowiedzi automatyczne: ThoxMail może je zmieniać"
 
@@ -3170,12 +3176,6 @@ msgstr "Odpowiedzi automatyczne: ThoxMail może je zmieniać"
 #, fuzzy
 msgid "Automatic replies: ThoxMail needs you to sign in again to read them"
 msgstr "Odpowiedzi automatyczne: aby je odczytać, ThoxMail wymaga ponownego zalogowania"
-
-#. interface
-#: crates/ui-egui/src/auto_replies.rs
-#, fuzzy
-msgid "Automatic replies: Microsoft no longer takes the sign-in"
-msgstr "Odpowiedzi automatyczne: Microsoft nie przyjmuje już tego logowania"
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -4694,12 +4694,6 @@ msgstr "Zamknij"
 msgid "Close Dialog"
 msgstr "Zamknij okno dialogowe"
 
-#. interface
-#: crates/ui-egui/src/updates.rs
-#, fuzzy
-msgid "Close ThoxMail, install the new version and start it again. Otherwise it is installed when you quit."
-msgstr "Zamknij ThoxMail, zainstaluj nową wersję i uruchom go ponownie. W przeciwnym razie zostanie zainstalowana przy zamykaniu programu."
-
 #. command label
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy
@@ -4717,6 +4711,12 @@ msgstr "Zamknij wyszukiwanie"
 #, fuzzy
 msgid "Close Signature"
 msgstr "Zamknij podpis"
+
+#. interface
+#: crates/ui-egui/src/updates.rs
+#, fuzzy
+msgid "Close ThoxMail, install the new version and start it again. Otherwise it is installed when you quit."
+msgstr "Zamknij ThoxMail, zainstaluj nową wersję i uruchom go ponownie. W przeciwnym razie zostanie zainstalowana przy zamykaniu programu."
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -8996,12 +8996,6 @@ msgstr "Ukryj DW i UDW"
 msgid "Hide Details"
 msgstr "Ukryj szczegóły"
 
-#. interface
-#: crates/ui-egui/src/menubar.rs
-#, fuzzy
-msgid "Hide ThoxMail"
-msgstr "Ukryj ThoxMail"
-
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -9019,6 +9013,12 @@ msgstr "Ukryj archiwum online"
 #, fuzzy
 msgid "Hide This Copy"
 msgstr "Ukryj tę kopię"
+
+#. interface
+#: crates/ui-egui/src/menubar.rs
+#, fuzzy
+msgid "Hide ThoxMail"
+msgstr "Ukryj ThoxMail"
 
 #. android
 #: apps/thoxmail-android/app/src/main/kotlin/ai/thox/thoxmail/android/MessageHeader.kt
@@ -10398,12 +10398,6 @@ msgid "Keep Mail Within This Device's Limits"
 msgstr "Utrzymuj pocztę w granicach tego urządzenia"
 
 #. interface
-#: crates/ui-egui/src/backstage.rs
-#, fuzzy
-msgid "Keep ThoxMail running for mail and reminders when you close its window. Click its icon beside the clock to show it again, or choose Quit from the icon's menu. If no system tray is available, closing exits ThoxMail."
-msgstr "Pozostaw ThoxMail uruchomiony dla poczty i przypomnień po zamknięciu jego okna. Kliknij jego ikonę obok zegara, aby pokazać okno ponownie, lub wybierz Zakończ z menu ikony. Jeśli nie ma zasobnika systemowego, zamknięcie okna kończy działanie programu ThoxMail."
-
-#. interface
 #: crates/ui-egui/src/dav_settings.rs
 #, fuzzy
 msgid "Keep Read-Only"
@@ -10420,6 +10414,12 @@ msgstr "Zachowaj regułę na serwerze"
 #, fuzzy
 msgid "Keep Style"
 msgstr "Zachowaj styl"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Keep ThoxMail running for mail and reminders when you close its window. Click its icon beside the clock to show it again, or choose Quit from the icon's menu. If no system tray is available, closing exits ThoxMail."
+msgstr "Pozostaw ThoxMail uruchomiony dla poczty i przypomnień po zamknięciu jego okna. Kliknij jego ikonę obok zegara, aby pokazać okno ponownie, lub wybierz Zakończ z menu ikony. Jeśli nie ma zasobnika systemowego, zamknięcie okna kończy działanie programu ThoxMail."
 
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
@@ -11155,15 +11155,8 @@ msgstr "Niska na górze"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
-#, fuzzy
-msgid "Made by UCS Labs"
-msgstr "Stworzony przez UCS Labs"
-
-#. interface
-#: crates/ui-egui/src/backstage.rs
-#, fuzzy
-msgid "Made by its contributors:"
-msgstr "Stworzony przez jego współtwórców:"
+msgid "Made by THOX.ai LLC. Based on MailCraft, an open-source mail program by the MailCraft contributors."
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -11376,445 +11369,9 @@ msgid "Mail, or the module that was open when ThoxMail was closed: Mail, Calenda
 msgstr "Poczta lub moduł, który był otwarty przy zamknięciu ThoxMail: Poczta, Kalendarz, Osoby lub Zadania."
 
 #. interface
-#: crates/ui-egui/src/graph_switch.rs
-#, fuzzy
-msgid "ThoxMail can now keep {account} in step with Microsoft through Microsoft Graph, the way Outlook on the web does, instead of IMAP. Your folders, flags, categories and drafts then match what you see in Outlook, and your mail keeps coming even where your organisation has turned IMAP off."
-msgstr "ThoxMail może teraz synchronizować konto {account} z Microsoft przez Microsoft Graph, tak jak robi to Outlook w przeglądarce, zamiast przez IMAP. Foldery, flagi, kategorie i wersje robocze będą wtedy zgodne z tym, co widzisz w Outlooku, a poczta będzie napływać nawet tam, gdzie Twoja organizacja wyłączyła IMAP."
-
-#. interface
-#: crates/ui-egui/src/dav_settings.rs
-#, fuzzy
-msgid "ThoxMail can now send what you change in the calendars and contacts of {account} to {server}, so your other devices see it too. Until you say so, they can only be read here. You can change this in File › Info."
-msgstr "ThoxMail może teraz wysyłać na {server} to, co zmieniasz w kalendarzach i kontaktach konta {account}, aby widziały to też Twoje inne urządzenia. Dopóki się nie zgodzisz, można je tu tylko czytać. Możesz to zmienić w Plik › Informacje."
-
-#. interface
-#: crates/ui-egui/src/dav_settings.rs
-#, fuzzy
-msgid "ThoxMail can now send what you change in the calendars of {account} to {server}, so your other devices see it too. Until you say so, they can only be read here. You can change this in File › Info."
-msgstr "ThoxMail może teraz wysyłać na {server} to, co zmieniasz w kalendarzach konta {account}, aby widziały to też Twoje inne urządzenia. Dopóki się nie zgodzisz, można je tu tylko czytać. Możesz to zmienić w Plik › Informacje."
-
-#. interface
-#: crates/ui-egui/src/dav_settings.rs
-#, fuzzy
-msgid "ThoxMail can now send what you change in the contacts of {account} to {server}, so your other devices see it too. Until you say so, they can only be read here. You can change this in File › Info."
-msgstr "ThoxMail może teraz wysyłać na {server} to, co zmieniasz w kontaktach konta {account}, aby widziały to też Twoje inne urządzenia. Dopóki się nie zgodzisz, można je tu tylko czytać. Możesz to zmienić w Plik › Informacje."
-
-#. what a command says
-#: crates/engine/src/sync_driver/free_busy.rs
-#, fuzzy
-msgid "ThoxMail can't ask the server that keeps this calendar when other people are busy: only your own calendar is shown."
-msgstr "ThoxMail nie może zapytać serwera, który przechowuje ten kalendarz, kiedy inne osoby są zajęte: pokazywany jest tylko Twój własny kalendarz."
-
-#. name
-#: crates/engine/src/cmd/rules.rs
-#, fuzzy
-msgid "ThoxMail can't keep this account's rules on its server"
-msgstr "ThoxMail nie może zachować reguł tego konta na jego serwerze"
-
-#. interface
-#: crates/ui-egui/src/attachment_open.rs
-#, fuzzy
-msgid "ThoxMail can't open {name} because of its file type."
-msgstr "ThoxMail nie może otworzyć pliku {name} z powodu jego typu."
-
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "ThoxMail can't run a rule with parts it can't show"
-msgstr "ThoxMail nie może uruchomić reguły z częściami, których nie potrafi pokazać"
-
-#. interface
-#: crates/ui-egui/src/account_setup/exchange.rs
-#, fuzzy
-msgid "ThoxMail can't sign in to this server this way yet (it wants Kerberos). Ask your administrator whether it can take a user name and password over an encrypted connection."
-msgstr "ThoxMail nie potrafi jeszcze zalogować się do tego serwera w ten sposób (serwer wymaga Kerberos). Zapytaj administratora, czy serwer może przyjmować nazwę użytkownika i hasło przez połączenie szyfrowane."
-
-#. android
-#: apps/thoxmail-android/app/src/main/kotlin/ai/thox/thoxmail/android/AboutPages.kt
-#, fuzzy
-msgid "ThoxMail carries the software below. The Rust libraries of its core are listed with their versions in the source repository."
-msgstr "ThoxMail zawiera poniższe oprogramowanie. Biblioteki Rust jego rdzenia są wymienione wraz z wersjami w repozytorium źródłowym."
-
-#. android
-#: apps/thoxmail-android/app/src/main/kotlin/ai/thox/thoxmail/android/Accounts.kt
-#, fuzzy
-msgid "ThoxMail couldn't open a browser for Microsoft's page."
-msgstr "ThoxMail nie mógł otworzyć przeglądarki, aby wyświetlić stronę Microsoftu."
-
-#. android
-#: apps/thoxmail-android/app/src/main/kotlin/ai/thox/thoxmail/android/Accounts.kt
-#, fuzzy
-msgid "ThoxMail couldn't open a browser for Microsoft's page. Install or enable a browser, then try again."
-msgstr "ThoxMail nie mógł otworzyć przeglądarki, aby wyświetlić stronę Microsoftu. Zainstaluj lub włącz przeglądarkę, a następnie spróbuj ponownie."
-
-#. interface
-#: crates/ui-egui/src/approval.rs
-#, fuzzy
-msgid "ThoxMail couldn't open your browser for Microsoft's approval page. Copy the message instead: the link in it opens the same page."
-msgstr "ThoxMail nie mógł otworzyć przeglądarki na stronie zatwierdzania Microsoft. Skopiuj zamiast tego wiadomość: łącze w niej otwiera tę samą stronę."
-
-#. android
-#: apps/thoxmail-android/app/src/main/kotlin/ai/thox/thoxmail/android/AccountScreens.kt
-#, fuzzy
-msgid "ThoxMail couldn't save your latest changes yet. It will try again; if the app closes first they may be lost."
-msgstr "ThoxMail nie mógł jeszcze zapisać Twoich ostatnich zmian. Spróbuje ponownie; jeśli aplikacja zamknie się wcześniej, mogą zostać utracone."
-
-#. android
-#: apps/thoxmail-android/app/src/main/kotlin/ai/thox/thoxmail/android/AccountScreens.kt
-#, fuzzy
-msgid "ThoxMail couldn't set aside the saved mailbox it couldn't read, so changes aren't saved this time. Free up space and restart the app."
-msgstr "ThoxMail nie mógł odłożyć zapisanej skrzynki pocztowej, której nie potrafił odczytać, więc tym razem zmiany nie są zapisywane. Zwolnij miejsce i uruchom aplikację ponownie."
-
-#. android
-#: apps/thoxmail-android/app/src/main/kotlin/ai/thox/thoxmail/android/MailAccounts.kt
-#, fuzzy
-msgid "ThoxMail couldn't sign in to the mail servers. Nothing was kept."
-msgstr "ThoxMail nie mógł zalogować się do serwerów poczty. Nic nie zostało zachowane."
-
-#. what a command says
-#: crates/model/src/mailbox.rs
-#, fuzzy
-msgid "ThoxMail doesn't delete a JMAP account's folders yet: the next Send/Receive would bring them back"
-msgstr "ThoxMail nie usuwa jeszcze folderów konta JMAP: następne Wyślij/Odbierz przywróciłoby je"
-
-#. interface
-#: crates/ui-egui/src/dav_settings.rs
-#, fuzzy
-msgid "ThoxMail doesn't have the account's mail password yet: Send/Receive asks for it. Or tick the box above and type it here."
-msgstr "ThoxMail nie ma jeszcze hasła pocztowego konta: poprosi o nie Wyślij/Odbierz. Albo zaznacz pole powyżej i wpisz je tutaj."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "ThoxMail doesn't know the settings for this address. The servers below are only a guess made from its domain: check them with your provider or administrator before you connect."
-msgstr "ThoxMail nie zna ustawień dla tego adresu. Poniższe serwery to tylko przypuszczenie oparte na domenie: przed połączeniem sprawdź je u dostawcy lub administratora."
-
-#. what a command says
-#: crates/model/src/mailbox.rs
-#, fuzzy
-msgid "ThoxMail doesn't rename or move a JMAP account's folders yet: its server wouldn't be told"
-msgstr "ThoxMail nie zmienia jeszcze nazw ani nie przenosi folderów konta JMAP: serwer nie zostałby o tym poinformowany"
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "ThoxMail doesn't support POP yet. Use your provider's IMAP server instead (usually imap.<your domain>, port 993)."
-msgstr "ThoxMail nie obsługuje jeszcze POP. Użyj zamiast tego serwera IMAP dostawcy (zwykle imap.<Twoja domena>, port 993)."
-
-#. android
-#: apps/thoxmail-android/app/src/main/kotlin/ai/thox/thoxmail/android/MailAccountScreens.kt
-#, fuzzy
-msgid "ThoxMail found no mail servers for this address and guessed the usual names. Check them with your provider before you sign in."
-msgstr "ThoxMail nie znalazł serwerów poczty dla tego adresu i odgadł typowe nazwy. Przed zalogowaniem sprawdź je u swojego dostawcy."
-
-#. interface
-#: crates/ui-egui/src/microsoft_removed.rs
-#, fuzzy
-msgid "ThoxMail has forgotten the sign-in of {address} on this computer. Microsoft keeps it until it expires; to end it now, remove ThoxMail's access on Microsoft's page."
-msgstr "ThoxMail zapomniał logowanie {address} na tym komputerze. Microsoft przechowuje je do wygaśnięcia; aby zakończyć je teraz, usuń dostęp ThoxMail na stronie Microsoftu."
-
-#. what a command says
-#: crates/engine/src/cmd/dav_contacts_up.rs
-#, fuzzy
-msgid "ThoxMail has no copy of this contact's card as its server sent it, so a change could lose something of it"
-msgstr "ThoxMail nie ma kopii karty tego kontaktu w postaci przysłanej przez serwer, więc zmiana mogłaby spowodować utratę jej części"
-
-#. interface, what a command says
-#: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "ThoxMail hasn't read this rule from the server yet: change it after the next Send/Receive"
-msgstr "ThoxMail nie odczytał jeszcze tej reguły z serwera: zmień ją po następnym Wyślij/Odbierz"
-
-#. interface
-#: crates/ui-egui/src/dav_job.rs
-#, fuzzy
-msgid "ThoxMail holds as much from the calendar server of {account} as it can: some calendars or events were left out."
-msgstr "ThoxMail przechowuje z serwera kalendarzy konta {account} tyle, ile może: niektóre kalendarze lub wydarzenia zostały pominięte."
-
-#. interface
-#: crates/ui-egui/src/dav_contacts_job.rs
-#, fuzzy
-msgid "ThoxMail holds as much from the contacts server of {account} as it can: some contacts were left out."
-msgstr "ThoxMail przechowuje z serwera kontaktów konta {account} tyle, ile może: niektóre kontakty zostały pominięte."
-
-#. interface
-#: crates/ui-egui/src/software.rs
-#, fuzzy
-msgid "ThoxMail is drawing without the graphics card, which uses a lot of processor time. Installing or updating the graphics driver usually fixes this."
-msgstr "ThoxMail rysuje bez karty graficznej, co zużywa dużo czasu procesora. Zazwyczaj pomaga zainstalowanie lub aktualizacja sterownika karty graficznej."
-
-#. interface
-#: crates/ui-egui/src/ribbon.rs
-#, fuzzy
-msgid "ThoxMail is open source (MIT or Apache-2.0). Every button here runs a command that scripts and agents can run too: see Search Commands."
-msgstr "ThoxMail ma otwarty kod źródłowy (MIT lub Apache-2.0). Każdy przycisk uruchamia polecenie, które mogą uruchamiać także skrypty i agenci: zobacz Szukaj poleceń."
-
-#. android
-#: apps/thoxmail-android/app/src/main/kotlin/ai/thox/thoxmail/android/AboutPages.kt
-#, fuzzy
-msgid "ThoxMail is open source, under the MIT and Apache 2.0 licences."
-msgstr "ThoxMail jest oprogramowaniem open source, na licencjach MIT i Apache 2.0."
-
-#. interface
-#: crates/ui-egui/src/dav_password_ask.rs
-#, fuzzy
-msgid "ThoxMail is still removing the old password for this server. Try OK again in a moment."
-msgstr "ThoxMail wciąż usuwa stare hasło tego serwera. Za chwilę kliknij OK ponownie."
-
-#. interface
-#: crates/ui-egui/src/dav_settings.rs
-#, fuzzy
-msgid "ThoxMail is still removing the old password for this server. Try Save again in a moment."
-msgstr "ThoxMail wciąż usuwa stare hasło tego serwera. Za chwilę kliknij Zapisz ponownie."
-
-#. interface
-#: crates/ui-egui/src/credits.rs
-#, fuzzy
-msgid "ThoxMail is tested on real mail, by people who use it every day and tell us what goes wrong. Thank you."
-msgstr "ThoxMail jest testowany na prawdziwej poczcie przez osoby, które używają go codziennie i mówią nam, co działa źle. Dziękujemy."
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-#, fuzzy
-msgid "ThoxMail is up to date ({version})."
-msgstr "ThoxMail jest aktualny ({version})."
-
-#. interface
-#: crates/ui-egui/src/open_shared.rs crates/ui-egui/src/shared_permission.rs
-#, fuzzy
-msgid "ThoxMail isn't allowed to read other people's calendars yet."
-msgstr "ThoxMail nie ma jeszcze pozwolenia na odczyt kalendarzy innych osób."
-
-#. interface
-#: crates/ui-egui/src/security.rs
-#, fuzzy
-msgid "ThoxMail keeps at most {n} keys imported here, and has that many: remove one you don't use, then import this one."
-msgstr "ThoxMail przechowuje tu co najwyżej {n} zaimportowanych kluczy i tyle już ma: usuń nieużywany klucz, a potem zaimportuj ten."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/dav_password_ask.rs crates/ui-egui/src/dav_settings.rs crates/ui-egui/src/dialogs.rs
-#, fuzzy
-msgid "ThoxMail keeps it in memory until you close the app. It is never written to disk."
-msgstr "ThoxMail trzyma to w pamięci do zamknięcia aplikacji. Nigdy nie jest zapisywane na dysku."
-
-#. interface
-#: crates/ui-egui/src/security.rs
-#, fuzzy
-msgid "ThoxMail keeps the file, still protected by its passphrase, in the system's credential store. Only an ECDSA certificate (P-256 or P-384) is kept this way: an RSA one belongs on a smartcard or token (PKCS#11)."
-msgstr "ThoxMail przechowuje plik, nadal chroniony hasłem, w systemowym magazynie poświadczeń. W ten sposób przechowywany jest tylko certyfikat ECDSA (P-256 lub P-384): certyfikat RSA należy trzymać na karcie inteligentnej lub tokenie (PKCS#11)."
-
-#. interface
-#: crates/ui-egui/src/forms.rs
-#, fuzzy
-msgid "ThoxMail keeps this account's rules on this computer: the rule runs while ThoxMail is open."
-msgstr "ThoxMail przechowuje reguły tego konta na tym komputerze: reguła działa, gdy ThoxMail jest otwarty."
-
-#. what a command says
-#: crates/model/src/mailbox.rs crates/model/src/mailbox_bulk.rs
-#, fuzzy
-msgid "ThoxMail moves a JMAP account's mail only between the folders its server has: the next Send/Receive would bring it back"
-msgstr "ThoxMail przenosi pocztę konta JMAP tylko między folderami, które ma jego serwer: następne Wyślij/Odbierz przywróciłoby ją"
-
-#. android
-#: apps/thoxmail-android/app/src/main/kotlin/ai/thox/thoxmail/android/MailAccountScreens.kt
-#, fuzzy
-msgid "ThoxMail needs the password of {address}. Nothing is sent or received until you type it."
-msgstr "ThoxMail potrzebuje hasła do konta {address}. Dopóki go nie wpiszesz, nic nie zostanie wysłane ani odebrane."
-
-#. interface
-#: crates/ui-egui/src/auto_replies.rs
-#, fuzzy
-msgid "ThoxMail needs you to sign in again to read your automatic replies: Microsoft's page opens in your browser. Mail and your calendar work as they are meanwhile."
-msgstr "ThoxMail wymaga ponownego zalogowania, aby odczytać Twoje odpowiedzi automatyczne: w przeglądarce otworzy się strona Microsoftu. Poczta i kalendarz działają w międzyczasie bez zmian."
-
-#. interface
-#: crates/ui-egui/src/auto_replies.rs
-#, fuzzy
-msgid "ThoxMail needs your permission to change your automatic replies first: File › Info › Ask again."
-msgstr "ThoxMail najpierw potrzebuje Twojego pozwolenia na zmianę odpowiedzi automatycznych: Plik › Informacje › Zapytaj ponownie."
-
-#. interface
-#: crates/ui-egui/src/account_setup/help.rs
-#, fuzzy
-msgid "ThoxMail needs your system browser to sign in. You can also use a Google app password."
-msgstr "ThoxMail potrzebuje systemowej przeglądarki do logowania. Możesz też użyć hasła aplikacji Google."
-
-#. interface
-#: crates/ui-egui/src/lib.rs
-#, fuzzy
-msgid "ThoxMail no longer keeps track of these sign-ins. They may still be in the system's credential store, in entries named ThoxMail."
-msgstr "ThoxMail nie śledzi już tych logowań. Mogą nadal znajdować się w magazynie poświadczeń systemu, we wpisach o nazwie ThoxMail."
-
-#. interface
-#: crates/ui-egui/src/security.rs
-#, fuzzy
-msgid "ThoxMail no longer keeps track of this key. It may still be in the system's credential store, in an entry named ThoxMail."
-msgstr "ThoxMail nie śledzi już tego klucza. Może on nadal znajdować się w magazynie poświadczeń systemu, we wpisie o nazwie ThoxMail."
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-#, fuzzy
-msgid "ThoxMail now installs its updates itself. Turn this off in File › About."
-msgstr "ThoxMail sam instaluje teraz swoje aktualizacje. Wyłączysz to w Plik › O programie."
-
-#. interface
-#: crates/ui-egui/src/account_setup/senders.rs
-#, fuzzy
-msgid "ThoxMail offers at most {n} of the addresses the server lists; any after them are left out."
-msgstr "ThoxMail oferuje co najwyżej {n} adresów podanych przez serwer; kolejne są pomijane."
-
-#. name
-#: crates/engine/src/cmd/rules.rs
-#, fuzzy
-msgid "ThoxMail reaches this account's rules on the server once it switches to Microsoft Graph"
-msgstr "ThoxMail sięgnie do reguł tego konta na serwerze po przełączeniu na Microsoft Graph"
-
-#. interface
-#: crates/ui-egui/src/security.rs
-#, fuzzy
-msgid "ThoxMail reads the key without its passphrase and keeps the file, still protected by it, in the system's credential store. The key must have a passphrase and sign with Ed25519 or ECDSA; ThoxMail asks for the passphrase when you sign."
-msgstr "ThoxMail odczytuje klucz bez hasła i przechowuje plik, nadal nim chroniony, w systemowym magazynie poświadczeń. Klucz musi mieć hasło i podpisywać za pomocą Ed25519 lub ECDSA; ThoxMail prosi o hasło podczas podpisywania."
-
-#. interface
-#: crates/ui-egui/src/reading/unsubscribe.rs
-#, fuzzy
-msgid "ThoxMail sends {host} the address this list gave for unsubscribing, which may identify you to it, and nothing else: no cookies, no sign-in. Like any connection, it also shows your internet address."
-msgstr "ThoxMail wysyła do {host} adres podany przez tę listę do rezygnacji z subskrypcji, który może Cię zidentyfikować, i nic poza tym: bez ciasteczek, bez logowania. Jak każde połączenie, ujawnia też Twój adres internetowy."
-
-#. interface
-#: crates/ui-egui/src/opening.rs
-#, fuzzy
-msgid "ThoxMail starts with an empty mailbox and leaves the file as it is."
-msgstr "ThoxMail uruchomi się z pustą skrzynką pocztową i zostawi plik bez zmian."
-
-#. interface
-#: crates/ui-egui/src/opening.rs
-#, fuzzy
-msgid "ThoxMail stopped reading it before it was done."
-msgstr "ThoxMail przerwał odczyt, zanim został ukończony."
-
-#. what a command says
-#: crates/engine/src/import_pst.rs
-#, fuzzy
-msgid "ThoxMail stopped reading the .pst file before it was done: what came in is kept"
-msgstr "ThoxMail przerwał odczyt pliku .pst, zanim został ukończony: to, co zostało wczytane, zachowano"
-
-#. interface
-#: crates/ui-egui/src/account_setup/exchange.rs
-#, fuzzy
-msgid "ThoxMail tries the usual places for your address."
-msgstr "ThoxMail sprawdza zwykłe miejsca dla Twojego adresu."
-
-#. interface
-#: crates/ui-egui/src/lib.rs
-#, fuzzy
-msgid "ThoxMail was started with {n} thing that isn't a mail link or a file it opens: it was left alone"
-msgid_plural "ThoxMail was started with {n} things that aren't mail links or files it opens: they were left alone"
-msgstr[0] "ThoxMail uruchomiono z {n} elementem, który nie jest łączem pocztowym ani plikiem otwieranym przez program: pominięto go"
-msgstr[1] "ThoxMail uruchomiono z {n} elementami, które nie są łączami pocztowymi ani plikami otwieranymi przez program: pominięto je"
-msgstr[2] "ThoxMail uruchomiono z {n} elementami, które nie są łączami pocztowymi ani plikami otwieranymi przez program: pominięto je"
-
-#. interface
-#: crates/ui-egui/src/server_sync.rs
-#, fuzzy
-msgid "ThoxMail wasn't allowed to keep this mailbox in step with Outlook: {error}"
-msgstr "ThoxMail nie otrzymał zgody na synchronizowanie tej skrzynki z Outlookiem: {error}"
-
-#. interface
-#: crates/ui-egui/src/dialogs.rs
-#, fuzzy
-msgid "ThoxMail will have no account afterwards: File › Add Account sets one up again."
-msgstr "Potem ThoxMail nie będzie miał żadnego konta: Plik › Dodaj konto skonfiguruje je ponownie."
-
-#. interface
-#: crates/ui-egui/src/close_to_tray.rs
-#, fuzzy
-msgid "ThoxMail will keep running"
-msgstr "ThoxMail będzie nadal działać"
-
-#. interface
-#: crates/ui-egui/src/dialogs.rs
-#, fuzzy
-msgid "ThoxMail will make one appointment called \"ThoxMail connection check\" in the calendar of {account}, a year from today. It reads it back, changes its time twice (the second time said in this computer's time zone), reads it back each time, and deletes it again. Nothing else in your calendar is read or changed, nobody is invited or written to, and no reminder is set. Afterwards you see what the server answered at each step, and whether what was sent is what the server has."
-msgstr "ThoxMail utworzy jeden termin o nazwie „ThoxMail connection check” w kalendarzu konta {account}, za rok od dzisiaj. Odczyta go z powrotem, dwukrotnie zmieni jego godzinę (za drugim razem podając ją w strefie czasowej tego komputera), za każdym razem odczyta go ponownie i na końcu usunie. Nic więcej w kalendarzu nie jest odczytywane ani zmieniane, nikt nie jest zapraszany ani powiadamiany i nie jest ustawiane żadne przypomnienie. Potem zobaczysz, co serwer odpowiedział w każdym kroku i czy to, co wysłano, zgadza się z tym, co ma serwer."
-
-#. android
-#: apps/thoxmail-android/app/src/main/kotlin/ai/thox/thoxmail/android/Accounts.kt
-#, fuzzy
-msgid "ThoxMail will read and change the shared mailboxes you have access to. Microsoft's page opens in your browser to ask you."
-msgstr "ThoxMail będzie odczytywać i zmieniać udostępnione skrzynki pocztowe, do których masz dostęp. Strona Microsoftu otworzy się w przeglądarce, aby Cię o to zapytać."
-
-#. android
-#: apps/thoxmail-android/app/src/main/kotlin/ai/thox/thoxmail/android/Accounts.kt
-#, fuzzy
-msgid "ThoxMail will read and change your Microsoft To Do lists and tasks. Microsoft's page opens in your browser to ask you. Until you say yes, your tasks stay on this phone."
-msgstr "ThoxMail będzie odczytywać i zmieniać Twoje listy i zadania Microsoft To Do. Strona Microsoftu otworzy się w przeglądarce, aby Cię o to zapytać. Dopóki się nie zgodzisz, zadania pozostają na tym telefonie."
-
-#. android
-#: apps/thoxmail-android/app/src/main/kotlin/ai/thox/thoxmail/android/Accounts.kt
-#, fuzzy
-msgid "ThoxMail will send mail from a shared mailbox, as it or on its behalf. Microsoft's page opens in your browser to ask you."
-msgstr "ThoxMail będzie wysyłać pocztę z udostępnionej skrzynki pocztowej, jako ona lub w jej imieniu. Strona Microsoftu otworzy się w przeglądarce, aby Cię o to zapytać."
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-#, fuzzy
-msgid "ThoxMail {version} didn't start."
-msgstr "ThoxMail {version} nie uruchomił się."
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-#, fuzzy
-msgid "ThoxMail {version} is available"
-msgstr "Dostępny jest ThoxMail {version}"
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-#, fuzzy
-msgid "ThoxMail {version} is available and fixes a security problem"
-msgstr "Dostępny jest ThoxMail {version}, który naprawia problem z bezpieczeństwem"
-
-#. interface
-#: crates/ui-egui/src/updates.rs
-#, fuzzy
-msgid "ThoxMail {version} wasn't installed: this version is still the one here."
-msgstr "ThoxMail {version} nie został zainstalowany: nadal obowiązuje obecna wersja."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "ThoxMail's Google Desktop registration is not yet configured for this build."
-msgstr "Rejestracja ThoxMail w Google Desktop nie jest jeszcze skonfigurowana dla tej kompilacji."
-
-#. interface
-#: crates/ui-egui/src/data_removal.rs
-#, fuzzy
-msgid "ThoxMail's data"
-msgstr "Dane ThoxMail"
-
-#. interface
-#: crates/ui-egui/src/data_removal.rs
-#, fuzzy
-msgid "ThoxMail's data has been removed already"
-msgstr "Dane ThoxMail zostały już usunięte"
-
-#. interface
-#: crates/ui-egui/src/lib.rs
-#, fuzzy
-msgid "ThoxMail's data has been removed: nothing is sent or received"
-msgstr "Dane ThoxMail zostały usunięte: nic nie jest wysyłane ani odbierane"
-
-#. interface
-#: crates/ui-egui/src/data_removal.rs crates/ui-egui/src/lib.rs
-#, fuzzy
-msgid "ThoxMail's data is being removed"
-msgstr "Dane ThoxMail są właśnie usuwane"
-
-#. interface
-#: crates/ui-egui/src/security.rs
-#, fuzzy
-msgid "ThoxMail's search for your keys stopped without an answer. Try again."
-msgstr "Wyszukiwanie Twoich kluczy przez ThoxMail zakończyło się bez odpowiedzi. Spróbuj ponownie."
+#: crates/ui-egui/src/backstage.rs
+msgid "MailCraft's contributors:"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/nav.rs
@@ -15255,12 +14812,6 @@ msgstr "Otwórz załącznik wersji roboczej"
 msgid "Open Google's App passwords page"
 msgstr "Otwórz stronę Google Hasła aplikacji"
 
-#. interface
-#: crates/ui-egui/src/data_removal.rs
-#, fuzzy
-msgid "Open ThoxMail's data folder"
-msgstr "Otwórz folder danych programu ThoxMail"
-
 #. command label
 #: crates/engine/src/cmd/file.rs crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -15320,6 +14871,12 @@ msgstr "Otwórz kalendarz udostępniony"
 #, fuzzy
 msgid "Open Shared Calendar…"
 msgstr "Otwórz kalendarz udostępniony…"
+
+#. interface
+#: crates/ui-egui/src/data_removal.rs
+#, fuzzy
+msgid "Open ThoxMail's data folder"
+msgstr "Otwórz folder danych programu ThoxMail"
 
 #. interface
 #: crates/ui-egui/src/attached_files.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/reading/select.rs
@@ -17182,30 +16739,6 @@ msgstr "Usuń zaimportowane duplikaty"
 msgid "Remove Link"
 msgstr "Usuń łącze"
 
-#. interface
-#: crates/ui-egui/src/data_removal.rs
-#, fuzzy
-msgid "Remove ThoxMail's Data"
-msgstr "Usuń dane programu ThoxMail"
-
-#. command label
-#: crates/ui-egui/src/lib.rs
-#, fuzzy
-msgid "Remove ThoxMail's Data from This Computer"
-msgstr "Usuń dane programu ThoxMail z tego komputera"
-
-#. interface
-#: crates/ui-egui/src/data_removal.rs
-#, fuzzy
-msgid "Remove ThoxMail's data from this browser…"
-msgstr "Usuń dane ThoxMail z tej przeglądarki…"
-
-#. interface
-#: crates/ui-egui/src/data_removal.rs
-#, fuzzy
-msgid "Remove ThoxMail's data from this computer…"
-msgstr "Usuń dane programu ThoxMail z tego komputera…"
-
 #. command label
 #: crates/engine/src/cmd/offline.rs
 #, fuzzy
@@ -17277,6 +16810,30 @@ msgstr "Usuń styl"
 #, fuzzy
 msgid "Remove Them"
 msgstr "Usuń je"
+
+#. interface
+#: crates/ui-egui/src/data_removal.rs
+#, fuzzy
+msgid "Remove ThoxMail's Data"
+msgstr "Usuń dane programu ThoxMail"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Remove ThoxMail's Data from This Computer"
+msgstr "Usuń dane programu ThoxMail z tego komputera"
+
+#. interface
+#: crates/ui-egui/src/data_removal.rs
+#, fuzzy
+msgid "Remove ThoxMail's data from this browser…"
+msgstr "Usuń dane ThoxMail z tej przeglądarki…"
+
+#. interface
+#: crates/ui-egui/src/data_removal.rs
+#, fuzzy
+msgid "Remove ThoxMail's data from this computer…"
+msgstr "Usuń dane programu ThoxMail z tego komputera…"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -18491,14 +18048,14 @@ msgstr "Wskaż, co otworzyć: `message` lub `event` według identyfikatora, `com
 #. interface
 #: crates/ui-egui/src/report_problem.rs
 #, fuzzy
-msgid "Say what went wrong. ThoxMail sends nothing by itself: you check the report and send it."
-msgstr "Opisz, co poszło nie tak. ThoxMail niczego nie wysyła sam: sprawdzasz raport i go wysyłasz."
+msgid "Say what went wrong. Nothing is sent until you press Send report, and then only what this window shows."
+msgstr "Opisz, co poszło nie tak. Nic nie zostanie wysłane, dopóki nie naciśniesz Wyślij raport, a wtedy tylko to, co pokazuje to okno."
 
 #. interface
 #: crates/ui-egui/src/report_problem.rs
 #, fuzzy
-msgid "Say what went wrong. Nothing is sent until you press Send report, and then only what this window shows."
-msgstr "Opisz, co poszło nie tak. Nic nie zostanie wysłane, dopóki nie naciśniesz Wyślij raport, a wtedy tylko to, co pokazuje to okno."
+msgid "Say what went wrong. ThoxMail sends nothing by itself: you check the report and send it."
+msgstr "Opisz, co poszło nie tak. ThoxMail niczego nie wysyła sam: sprawdzasz raport i go wysyłasz."
 
 #. interface
 #: crates/ui-egui/src/lib.rs
@@ -19768,12 +19325,6 @@ msgstr "Pokaż pola"
 msgid "Show Gmail's categories under the Inbox"
 msgstr "Pokaż kategorie Gmail pod Skrzynką odbiorczą"
 
-#. interface
-#: crates/ui-egui/src/menubar.rs
-#, fuzzy
-msgid "Show ThoxMail"
-msgstr "Pokaż ThoxMail"
-
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -19845,6 +19396,12 @@ msgstr "Pokaż obrazy nadawców"
 #, fuzzy
 msgid "Show Tasks Of"
 msgstr "Pokaż zadania konta"
+
+#. interface
+#: crates/ui-egui/src/menubar.rs
+#, fuzzy
+msgid "Show ThoxMail"
+msgstr "Pokaż ThoxMail"
 
 #. command label
 #: crates/engine/src/cmd/help.rs
@@ -21375,6 +20932,11 @@ msgstr "System"
 msgid "System default"
 msgstr "Domyślne systemowe"
 
+#. interface, name
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/theme/accent.rs
+msgid "THOX green"
+msgstr ""
+
 #. interface, ribbon
 #: crates/ui-egui/src/credits.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -21911,9 +21473,8 @@ msgstr "Kalendarz „{name}” grupy Microsoft 365 jest na razie tylko do odczyt
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
-#, fuzzy
-msgid "The UCS Labs name and logo are trademarks of UCS Care Group Limited; see TRADEMARKS.md."
-msgstr "Nazwa i logo UCS Labs są znakami towarowymi UCS Care Group Limited; zobacz TRADEMARKS.md."
+msgid "The THOX.ai name and logos are trademarks of THOX.ai LLC. MailCraft is a trademark of UCS Care Group Limited, which has not endorsed ThoxMail; see TRADEMARKS.md."
+msgstr ""
 
 #. what a command says
 #: crates/mobile/src/mail_accounts.rs crates/mobile/src/sync_api.rs
@@ -26132,6 +25693,447 @@ msgstr "To zostało skopiowane z innej skrzynki pocztowej niż ta, która jest t
 #, fuzzy
 msgid "This {what} is kept by the server of {who}. Changes made here are not sent back yet, so it can't be changed or deleted here."
 msgstr "Ten element ({what}) przechowuje serwer {who}. Zmiany wprowadzone tutaj nie są jeszcze odsyłane, więc nie można go tu zmieniać ani usuwać."
+
+#. interface
+#: crates/ui-egui/src/graph_switch.rs
+#, fuzzy
+msgid "ThoxMail can now keep {account} in step with Microsoft through Microsoft Graph, the way Outlook on the web does, instead of IMAP. Your folders, flags, categories and drafts then match what you see in Outlook, and your mail keeps coming even where your organisation has turned IMAP off."
+msgstr "ThoxMail może teraz synchronizować konto {account} z Microsoft przez Microsoft Graph, tak jak robi to Outlook w przeglądarce, zamiast przez IMAP. Foldery, flagi, kategorie i wersje robocze będą wtedy zgodne z tym, co widzisz w Outlooku, a poczta będzie napływać nawet tam, gdzie Twoja organizacja wyłączyła IMAP."
+
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
+msgid "ThoxMail can now send what you change in the calendars and contacts of {account} to {server}, so your other devices see it too. Until you say so, they can only be read here. You can change this in File › Info."
+msgstr "ThoxMail może teraz wysyłać na {server} to, co zmieniasz w kalendarzach i kontaktach konta {account}, aby widziały to też Twoje inne urządzenia. Dopóki się nie zgodzisz, można je tu tylko czytać. Możesz to zmienić w Plik › Informacje."
+
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
+msgid "ThoxMail can now send what you change in the calendars of {account} to {server}, so your other devices see it too. Until you say so, they can only be read here. You can change this in File › Info."
+msgstr "ThoxMail może teraz wysyłać na {server} to, co zmieniasz w kalendarzach konta {account}, aby widziały to też Twoje inne urządzenia. Dopóki się nie zgodzisz, można je tu tylko czytać. Możesz to zmienić w Plik › Informacje."
+
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
+msgid "ThoxMail can now send what you change in the contacts of {account} to {server}, so your other devices see it too. Until you say so, they can only be read here. You can change this in File › Info."
+msgstr "ThoxMail może teraz wysyłać na {server} to, co zmieniasz w kontaktach konta {account}, aby widziały to też Twoje inne urządzenia. Dopóki się nie zgodzisz, można je tu tylko czytać. Możesz to zmienić w Plik › Informacje."
+
+#. what a command says
+#: crates/engine/src/sync_driver/free_busy.rs
+#, fuzzy
+msgid "ThoxMail can't ask the server that keeps this calendar when other people are busy: only your own calendar is shown."
+msgstr "ThoxMail nie może zapytać serwera, który przechowuje ten kalendarz, kiedy inne osoby są zajęte: pokazywany jest tylko Twój własny kalendarz."
+
+#. name
+#: crates/engine/src/cmd/rules.rs
+#, fuzzy
+msgid "ThoxMail can't keep this account's rules on its server"
+msgstr "ThoxMail nie może zachować reguł tego konta na jego serwerze"
+
+#. interface
+#: crates/ui-egui/src/attachment_open.rs
+#, fuzzy
+msgid "ThoxMail can't open {name} because of its file type."
+msgstr "ThoxMail nie może otworzyć pliku {name} z powodu jego typu."
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "ThoxMail can't run a rule with parts it can't show"
+msgstr "ThoxMail nie może uruchomić reguły z częściami, których nie potrafi pokazać"
+
+#. interface
+#: crates/ui-egui/src/account_setup/exchange.rs
+#, fuzzy
+msgid "ThoxMail can't sign in to this server this way yet (it wants Kerberos). Ask your administrator whether it can take a user name and password over an encrypted connection."
+msgstr "ThoxMail nie potrafi jeszcze zalogować się do tego serwera w ten sposób (serwer wymaga Kerberos). Zapytaj administratora, czy serwer może przyjmować nazwę użytkownika i hasło przez połączenie szyfrowane."
+
+#. android
+#: apps/thoxmail-android/app/src/main/kotlin/ai/thox/thoxmail/android/AboutPages.kt
+#, fuzzy
+msgid "ThoxMail carries the software below. The Rust libraries of its core are listed with their versions in the source repository."
+msgstr "ThoxMail zawiera poniższe oprogramowanie. Biblioteki Rust jego rdzenia są wymienione wraz z wersjami w repozytorium źródłowym."
+
+#. android
+#: apps/thoxmail-android/app/src/main/kotlin/ai/thox/thoxmail/android/Accounts.kt
+#, fuzzy
+msgid "ThoxMail couldn't open a browser for Microsoft's page."
+msgstr "ThoxMail nie mógł otworzyć przeglądarki, aby wyświetlić stronę Microsoftu."
+
+#. android
+#: apps/thoxmail-android/app/src/main/kotlin/ai/thox/thoxmail/android/Accounts.kt
+#, fuzzy
+msgid "ThoxMail couldn't open a browser for Microsoft's page. Install or enable a browser, then try again."
+msgstr "ThoxMail nie mógł otworzyć przeglądarki, aby wyświetlić stronę Microsoftu. Zainstaluj lub włącz przeglądarkę, a następnie spróbuj ponownie."
+
+#. interface
+#: crates/ui-egui/src/approval.rs
+#, fuzzy
+msgid "ThoxMail couldn't open your browser for Microsoft's approval page. Copy the message instead: the link in it opens the same page."
+msgstr "ThoxMail nie mógł otworzyć przeglądarki na stronie zatwierdzania Microsoft. Skopiuj zamiast tego wiadomość: łącze w niej otwiera tę samą stronę."
+
+#. android
+#: apps/thoxmail-android/app/src/main/kotlin/ai/thox/thoxmail/android/AccountScreens.kt
+#, fuzzy
+msgid "ThoxMail couldn't save your latest changes yet. It will try again; if the app closes first they may be lost."
+msgstr "ThoxMail nie mógł jeszcze zapisać Twoich ostatnich zmian. Spróbuje ponownie; jeśli aplikacja zamknie się wcześniej, mogą zostać utracone."
+
+#. android
+#: apps/thoxmail-android/app/src/main/kotlin/ai/thox/thoxmail/android/AccountScreens.kt
+#, fuzzy
+msgid "ThoxMail couldn't set aside the saved mailbox it couldn't read, so changes aren't saved this time. Free up space and restart the app."
+msgstr "ThoxMail nie mógł odłożyć zapisanej skrzynki pocztowej, której nie potrafił odczytać, więc tym razem zmiany nie są zapisywane. Zwolnij miejsce i uruchom aplikację ponownie."
+
+#. android
+#: apps/thoxmail-android/app/src/main/kotlin/ai/thox/thoxmail/android/MailAccounts.kt
+#, fuzzy
+msgid "ThoxMail couldn't sign in to the mail servers. Nothing was kept."
+msgstr "ThoxMail nie mógł zalogować się do serwerów poczty. Nic nie zostało zachowane."
+
+#. what a command says
+#: crates/model/src/mailbox.rs
+#, fuzzy
+msgid "ThoxMail doesn't delete a JMAP account's folders yet: the next Send/Receive would bring them back"
+msgstr "ThoxMail nie usuwa jeszcze folderów konta JMAP: następne Wyślij/Odbierz przywróciłoby je"
+
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
+msgid "ThoxMail doesn't have the account's mail password yet: Send/Receive asks for it. Or tick the box above and type it here."
+msgstr "ThoxMail nie ma jeszcze hasła pocztowego konta: poprosi o nie Wyślij/Odbierz. Albo zaznacz pole powyżej i wpisz je tutaj."
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "ThoxMail doesn't know the settings for this address. The servers below are only a guess made from its domain: check them with your provider or administrator before you connect."
+msgstr "ThoxMail nie zna ustawień dla tego adresu. Poniższe serwery to tylko przypuszczenie oparte na domenie: przed połączeniem sprawdź je u dostawcy lub administratora."
+
+#. what a command says
+#: crates/model/src/mailbox.rs
+#, fuzzy
+msgid "ThoxMail doesn't rename or move a JMAP account's folders yet: its server wouldn't be told"
+msgstr "ThoxMail nie zmienia jeszcze nazw ani nie przenosi folderów konta JMAP: serwer nie zostałby o tym poinformowany"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "ThoxMail doesn't support POP yet. Use your provider's IMAP server instead (usually imap.<your domain>, port 993)."
+msgstr "ThoxMail nie obsługuje jeszcze POP. Użyj zamiast tego serwera IMAP dostawcy (zwykle imap.<Twoja domena>, port 993)."
+
+#. android
+#: apps/thoxmail-android/app/src/main/kotlin/ai/thox/thoxmail/android/MailAccountScreens.kt
+#, fuzzy
+msgid "ThoxMail found no mail servers for this address and guessed the usual names. Check them with your provider before you sign in."
+msgstr "ThoxMail nie znalazł serwerów poczty dla tego adresu i odgadł typowe nazwy. Przed zalogowaniem sprawdź je u swojego dostawcy."
+
+#. interface
+#: crates/ui-egui/src/microsoft_removed.rs
+#, fuzzy
+msgid "ThoxMail has forgotten the sign-in of {address} on this computer. Microsoft keeps it until it expires; to end it now, remove ThoxMail's access on Microsoft's page."
+msgstr "ThoxMail zapomniał logowanie {address} na tym komputerze. Microsoft przechowuje je do wygaśnięcia; aby zakończyć je teraz, usuń dostęp ThoxMail na stronie Microsoftu."
+
+#. what a command says
+#: crates/engine/src/cmd/dav_contacts_up.rs
+#, fuzzy
+msgid "ThoxMail has no copy of this contact's card as its server sent it, so a change could lose something of it"
+msgstr "ThoxMail nie ma kopii karty tego kontaktu w postaci przysłanej przez serwer, więc zmiana mogłaby spowodować utratę jej części"
+
+#. interface, what a command says
+#: crates/engine/src/cmd/rules.rs crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "ThoxMail hasn't read this rule from the server yet: change it after the next Send/Receive"
+msgstr "ThoxMail nie odczytał jeszcze tej reguły z serwera: zmień ją po następnym Wyślij/Odbierz"
+
+#. interface
+#: crates/ui-egui/src/dav_job.rs
+#, fuzzy
+msgid "ThoxMail holds as much from the calendar server of {account} as it can: some calendars or events were left out."
+msgstr "ThoxMail przechowuje z serwera kalendarzy konta {account} tyle, ile może: niektóre kalendarze lub wydarzenia zostały pominięte."
+
+#. interface
+#: crates/ui-egui/src/dav_contacts_job.rs
+#, fuzzy
+msgid "ThoxMail holds as much from the contacts server of {account} as it can: some contacts were left out."
+msgstr "ThoxMail przechowuje z serwera kontaktów konta {account} tyle, ile może: niektóre kontakty zostały pominięte."
+
+#. interface
+#: crates/ui-egui/src/software.rs
+#, fuzzy
+msgid "ThoxMail is drawing without the graphics card, which uses a lot of processor time. Installing or updating the graphics driver usually fixes this."
+msgstr "ThoxMail rysuje bez karty graficznej, co zużywa dużo czasu procesora. Zazwyczaj pomaga zainstalowanie lub aktualizacja sterownika karty graficznej."
+
+#. interface
+#: crates/ui-egui/src/ribbon.rs
+#, fuzzy
+msgid "ThoxMail is open source (MIT or Apache-2.0). Every button here runs a command that scripts and agents can run too: see Search Commands."
+msgstr "ThoxMail ma otwarty kod źródłowy (MIT lub Apache-2.0). Każdy przycisk uruchamia polecenie, które mogą uruchamiać także skrypty i agenci: zobacz Szukaj poleceń."
+
+#. android
+#: apps/thoxmail-android/app/src/main/kotlin/ai/thox/thoxmail/android/AboutPages.kt
+#, fuzzy
+msgid "ThoxMail is open source, under the MIT and Apache 2.0 licences."
+msgstr "ThoxMail jest oprogramowaniem open source, na licencjach MIT i Apache 2.0."
+
+#. interface
+#: crates/ui-egui/src/dav_password_ask.rs
+#, fuzzy
+msgid "ThoxMail is still removing the old password for this server. Try OK again in a moment."
+msgstr "ThoxMail wciąż usuwa stare hasło tego serwera. Za chwilę kliknij OK ponownie."
+
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
+msgid "ThoxMail is still removing the old password for this server. Try Save again in a moment."
+msgstr "ThoxMail wciąż usuwa stare hasło tego serwera. Za chwilę kliknij Zapisz ponownie."
+
+#. interface
+#: crates/ui-egui/src/credits.rs
+#, fuzzy
+msgid "ThoxMail is tested on real mail, by people who use it every day and tell us what goes wrong. Thank you."
+msgstr "ThoxMail jest testowany na prawdziwej poczcie przez osoby, które używają go codziennie i mówią nam, co działa źle. Dziękujemy."
+
+#. interface
+#: crates/ui-egui/src/updates.rs
+#, fuzzy
+msgid "ThoxMail is up to date ({version})."
+msgstr "ThoxMail jest aktualny ({version})."
+
+#. interface
+#: crates/ui-egui/src/open_shared.rs crates/ui-egui/src/shared_permission.rs
+#, fuzzy
+msgid "ThoxMail isn't allowed to read other people's calendars yet."
+msgstr "ThoxMail nie ma jeszcze pozwolenia na odczyt kalendarzy innych osób."
+
+#. interface
+#: crates/ui-egui/src/security.rs
+#, fuzzy
+msgid "ThoxMail keeps at most {n} keys imported here, and has that many: remove one you don't use, then import this one."
+msgstr "ThoxMail przechowuje tu co najwyżej {n} zaimportowanych kluczy i tyle już ma: usuń nieużywany klucz, a potem zaimportuj ten."
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/dav_password_ask.rs crates/ui-egui/src/dav_settings.rs crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "ThoxMail keeps it in memory until you close the app. It is never written to disk."
+msgstr "ThoxMail trzyma to w pamięci do zamknięcia aplikacji. Nigdy nie jest zapisywane na dysku."
+
+#. interface
+#: crates/ui-egui/src/security.rs
+#, fuzzy
+msgid "ThoxMail keeps the file, still protected by its passphrase, in the system's credential store. Only an ECDSA certificate (P-256 or P-384) is kept this way: an RSA one belongs on a smartcard or token (PKCS#11)."
+msgstr "ThoxMail przechowuje plik, nadal chroniony hasłem, w systemowym magazynie poświadczeń. W ten sposób przechowywany jest tylko certyfikat ECDSA (P-256 lub P-384): certyfikat RSA należy trzymać na karcie inteligentnej lub tokenie (PKCS#11)."
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "ThoxMail keeps this account's rules on this computer: the rule runs while ThoxMail is open."
+msgstr "ThoxMail przechowuje reguły tego konta na tym komputerze: reguła działa, gdy ThoxMail jest otwarty."
+
+#. what a command says
+#: crates/model/src/mailbox.rs crates/model/src/mailbox_bulk.rs
+#, fuzzy
+msgid "ThoxMail moves a JMAP account's mail only between the folders its server has: the next Send/Receive would bring it back"
+msgstr "ThoxMail przenosi pocztę konta JMAP tylko między folderami, które ma jego serwer: następne Wyślij/Odbierz przywróciłoby ją"
+
+#. android
+#: apps/thoxmail-android/app/src/main/kotlin/ai/thox/thoxmail/android/MailAccountScreens.kt
+#, fuzzy
+msgid "ThoxMail needs the password of {address}. Nothing is sent or received until you type it."
+msgstr "ThoxMail potrzebuje hasła do konta {address}. Dopóki go nie wpiszesz, nic nie zostanie wysłane ani odebrane."
+
+#. interface
+#: crates/ui-egui/src/auto_replies.rs
+#, fuzzy
+msgid "ThoxMail needs you to sign in again to read your automatic replies: Microsoft's page opens in your browser. Mail and your calendar work as they are meanwhile."
+msgstr "ThoxMail wymaga ponownego zalogowania, aby odczytać Twoje odpowiedzi automatyczne: w przeglądarce otworzy się strona Microsoftu. Poczta i kalendarz działają w międzyczasie bez zmian."
+
+#. interface
+#: crates/ui-egui/src/auto_replies.rs
+#, fuzzy
+msgid "ThoxMail needs your permission to change your automatic replies first: File › Info › Ask again."
+msgstr "ThoxMail najpierw potrzebuje Twojego pozwolenia na zmianę odpowiedzi automatycznych: Plik › Informacje › Zapytaj ponownie."
+
+#. interface
+#: crates/ui-egui/src/account_setup/help.rs
+#, fuzzy
+msgid "ThoxMail needs your system browser to sign in. You can also use a Google app password."
+msgstr "ThoxMail potrzebuje systemowej przeglądarki do logowania. Możesz też użyć hasła aplikacji Google."
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "ThoxMail no longer keeps track of these sign-ins. They may still be in the system's credential store, in entries named ThoxMail."
+msgstr "ThoxMail nie śledzi już tych logowań. Mogą nadal znajdować się w magazynie poświadczeń systemu, we wpisach o nazwie ThoxMail."
+
+#. interface
+#: crates/ui-egui/src/security.rs
+#, fuzzy
+msgid "ThoxMail no longer keeps track of this key. It may still be in the system's credential store, in an entry named ThoxMail."
+msgstr "ThoxMail nie śledzi już tego klucza. Może on nadal znajdować się w magazynie poświadczeń systemu, we wpisie o nazwie ThoxMail."
+
+#. interface
+#: crates/ui-egui/src/updates.rs
+#, fuzzy
+msgid "ThoxMail now installs its updates itself. Turn this off in File › About."
+msgstr "ThoxMail sam instaluje teraz swoje aktualizacje. Wyłączysz to w Plik › O programie."
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "ThoxMail offers at most {n} of the addresses the server lists; any after them are left out."
+msgstr "ThoxMail oferuje co najwyżej {n} adresów podanych przez serwer; kolejne są pomijane."
+
+#. name
+#: crates/engine/src/cmd/rules.rs
+#, fuzzy
+msgid "ThoxMail reaches this account's rules on the server once it switches to Microsoft Graph"
+msgstr "ThoxMail sięgnie do reguł tego konta na serwerze po przełączeniu na Microsoft Graph"
+
+#. interface
+#: crates/ui-egui/src/security.rs
+#, fuzzy
+msgid "ThoxMail reads the key without its passphrase and keeps the file, still protected by it, in the system's credential store. The key must have a passphrase and sign with Ed25519 or ECDSA; ThoxMail asks for the passphrase when you sign."
+msgstr "ThoxMail odczytuje klucz bez hasła i przechowuje plik, nadal nim chroniony, w systemowym magazynie poświadczeń. Klucz musi mieć hasło i podpisywać za pomocą Ed25519 lub ECDSA; ThoxMail prosi o hasło podczas podpisywania."
+
+#. interface
+#: crates/ui-egui/src/reading/unsubscribe.rs
+#, fuzzy
+msgid "ThoxMail sends {host} the address this list gave for unsubscribing, which may identify you to it, and nothing else: no cookies, no sign-in. Like any connection, it also shows your internet address."
+msgstr "ThoxMail wysyła do {host} adres podany przez tę listę do rezygnacji z subskrypcji, który może Cię zidentyfikować, i nic poza tym: bez ciasteczek, bez logowania. Jak każde połączenie, ujawnia też Twój adres internetowy."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "ThoxMail starts with an empty mailbox and leaves the file as it is."
+msgstr "ThoxMail uruchomi się z pustą skrzynką pocztową i zostawi plik bez zmian."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "ThoxMail stopped reading it before it was done."
+msgstr "ThoxMail przerwał odczyt, zanim został ukończony."
+
+#. what a command says
+#: crates/engine/src/import_pst.rs
+#, fuzzy
+msgid "ThoxMail stopped reading the .pst file before it was done: what came in is kept"
+msgstr "ThoxMail przerwał odczyt pliku .pst, zanim został ukończony: to, co zostało wczytane, zachowano"
+
+#. interface
+#: crates/ui-egui/src/account_setup/exchange.rs
+#, fuzzy
+msgid "ThoxMail tries the usual places for your address."
+msgstr "ThoxMail sprawdza zwykłe miejsca dla Twojego adresu."
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "ThoxMail was started with {n} thing that isn't a mail link or a file it opens: it was left alone"
+msgid_plural "ThoxMail was started with {n} things that aren't mail links or files it opens: they were left alone"
+msgstr[0] "ThoxMail uruchomiono z {n} elementem, który nie jest łączem pocztowym ani plikiem otwieranym przez program: pominięto go"
+msgstr[1] "ThoxMail uruchomiono z {n} elementami, które nie są łączami pocztowymi ani plikami otwieranymi przez program: pominięto je"
+msgstr[2] "ThoxMail uruchomiono z {n} elementami, które nie są łączami pocztowymi ani plikami otwieranymi przez program: pominięto je"
+
+#. interface
+#: crates/ui-egui/src/server_sync.rs
+#, fuzzy
+msgid "ThoxMail wasn't allowed to keep this mailbox in step with Outlook: {error}"
+msgstr "ThoxMail nie otrzymał zgody na synchronizowanie tej skrzynki z Outlookiem: {error}"
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "ThoxMail will have no account afterwards: File › Add Account sets one up again."
+msgstr "Potem ThoxMail nie będzie miał żadnego konta: Plik › Dodaj konto skonfiguruje je ponownie."
+
+#. interface
+#: crates/ui-egui/src/close_to_tray.rs
+#, fuzzy
+msgid "ThoxMail will keep running"
+msgstr "ThoxMail będzie nadal działać"
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "ThoxMail will make one appointment called \"ThoxMail connection check\" in the calendar of {account}, a year from today. It reads it back, changes its time twice (the second time said in this computer's time zone), reads it back each time, and deletes it again. Nothing else in your calendar is read or changed, nobody is invited or written to, and no reminder is set. Afterwards you see what the server answered at each step, and whether what was sent is what the server has."
+msgstr "ThoxMail utworzy jeden termin o nazwie „ThoxMail connection check” w kalendarzu konta {account}, za rok od dzisiaj. Odczyta go z powrotem, dwukrotnie zmieni jego godzinę (za drugim razem podając ją w strefie czasowej tego komputera), za każdym razem odczyta go ponownie i na końcu usunie. Nic więcej w kalendarzu nie jest odczytywane ani zmieniane, nikt nie jest zapraszany ani powiadamiany i nie jest ustawiane żadne przypomnienie. Potem zobaczysz, co serwer odpowiedział w każdym kroku i czy to, co wysłano, zgadza się z tym, co ma serwer."
+
+#. android
+#: apps/thoxmail-android/app/src/main/kotlin/ai/thox/thoxmail/android/Accounts.kt
+#, fuzzy
+msgid "ThoxMail will read and change the shared mailboxes you have access to. Microsoft's page opens in your browser to ask you."
+msgstr "ThoxMail będzie odczytywać i zmieniać udostępnione skrzynki pocztowe, do których masz dostęp. Strona Microsoftu otworzy się w przeglądarce, aby Cię o to zapytać."
+
+#. android
+#: apps/thoxmail-android/app/src/main/kotlin/ai/thox/thoxmail/android/Accounts.kt
+#, fuzzy
+msgid "ThoxMail will read and change your Microsoft To Do lists and tasks. Microsoft's page opens in your browser to ask you. Until you say yes, your tasks stay on this phone."
+msgstr "ThoxMail będzie odczytywać i zmieniać Twoje listy i zadania Microsoft To Do. Strona Microsoftu otworzy się w przeglądarce, aby Cię o to zapytać. Dopóki się nie zgodzisz, zadania pozostają na tym telefonie."
+
+#. android
+#: apps/thoxmail-android/app/src/main/kotlin/ai/thox/thoxmail/android/Accounts.kt
+#, fuzzy
+msgid "ThoxMail will send mail from a shared mailbox, as it or on its behalf. Microsoft's page opens in your browser to ask you."
+msgstr "ThoxMail będzie wysyłać pocztę z udostępnionej skrzynki pocztowej, jako ona lub w jej imieniu. Strona Microsoftu otworzy się w przeglądarce, aby Cię o to zapytać."
+
+#. interface
+#: crates/ui-egui/src/updates.rs
+#, fuzzy
+msgid "ThoxMail {version} didn't start."
+msgstr "ThoxMail {version} nie uruchomił się."
+
+#. interface
+#: crates/ui-egui/src/updates.rs
+#, fuzzy
+msgid "ThoxMail {version} is available"
+msgstr "Dostępny jest ThoxMail {version}"
+
+#. interface
+#: crates/ui-egui/src/updates.rs
+#, fuzzy
+msgid "ThoxMail {version} is available and fixes a security problem"
+msgstr "Dostępny jest ThoxMail {version}, który naprawia problem z bezpieczeństwem"
+
+#. interface
+#: crates/ui-egui/src/updates.rs
+#, fuzzy
+msgid "ThoxMail {version} wasn't installed: this version is still the one here."
+msgstr "ThoxMail {version} nie został zainstalowany: nadal obowiązuje obecna wersja."
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "ThoxMail's Google Desktop registration is not yet configured for this build."
+msgstr "Rejestracja ThoxMail w Google Desktop nie jest jeszcze skonfigurowana dla tej kompilacji."
+
+#. interface
+#: crates/ui-egui/src/data_removal.rs
+#, fuzzy
+msgid "ThoxMail's data"
+msgstr "Dane ThoxMail"
+
+#. interface
+#: crates/ui-egui/src/data_removal.rs
+#, fuzzy
+msgid "ThoxMail's data has been removed already"
+msgstr "Dane ThoxMail zostały już usunięte"
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "ThoxMail's data has been removed: nothing is sent or received"
+msgstr "Dane ThoxMail zostały usunięte: nic nie jest wysyłane ani odbierane"
+
+#. interface
+#: crates/ui-egui/src/data_removal.rs crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "ThoxMail's data is being removed"
+msgstr "Dane ThoxMail są właśnie usuwane"
+
+#. interface
+#: crates/ui-egui/src/security.rs
+#, fuzzy
+msgid "ThoxMail's search for your keys stopped without an answer. Try again."
+msgstr "Wyszukiwanie Twoich kluczy przez ThoxMail zakończyło się bez odpowiedzi. Spróbuj ponownie."
 
 #. name
 #: crates/time/src/lib.rs
@@ -33507,6 +33509,13 @@ msgstr "podczas wyszukiwania każda grupa jest pokazywana w całości"
 #: crates/ui-egui/src/auto_replies.rs
 #, fuzzy
 msgctxt "why automatic replies weren't changed"
+msgid "Microsoft no longer takes your sign-in."
+msgstr "Microsoft nie przyjmuje już Twojego logowania."
+
+#. interface
+#: crates/ui-egui/src/auto_replies.rs
+#, fuzzy
+msgctxt "why automatic replies weren't changed"
 msgid "ThoxMail needs your permission first (File › Info › Ask again)."
 msgstr "ThoxMail potrzebuje najpierw Twojego pozwolenia (Plik › Informacje › Zapytaj ponownie)."
 
@@ -33516,13 +33525,6 @@ msgstr "ThoxMail potrzebuje najpierw Twojego pozwolenia (Plik › Informacje ›
 msgctxt "why automatic replies weren't changed"
 msgid "ThoxMail wasn't allowed to change them."
 msgstr "ThoxMail nie otrzymał pozwolenia na ich zmianę."
-
-#. interface
-#: crates/ui-egui/src/auto_replies.rs
-#, fuzzy
-msgctxt "why automatic replies weren't changed"
-msgid "Microsoft no longer takes your sign-in."
-msgstr "Microsoft nie przyjmuje już Twojego logowania."
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -34287,16 +34289,16 @@ msgid "{name} is the name of someone you know, but this message came from {real}
 msgstr "{name} to nazwa kogoś, kogo znasz, ale ta wiadomość przyszła z adresu {real}, który nie jest jednym z jego adresów."
 
 #. what a command says
-#: crates/engine/src/cmd/file.rs
-#, fuzzy
-msgid "{name} isn't a ThoxMail mailbox"
-msgstr "{name} nie jest skrzynką pocztową ThoxMail"
-
-#. what a command says
 #: crates/engine/src/cmd/graph_switch.rs
 #, fuzzy
 msgid "{name} isn't a Microsoft account kept in step by IMAP"
 msgstr "{name} nie jest kontem Microsoft synchronizowanym przez IMAP"
+
+#. what a command says
+#: crates/engine/src/cmd/file.rs
+#, fuzzy
+msgid "{name} isn't a ThoxMail mailbox"
+msgstr "{name} nie jest skrzynką pocztową ThoxMail"
 
 #. what a command says
 #: crates/engine/src/cmd/zimbra_mail.rs
@@ -36349,6 +36351,18 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Wiersze"
+
+#, fuzzy
+#~ msgid "Made by its contributors:"
+#~ msgstr "Stworzony przez jego współtwórców:"
+
+#, fuzzy
+#~ msgid "Made by UCS Labs"
+#~ msgstr "Stworzony przez UCS Labs"
+
+#, fuzzy
+#~ msgid "The UCS Labs name and logo are trademarks of UCS Care Group Limited; see TRADEMARKS.md."
+#~ msgstr "Nazwa i logo UCS Labs są znakami towarowymi UCS Care Group Limited; zobacz TRADEMARKS.md."
 
 #, fuzzy
 #~ msgid "A change still waiting to be sent to the previous calendar server is lost: {titles}."

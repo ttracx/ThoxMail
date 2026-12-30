@@ -30,16 +30,16 @@ pub const MAILBOX_EXT: &str = "thoxmail";
 
 /// How a mailbox file in format 3 begins: the form a desktop program keeps it in, a log of
 /// records beside a folder of content (`crate::store`). One self-contained file is JSON.
-pub const INDEX_MAGIC: &[u8; 16] = b"ThoxMail index\n";
+pub const INDEX_MAGIC: &[u8; 16] = b"MailCraft index\n";
 
 /// How the file of a mailbox its owner chose to have encrypted begins (`crate::store::seal`): with
 /// [`FAMILY`], so that a ThoxMail from before it says a newer one wrote it and leaves it alone.
-pub const SEALED_MAGIC: &[u8; 16] = b"ThoxMail sealed";
+pub const SEALED_MAGIC: &[u8; 16] = b"MailCraft sealed";
 
 /// How every mailbox file that isn't JSON begins, whatever its form: format 3's
 /// [`INDEX_MAGIC`], and whatever a newer ThoxMail writes. A file that begins so but isn't a form
 /// this program reads was written by a newer one, and is said to be.
-pub const FAMILY: &[u8] = b"ThoxMail ";
+pub const FAMILY: &[u8] = b"MailCraft ";
 
 /// What the owner is told about a mailbox file of a form a newer ThoxMail writes.
 pub const NEWER: &str = "this mailbox was written by a newer ThoxMail";
@@ -69,7 +69,8 @@ pub enum Format {
 impl Format {
     pub fn from_extension(name: &str) -> Option<Format> {
         match name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).as_deref() {
-            Some("thoxmail" | "json") => Some(Format::Mailbox),
+            // (`mailcraft`: the same format under the name of the program ThoxMail is based on.)
+            Some("thoxmail" | "mailcraft" | "json") => Some(Format::Mailbox),
             Some("eml" | "msg822") => Some(Format::Eml),
             Some("mbox" | "mbx") => Some(Format::Mbox),
             Some("ics" | "ical" | "ifb" | "vcs") => Some(Format::Ics),

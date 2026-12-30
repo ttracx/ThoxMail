@@ -26,8 +26,8 @@ fn main() {
         .set_manifest_file("../../packaging/windows/thoxmail.manifest")
         .set("ProductName", "ThoxMail")
         .set("FileDescription", "ThoxMail mail and calendar")
-        .set("CompanyName", "MailCraft contributors")
-        .set("LegalCopyright", "Copyright (c) the MailCraft authors. MIT OR Apache-2.0.")
+        .set("CompanyName", "THOX.ai LLC")
+        .set("LegalCopyright", "Copyright (c) 2026 THOX.ai LLC and the MailCraft contributors. MIT OR Apache-2.0.")
         .set("OriginalFilename", "thoxmail.exe")
         .set("InternalName", "thoxmail");
     if let Err(e) = res.compile() {

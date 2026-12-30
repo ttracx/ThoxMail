@@ -120,7 +120,7 @@ fn the_window_shows_classic_light_with_the_accent_and_high_contrast() {
     // The dark half is untouched; and back to Light is Light again.
     assert_eq!(crate::theme::ThemeChoice { appearance: Appearance::ClassicLight, ..Default::default() }.palette().dark.canvas, Tokens::dark().canvas);
     a.execute("ui.highContrast", json!({"on": false})).unwrap();
-    a.execute("ui.accent", json!({"accent": "blue"})).unwrap();
+    a.execute("ui.accent", json!({"accent": "green"})).unwrap();
     a.execute("ui.theme", json!({"value": "light"})).unwrap();
     let again = shown(&mut a, &ctx);
     assert_eq!((again.canvas, again.dense, again.accent), (light.canvas, false, light.accent));
@@ -189,7 +189,7 @@ fn classic_light_draws_its_bands_tabs_and_rows_its_own_way_and_light_does_not() 
             assert_eq!((t.sheet_radius, t.control_radius), (0, 0));
             let light = Tokens::build(false, accent, high);
             assert!(!light.status_band && !light.tab_caps && !light.file_tab_fill && !light.row_bar);
-            assert_eq!((light.sheet_radius, light.control_radius), (8, 6));
+            assert_eq!((light.sheet_radius, light.control_radius), (12, 8));
         }
     }
     let dark = Tokens::build(true, Accent::Blue, false);

@@ -37,7 +37,7 @@ private val IconBox = 24.dp
 private const val DISABLED_ALPHA = 0.38f
 
 /** The app's privacy notice on the project's site, which About links to. */
-internal const val PRIVACY_URL = "https://thox.ai/privacy/app/"
+internal const val PRIVACY_URL = "https://github.com/ttracx/ThoxMail/blob/main/PRIVACY.md"
 
 @Composable
 internal fun Hint(text: String) {

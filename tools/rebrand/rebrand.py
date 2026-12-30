@@ -6,13 +6,12 @@
 Run it on a clean checkout of upstream, commit the result on a branch that holds nothing else,
 and merge that branch: only ThoxMail's own edits can then conflict (docs/DEVELOPMENT.md).
 
-    python3 tools/rebrand/rebrand.py [--check] [ROOT]
-
---check changes nothing and fails when a tracked file still needs the rename.
+    python3 tools/rebrand/rebrand.py [ROOT]
 
 What it never touches: copyright and authorship lines, licence and governance texts, upstream's
-history (its log, release notes, issue links), and the byte labels of the key-lock and
-recovery-verifier formats, which are part of those formats and not a name anyone is shown.
+history (its log, release notes, issue links), and the byte labels of the mailbox, key-lock and
+recovery-verifier formats, which are part of those formats and not a name anyone is shown: with
+them, ThoxMail opens a mailbox MailCraft wrote.
 """
 from __future__ import annotations
 
@@ -36,15 +35,19 @@ KEEP_TEXT = (
 PROTECTED = re.compile(
     r"SPDX-FileCopyrightText:[^\n]*"
     r"|Copyright \(c\)[^\n]*"
-    r"|(?:the )?MailCraft contributors"
+    r"|(?:the )?MailCraft(?:'s)? contributors"
     r"|https://github\.com/(?:UCSLabs|UCS-Care-Group)/mailcraft/(?:issues|pull|discussions|commit)/\d+"
     r"|MailCraft (?:public-key lock|key lock|recovery verifier) v1"
-    r"|(?:based on|fork of|forked from|derived from) MailCraft"
-    r"|mailcraft-legacy"
+    r"|MailCraft (?:index\\n|journal\\n|sealed|recovery key)"
+    r"|MailCraft recovery: kit"
+    r"|b\"MailCraft \""
+    r"|(?i:based on|fork of|forked from|derived from) MailCraft"
 )
 
 # In order: the most specific first.
 RENAMES = [
+    # A comparison by length: the new prefix is a letter shorter.
+    (re.compile(r'\.get\(\.\.12\)(?=[^\n]*"x-mailcraft-")'), '.get(.."x-mailcraft-".len())'),
     (re.compile(r"io\.github\.billsecond\.mailcraft"), "ai.thox.thoxmail"),
     (re.compile(r"io/github/billsecond/mailcraft"), "ai/thox/thoxmail"),
     (re.compile(r"work\.mailcraft\.android"), "ai.thox.thoxmail.android"),
@@ -88,11 +91,9 @@ def tracked(root: Path) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("root", nargs="?", default=".", type=Path)
-    parser.add_argument("--check", action="store_true", help="change nothing; fail when something is left to rename")
     args = parser.parse_args()
     root: Path = args.root.resolve()
 
-    left: list[str] = []
     texts = moves = 0
     for path in tracked(root):
         file = root / path
@@ -108,20 +109,16 @@ def main() -> int:
             after = rename(before) if before is not None else None
             if after != before:
                 texts += 1
-                left.append(path)
-                if not args.check:
-                    file.write_bytes(after.encode("utf-8"))
+                file.write_bytes(after.encode("utf-8"))
         to = path if kept else rename_path(path)
         if to != path:
             moves += 1
-            left.append(path)
-            if not args.check:
-                (root / to).parent.mkdir(parents=True, exist_ok=True)
-                subprocess.run(["git", "-C", str(root), "mv", path, to], check=True)
-    if args.check:
-        for path in sorted(set(left)):
-            print(f"still named for upstream: {path}")
-        return 1 if left else 0
+            (root / to).parent.mkdir(parents=True, exist_ok=True)
+            subprocess.run(["git", "-C", str(root), "mv", path, to], check=True)
+    # Folders the moves emptied: the workspace takes every folder under crates/ and apps/ for a crate.
+    for folder in sorted((d for d in root.rglob("*") if d.is_dir() and ".git" not in d.parts), reverse=True):
+        if not any(folder.iterdir()):
+            folder.rmdir()
     print(f"renamed text in {texts} files, moved {moves} files")
     return 0
 

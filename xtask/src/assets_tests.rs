@@ -13,8 +13,7 @@ fn detects_unattributed_assets() {
 
 #[test]
 fn trademark_files_need_a_row_pointing_at_trademarks_md() {
-    let files = vec!["assets/trademarks/a.svg".to_string(), "assets/trademarks/b.png".into(), "assets/trademarks/c.png".into()];
-    let md =
-        "| `assets/trademarks/a.svg` | UCS | own | trademark, see TRADEMARKS.md |\n| `assets/trademarks/b.png` | UCS | own | MIT OR Apache-2.0 |";
-    assert_eq!(missing(&files, md), vec!["assets/trademarks/b.png".to_string(), "assets/trademarks/c.png".into()]);
+    let files = vec!["assets/brand/a.svg".to_string(), "assets/brand/b.png".into(), "assets/brand/c.png".into()];
+    let md = "| `assets/brand/a.svg` | THOX.ai LLC | own | trademark, see TRADEMARKS.md |\n| `assets/brand/b.png` | THOX.ai LLC | own | MIT OR Apache-2.0 |";
+    assert_eq!(missing(&files, md), vec!["assets/brand/b.png".to_string(), "assets/brand/c.png".into()]);
 }

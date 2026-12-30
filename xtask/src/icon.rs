@@ -2,16 +2,15 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! `cargo xtask icon`: write ThoxMail's app icon in every size the platforms want.
 //!
-//! The source is one vector drawing, `assets/app-icon/source/thoxmail.svg`: an envelope that is
-//! also a calendar page, with its two ring tabs, in front of two tilted sheets, on a rounded tile
-//! in blue. It was drawn by hand for ThoxMail (design: Martin Ball); nothing is traced or copied
-//! from any other product's icon. It is rendered with `resvg`, a pure-Rust SVG renderer, here in
+//! The source is one vector drawing, `assets/app-icon/source/thoxmail.svg`: the THOX chip in brand
+//! green (#05A451) with an envelope at its core, on a rounded tile in the TXF canvas colour. It is
+//! a THOX.ai mark (TRADEMARKS.md). It is rendered with `resvg`, a pure-Rust SVG renderer, here in
 //! xtask only: the program itself never reads the SVG, only the files written from it.
 //!
 //! The tile is fitted to the canvas, whatever margin the drawing has round it (the bounding box of
 //! what it draws, made square about its centre). The macOS renders sit on Apple's 824/1024 grid,
 //! with the margin macOS icons keep. The 16–48 px renders show the drawing a little closer inside
-//! the same tile, so the page and its envelope still read.
+//! the same tile, so the chip and its envelope still read.
 //!
 //! Output (all listed in ATTRIBUTION.md): `assets/app-icon/thoxmail-1024.png`,
 //! `thoxmail-macos-512.png` (with the margin macOS icons keep), `thoxmail.ico`, `thoxmail.icns`
@@ -29,9 +28,9 @@ const MAC_SCALE: f32 = 824.0 / 1024.0;
 /// How much closer a size shows the drawing inside its tile: the small ones, so it still reads.
 fn zoom(size: u32) -> f32 {
     match size {
-        0..=16 => 1.14,
-        17..=32 => 1.08,
-        33..=48 => 1.04,
+        0..=16 => 1.3,
+        17..=32 => 1.2,
+        33..=48 => 1.08,
         _ => 1.0,
     }
 }

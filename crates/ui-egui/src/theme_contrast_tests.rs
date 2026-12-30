@@ -140,8 +140,8 @@ fn every_theme() -> Vec<(String, Tokens, bool)> {
 }
 
 #[test]
-fn blue_normal_is_the_look_that_shipped() {
-    let (light, dark) = (Tokens::build(false, Accent::Blue, false), Tokens::build(true, Accent::Blue, false));
+fn green_normal_is_the_look_that_ships() {
+    let (light, dark) = (Tokens::build(false, Accent::Green, false), Tokens::build(true, Accent::Green, false));
     assert_eq!(light.accent, Tokens::light().accent);
     assert_eq!(light.selection, Tokens::light().selection);
     assert_eq!(dark.accent_soft, Tokens::dark().accent_soft);
@@ -361,4 +361,16 @@ fn row_unders() -> Vec<(bool, bool, Option<bool>, bool)> {
         }
     }
     all
+}
+
+/// A chosen tab (About › About, Rules, Categories) is egui's own: the ink of its label on its fill,
+/// over the sheet of a dialog.
+#[test]
+fn the_label_of_a_chosen_tab_reads_on_its_fill() {
+    for (name, t, _) in every_theme() {
+        if name.starts_with("green") {
+            let got = ratio(t.accent_soft_text, super::over(t.text_selection, t.menu));
+            assert!(got >= TEXT, "{name}: {got:.2}");
+        }
+    }
 }

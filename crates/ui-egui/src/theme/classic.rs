@@ -29,7 +29,7 @@ impl Tokens {
         let surface = Color32::WHITE;
         let text = hex(0x1F2023);
         let dim = hex(0x55575C);
-        let hover = hex(0xE6E7EA);
+        let hover = hex(0xEFEFF1);
         let border = hex(0xD3D4D8);
         let input_border = hex(0x7A7D83);
         Tokens {

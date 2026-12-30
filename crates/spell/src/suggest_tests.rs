@@ -154,14 +154,14 @@ fn nosuggest_words_are_never_offered() {
 #[test]
 fn an_extra_word_keeps_its_stored_spelling() {
     let dict = Dictionary::parse("SET UTF-8\nTRY t\n", "0\n").expect("parse");
-    let got = dict.suggest("mailcraf", &["ThoxMail"]);
+    let got = dict.suggest("thoxmai", &["ThoxMail"]);
     assert!(got.iter().any(|word| word == "ThoxMail"), "{got:?}");
     assert!(got.iter().all(|word| word != "thoxmail"), "{got:?}");
 }
 
 #[test]
 fn custom_words_are_candidates() {
-    let got = dict().suggest("mailcraf", &["ThoxMail"]);
+    let got = dict().suggest("thoxmai", &["ThoxMail"]);
     assert!(got.iter().any(|word| word.eq_ignore_ascii_case("ThoxMail")), "{got:?}");
 }
 
@@ -173,7 +173,7 @@ fn custom_word_past_256_is_still_a_candidate() {
     }
     owned.push("ThoxMail".to_string());
     let extra: Vec<&str> = owned.iter().map(String::as_str).collect();
-    let got = dict().suggest("mailcraf", &extra);
+    let got = dict().suggest("thoxmai", &extra);
     assert!(got.iter().any(|word| word.eq_ignore_ascii_case("ThoxMail")), "{got:?}");
 }
 

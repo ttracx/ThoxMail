@@ -14,7 +14,7 @@ use wasm_bindgen::JsCast as _;
 use crate::keep::{Keeper, Lease, Opened, State, Store, Unkept, open_stored};
 use crate::page;
 
-const MAILBOX_EXTS: &[&str] = &["thoxmail", "json"];
+const MAILBOX_EXTS: &[&str] = &["thoxmail", "mailcraft", "json"];
 const IMPORT_EXTS: &[&str] = &["eml", "mbox", "mbx", "ics", "ical", "vcf", "vcard"];
 const CANVAS_ID: &str = "thoxmail_canvas";
 const LOADING_ID: &str = "thoxmail_loading";

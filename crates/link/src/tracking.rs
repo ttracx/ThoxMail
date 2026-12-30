@@ -54,7 +54,7 @@ const CODES: [&str; 24] = [
 ];
 
 /// Hosts (and those under them) whose links are never touched.
-const LEFT_ALONE: [&str; 42] = [
+const LEFT_ALONE: [&str; 41] = [
     // Security services that rewrite links: what they check or sign is the whole address.
     "safelinks.protection.outlook.com",
     "safelinks.protection.office365.us",
@@ -107,8 +107,7 @@ const LEFT_ALONE: [&str; 42] = [
     "appleid.apple.com",
     // ThoxMail's own.
     "thox.ai",
-    "thox.ai",
-    "thox.ai",
+    "thingobox.com",
 ];
 
 /// Path segments of a page that signs in.
@@ -176,7 +175,7 @@ fn left_alone(link: &WebLink, path: &str, query: &str, fragment: &str) -> bool {
     if path.contains("://") {
         return true;
     }
-    if host.strip_prefix("www.").unwrap_or(host) == "github.com" && (path == "/ttracx/ThoxMail" || path.starts_with("/ttracx/ThoxMail/")) {
+    if host.strip_prefix("www.").unwrap_or(host) == "github.com" && (path == "/ttracx/thoxmail" || path.starts_with("/ttracx/thoxmail/")) {
         return true;
     }
     // (A program's own route after `#` signs in as a path does.)

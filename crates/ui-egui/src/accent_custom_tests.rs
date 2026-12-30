@@ -33,10 +33,10 @@ fn shot(w: &mut Window, name: &str) {
 #[test]
 fn the_accent_row_has_five_swatches_and_the_fifth_opens_a_picker() {
     let mut w = options_window();
-    for name in [tl!("Blue"), tl!("Teal"), tl!("Violet"), tl!("Graphite"), tl!("Custom color")] {
+    for name in [tl!("THOX green"), tl!("Blue"), tl!("Teal"), tl!("Violet"), tl!("Graphite"), tl!("Custom color")] {
         swatch(&w, name);
     }
-    assert_eq!(w.state().ui.accent, Accent::Blue);
+    assert_eq!(w.state().ui.accent, Accent::Green);
     assert!(!egui::Popup::is_any_open(&w.ctx));
     swatch(&w, tl!("Custom color")).click();
     w.run_steps(4);

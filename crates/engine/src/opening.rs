@@ -284,6 +284,7 @@ pub const BLOCKED: &[&str] = &[
     // ThoxMail's own mailbox: its accounts name servers, so one sent in mail is saved, never
     // opened from the message.
     "thoxmail",
+    "mailcraft",
 ];
 
 /// Office files that can carry macros.

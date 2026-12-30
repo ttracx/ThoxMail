@@ -1,5 +1,11 @@
 # ThoxMail — instructions for agents
 
+> **ThoxMail is THOX.ai's fork of MailCraft.** Start with [`.agents/HANDOFF.md`](.agents/HANDOFF.md)
+> and [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md). Where this file speaks of a CLA, sponsors, pull
+> request boards or the UCS Labs suite, that is upstream's process and does not apply here. The
+> engineering, privacy and security rules below apply in full. Colours come from TXF through
+> `theme::Tokens` (#05A451 is the only brand green); logos come from `assets/brand/`, unmodified.
+
 ThoxMail is a clean-room, open-source, Rust-native mail, calendar, contacts and tasks program targeting Microsoft Outlook parity — and going further on speed, openness, privacy and agent control. It runs natively on macOS, Windows, Linux and BSD, and on the web via WASM. It follows the conventions of its siblings: `../wordcraft` (Word), `../photocraft` (Photoshop), `../pdfcraft` (Acrobat), `../gridcraft` (Excel), `../designcraft` (InDesign) and the rest.
 
 ## Start every session here

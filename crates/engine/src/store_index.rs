@@ -5,7 +5,7 @@
 //! that a save appends what changed instead of writing everything again.
 //!
 //! ```text
-//! header   16 bytes  "ThoxMail index\n" (crate::io::INDEX_MAGIC)
+//! header   16 bytes  "MailCraft index\n" (crate::io::INDEX_MAGIC)
 //!           4 bytes  the format number, little-endian: 5 (or 4, 3)
 //!           4 bytes  0
 //! record    4 bytes  n, the length of the payload, little-endian (at most MAX_RECORD)
@@ -39,7 +39,7 @@
 //! mail again: `crate::store`).
 //!
 //! **An encrypted mailbox's file** (`crate::store::seal`, only where the owner turned that on) is the
-//! same log under another header (`ThoxMail sealed`): the records have the same lengths and kinds,
+//! same log under another header (`MailCraft sealed`): the records have the same lengths and kinds,
 //! with the payload encrypted and the cipher's 16-byte tag in the checksum's place. One kind more,
 //! 5, begins each save appended: its payload is the random salt that save's key is made with. What
 //! is said above of damage and of saves cut short holds as it is.

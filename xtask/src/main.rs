@@ -157,6 +157,20 @@ pub fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("xtask has a parent dir").to_path_buf()
 }
 
+/// The client id the tests are built with: made up, no registration has it. ThoxMail ships none
+/// (`.cargo/config.toml`), and the sign-in tests need a build that has one; their pages and
+/// servers are stand-ins on this machine.
+const TEST_CLIENT_ID: &str = "00000000-0000-4000-8000-000000000000";
+
+/// [`cargo`] for the tests, with [`TEST_CLIENT_ID`] unless the environment names another.
+fn test_cargo() -> Command {
+    let mut c = cargo();
+    if std::env::var("THOXMAIL_MS_CLIENT_ID").unwrap_or_default().trim().is_empty() {
+        c.env("THOXMAIL_MS_CLIENT_ID", TEST_CLIENT_ID);
+    }
+    c
+}
+
 /// `cargo`, run from the workspace root. Every command xtask runs on the workspace passes
 /// `--locked`, so what CI checks (and cargo-deny audits) is the committed `Cargo.lock`, not a fresh
 /// resolution; a stale lock is an error, not something that is quietly rewritten.
@@ -336,13 +350,13 @@ fn cmd_test() -> Result<(), String> {
     };
     let nextest = cargo().args(["nextest", "--version"]).output().map(|o| o.status.success()).unwrap_or(false);
     if !nextest {
-        let mut c = cargo();
+        let mut c = test_cargo();
         c.args(["test", "--locked"]).args(&packages);
         return run(c, &format!("cargo test --locked {shown}"));
     }
     let filter = std::env::var("XTASK_TEST_FILTER").unwrap_or_default();
     let filter = filter.trim();
-    let mut c = cargo();
+    let mut c = test_cargo();
     c.args(["nextest", "run", "--locked", "--no-fail-fast"]).args(&packages);
     if filter.is_empty() {
         eprintln!("test: every test (no XTASK_TEST_FILTER)");
@@ -358,7 +372,7 @@ fn cmd_test() -> Result<(), String> {
         return Ok(());
     }
     eprintln!("test: doc-tests found ({}), running them", doctests.join(", "));
-    let mut c = cargo();
+    let mut c = test_cargo();
     c.args(["test", "--locked", "--doc"]).args(&packages);
     run(c, &format!("cargo test --locked --doc {shown}"))
 }

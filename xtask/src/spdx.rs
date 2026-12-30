@@ -33,8 +33,11 @@ fn split_shebang<'a>(file: &str, text: &'a str) -> (&'a str, &'a str) {
 /// Whether `text` starts with the lines of [`header`], whatever its line endings (a Windows
 /// checkout has CRLF).
 fn has_header(file: &str, text: &str) -> bool {
-    let mut lines = split_shebang(file, text).1.lines();
-    header(file).lines().all(|want| lines.next() == Some(want))
+    // A file THOX.ai LLC wrote for ThoxMail names it instead.
+    [header(file), header(file).replace("MailCraft contributors", "2026 THOX.ai LLC")].iter().any(|header| {
+        let mut lines = split_shebang(file, text).1.lines();
+        header.lines().all(|want| lines.next() == Some(want))
+    })
 }
 
 /// `text` with the lines of [`header`] put in.

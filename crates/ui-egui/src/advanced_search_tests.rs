@@ -572,8 +572,9 @@ fn saving_the_search_puts_it_above_the_favorite_folders() {
     let fav = w.state().hit.rect("searchFavorite", id).expect("the saved search");
     let shot = w.render().expect("the frame");
     let pixel = |x: f32, y: f32| *shot.get_pixel(x.round() as u32, y.round() as u32);
-    let cool = |p: image::Rgba<u8>| u16::from(p[2]) > u16::from(p[0]) + 12;
-    let bar = |p: image::Rgba<u8>| u16::from(p[2]) > u16::from(p[0]) + 80;
+    // Its wash and its mark are in the accent, green: more green than red.
+    let cool = |p: image::Rgba<u8>| u16::from(p[1]) > u16::from(p[0]) + 8;
+    let bar = |p: image::Rgba<u8>| u16::from(p[1]) > u16::from(p[0]) + 80;
     assert!(cool(pixel(fav.min.x + 70.0, fav.center().y)), "the saved search is the row that is on");
     assert!(bar(pixel(fav.min.x + 7.5, fav.center().y)), "the saved search has the mark");
     assert!(!bar(pixel(fav.min.x + 7.5, fav.max.y + 12.0)), "the favorite folder row is not marked as well");

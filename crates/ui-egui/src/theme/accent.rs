@@ -20,7 +20,10 @@ fn hex(v: u32) -> Color32 {
 /// The accent of a theme: the one colour that marks what is chosen, unread or in view.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Accent {
+    /// THOX.ai's brand green (TXF 5): #05A451 on dark windows, its action shade #047C3D on light
+    /// ones, where the brand green itself is too pale for text.
     #[default]
+    Green,
     Blue,
     Teal,
     Violet,
@@ -35,11 +38,12 @@ pub const DEFAULT_CUSTOM_COLOR: Color32 = Color32::from_rgb(0xC2, 0x18, 0x5B);
 
 impl Accent {
     /// In picker order.
-    pub const ALL: [Accent; 5] = [Accent::Blue, Accent::Teal, Accent::Violet, Accent::Graphite, Accent::Custom];
+    pub const ALL: [Accent; 6] = [Accent::Green, Accent::Blue, Accent::Teal, Accent::Violet, Accent::Graphite, Accent::Custom];
 
     /// The value used in `ui.json` and by the `ui.accent` command.
     pub fn code(self) -> &'static str {
         match self {
+            Accent::Green => "green",
             Accent::Blue => "blue",
             Accent::Teal => "teal",
             Accent::Violet => "violet",
@@ -55,6 +59,7 @@ impl Accent {
     /// The English name (translated with `tl!` where shown).
     pub fn label(self) -> &'static str {
         match self {
+            Accent::Green => "THOX green",
             Accent::Blue => "Blue",
             Accent::Teal => "Teal",
             Accent::Violet => "Violet",
@@ -77,6 +82,10 @@ impl Accent {
             today: hex(today),
         };
         match (self, dark, high_contrast) {
+            (Accent::Green, false, false) => row(0x047C3D, 0x047C3D, 0xFFFFFF, 0xE7F6EE, 0x036030, 0xF0FAF4, 0xEAF7F0),
+            (Accent::Green, true, false) => row(0x05A451, 0x37C77A, 0x09090B, 0x12321F, 0xBFF0D3, 0x14241B, 0x13291D),
+            (Accent::Green, false, true) => row(0x02522A, 0x02522A, 0xFFFFFF, 0xD3EFDF, 0x024020, 0xE6F6ED, 0xDDF2E6),
+            (Accent::Green, true, true) => row(0x6BDDA0, 0x8FE8B9, 0x09090B, 0x0F4025, 0xE2FAEC, 0x123321, 0x113A23),
             (Accent::Blue, false, false) => row(0x0F68F0, 0x0634C4, 0xFFFFFF, 0xE3EDFF, 0x0634C4, 0xEEF4FF, 0xEAF1FF),
             (Accent::Teal, false, false) => row(0x0B7F74, 0x085F57, 0xFFFFFF, 0xDCF2EF, 0x085F57, 0xECF8F6, 0xE6F6F3),
             (Accent::Violet, false, false) => row(0x6A4CF0, 0x4A2FC4, 0xFFFFFF, 0xECE8FF, 0x4A2FC4, 0xF3F0FF, 0xF0ECFF),
@@ -456,11 +465,11 @@ impl Tokens {
             self.hover_nav = panel.lerp_to_gamma(hover, 0.7);
             self.surface_sunken = surface.linear_multiply(0.55);
         } else {
-            let window = hex(0xF2F4F7);
-            let panel = hex(0xF8F9FB);
+            let window = hex(0xF4F4F5);
+            let panel = hex(0xFAFAFA);
             let surface = Color32::WHITE;
-            let text = hex(0x0A0D14);
-            let hover = hex(0xDCE2EB);
+            let text = Color32::BLACK;
+            let hover = hex(0xE4E4E7);
             self.title_bar = window;
             self.tab_strip = window;
             self.nav = window;
@@ -473,26 +482,26 @@ impl Tokens {
             self.ribbon = surface;
             self.menu = surface;
             self.text = text;
-            self.text_dim = hex(0x2B3342);
-            self.group_label = hex(0x2B3342);
-            self.text_disabled = hex(0x5C6678);
-            self.icon = hex(0x141A26);
-            self.border = hex(0x434F61);
-            self.border_strong = hex(0x2E3645);
-            self.input_border = hex(0x3F4A5C);
+            self.text_dim = hex(0x27272A);
+            self.group_label = hex(0x27272A);
+            self.text_disabled = hex(0x5F5F68);
+            self.icon = hex(0x18181B);
+            self.border = hex(0x46464E);
+            self.border_strong = hex(0x323238);
+            self.input_border = hex(0x3F3F46);
             self.field_edge = self.input_border;
-            self.rule = hex(0x8A94A6);
-            self.border_faint = hex(0x8A94A6);
+            self.rule = hex(0x8E8E97);
+            self.border_faint = hex(0x8E8E97);
             self.ribbon_edge = Stroke::new(1.0, self.border);
             self.hover = hover;
-            self.pressed = hex(0xC2CAD6);
-            self.track = hex(0x8A94A6);
-            self.pill_quiet = hex(0xE2E6ED);
-            self.selection_unfocused = hex(0xEBEEF3);
-            self.selection_edge_unfocused = hex(0x4A5568);
+            self.pressed = hex(0xCACACF);
+            self.track = hex(0x8E8E97);
+            self.pill_quiet = hex(0xE4E4E7);
+            self.selection_unfocused = hex(0xECECEE);
+            self.selection_edge_unfocused = hex(0x52525B);
             self.flagged_row = hex(0xFCE8EB);
             self.overdue = hex(0x8A140C);
-            self.off_hours = hex(0xF0F2F6);
+            self.off_hours = hex(0xF1F1F3);
             self.find_highlight = Color32::from_rgba_unmultiplied(0xFF, 0xD0, 0x00, 0xB0);
             self.red = hex(0xA31B1B);
             self.green = hex(0x105A33);

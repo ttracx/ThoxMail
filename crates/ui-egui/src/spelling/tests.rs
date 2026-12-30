@@ -265,7 +265,7 @@ fn a_custom_word_one_edit_away_is_offered_before_the_hosts() {
 #[test]
 fn the_built_in_list_is_asked_with_the_custom_dictionary() {
     assert!(thoxmail_spell::en_us().is_some(), "the built-in dictionary loads");
-    let issue = Issue { span: 0..8, word: "mailcraf".into() };
+    let issue = Issue { span: 0..7, word: "thoxmai".into() };
     let suggestions = Suggestions::new(&Quiet, thoxmail_spell::EN_US_TAG, issue, 0, &["thoxmail".into()]);
     assert!(suggestions.words.iter().any(|word| word.eq_ignore_ascii_case("thoxmail")), "{:?}", suggestions.words);
 }

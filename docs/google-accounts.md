@@ -1,6 +1,10 @@
 # Gmail and Google Workspace on the desktop
 
-> **Status:** desktop implementation; ThoxMail's registration verified by Google (restricted scope, after a CASA assessment at AL1), December 2026 · **Written:** 2026-11-03 · **Last updated:** 2026-12-10 · **Change:** patch
+> **Inherited from MailCraft.** ThoxMail is a fork, and this document came with it. Every release,
+> registration, verification, assessment, test run and signing key it reports was **MailCraft's**
+> (UCS Labs), not ThoxMail's. ThoxMail has none of them yet: see [UPSTREAM.md](UPSTREAM.md).
+
+> **Status:** desktop implementation; ThoxMail has no Google registration yet · **Written:** 2026-11-03 · **Last updated:** 2026-12-10 · **Change:** patch
 
 ThoxMail offers **Sign in with Google** first for new Google accounts when its Desktop OAuth
 registration is configured. **Use an app password instead** is a separate alternative. An
@@ -13,11 +17,9 @@ SMTP. It does not add Google Calendar or Contacts, nor Gmail access in the brows
 
 ## Add a Google account
 
-> **Verified by Google.** In December 2026 Google verified ThoxMail's access to Gmail (the
-> restricted `https://mail.google.com/` scope), after ThoxMail passed a CASA security assessment
-> at assurance level 1 (AL1). Any Gmail or Google Workspace address can sign in with Google,
-> unless a Workspace administrator blocks the app. An [app password](#app-password-alternative)
-> stays available as the alternative.
+> **Not available in ThoxMail yet.** Sign in with Google needs a Google registration of ThoxMail's
+> own, verified for the restricted `https://mail.google.com/` scope. MailCraft's was verified; it
+> does not carry over. Until then use an [app password](#app-password-alternative).
 
 1. Open **Send / Receive → Add Account**, enter your email address and continue. For a custom
    Workspace domain that is not recognised, select **Google — Gmail and Google Workspace** as
@@ -252,7 +254,7 @@ only after the relevant restriction is addressed.
 
 | What Google or ThoxMail says | What to check |
 |---|---|
-| The app is in testing; your account is not an approved test user | Only in a build with a development registration: ask that registration's owner to add the exact address to its Test users list. ThoxMail's own registration is verified and has no test-user list. |
+| The app is in testing; your account is not an approved test user | Only in a build with a development registration: ask that registration's owner to add the exact address to its Test users list. ThoxMail has no registration of its own yet. |
 | Your organisation blocks this app, or `admin_policy_enforced` | Ask your Google Workspace administrator to review the client and requested data access. Microsoft's administrator-consent page is not applicable. |
 | `org_internal` | The registration is restricted to its own organisation; an external account is outside that audience. |
 | `invalid_client` or `redirect_uri_mismatch` | The developer should check the matching Desktop client ID/secret and client type, not your mail-account password. |
@@ -375,9 +377,9 @@ coverage; this does not imply that every negative policy was forced on a real us
 The desktop flow and its documentation do not implement browser Gmail, Google Calendar or
 Google Contacts.
 
-Code review can proceed with a development registration. ThoxMail's own registration passed
-[Google's restricted-scope verification][verification] in December 2026, with a CASA assessment
-at AL1; the App Defense Alliance asks for revalidation every year. A development registration is
+Code review can proceed with a development registration. ThoxMail's own registration, once there
+is one, needs [Google's restricted-scope verification][verification] with a CASA assessment
+(MailCraft's passed at AL1 in December 2026); the App Defense Alliance asks for revalidation every year. A development registration is
 still limited to its test users, and a successful test-user sign-in there is not public-app
 approval. See [release readiness](releasing.md#google-desktop-oauth-release-readiness).
 

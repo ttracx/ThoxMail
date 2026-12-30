@@ -1319,7 +1319,7 @@ impl Message {
             return true;
         }
         let line = |name: &str, value: &str| format!("{name}: {value}").to_lowercase();
-        let ours = |name: &str| name.get(..12).is_some_and(|p| p.eq_ignore_ascii_case("x-thoxmail-"));
+        let ours = |name: &str| name.get(.."x-thoxmail-".len()).is_some_and(|p| p.eq_ignore_ascii_case("x-thoxmail-"));
         let all = self.all_headers();
         let rest: Vec<String> = if read.is_empty() {
             let people = |list: &[Address]| list.iter().map(Address::full).collect::<Vec<_>>().join(", ");

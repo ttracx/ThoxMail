@@ -1,6 +1,6 @@
 # Agent Handoff: ThoxMail
 
-Last verified: 2026-12-29 by Odette Lark
+Last verified: 2026-12-30 by Odette Lark
 Policy: THOX-REPO-001 v1.0
 
 ## Status
@@ -33,7 +33,7 @@ Policy: THOX-REPO-001 v1.0
 | Empty release keys | upstream's keys would let their releases install over ThoxMail |
 | #047C3D as the light accent | TXF's action shade; #05A451 fails 4.5:1 on white |
 | Theme follows the system | TXF defines light and dark; the owner's desktop decides |
-| Icon: chip with envelope core | the ThoxWork pattern; Tommy has not ruled on it yet |
+| Icon: chip with envelope core | the ThoxWork pattern; approved by Tommy 2026-12-30 |
 
 ## Validation
 Run on Linux x86_64, 2026-12-29, on this tree.

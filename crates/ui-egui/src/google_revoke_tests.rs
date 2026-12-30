@@ -6,9 +6,9 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, mpsc};
 
-use mailcraft_engine::Session;
-use mailcraft_model::sync::Tokens;
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::sync::Tokens;
 
 use super::*;
 
@@ -23,10 +23,10 @@ impl SecretStore for Store {
         }
         self.0.lock().unwrap().get(key).cloned()
     }
-    fn take_trouble(&self) -> Option<mailcraft_host::StoreTrouble> {
-        self.1.load(std::sync::atomic::Ordering::Relaxed).then_some(mailcraft_host::StoreTrouble::Locked)
+    fn take_trouble(&self) -> Option<thoxmail_host::StoreTrouble> {
+        self.1.load(std::sync::atomic::Ordering::Relaxed).then_some(thoxmail_host::StoreTrouble::Locked)
     }
-    fn set(&self, key: &str, value: &str) -> Result<(), mailcraft_host::SecretError> {
+    fn set(&self, key: &str, value: &str) -> Result<(), thoxmail_host::SecretError> {
         self.0.lock().unwrap().insert(key.to_string(), value.to_string());
         Ok(())
     }
@@ -40,7 +40,7 @@ type Sent = Arc<Mutex<Vec<String>>>;
 /// An app whose host revokes by recording the token and answering `answer` (`None`: the
 /// thread dies without a word).
 fn app(store: &Store, answer: Option<bool>) -> (MailApp, Sent) {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(1_791_993_600, 0), 1_791_993_600, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(1_791_993_600, 0), 1_791_993_600, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     app.services.secrets = Some(Arc::new(store.clone()));
@@ -75,7 +75,7 @@ fn tokens(email: &str, refresh: &str) -> Tokens {
         email: email.into(),
         access: format!("{refresh}-access").into(),
         refresh: refresh.into(),
-        expires_at: mailcraft_time::now() + 3600,
+        expires_at: thoxmail_time::now() + 3600,
         ..Default::default()
     }
 }

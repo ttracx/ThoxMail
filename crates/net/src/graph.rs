@@ -30,7 +30,7 @@
 //! main calendar (`POST /me/events`) or in another of its calendars
 //! (`POST /me/calendars/{id}/events`), one changed here has what changed sent
 //! (`PATCH /me/events/{id}`), one deleted here is deleted (`DELETE /me/events/{id}`). Each is
-//! named by the id that came with it ([`mailcraft_model::Origin`]); a new one goes with a mark
+//! named by the id that came with it ([`thoxmail_model::Origin`]); a new one goes with a mark
 //! (`transactionId`) that keeps a second try from making a second event.
 //!
 //! A series goes with its rule (`recurrence`) and its times by the clock in the owner's zone;
@@ -40,13 +40,13 @@
 //! cancellation when it is called off (`POST /me/events/{id}/cancel`, with a note). Somebody
 //! else's invitation is answered with `/accept`, `/tentativelyAccept` or `/decline`. **Nothing
 //! here decides to send mail**: an upload holds only what the mailbox was told to send
-//! (`mailcraft-engine` refuses to note such a change without the owner's yes).
+//! (`thoxmail-engine` refuses to note such a change without the owner's yes).
 //!
 //! An event also says how much it matters (`importance`), what the people invited are asked for
 //! (`responseRequested`, `allowNewTimeProposals`) and whether it is held online: a new one is
 //! made a Teams meeting with `isOnlineMeeting` and `onlineMeetingProvider`, and Graph's answer
 //! carries the link to join by (`onlineMeeting.joinUrl`). An account that can't have one gets
-//! the event without ([`mailcraft_model::remote::EventOutcome::online`] says so). An answer may
+//! the event without ([`thoxmail_model::remote::EventOutcome::online`] says so). An answer may
 //! propose another time (`proposedNewTime` of `/tentativelyAccept` and `/decline`), and a
 //! meeting is sent on with `POST /me/events/{id}/forward`: both are mail, and are in an upload
 //! only on the owner's yes. Graph has no way of moving an event from one calendar to another:
@@ -79,22 +79,22 @@ use std::borrow::Cow;
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
-use mailcraft_charset::base64::STANDARD;
-use mailcraft_mime_model::WriteOptions;
-use mailcraft_model::remote::{
+use serde_json::{Map, Value, json};
+use thoxmail_charset::base64::STANDARD;
+use thoxmail_mime_model::WriteOptions;
+use thoxmail_model::remote::{
     BusyTime, CalendarsDownload, CategoriesDownload, ContactsDownload, EventChangeKind, EventFields, EventOp, EventOutcome, EventResult, EventTime,
     EventsDownload, EventsUpload, EventsUploaded, FreeBusy, FreeBusyAsk, MAX_BUSY, MAX_CONTACTS, MAX_EVENT_OPS, MAX_EVENTS, MAX_REMOTE_CALENDARS,
     MAX_REMOTE_CATEGORIES, MAX_SCHEDULE_STRETCH, MAX_SCHEDULES, PersonSchedule, RemoteCalendar, RemoteContact, RemoteEvent, RemoteEventKind,
 };
-use mailcraft_model::remote_reminders::MAX_REMINDER_OPS;
-use mailcraft_model::sync::SharedRefusal;
-use mailcraft_model::{
+use thoxmail_model::remote_reminders::MAX_REMINDER_OPS;
+use thoxmail_model::sync::SharedRefusal;
+use thoxmail_model::{
     Address, Attendee, CalendarOwner, Category, Freq, Importance, Labeled, Message, OnlineMeeting, OnlineProvider, PostalAddress, Recurrence,
     Response, ResponseOptions, Rgb, Rights, ShowAs,
 };
-use mailcraft_proto::ProtoError;
-use mailcraft_time::{Date, DateTime, Timestamp, Weekday};
-use serde_json::{Map, Value, json};
+use thoxmail_proto::ProtoError;
+use thoxmail_time::{Date, DateTime, Timestamp, Weekday};
 
 use crate::NetError;
 use crate::http::{self, Reply, Request, Url};
@@ -213,7 +213,7 @@ pub struct SendOptions {
 /// Send one message through Microsoft Graph, as the owner of `token` (an access token for
 /// Graph). Graph also files a copy in the account's Sent Items.
 ///
-/// The message goes as it would over SMTP (`mailcraft_mime_model::write`), in base64. Graph has no
+/// The message goes as it would over SMTP (`thoxmail_mime_model::write`), in base64. Graph has no
 /// envelope: it reads who the message is for from the message's own header fields. So the `Bcc`
 /// field is written here, which it never is for SMTP; Exchange delivers to the people it names
 /// and leaves the field out of what everybody else gets.
@@ -279,7 +279,7 @@ pub struct EventsQuery {
     /// `/users/{address}/…` and nothing on `/me`. Empty for the account's own.
     pub shared: String,
     /// For the calendar of a Microsoft 365 group opened by its address (#2353): the group's id
-    /// ([`mailcraft_model::remote::group_id`]). Everything is then asked on `/groups/{id}/…`,
+    /// ([`thoxmail_model::remote::group_id`]). Everything is then asked on `/groups/{id}/…`,
     /// nothing on `/me` or `/users/…`, and the token is one that may read groups. Empty for every
     /// other calendar.
     pub group: String,
@@ -287,7 +287,7 @@ pub struct EventsQuery {
 
 /// [`events`] of any calendar of the account, with every series that happens in the stretch as
 /// itself too: its rule, when that is one the mailbox can keep
-/// ([`RemoteEvent::recurrence`](mailcraft_model::remote::RemoteEvent::recurrence)), beside its
+/// ([`RemoteEvent::recurrence`](thoxmail_model::remote::RemoteEvent::recurrence)), beside its
 /// occurrences in the stretch. The series are asked for together, twenty to a request.
 ///
 /// A series that couldn't be asked about just now is left out, and the download is as complete
@@ -315,7 +315,7 @@ pub struct EventOptions {
     /// written on `/users/{address}/…` and none on `/me`. Empty for the account's own.
     pub shared: String,
     /// For the calendar of a Microsoft 365 group opened by its address (#2353): the group's
-    /// id ([`mailcraft_model::remote::group_id`]). Every change is then written on
+    /// id ([`thoxmail_model::remote::group_id`]). Every change is then written on
     /// `/groups/{id}/…`, to that calendar alone, with a token that may change groups. Empty for
     /// every other upload.
     pub group: String,
@@ -465,21 +465,21 @@ struct Graph<'a> {
 }
 
 /// What stands in an address of Graph's for a shared mailbox (#70): `/users/{address}`, the
-/// address checked to be a plain one first ([`mailcraft_model::mailbox_address`]), so that it
+/// address checked to be a plain one first ([`thoxmail_model::mailbox_address`]), so that it
 /// names that mailbox and nothing else. Its `@` stays as it is (a path may have one), and
 /// anything of the local part that isn't a letter, a digit or `-._~` is written as `%XX`.
 pub(crate) fn shared_mailbox_path(address: &str) -> Result<String, NetError> {
     let refused = || NetError::Proto(ProtoError::Protocol("that isn't an address a shared mailbox can be opened at".into()));
-    let address = mailcraft_model::mailbox_address(address).ok_or_else(refused)?;
+    let address = thoxmail_model::mailbox_address(address).ok_or_else(refused)?;
     let (local, domain) = address.split_once('@').ok_or_else(refused)?;
     Ok(format!("/users/{}@{}", http::encode(local), http::encode(domain)))
 }
 
 /// What stands in an address of Graph's for a Microsoft 365 group (#2353): `/groups/{id}`, the id
-/// checked to be one first ([`mailcraft_model::remote::group_id`]), so that it names that group
+/// checked to be one first ([`thoxmail_model::remote::group_id`]), so that it names that group
 /// and nothing else.
 pub(crate) fn group_path(id: &str) -> Result<String, NetError> {
-    let id = mailcraft_model::remote::group_id(id)
+    let id = thoxmail_model::remote::group_id(id)
         .ok_or_else(|| NetError::Proto(ProtoError::Protocol("that isn't the id of a group whose calendar can be read".into())))?;
     Ok(format!("/groups/{id}"))
 }
@@ -588,7 +588,7 @@ impl<'a> Graph<'a> {
                     tries = tries.saturating_sub(1);
                 }
                 Ok(reply) if matches!(reply.status, 429 | 503 | 504) => {
-                    let wait = pace.retry.wait_before(tries.saturating_add(1), wait_of(reply.retry_after.as_deref(), mailcraft_time::now()));
+                    let wait = pace.retry.wait_before(tries.saturating_add(1), wait_of(reply.retry_after.as_deref(), thoxmail_time::now()));
                     // Everybody asking this mailbox waits, not just this request.
                     pace.gate.pause(wait);
                     log::debug!("graph: busy (status {}), every request of the mailbox waits {} s", reply.status, wait.as_secs());
@@ -734,7 +734,7 @@ impl<'a> Graph<'a> {
             drop(permit);
             match asked {
                 Ok(reply) if matches!(reply.status, 429 | 503) => {
-                    let wait = pace.retry.wait_before(tries.saturating_add(1), wait_of(reply.retry_after.as_deref(), mailcraft_time::now()));
+                    let wait = pace.retry.wait_before(tries.saturating_add(1), wait_of(reply.retry_after.as_deref(), thoxmail_time::now()));
                     pace.gate.pause(wait);
                     if tries >= pace.retry.tries || wait > pace.retry.longest_wait {
                         return Ok(reply);
@@ -758,7 +758,7 @@ impl<'a> Graph<'a> {
                 return NetError::SharedRefused(why);
             }
         }
-        refusal(doing, reply, sent, mailcraft_time::now())
+        refusal(doing, reply, sent, thoxmail_time::now())
     }
 
     /// Read a list page by page, handing every entry to `take`, `most` of them at most. Whether
@@ -858,7 +858,7 @@ fn wait_of(retry_after: Option<&str>, now: Timestamp) -> Option<u32> {
     let text = retry_after?.trim();
     let seconds = match text.parse::<u64>() {
         Ok(seconds) => seconds,
-        Err(_) => u64::try_from(mailcraft_time::parse_rfc5322(text)?.0.saturating_sub(now)).unwrap_or(0),
+        Err(_) => u64::try_from(thoxmail_time::parse_rfc5322(text)?.0.saturating_sub(now)).unwrap_or(0),
     };
     u32::try_from(seconds.min(MAX_WAIT)).ok()
 }
@@ -926,12 +926,12 @@ fn send_recording_at(base: &str, token: &str, message: &Message, options: &SendO
     // itself without them. Checked all before any goes; each is written out only as it goes, so
     // that never more than one is held written (CodeRabbit on #1116). The whole message first, as
     // SMTP and Exchange: a Bcc recipient with no Encrypted message of their own stops it (#2222).
-    if mailcraft_mime_model::encryption_missing(message) {
+    if thoxmail_mime_model::encryption_missing(message) {
         return Err(NetError::Config("it was to be Encrypted and wasn't, so it wasn't sent".into()));
     }
     let mut parts: Vec<(Option<String>, Message)> = Vec::new();
     for (address, copy) in message.blind_messages(true) {
-        if mailcraft_mime_model::body_not_encrypted(&copy) {
+        if thoxmail_mime_model::body_not_encrypted(&copy) {
             return Err(NetError::Config("it was to be Encrypted and wasn't, so it wasn't sent".into()));
         }
         mime_body_with(&copy, options)?;
@@ -953,17 +953,17 @@ fn send_recording_at(base: &str, token: &str, message: &Message, options: &SendO
             // A delivery receipt is not a header, so `sendMail` would drop it. The copy that is
             // filed is made a draft, the flag set, and that draft sent. It stays in Sent Items.
             let mut done =
-                mailcraft_model::sync::SendDone { message: message.id, outcome: mailcraft_model::sync::SendOutcome::Waits, ..Default::default() };
+                thoxmail_model::sync::SendDone { message: message.id, outcome: thoxmail_model::sync::SendOutcome::Waits, ..Default::default() };
             mail::send_with_receipt(&graph, message.id, part, body, "", &mut done)?;
             match done.outcome {
-                mailcraft_model::sync::SendOutcome::Sent => {}
-                mailcraft_model::sync::SendOutcome::Held { lost: true, .. } => {
+                thoxmail_model::sync::SendOutcome::Sent => {}
+                thoxmail_model::sync::SendOutcome::Held { lost: true, .. } => {
                     return Err(NetError::Proto(ProtoError::Rejected("Microsoft didn't say whether a message went".into())));
                 }
-                mailcraft_model::sync::SendOutcome::Held { lost: false, ref why } if went.is_empty() && why == mail::MAY_NOT_SEND => {
+                thoxmail_model::sync::SendOutcome::Held { lost: false, ref why } if went.is_empty() && why == mail::MAY_NOT_SEND => {
                     return Err(NetError::Forbidden("Microsoft says this account may not send it".into()));
                 }
-                mailcraft_model::sync::SendOutcome::Held { lost: false, ref why } if !why.is_empty() => {
+                thoxmail_model::sync::SendOutcome::Held { lost: false, ref why } if !why.is_empty() => {
                     return Err(NetError::Config(why.clone().into()));
                 }
                 _ => return Err(NetError::Config("Microsoft didn't take the message; it wasn't sent".into())),
@@ -976,9 +976,9 @@ fn send_recording_at(base: &str, token: &str, message: &Message, options: &SendO
             }
         } else {
             // The others are not filed: made a draft, marked to go without a copy, and sent.
-            let mut done = mailcraft_model::sync::SendDone {
+            let mut done = thoxmail_model::sync::SendDone {
                 message: message.id,
-                outcome: mailcraft_model::sync::SendOutcome::Waits,
+                outcome: thoxmail_model::sync::SendOutcome::Waits,
                 draft: None,
                 draft_left: String::new(),
                 blind_sent: Vec::new(),
@@ -986,13 +986,13 @@ fn send_recording_at(base: &str, token: &str, message: &Message, options: &SendO
             };
             mail::send_unfiled(&graph, body, message_id, message.delivery_receipt, &mut done)?;
             match done.outcome {
-                mailcraft_model::sync::SendOutcome::Sent => {}
-                mailcraft_model::sync::SendOutcome::Held { lost: true, .. } => {
+                thoxmail_model::sync::SendOutcome::Sent => {}
+                thoxmail_model::sync::SendOutcome::Held { lost: true, .. } => {
                     return Err(NetError::Proto(ProtoError::Rejected("Microsoft didn't say whether a message went".into())));
                 }
                 // Not allowed to send this way, before anybody had theirs: the mail server gets its
                 // turn, as for the message itself (CodeRabbit on #1116).
-                mailcraft_model::sync::SendOutcome::Held { lost: false, ref why } if went.is_empty() && why == mail::MAY_NOT_SEND => {
+                thoxmail_model::sync::SendOutcome::Held { lost: false, ref why } if went.is_empty() && why == mail::MAY_NOT_SEND => {
                     return Err(NetError::Forbidden("Microsoft says this account may not send it".into()));
                 }
                 _ => return Err(NetError::Config("Microsoft didn't take a message for a Bcc recipient; it wasn't sent".into())),
@@ -1013,11 +1013,11 @@ fn mime_body(message: &Message) -> Result<String, NetError> {
 
 fn mime_body_with(message: &Message, options: &SendOptions) -> Result<String, NetError> {
     // A message to be Digitally signed that isn't goes nowhere (#30 R19).
-    if mailcraft_mime_model::signature_missing(message) {
+    if thoxmail_mime_model::signature_missing(message) {
         return Err(NetError::Config("it was to be Digitally signed and wasn't, so it wasn't sent".into()));
     }
     // And one to be Encrypted that isn't goes nowhere either (#30 part 7).
-    if mailcraft_mime_model::encryption_missing(message) {
+    if thoxmail_mime_model::encryption_missing(message) {
         return Err(NetError::Config("it was to be Encrypted and wasn't, so it wasn't sent".into()));
     }
     // Leaving someone out silently would be worse than not sending.
@@ -1037,10 +1037,10 @@ fn mime_body_with(message: &Message, options: &SendOptions) -> Result<String, Ne
         return Err(NetError::Config("the message has no recipients".into()));
     }
     // A message that was never dated is dated now, as it is for SMTP.
-    let message = if message.date == 0 { Cow::Owned(Message { date: mailcraft_time::now(), ..message.clone() }) } else { Cow::Borrowed(message) };
-    let offset_minutes = options.offset_minutes.unwrap_or_else(|| mailcraft_time::local_offset_minutes(message.date));
+    let message = if message.date == 0 { Cow::Owned(Message { date: thoxmail_time::now(), ..message.clone() }) } else { Cow::Borrowed(message) };
+    let offset_minutes = options.offset_minutes.unwrap_or_else(|| thoxmail_time::local_offset_minutes(message.date));
     // With the Bcc field: it is the only way Graph learns of those it names.
-    let mime = mailcraft_mime_model::write_to_send(&message, &WriteOptions { include_bcc: true, offset_minutes });
+    let mime = thoxmail_mime_model::write_to_send(&message, &WriteOptions { include_bcc: true, offset_minutes });
     if mime.len() > MAX_MESSAGE {
         return Err(NetError::Config("the message is too large to send through Microsoft Graph".into()));
     }
@@ -1058,7 +1058,7 @@ fn events_in_at(base: &str, token: &str, query: &EventsQuery) -> Result<EventsDo
     if to <= from {
         return Err(NetError::Config("the calendar was asked for a stretch of time with no length".into()));
     }
-    let calendar = mailcraft_model::remote::clean_key(&query.calendar);
+    let calendar = thoxmail_model::remote::clean_key(&query.calendar);
     if calendar.is_empty() != query.calendar.trim().is_empty() {
         return Err(NetError::Config("the calendar that was asked for isn't one the server could have".into()));
     }
@@ -1119,7 +1119,7 @@ fn events_in_at(base: &str, token: &str, query: &EventsQuery) -> Result<EventsDo
     // Every series that happens in the stretch, and those the mailbox expected to: as themselves.
     let mut wanted: Vec<String> = Vec::new();
     let named = download.events.iter().map(|event| &event.series).chain(&query.series);
-    for series in named.map(|series| mailcraft_model::remote::clean_key(series)).filter(|series| !series.is_empty()) {
+    for series in named.map(|series| thoxmail_model::remote::clean_key(series)).filter(|series| !series.is_empty()) {
         if wanted.len() < MAX_SERIES && !wanted.contains(&series) {
             wanted.push(series);
         }
@@ -1253,7 +1253,7 @@ fn series_of(entry: &Value, id: &str) -> Option<Box<RemoteEvent>> {
 
 /// [`events_at`], asking for `fields` of each event of `calendar` (empty: the main one).
 fn events_with(graph: &Graph<'_>, calendar: &str, from: Timestamp, to: Timestamp, fields: &str) -> Result<EventsDownload, NetError> {
-    let (start, end) = (mailcraft_time::format_iso_utc(from), mailcraft_time::format_iso_utc(to));
+    let (start, end) = (thoxmail_time::format_iso_utc(from), thoxmail_time::format_iso_utc(to));
     let query = http::form(&[("startDateTime", &start), ("endDateTime", &end), ("$top", PAGE_SIZE), ("$select", fields)]);
     let mut download = EventsDownload { from, to, complete: true, ..Default::default() };
     let mut seen: HashSet<String> = HashSet::new();
@@ -1330,7 +1330,7 @@ fn event_body(fields: &EventFields, mark: &str, zone: &str, own: bool) -> Option
     }
     if let Some(EventTime { start, end, all_day }) = fields.time {
         // A whole-day event is whole days: at least one, from midnight to midnight.
-        let end = if all_day { end.max(start.saturating_add(mailcraft_time::DAY)) } else { end.max(start) };
+        let end = if all_day { end.max(start.saturating_add(thoxmail_time::DAY)) } else { end.max(start) };
         // The zones it has of its own, by the names Graph has for them.
         let zones = fields.zones.as_ref().filter(|_| !all_day);
         let named = zones.filter(|_| own).and_then(|zones| {
@@ -1455,7 +1455,7 @@ fn forward_body(op: &EventOp) -> Option<String> {
     let to: Vec<Value> = op
         .to
         .iter()
-        .take(mailcraft_model::remote::MAX_FORWARD)
+        .take(thoxmail_model::remote::MAX_FORWARD)
         .filter(|who| is_address(who.email.trim()))
         .map(|who| json!({"EmailAddress": {"Address": who.email.trim(), "Name": who.name.trim()}}))
         .collect();
@@ -1469,7 +1469,7 @@ fn online_of(entry: &Value) -> (Option<bool>, String) {
         "" => text(entry, "onlineMeetingUrl"),
         link => link,
     };
-    let link = if link.len() <= mailcraft_model::MAX_JOIN_LINK { OnlineMeeting::clean_link(link).unwrap_or_default() } else { String::new() };
+    let link = if link.len() <= thoxmail_model::MAX_JOIN_LINK { OnlineMeeting::clean_link(link).unwrap_or_default() } else { String::new() };
     (entry.get("isOnlineMeeting").and_then(Value::as_bool), link)
 }
 
@@ -1588,8 +1588,8 @@ fn push_events_at(base: &str, token: &str, upload: &EventsUpload, options: &Even
     // opened by address).
     if let Some(rename) = upload.rename.as_ref().filter(|_| answered && !graph.shared()) {
         let mut lists = vec!["/v1.0/me/calendar/events".to_string()];
-        let own = rename.calendars.iter().map(|id| mailcraft_model::remote::clean_key(id));
-        for id in own.filter(|id| !id.is_empty() && people::address_of(id).is_none()).take(mailcraft_model::remote::MAX_RENAMED_CALENDARS) {
+        let own = rename.calendars.iter().map(|id| thoxmail_model::remote::clean_key(id));
+        for id in own.filter(|id| !id.is_empty() && people::address_of(id).is_none()).take(thoxmail_model::remote::MAX_RENAMED_CALENDARS) {
             lists.push(format!("{CALENDARS}/{}/events", http::encode(&id)));
         }
         let came = recategorize::rename(&graph, &recategorize::Items { lists, item: "/me/events/".into() }, rename, None, &mut |_, _| {});
@@ -1869,8 +1869,8 @@ impl Graph<'_> {
         if series.is_empty() || time == 0 {
             return Ok(None);
         }
-        let (from, to) = (time.saturating_sub(mailcraft_time::DAY), time.saturating_add(mailcraft_time::DAY));
-        let (start, end) = (mailcraft_time::format_iso_utc(from), mailcraft_time::format_iso_utc(to));
+        let (from, to) = (time.saturating_sub(thoxmail_time::DAY), time.saturating_add(thoxmail_time::DAY));
+        let (start, end) = (thoxmail_time::format_iso_utc(from), thoxmail_time::format_iso_utc(to));
         let query = http::form(&[
             ("startDateTime", &start),
             ("endDateTime", &end),
@@ -1888,7 +1888,7 @@ impl Graph<'_> {
             let page = page_of(&reply.body)?;
             let mut best: Option<(i64, Found)> = None;
             for entry in page.entries.iter().take(200) {
-                let found = Found::of(entry, mailcraft_model::remote::clean_key(text(entry, "id")));
+                let found = Found::of(entry, thoxmail_model::remote::clean_key(text(entry, "id")));
                 let all_day = found.all_day;
                 // A whole-day one is named by its day, wherever it was made (its midnight there can be
                 // nearer to the day before's or after's here); a timed one by when the series has it.
@@ -1939,9 +1939,9 @@ impl Found {
         let start = when(entry.get("start"));
         // Graph names a day by its midnight, UTC's or that of the zone the event was made in.
         let midnight = |at: Timestamp| {
-            let at_midnight = |time: &mailcraft_time::DateTime| time.seconds_of_day() == 0;
-            let zone = Some(text(entry, "originalStartTimeZone").trim()).filter(|zone| zone.len() <= MAX_ZONE).and_then(mailcraft_time::Zone::named);
-            let there = Some(mailcraft_time::DateTime::from_timestamp(at, 0)).filter(at_midnight);
+            let at_midnight = |time: &thoxmail_time::DateTime| time.seconds_of_day() == 0;
+            let zone = Some(text(entry, "originalStartTimeZone").trim()).filter(|zone| zone.len() <= MAX_ZONE).and_then(thoxmail_time::Zone::named);
+            let there = Some(thoxmail_time::DateTime::from_timestamp(at, 0)).filter(at_midnight);
             there.or_else(|| zone.map(|zone| zone.wall(at)).filter(at_midnight)).map(|day| day.to_timestamp(0))
         };
         Found { id, start: if all_day { start.and_then(midnight) } else { start }, all_day }
@@ -2007,7 +2007,7 @@ fn text<'v>(of: &'v Value, name: &str) -> &'v str {
 
 /// The instant a text names (ISO 8601, read as UTC when it names no zone of its own).
 fn instant(text: &str) -> Option<Timestamp> {
-    if text.len() > MAX_DATE { None } else { mailcraft_time::iso_to_timestamp(text, 0) }
+    if text.len() > MAX_DATE { None } else { thoxmail_time::iso_to_timestamp(text, 0) }
 }
 
 /// The instant in `{"dateTime": "2026-10-12T13:00:00.0000000", "timeZone": "UTC"}`. UTC is what
@@ -2018,8 +2018,8 @@ fn when(value: Option<&Value>) -> Option<Timestamp> {
     if !zone.is_empty() && !UTC.iter().any(|utc| utc.eq_ignore_ascii_case(zone)) {
         // Not what was asked for, but a zone that is known says when it is all the same. One
         // that isn't is not read: nothing is guessed.
-        let known = Some(zone).filter(|zone| zone.len() <= MAX_ZONE).and_then(mailcraft_time::Zone::named)?;
-        let written = Some(text(value, "dateTime")).filter(|text| text.len() <= MAX_DATE).and_then(mailcraft_time::parse_iso)?;
+        let known = Some(zone).filter(|zone| zone.len() <= MAX_ZONE).and_then(thoxmail_time::Zone::named)?;
+        let written = Some(text(value, "dateTime")).filter(|text| text.len() <= MAX_DATE).and_then(thoxmail_time::parse_iso)?;
         return match written {
             (wall, None) => Some(known.instant(wall)),
             (wall, Some(offset)) => Some(wall.to_timestamp(offset)),
@@ -2031,8 +2031,8 @@ fn when(value: Option<&Value>) -> Option<Timestamp> {
 /// The name Graph knows a zone by, with the zone: the name Windows has for it when it has one
 /// (which Exchange is sure to know), else its name in the IANA database, which Graph takes for
 /// most zones. `None` for a name that is no zone, and for an offset, which Graph has no name for.
-fn graph_zone(name: &str) -> Option<(mailcraft_time::Zone, String)> {
-    let zone = Some(name).filter(|name| name.len() <= MAX_ZONE).and_then(mailcraft_time::Zone::named)?;
+fn graph_zone(name: &str) -> Option<(thoxmail_time::Zone, String)> {
+    let zone = Some(name).filter(|name| name.len() <= MAX_ZONE).and_then(thoxmail_time::Zone::named)?;
     let known = match zone.windows_name() {
         Some(windows) => windows.to_string(),
         None if zone.id().contains('/') => zone.id(),
@@ -2057,8 +2057,8 @@ fn by_clock_in(zone: &str, start: Timestamp, end: Timestamp) -> Option<(DateTime
     let offset_at = |instant: Timestamp| clock.offset_at(instant);
     let read = |instant: Timestamp| {
         let wall = clock.wall(instant);
-        let first = mailcraft_model::zoned::instant_of(wall, false, &offset_at);
-        let second = mailcraft_model::zoned::instant_of(wall, true, &offset_at);
+        let first = thoxmail_model::zoned::instant_of(wall, false, &offset_at);
+        let second = thoxmail_model::zoned::instant_of(wall, true, &offset_at);
         (first == instant && second == instant).then_some(wall)
     };
     Some((read(start)?, read(end)?, name))
@@ -2175,10 +2175,10 @@ fn online_meeting(entry: &Value) -> Option<OnlineMeeting> {
 }
 
 /// Another time that one of the people invited proposes (`proposedNewTime` of an attendee).
-fn proposal_of(attendee: &Value) -> Option<mailcraft_model::remote::RemoteProposal> {
+fn proposal_of(attendee: &Value) -> Option<thoxmail_model::remote::RemoteProposal> {
     let proposed = attendee.get("proposedNewTime").filter(|proposed| proposed.is_object())?;
     let (start, end) = (when(proposed.get("start"))?, when(proposed.get("end"))?);
-    Some(mailcraft_model::remote::RemoteProposal { from: person(attendee), start, end: end.max(start) })
+    Some(thoxmail_model::remote::RemoteProposal { from: person(attendee), start, end: end.max(start) })
 }
 
 /// The names Graph has for the days of the week, and for which one of a month is meant.
@@ -2336,7 +2336,7 @@ fn contact_of(entry: &Value) -> Option<RemoteContact> {
         addresses: vec![postal(entry, "businessAddress", "work"), postal(entry, "homeAddress", "home"), postal(entry, "otherAddress", "other")],
         websites: vec![text(entry, "businessHomePage").to_string()],
         // The day as it is written: a birthday is a day, whatever time of it the server adds.
-        birthday: Some(text(entry, "birthday")).filter(|day| day.len() <= MAX_DATE).and_then(mailcraft_time::parse_iso).map(|(day, _)| day.date),
+        birthday: Some(text(entry, "birthday")).filter(|day| day.len() <= MAX_DATE).and_then(thoxmail_time::parse_iso).map(|(day, _)| day.date),
         notes: text(entry, "personalNotes").to_string(),
         modified: instant(text(entry, "lastModifiedDateTime")).unwrap_or(0),
         // (An answer that doesn't say leaves them as they are here.)
@@ -2411,16 +2411,16 @@ fn calendar_color(name: &str) -> Option<Rgb> {
 }
 
 /// Our own colour for the numbered colour Graph gives a category (`preset0` to `preset24`);
-/// grey for none or any other ([`mailcraft_model::outlook_colors`]).
+/// grey for none or any other ([`thoxmail_model::outlook_colors`]).
 fn category_color(name: &str) -> Rgb {
-    mailcraft_model::outlook_colors::outlook_color(name)
+    thoxmail_model::outlook_colors::outlook_color(name)
 }
 
 /// One calendar of a list as the mailbox can take it, in the group called `group`.
 fn calendar_of(entry: &Value, group: &str) -> Option<RemoteCalendar> {
     let id = text(entry, "id");
     // (An id that says it was opened by address is never one a server's list can bring: #70.)
-    (!id.is_empty() && !id.starts_with(mailcraft_model::remote::OPENED_PREFIX)).then(|| RemoteCalendar {
+    (!id.is_empty() && !id.starts_with(thoxmail_model::remote::OPENED_PREFIX)).then(|| RemoteCalendar {
         id: id.to_string(),
         name: text(entry, "name").to_string(),
         color: Rgb::parse(text(entry, "hexColor")).or_else(|| calendar_color(text(entry, "color"))),
@@ -2477,7 +2477,7 @@ fn calendars_at(base: &str, token: &str, shared: Option<&str>) -> Result<Calenda
     let mut groups: Vec<(String, String)> = Vec::new();
     let query = http::form(&[("$top", PAGE_SIZE), ("$select", "id,name")]);
     let grouped = graph.list(Doing::Calendar, graph.url(&format!("{CALENDAR_GROUPS}?{query}")), &[], MAX_GROUPS, &mut |entry: &Value| {
-        let id = mailcraft_model::remote::clean_key(text(entry, "id"));
+        let id = thoxmail_model::remote::clean_key(text(entry, "id"));
         if !id.is_empty() {
             groups.push((id, text(entry, "name").to_string()));
         }

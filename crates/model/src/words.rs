@@ -146,7 +146,7 @@ fn push_folded(c: char, out: &mut String) -> usize {
 
 /// Call `f` with each word of `text`, folded ([`fold`]), in order, until it returns `true`;
 /// returns whether it did. Nothing is allocated but one word's room. A character that shows
-/// nothing (a soft hyphen, a zero-width space: `mailcraft_names::is_format`) is passed over, as
+/// nothing (a soft hyphen, a zero-width space: `thoxmail_names::is_format`) is passed over, as
 /// the word it stands in is shown whole.
 pub fn each(text: &str, mut f: impl FnMut(&str) -> bool) -> bool {
     each_at(text, |word, _| f(word))
@@ -161,7 +161,7 @@ pub fn each_at(text: &str, mut f: impl FnMut(&str, Range<usize>) -> bool) -> boo
     let (mut start, mut end) = (0usize, 0usize);
     for (i, c) in text.char_indices() {
         let next = i.saturating_add(c.len_utf8());
-        if is_mark(c) || mailcraft_names::is_format(c) {
+        if is_mark(c) || thoxmail_names::is_format(c) {
             if !word.is_empty() {
                 end = next;
             }

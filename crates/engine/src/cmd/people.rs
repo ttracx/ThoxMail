@@ -4,9 +4,9 @@
 
 use std::collections::HashMap;
 
-use mailcraft_model::{AccountChoice, Address, Contact, Id, Labeled, Mailbox, PostalAddress};
-use mailcraft_time::Date;
 use serde_json::{Value, json};
+use thoxmail_model::{AccountChoice, Address, Contact, Id, Labeled, Mailbox, PostalAddress};
+use thoxmail_time::Date;
 
 use super::contacts_remote;
 use super::tasks::kept_at;
@@ -70,7 +70,7 @@ pub fn specs() -> Vec<CommandSpec> {
 
 const ONE: &str = r#"{"id"?: number} (default: the selected contact). An `id` that names nothing (null, text, 0, a fraction) is refused"#;
 const GET: &str = r#"{"id"?: number} (default: the selected contact). An `id` that names nothing (null, text, 0, a fraction) is refused. Its "picture" is {"type": "image/png" | "image/jpeg" | "image/gif", "bytes": number} or null: never the picture itself"#;
-const CONTACT: &str = r#"{"first"?: string, "last"?: string, "displayName"?: string, "company"?: string, "title"?: string, "department"?: string, "nickname"?: string, "email"?: string (primary) | "emails"?: [{"label", "value"}], "phone"?: string | "phones"?: [{"label", "value"}], "address"?: {"label", "street", "city", "region", "postalCode", "country", "key"?: string (which of the contact's addresses it is, as people.get gives it: kept, however its text changes, its server's entry is edited, with what MailCraft doesn't show of it, while that entry still says what it said when read; a key the contact hasn't, one two addresses give, or one given to what reads as another of its addresses, is kept by none; an address that says what its key's does is that one, unchanged; without one, an address its server has word for word, the only one of its kind, keeps that entry, any other is a new one)} (the first; the others stay) | "addresses"?: [{the same}] (all of them afterwards, in order), "website"?: string, "birthday"?: "YYYY-MM-DD" | null, "notes"?: string, "categories"?: [string], "favorite"?: bool, "keys"?: [{"keep": number (the card's key at that place, as people.get lists them)} | {"data": base64 (a Public key from a file: an X.509 certificate for mail or an OpenPGP Public key; a private key is refused)}] (the card's keys afterwards, in order; what isn't kept goes), "keepAddressList"?: bool (people.new only: true keeps an address list People shows in view, as Add to Contacts on its card does; by default People shows the contacts), "folder"?: number (people.new only: the contacts folder it goes in, 0 for On this computer; default: the folder the list shows alone (view.peopleFolder); else with one account that keeps contacts, its main folder; with more, the account the list shows, else the folder last used, else that of the first of them down the folder pane that has one to write to)} — in a folder an account's server keeps, it goes to the server too (people.get says "notSent" until it has, and "localOnly": {"emails", "phones", "addresses", "websites": [index]} for the entries its server has no place for, which stay on this computer; nothing is ever refused for that); the list moves to show it"#;
+const CONTACT: &str = r#"{"first"?: string, "last"?: string, "displayName"?: string, "company"?: string, "title"?: string, "department"?: string, "nickname"?: string, "email"?: string (primary) | "emails"?: [{"label", "value"}], "phone"?: string | "phones"?: [{"label", "value"}], "address"?: {"label", "street", "city", "region", "postalCode", "country", "key"?: string (which of the contact's addresses it is, as people.get gives it: kept, however its text changes, its server's entry is edited, with what ThoxMail doesn't show of it, while that entry still says what it said when read; a key the contact hasn't, one two addresses give, or one given to what reads as another of its addresses, is kept by none; an address that says what its key's does is that one, unchanged; without one, an address its server has word for word, the only one of its kind, keeps that entry, any other is a new one)} (the first; the others stay) | "addresses"?: [{the same}] (all of them afterwards, in order), "website"?: string, "birthday"?: "YYYY-MM-DD" | null, "notes"?: string, "categories"?: [string], "favorite"?: bool, "keys"?: [{"keep": number (the card's key at that place, as people.get lists them)} | {"data": base64 (a Public key from a file: an X.509 certificate for mail or an OpenPGP Public key; a private key is refused)}] (the card's keys afterwards, in order; what isn't kept goes), "keepAddressList"?: bool (people.new only: true keeps an address list People shows in view, as Add to Contacts on its card does; by default People shows the contacts), "folder"?: number (people.new only: the contacts folder it goes in, 0 for On this computer; default: the folder the list shows alone (view.peopleFolder); else with one account that keeps contacts, its main folder; with more, the account the list shows, else the folder last used, else that of the first of them down the folder pane that has one to write to)} — in a folder an account's server keeps, it goes to the server too (people.get says "notSent" until it has, and "localOnly": {"emails", "phones", "addresses", "websites": [index]} for the entries its server has no place for, which stay on this computer; nothing is ever refused for that); the list moves to show it"#;
 
 fn needs_contact(s: &Session) -> Option<&'static str> {
     if s.sel.contact.is_none() { Some("select a contact first") } else { None }
@@ -84,7 +84,7 @@ fn needs_changeable_contact(s: &Session) -> Option<&'static str> {
 }
 
 /// Whether the account's contacts are read from its server, as its row says
-/// ([`mailcraft_model::AccountRow::can_sync_contacts`]).
+/// ([`thoxmail_model::AccountRow::can_sync_contacts`]).
 pub fn keeps_contacts(mailbox: &Mailbox, account: Id) -> bool {
     mailbox.account_row(account).is_some_and(|a| a.can_sync_contacts())
 }
@@ -129,11 +129,11 @@ pub fn contact_accounts(mailbox: &Mailbox) -> Vec<Id> {
 /// as it is asked often: of every contact the list counts while On this computer is chosen
 /// ([`shows`]), and by the window each time it draws People. A row ([`Mailbox::account_row`]) goes
 /// over the accounts again, so one is made only for an account
-/// [`mailcraft_model::AccountRow::can_sync_contacts`] may say yes of: one
-/// [`mailcraft_model::Account::keeps_contacts`] says yes of, or one whose JMAP server or contacts
+/// [`thoxmail_model::AccountRow::can_sync_contacts`] may say yes of: one
+/// [`thoxmail_model::Account::keeps_contacts`] says yes of, or one whose JMAP server or contacts
 /// server (CardDAV) has listed an address book ([`Mailbox::has_address_book`]).
 pub fn has_contact_accounts(mailbox: &Mailbox) -> bool {
-    let may_keep = |a: &mailcraft_model::Account| a.keeps_contacts() || mailbox.has_address_book(a);
+    let may_keep = |a: &thoxmail_model::Account| a.keeps_contacts() || mailbox.has_address_book(a);
     mailbox.accounts.iter().filter(|a| !a.is_archive() && may_keep(a)).any(|a| keeps_contacts(mailbox, a.id))
 }
 
@@ -498,7 +498,7 @@ fn contact_json(mailbox: &Mailbox, c: &Contact) -> Value {
         "picture": picture_json(c),
     });
     // What the folder's server has no place for: said only when there is some (#1917).
-    let local = mailcraft_model::contact_sync::local_only(mailbox, c);
+    let local = thoxmail_model::contact_sync::local_only(mailbox, c);
     if let (false, Some(map)) = (local.is_empty(), out.as_object_mut()) {
         map.insert("localOnly".into(), json!(local));
     }
@@ -554,9 +554,9 @@ fn favorite(s: &mut Session, v: &Value) -> CmdResult {
 /// (#661), so that the two never differ.
 pub(crate) fn categorizing(s: &Session, v: &Value) -> Result<(Id, String, Id, bool), CmdError> {
     let id = target(s, v)?;
-    let name = mailcraft_model::remote::category_name(p::req_str(v, "category")?).ok_or_else(|| bad("`category` is empty"))?;
+    let name = thoxmail_model::remote::category_name(p::req_str(v, "category")?).ok_or_else(|| bad("`category` is empty"))?;
     let c = s.mailbox.contact(id).ok_or_else(|| failed!("no contact with id {id}", id))?;
-    let (account, has) = (c.origin.account, c.categories.iter().any(|x| mailcraft_model::sync::same_category(x, &name)));
+    let (account, has) = (c.origin.account, c.categories.iter().any(|x| thoxmail_model::sync::same_category(x, &name)));
     Ok((id, name, account, p::bool(v, "value").unwrap_or(!has)))
 }
 
@@ -570,7 +570,7 @@ fn categorize(s: &mut Session, v: &Value) -> CmdResult {
         return Ok(json!({"id": id, "categories": c.categories}));
     }
     let c = s.mailbox.contact_mut(id)?;
-    c.categories.retain(|x| !mailcraft_model::sync::same_category(x, &name));
+    c.categories.retain(|x| !thoxmail_model::sync::same_category(x, &name));
     if on {
         c.categories.push(spelling);
     }
@@ -600,7 +600,7 @@ fn from_message(s: &mut Session, v: &Value) -> CmdResult {
     }
     // "First Last" splits at the last space; a single word is a first name. The name as one
     // coming in (#454), as `item_from_message` has it.
-    let name = mailcraft_names::incoming(&from.name, 200).unwrap_or_default();
+    let name = thoxmail_names::incoming(&from.name, 200).unwrap_or_default();
     let (first, last) = match name.rsplit_once(' ') {
         Some((f, l)) => (f.trim().to_string(), l.trim().to_string()),
         None => (name, String::new()),
@@ -665,10 +665,10 @@ fn card_name(c: &Contact) -> String {
 /// never given it (#2996).
 pub(crate) fn cards(s: &Session, contacts: &[&Contact]) -> String {
     if s.agent.is_none() {
-        return mailcraft_vcard::write(contacts);
+        return thoxmail_vcard::write(contacts);
     }
     let bare: Vec<Contact> = contacts.iter().map(|c| Contact { picture: None, ..(*c).clone() }).collect();
-    mailcraft_vcard::write(&bare.iter().collect::<Vec<_>>())
+    thoxmail_vcard::write(&bare.iter().collect::<Vec<_>>())
 }
 
 /// Forward Contact: a new message with the contact's card attached, for the owner to send.
@@ -677,7 +677,7 @@ fn forward(s: &mut Session, v: &Value) -> CmdResult {
     let id = named(s, v)?;
     let c = s.mailbox.contact(id).cloned().ok_or_else(|| fail("the contact is gone"))?;
     let card = cards(s, &[&c]);
-    let subject = mailcraft_names::shown(&c.name(), 200);
+    let subject = thoxmail_names::shown(&c.name(), 200);
     let compose = s.run("mail.new", &json!({"subject": subject}))?["compose"].clone();
     s.run(
         "compose.attach",

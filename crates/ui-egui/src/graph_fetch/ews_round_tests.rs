@@ -8,10 +8,10 @@
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
-use mailcraft_model::sync::ServerMessage;
-use mailcraft_model::{FolderKind, Id, Mailbox, Message};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::sync::ServerMessage;
+use thoxmail_model::{FolderKind, Id, Mailbox, Message};
 
 use super::*;
 use crate::Services;

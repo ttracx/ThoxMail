@@ -8,7 +8,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use mailcraft_model::Message;
+use thoxmail_model::Message;
 
 use crate::CmdError;
 

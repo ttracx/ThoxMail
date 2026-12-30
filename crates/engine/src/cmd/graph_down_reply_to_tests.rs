@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! A Microsoft message listed but not downloaded is answered where it asks for replies (#2835).
 
-use mailcraft_model::sync::ServerMessage;
-use mailcraft_model::{FolderKind, Message, ServerFolder};
 use serde_json::json;
+use thoxmail_model::sync::ServerMessage;
+use thoxmail_model::{FolderKind, Message, ServerFolder};
 
 use super::*;
 use crate::Session;

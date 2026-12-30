@@ -5,7 +5,7 @@
 //! After the changes of messages, each draft the engine names ([`DraftUp`]) is brought up to
 //! date on the server, one at a time:
 //!
-//! - **Made** when it has no server id yet: first looked for in Drafts by MailCraft's marker (a
+//! - **Made** when it has no server id yet: first looked for in Drafts by ThoxMail's marker (a
 //!   make in an earlier run whose answer was lost), and only when nothing has it made: with
 //!   `POST /me/messages` and every field, or, for an answer or a forward of a message the server
 //!   has, with `createReply`, `createReplyAll` or `createForward` (so that it stays in that
@@ -35,10 +35,10 @@
 //! otherwise). No subject, address, name or id of a draft goes into a log line or an error; what
 //! the server answers is hostile JSON.
 
-use mailcraft_charset::base64::STANDARD;
-use mailcraft_model::sync::{AttachmentUp, ClearCopies, DraftDone, DraftKind, DraftUp, MAX_DRAFTS, SyncedAttachment};
-use mailcraft_model::{Address, Importance};
 use serde_json::{Map, Value, json};
+use thoxmail_charset::base64::STANDARD;
+use thoxmail_model::sync::{AttachmentUp, ClearCopies, DraftDone, DraftKind, DraftUp, MAX_DRAFTS, SyncedAttachment};
+use thoxmail_model::{Address, Importance};
 
 use super::super::pace::Kind;
 use super::super::{Doing, Graph, MAX_PAGE, SEND_TIMEOUT, WRITE_TIMEOUT, code_of, text};
@@ -224,11 +224,11 @@ struct Found {
     id: String,
     internet_id: String,
     /// When it was made, if the server said.
-    created: Option<mailcraft_time::Timestamp>,
+    created: Option<thoxmail_time::Timestamp>,
     /// The folder it was listed in (Drafts), if the server said.
     folder: String,
     /// The server's clock when it was listed (the answer's `Date`), if it said.
-    listed: Option<mailcraft_time::Timestamp>,
+    listed: Option<thoxmail_time::Timestamp>,
 }
 
 /// How many pages of a list of drafts are read (fifty each) before it is said to be unfinished.
@@ -238,7 +238,7 @@ const MAX_LIST_PAGES: usize = 20;
 const ORPHAN_AFTER_SECONDS: i64 = 15 * 60;
 
 /// The marker of the drafts the copies for Bcc recipients are made as (every one the same).
-pub(super) const BCC_COPY_MARKER: &str = "mailcraft-bcc-copy";
+pub(super) const BCC_COPY_MARKER: &str = "thoxmail-bcc-copy";
 
 /// The filter for the messages with `marker`.
 fn marker_filter(marker: &str) -> String {
@@ -369,7 +369,7 @@ pub(super) fn purge_matching(graph: &Graph<'_>, filter: &str, keep: &str) -> Res
 /// program makes (it is answered as looked for, nothing found). Into `out`, which keeps what was
 /// taken away before an error (CodeRabbit on #2236).
 pub(super) fn purge_clear_copies(graph: &Graph<'_>, marker: &str, out: &mut ClearCopies) -> Result<(), NetError> {
-    *out = ClearCopies { marker: marker.to_string(), started: mailcraft_time::now(), ..Default::default() };
+    *out = ClearCopies { marker: marker.to_string(), started: thoxmail_time::now(), ..Default::default() };
     if !marker_ok(marker) {
         return Ok(());
     }
@@ -407,13 +407,13 @@ pub(super) fn purge_orphan_copies(graph: &Graph<'_>, keep: &[String]) -> Result<
     // (Not those made in the last quarter of an hour: another computer of the owner's may be sending
     // one this moment, and its Outbox is not this one's. By the server's clock, which made them,
     // when this one's is ahead of it: a fast clock here never takes a copy for an old one, #2425.)
-    let here = mailcraft_time::now();
+    let here = thoxmail_time::now();
     for Found { id, internet_id, created, folder, listed } in found {
         let before = listed.map_or(here, |there| there.min(here)).saturating_sub(ORPHAN_AFTER_SECONDS);
         if created.is_none_or(|at| at > before) {
             continue;
         }
-        let Some(base) = mailcraft_model::encrypting::blind_copy_base_message_id(&internet_id) else { continue };
+        let Some(base) = thoxmail_model::encrypting::blind_copy_base_message_id(&internet_id) else { continue };
         if keep.contains(&base) {
             continue;
         }

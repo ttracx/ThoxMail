@@ -18,17 +18,17 @@ against this server.
 
 | What | Result | Notes |
 |---|---|---|
-| Autodiscover | Reader works; the search was not run end to end | The server answers `/autodiscover/autodiscover.xml` with a Basic challenge, then with its Exchange Web Services address (`EXHTTP`, `EXCH`; the `EXPR` protocol has no address, and the `EXCH` server is a mailbox identifier, not a host). MailCraft reads that shape (a test keeps it). The test domain had no name that led to the server, so the three places Autodiscover looks were not tried from an address; the server's address was typed instead |
+| Autodiscover | Reader works; the search was not run end to end | The server answers `/autodiscover/autodiscover.xml` with a Basic challenge, then with its Exchange Web Services address (`EXHTTP`, `EXCH`; the `EXPR` protocol has no address, and the `EXCH` server is a mailbox identifier, not a host). ThoxMail reads that shape (a test keeps it). The test domain had no name that led to the server, so the three places Autodiscover looks were not tried from an address; the server's address was typed instead |
 | Certificate by fingerprint | Works | A certificate the system does not trust ended the first run with the owner's question, and nothing was sent to the server meanwhile. With that one certificate's fingerprint trusted, every request went through, and the log has no line about the system's check any more (it used to note a failure on every request) |
 | Sign-in: Basic | Works | |
 | Sign-in: NTLM | Not offered | The server's challenge lists Basic only, so NTLM was not tried against a real server |
-| First download | Works | Folders, then headers with a preview, then whole messages; an accented subject and body, an attachment and a message in a folder made on the server all arrived. The server's folders for calendar, contacts, tasks, notes, journal and settings are left out: Grommunio's Default listing gives no folder class, so MailCraft now asks for it by name and also leaves out the calendar, contacts, tasks and search elements whatever class they say (before this, they showed as mail folders) |
+| First download | Works | Folders, then headers with a preview, then whole messages; an accented subject and body, an attachment and a message in a folder made on the server all arrived. The server's folders for calendar, contacts, tasks, notes, journal and settings are left out: Grommunio's Default listing gives no folder class, so ThoxMail now asks for it by name and also leaves out the calendar, contacts, tasks and search elements whatever class they say (before this, they showed as mail folders) |
 | Delta after a new message | Works | A message delivered after the first run came with the next one, and nothing came twice |
 | Read, flag, categories | Work | Seen on the server afterwards. Importance of a message already received cannot be changed from here, so it was not tried |
 | Move, copy | Work | Between folders made on the server |
 | Delete | Works | To Deleted Items, or for good (`SoftDelete`) from Delete Permanently |
 | Folders | Work | A folder made under Inbox, renamed, and deleted (it goes to Deleted Items) |
-| Move to Archive | Works (fixed) | Grommunio has no Archive folder. When mail is put in the Archive of an Exchange account, MailCraft makes a folder named Archive at the top of the mail, once, and the move follows in the same run. A server that has such a folder already gives it to the Archive by its name. Tried again after the fix: one Archive on the server holding the message, and none made on later runs |
+| Move to Archive | Works (fixed) | Grommunio has no Archive folder. When mail is put in the Archive of an Exchange account, ThoxMail makes a folder named Archive at the top of the mail, once, and the move follows in the same run. A server that has such a folder already gives it to the Archive by its name. Tried again after the fix: one Archive on the server holding the message, and none made on later runs |
 | Draft saved and edited | Works | One draft on the server, changed in place; High importance kept |
 | Send to other local users | Delivered once | To and Bcc recipients each got it once |
 | Bcc | Does not leak | The To recipient's copy has no Bcc, and the Bcc recipient got the message |
@@ -37,9 +37,9 @@ against this server.
 
 ### How sending keeps to "never twice"
 
-Within a run the send is one request that is never repeated, unless the server says it turned the request away before doing anything with it (`ErrorServerBusy`, or a 429 for too many requests): that is waited out and asked again. Over a limit that passes by itself (`ErrorExceededConnectionCount`, `ErrorSubmissionQuotaExceeded`, `ErrorExceededMessageLimit`) nothing more is sent in that run; the messages wait in the Outbox and go with a later one, tried about every five minutes while MailCraft is open. A message for too many recipients is held, since waiting doesn't change that. An answer that is lost or unclear holds the message as "may have been sent", and the draft is kept. The draft is taken away only after a clear success; a draft whose make was never answered is found by its marker first, and if it cannot be found or taken away the next run deletes it, and sends nothing.
+Within a run the send is one request that is never repeated, unless the server says it turned the request away before doing anything with it (`ErrorServerBusy`, or a 429 for too many requests): that is waited out and asked again. Over a limit that passes by itself (`ErrorExceededConnectionCount`, `ErrorSubmissionQuotaExceeded`, `ErrorExceededMessageLimit`) nothing more is sent in that run; the messages wait in the Outbox and go with a later one, tried about every five minutes while ThoxMail is open. A message for too many recipients is held, since waiting doesn't change that. An answer that is lost or unclear holds the message as "may have been sent", and the draft is kept. The draft is taken away only after a clear success; a draft whose make was never answered is found by its marker first, and if it cannot be found or taken away the next run deletes it, and sends nothing.
 
-This does not close every window. If MailCraft is killed, or the computer loses power, between the server's answer and the moment the answer is taken in, the message is still in the Outbox and the next run sends it again. It is the same for Microsoft accounts. Look in Sent Items first if a run ended that way.
+This does not close every window. If ThoxMail is killed, or the computer loses power, between the server's answer and the moment the answer is taken in, the message is still in the Outbox and the next run sends it again. It is the same for Microsoft accounts. Look in Sent Items first if a run ended that way.
 
 ### Not fixed
 
@@ -65,7 +65,7 @@ again by a second, fresh copy of the account; the window was not used.
 
 **Not tried:** answering an invitation, an update or a cancellation reaching the people invited,
 a calendar other than the main one, a series deleted on the server, and any of it against
-Exchange Server. Notes or people that MailCraft keeps only in part (notes longer than it keeps,
+Exchange Server. Notes or people that ThoxMail keeps only in part (notes longer than it keeps,
 somebody with no address it can write back) are never written back; that was tried only against
 made-up answers.
 
@@ -126,7 +126,7 @@ sends.
 | Certificate | Works | Trusted by the system; no fingerprint question |
 | First download | Works | 24,574 messages as headers with a preview in 82.7 s; the whole messages then came down in the background ("Downloading 3052 of 24574" a few seconds later) |
 | Folder counts | Exact | The 7 mail folders the server lists (Inbox, Drafts, Sent Items, Deleted Items, Junk Email, Outbox, Conversation History) each match the server's own `FindFolder` `TotalCount` |
-| Archive | Extra, empty | MailCraft also shows an empty Archive, which the server does not list; being looked at |
+| Archive | Extra, empty | ThoxMail also shows an empty Archive, which the server does not list; being looked at |
 | Non-mail folders | Left out | "20 folders that are not mail folders are left out" |
 | A message in full (`mail.get`) | Works | Body, HTML and attachments present |
 | Calendar, contacts | Not there | As this page says (#720) |
@@ -147,11 +147,11 @@ options for the test and the options put back as they were afterwards.
 | What | Result | Notes |
 |---|---|---|
 | Where it is | `GetUserConfiguration` of `OWA.UserOptions` in the root folder, its `Dictionary` | The operation is [MS-OXWSUSRCFG]'s. A mailbox whose owner never saved a signature has a few options and no signature in it |
-| The names | `signaturehtml`, `signaturetext` (String), `autoaddsignature`, `autoaddsignatureonreply` (Boolean), in lower case | The names are in no protocol specification; `Set-MailboxMessageConfiguration`'s `SignatureHtml`, `SignatureText`, `AutoAddSignature` and `AutoAddSignatureOnReply` are their public counterpart. An entry written under the lower-case names shows in Outlook on the web's own options; under the camel-case names it does not, so MailCraft matches them whatever the case |
+| The names | `signaturehtml`, `signaturetext` (String), `autoaddsignature`, `autoaddsignatureonreply` (Boolean), in lower case | The names are in no protocol specification; `Set-MailboxMessageConfiguration`'s `SignatureHtml`, `SignatureText`, `AutoAddSignature` and `AutoAddSignatureOnReply` are their public counterpart. An entry written under the lower-case names shows in Outlook on the web's own options; under the camel-case names it does not, so ThoxMail matches them whatever the case |
 | Taken in | Works | As a signature named for the account (`<address> (Exchange)`, or `<address> (Exchange 2)` when the owner already has one by that name), and the account starts new mail with it when none was chosen |
-| A large signature | Kept and given back whole | A signature of some 120 KB (a picture written into its HTML) was stored and given back whole to a request written by hand. MailCraft takes no signature from such an answer, neither the HTML nor the plain text beside it (a test keeps that shape) |
+| A large signature | Kept and given back whole | A signature of some 120 KB (a picture written into its HTML) was stored and given back whole to a request written by hand. ThoxMail takes no signature from such an answer, neither the HTML nor the plain text beside it (a test keeps that shape) |
 
-What MailCraft does with it, and what it leaves out:
+What ThoxMail does with it, and what it leaves out:
 
 - It is read, never written: nothing goes back to the server. The server's new words come in on the
   next Send/Receive that reads every folder; until then an edit made here stays. A change of only
@@ -170,16 +170,16 @@ What MailCraft does with it, and what it leaves out:
 
 **Reported:** an organisation's own Exchange 2010 SP3 (build 14.3.513), by a tester with release
 0.12.0 (#1349). The account couldn't be added, and once past that its mail couldn't be read or
-marked. The tester measured what the server takes with hand-written requests, and MailCraft now
+marked. The tester measured what the server takes with hand-written requests, and ThoxMail now
 asks it that way. **Not yet tried again against the server** since the change; the tests use a
 stand-in that refuses what the tester saw refused.
 
-| What the server does | What MailCraft does now |
+| What the server does | What ThoxMail does now |
 |---|---|
 | Knows no schema version after `Exchange2010_SP2` (`ErrorInvalidServerVersion`) | Asks for Exchange 2013's version first; on that refusal, asks once more for `Exchange2010_SP2`, and keeps to it for the rest of the run (one step down, no more). The version learnt isn't kept with the account, so each Send/Receive (and each download of whole messages) starts with one request the server refuses |
 | Has neither the preview nor the follow-up flag (a schema fault) | A server answering in a version older than Exchange 2013's isn't asked for them, and a schema fault from such a server is read as their lack. A schema fault from a server answering in a newer version is left as the error it is |
 | Won't give the recipients in the list of a folder's changes (`ErrorInvalidPropertyForOperation`) | They are asked with `GetItem`, a hundred messages to a request. The check of what a folder holds, before it is deleted for good, asks for the ids alone (#3189; not yet tried on this server) |
-| Changes a message only when it is named with its change key, even when told to write over what is there | The change is refused once without it; MailCraft then asks for the item's key and sends the change again with it, and asks for the key first for every change after that in the run. A draft known without a key is handled the same way |
+| Changes a message only when it is named with its change key, even when told to write over what is there | The change is refused once without it; ThoxMail then asks for the item's key and sends the change again with it, and asks for the key first for every change after that in the run. A draft known without a key is handled the same way |
 
 Without the preview, a message from such a server shows no preview line in the message list, and its
 flag isn't read from the server.
@@ -192,7 +192,7 @@ change (November 2026), Basic over TLS. Before the change none of its mail came 
 hold a change that can't be taken in"); after it, 4,207 messages did, the Inbox's count the same as
 the server's, and a message sent to the account came down with its sender, subject and preview.
 
-| What the server does | What MailCraft does now |
+| What the server does | What ThoxMail does now |
 |---|---|
 | Leaves each item's `ItemId` out of a folder's changes (`SyncFolderItems`) when anything else is asked for with the ids, `BaseShape` `Default` or any `AdditionalProperties` | A page that comes without its ids steps that folder's listing down to the ids alone (`IdOnly`), then asks what a list shows of the messages with `GetItem`, a hundred to a request. If the ids alone don't make the page readable either, the folder is blocked and the other folders are listed as they were. The check of what a folder holds, before it is deleted for good, asks for the ids alone from the start (#3189; not yet tried on this server) |
 | Gives the ids and the fields in `GetItem` and `FindItem` | `GetItem` is asked by id; a message the server says is gone since it was listed is left out, and a page with a message the server won't answer for is held back and its folder blocked, so that it is read again |
@@ -210,7 +210,7 @@ server, with the numbers published on #964; the stand-in's tests reproduce what 
 
 | What | Result | Notes |
 |---|---|---|
-| Version step-down | Works | The server refuses `RequestServerVersion Exchange2013` and takes every version down to `Exchange2010_SP2`, which MailCraft steps down to |
+| Version step-down | Works | The server refuses `RequestServerVersion Exchange2013` and takes every version down to `Exchange2010_SP2`, which ThoxMail steps down to |
 | Sign-in: Basic | Works | |
 | Folder list, `GetFolder`, sync states | Work | Hierarchy and item deltas page and continue correctly, with no item twice; a folder with nothing new answers 0 changes |
 | `MaxChangesReturned` | Honoured | Asking for 5 answers 5 (answering fewer than asked is normal, Exchange too) |
@@ -245,7 +245,7 @@ What it reads as:
 
 | Path | Before |
 |---|---|
-| IMAP, SMTP | "the server offers only older encryption (CBC suites) that MailCraft doesn't use; its administrator can turn on the AES-GCM suites" (#977) |
+| IMAP, SMTP | "the server offers only older encryption (CBC suites) that ThoxMail doesn't use; its administrator can turn on the AES-GCM suites" (#977) |
 | Exchange Web Services | "Couldn't set up a secure connection with the server" — the words kept for a certificate nobody may trust, so the cause had to be measured by hand (fixed in #2724: the transport's reason takes that line's place) |
 
 ### What the owner can do
@@ -271,8 +271,8 @@ and modern sign-in (not built), a shared mailbox, and Autodiscover from an addre
 | 2026-12-02 | minor | #962: the calendar round trip on Grommunio (a preview): what works and what was not tried |
 | 2026-11-28 | minor | #2045: Zimbra: its EWS leaves the ids out of a folder's changes; the listing steps down to the ids and asks each message with `GetItem`; seen working on a real server |
 | 2026-11-20 | minor | #1783: Kerio Connect 10.0.8 seen; its list pages carry whole messages, which now cost smaller pages instead of a stalled account |
-| 2026-11-18 | minor | #484: Exchange Server 2019: where Outlook on the web keeps the signature, the names it is kept under, and what MailCraft takes in |
-| 2026-11-14 | minor | #1349: Exchange Server 2010: what the reporter's server refused and how MailCraft now asks it; not yet tried again against that server |
+| 2026-11-18 | minor | #484: Exchange Server 2019: where Outlook on the web keeps the signature, the names it is kept under, and what ThoxMail takes in |
+| 2026-11-14 | minor | #1349: Exchange Server 2010: what the reporter's server refused and how ThoxMail now asks it; not yet tried again against that server |
 | 2026-11-04 | patch | #746: Exchange Server 2019 seen working for mail (Basic over TLS, 24,574 messages, exact folder counts), and taken off the not yet tried list |
 | 2026-11-01 | minor | #252: Exchange server accounts are on for everyone, for mail; the testing switch is gone |
 | 2026-10-30 | major | First version: what was seen on Grommunio (#252, E8) |

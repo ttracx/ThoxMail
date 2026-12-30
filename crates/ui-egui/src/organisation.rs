@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! File > Options > Mail > Your organisation: the domains that count as the owner's organisation
-//! for the External tag and the send warnings (`mailcraft_model::organisation`).
+//! for the External tag and the send warnings (`thoxmail_model::organisation`).
 //!
 //! Those of the owner's own addresses (each account's, an IMAP account's aliases,
 //! and what an Exchange server says the mailbox takes mail at) are shown as fixed chips, each
@@ -13,9 +13,9 @@
 use std::collections::BTreeMap;
 
 use egui::{Rect, Sense, Stroke, Ui, vec2};
-use mailcraft_model::sender_warnings::sender_domain;
-use mailcraft_model::{AccountKind, Id};
 use serde_json::{Value, json};
+use thoxmail_model::sender_warnings::sender_domain;
+use thoxmail_model::{AccountKind, Id};
 
 use crate::theme::{Tokens, regular, semibold};
 use crate::{MailApp, icons};
@@ -27,7 +27,7 @@ fn exchange_accounts(app: &MailApp) -> Vec<Id> {
         .account_rows()
         .iter()
         .filter(|a| a.kind == AccountKind::Exchange && !a.is_shared())
-        .filter(|a| mailcraft_engine::cmd::ews_mail::has_address_list(mailbox, a.id))
+        .filter(|a| thoxmail_engine::cmd::ews_mail::has_address_list(mailbox, a.id))
         .map(|a| a.id)
         .collect()
 }
@@ -172,7 +172,7 @@ pub(crate) fn ui_command(app: &mut MailApp, id: &str, p: &Value) -> Option<Resul
     (id == "ui.readOrganisation").then(|| {
         let mut accounts = exchange_accounts(app);
         // (An `account` that names no account is refused, not taken for all of them.)
-        if let Some(only) = mailcraft_engine::p::id_strict(p, "account").map_err(|e| e.to_string())? {
+        if let Some(only) = thoxmail_engine::p::id_strict(p, "account").map_err(|e| e.to_string())? {
             accounts.retain(|a| *a == only);
             if accounts.is_empty() {
                 return Err(format!("account {only} isn't an Exchange server account"));

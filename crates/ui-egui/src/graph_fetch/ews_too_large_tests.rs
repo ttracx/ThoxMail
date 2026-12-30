@@ -1,15 +1,15 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! A message of an Exchange server account larger than MailCraft takes (#3129): the window says once
+//! A message of an Exchange server account larger than ThoxMail takes (#3129): the window says once
 //! which it is, says in its place why it isn't here, and doesn't ask for it again.
 
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
-use mailcraft_model::sync::ServerMessage;
-use mailcraft_model::{FolderKind, Mailbox, Message};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::sync::ServerMessage;
+use thoxmail_model::{FolderKind, Mailbox, Message};
 
 use super::*;
 use crate::Services;

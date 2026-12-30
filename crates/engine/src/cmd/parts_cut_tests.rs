@@ -3,15 +3,15 @@
 //! A message the MIME reader stopped reading (#3139): `mail.get` and Save All Attachments say so,
 //! and a mailbox file from before has no such mark.
 
-use mailcraft_model::{Address, Attachment, Message};
 use serde_json::json;
+use thoxmail_model::{Address, Attachment, Message};
 
 use crate::Session;
 
 fn session(cut: bool) -> (Session, u64) {
     let mut s = Session::empty();
     let account = s.run("account.add", &json!({"email": "ada@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
-    let folder = s.mailbox.folder_of_kind(account, mailcraft_model::FolderKind::Inbox).unwrap();
+    let folder = s.mailbox.folder_of_kind(account, thoxmail_model::FolderKind::Inbox).unwrap();
     let m = Message {
         account,
         folder,

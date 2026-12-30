@@ -3,9 +3,9 @@
 //! A Microsoft account kept in step through Microsoft Graph (R3; ADR 0002, ADR 0003).
 //!
 //! As for IMAP, the engine never talks to a server: [`graph_mail_request`] (`sync.graphRequest`)
-//! says what a run should do, a host with sockets does it (`mailcraft_net::graph::sync_folders`,
+//! says what a run should do, a host with sockets does it (`thoxmail_net::graph::sync_folders`,
 //! on a background thread), and [`apply_graph_mail`] (`sync.applyGraph`) takes in what it brought
-//! back. The two are Graph's own (`mailcraft_model::sync::GraphMailRequest`), beside the IMAP ones
+//! back. The two are Graph's own (`thoxmail_model::sync::GraphMailRequest`), beside the IMAP ones
 //! rather than bent into them.
 //!
 //! **Folders (R3.1).** A folder the server has is known by its server id ([`ServerFolder`]),
@@ -13,19 +13,19 @@
 //! between a folder and what the server last said of it: a name that differs is a rename, a
 //! parent that differs a move (Delete Folder is a move into Deleted Items, as Outlook does), a
 //! folder with no server id one to make. Only a folder deleted for good waits in a queue
-//! ([`mailcraft_model::Queued`]). What comes back is taken in by server id: the server's name and
+//! ([`thoxmail_model::Queued`]). What comes back is taken in by server id: the server's name and
 //! place win, but for what was changed here and hasn't reached it yet; a folder that a complete
 //! listing doesn't have is removed with its mail, which the server no longer has either, and a
 //! listing that was cut short removes nothing (R3 spec S6–S8).
 
 use std::collections::{HashMap, HashSet};
 
-use mailcraft_model::sync::{
+use serde_json::{Value, json};
+use thoxmail_model::sync::{
     ChangeOutcome, FolderChange, FolderChangeDone, FolderListing, GraphFetchRequest, GraphFetchResult, GraphFolder, GraphLink, GraphMailRequest,
     GraphMailResult, MAX_DRAFTS, MAX_FOLDER_CHANGES, MAX_MESSAGE_CHANGES, MAX_PLACES, MessageOutcome, SendOutcome, Shown, SyncPhase,
 };
-use mailcraft_model::{AccountKind, Folder, FolderKind, Id, Mailbox, Queued, ServerFolder, listed_folder_name};
-use serde_json::{Value, json};
+use thoxmail_model::{AccountKind, Folder, FolderKind, Id, Mailbox, Queued, ServerFolder, listed_folder_name};
 
 use super::graph_down::{self, Down};
 use super::graph_up::{self, Refusals};
@@ -188,7 +188,7 @@ fn shared_mailbox(s: &Session, account: Id) -> Result<bool, CmdError> {
     if mb.owner_of(account).is_none() {
         return Err(failed!("{name} is a shared mailbox whose account is gone: remove it and add it again", name = a.shown_name(120)));
     }
-    if mailcraft_model::mailbox_address(&a.email).is_none() {
+    if thoxmail_model::mailbox_address(&a.email).is_none() {
         return Err(failed!("{name} isn't an address a shared mailbox can be opened at", name = a.shown_name(120)));
     }
     Ok(true)
@@ -397,7 +397,7 @@ fn take_fetch(s: &mut Session, result: GraphFetchResult) -> CmdResult {
     }
     // Older than its mail to keep offline (the owner opened it): whole until the mailbox is
     // opened again (#143).
-    let window = mailcraft_model::OfflineWindow::of(&s.mailbox, s.now());
+    let window = thoxmail_model::OfflineWindow::of(&s.mailbox, s.now());
     let outside: Vec<Id> = taken.iter().copied().filter(|id| s.mailbox.message(*id).is_some_and(|m| !window.within(m))).collect();
     s.kept_for_now.extend(outside);
     // Counted against the memory budget, with what the rules copied of it: a long download
@@ -685,7 +685,7 @@ fn apply_graph_news(s: &mut Session, result: GraphMailResult) -> CmdResult {
             if let Some(renaming) = result.renaming {
                 let (done, total) = (renaming.done.min(renaming.total).to_string(), renaming.total.to_string());
                 let template = s.interface_language.t("Renaming a category on the server: {done} of {total} messages");
-                s.sync_status = mailcraft_i18n::fmt(template, &[("done", &done), ("total", &total)]);
+                s.sync_status = thoxmail_i18n::fmt(template, &[("done", &done), ("total", &total)]);
             }
         }
         (_, false) => {
@@ -705,7 +705,7 @@ fn apply_graph_news(s: &mut Session, result: GraphMailResult) -> CmdResult {
                     "The category was renamed on {n} message on the server",
                     "The category was renamed on {n} messages on the server",
                 );
-                mailcraft_i18n::fmt(template, &[("n", &n.to_string())])
+                thoxmail_i18n::fmt(template, &[("n", &n.to_string())])
             } else if errors.is_empty() {
                 (if summary == "Up to date" { lang.t("Up to date") } else { lang.t("Folders up to date") }).to_string()
             } else {
@@ -741,13 +741,7 @@ fn shown(name: &str) -> String {
 /// A folder whose move was refused goes back into its old parent, which may have been moved into it
 /// here meanwhile, and that move not answered (#3304). The server can't make that one: it has them
 /// the other way round. So that folder goes back too ([`Mailbox::untangle_folders`]), and that is said.
-pub(super) fn changes_done(
-    mb: &mut Mailbox,
-    account: Id,
-    changes: &[FolderChangeDone],
-    lang: mailcraft_i18n::Lang,
-    taken: &mut Taken,
-) -> Vec<String> {
+pub(super) fn changes_done(mb: &mut Mailbox, account: Id, changes: &[FolderChangeDone], lang: thoxmail_i18n::Lang, taken: &mut Taken) -> Vec<String> {
     let mut said: Vec<String> = changes.iter().filter_map(|done| change_done(mb, account, &done.change, &done.outcome, lang, taken)).collect();
     if changes.is_empty() {
         return said;
@@ -757,7 +751,7 @@ pub(super) fn changes_done(
         mb.put_back_in_place(id, place);
         taken.updated += 1;
         let line = lang.t("Couldn't move the folder \"{name}\" on the server: the folder it was moved into is still inside it there");
-        said.push(mailcraft_i18n::fmt(line, &[("name", &name)]));
+        said.push(thoxmail_i18n::fmt(line, &[("name", &name)]));
     }
     said
 }
@@ -768,7 +762,7 @@ fn change_done(
     account: Id,
     change: &FolderChange,
     outcome: &ChangeOutcome,
-    lang: mailcraft_i18n::Lang,
+    lang: thoxmail_i18n::Lang,
     taken: &mut Taken,
 ) -> Option<String> {
     let mine = |mb: &Mailbox, id: Id| mb.folder(id).is_some_and(|f| f.account == account);
@@ -783,7 +777,7 @@ fn change_done(
                 "The folder \"{name}\" wasn't deleted: the server has {n} new item in it that you hadn't seen. It comes back with it; delete it again if you still want it gone.",
                 "The folder \"{name}\" wasn't deleted: the server has {n} new items in it that you hadn't seen. It comes back with them; delete it again if you still want it gone.",
             );
-            Some(mailcraft_i18n::fmt(line, &[("name", &name), ("n", &items.to_string())]))
+            Some(thoxmail_i18n::fmt(line, &[("name", &name), ("n", &items.to_string())]))
         }
         (FolderChange::Delete { id, .. }, ChangeOutcome::Done { .. } | ChangeOutcome::Gone) => {
             mb.queued.retain(|q| !matches!(q, Queued::DeleteFolder { account: a, id: queued, .. } if *a == account && queued == id));

@@ -4,8 +4,8 @@
 //! becomes text of the message, to be cut, copied and deleted in part as any other, or goes
 //! whole; one step of the message's undo puts it back as it was carried.
 
-use mailcraft_model::{Address, Attachment, Id, Message};
 use serde_json::json;
+use thoxmail_model::{Address, Attachment, Id, Message};
 
 use super::compose::QUOTE_MARK;
 use super::quote_tests::{compose, run, session};
@@ -34,7 +34,7 @@ fn thread(s: &mut Session, html: &str, more: Vec<Attachment>) -> Id {
         to: vec![Address::new("Avery Quinn", "avery@lumen.example")],
         subject: "Thread".into(),
         date: 1_791_000_000,
-        body: mailcraft_model::Body {
+        body: thoxmail_model::Body {
             text: "Latest news first\n\nOlder part of the thread\n\nOldest part with a link".into(),
             html: Some(html.into()),
         },
@@ -246,7 +246,7 @@ fn an_original_too_large_to_take_in_whole_is_left_unchanged() {
     let mut s = session();
     // Past the block cap the read stops, so the tail would never be sent. One paragraph more
     // than the cap, and a marker in that tail.
-    let mut html = "<p>x</p>".repeat(mailcraft_html::MAX_BLOCKS);
+    let mut html = "<p>x</p>".repeat(thoxmail_html::MAX_BLOCKS);
     html.push_str("<p>NOT-WHOLE</p>");
     let id = thread(&mut s, &format!("<html><body>{html}</body></html>"), Vec::new());
     run(&mut s, "mail.reply", json!({"id": id}));

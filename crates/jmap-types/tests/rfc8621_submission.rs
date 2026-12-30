@@ -6,9 +6,9 @@
 
 mod support;
 
-use mailcraft_jmap_types::{EmailSubmission, EmailSubmissionSetRequest, GetRequest, GetResponse, Identity, SetResponse, set_error};
 use serde_json::json;
 use support::round_trip;
+use thoxmail_jmap_types::{EmailSubmission, EmailSubmissionSetRequest, GetRequest, GetResponse, Identity, SetResponse, set_error};
 
 #[test]
 fn identity_get() {

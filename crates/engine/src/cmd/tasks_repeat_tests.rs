@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Tasks that repeat (#3122): completing one makes the next.
 
-use mailcraft_model::{Freq, Id, LocalTasks, Recurrence, Task, TaskRepeat};
-use mailcraft_time::{Date, DateTime, Weekday};
 use proptest::prelude::*;
 use serde_json::{Value, json};
+use thoxmail_model::{Freq, Id, LocalTasks, Recurrence, Task, TaskRepeat};
+use thoxmail_time::{Date, DateTime, Weekday};
 
 use super::tasks_remote::local_task_count;
 use crate::Session;

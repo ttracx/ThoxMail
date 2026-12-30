@@ -5,9 +5,9 @@
 //! no more than [`Session::search_work`] of HTML (and no longer than [`Session::search_time`]),
 //! newest first, and says how many it left; what it read is kept for the next one. Counted in
 //! bodies worked out, not in time, so that these never depend on the machine.
-use mailcraft_model::shown::remembered;
-use mailcraft_model::{Body, Id};
-use mailcraft_time::{Date, DateTime};
+use thoxmail_model::shown::remembered;
+use thoxmail_model::{Body, Id};
+use thoxmail_time::{Date, DateTime};
 
 use crate::*;
 
@@ -117,8 +117,8 @@ fn a_search_for_attachments_keeps_to_the_budget() {
         let m = std::sync::Arc::make_mut(s.mailbox.messages.get_mut(id).unwrap());
         let html = m.body.html.take().unwrap();
         m.body.html = Some(format!("{html}<p hidden><img src=\"cid:logo@a.example\"></p>"));
-        let logo = mailcraft_model::Attachment::new("logo.png", "image/png", b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec());
-        m.attachments = vec![mailcraft_model::Attachment { content_id: "logo@a.example".into(), inline: true, ..logo }];
+        let logo = thoxmail_model::Attachment::new("logo.png", "image/png", b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec());
+        m.attachments = vec![thoxmail_model::Attachment { content_id: "logo@a.example".into(), inline: true, ..logo }];
     }
     s.search_work = 0;
     let (_, found, unsearched) = search(&mut s, "has:attachment", &ids);
@@ -231,7 +231,7 @@ fn a_selected_message_the_search_couldnt_read_is_listed_not_counted() {
     assert_eq!(s.unsearched, MESSAGES - 1);
 }
 
-/// Rough timings (`cargo test -p mailcraft-engine --release search_budget_cost -- --ignored --nocapture`):
+/// Rough timings (`cargo test -p thoxmail-engine --release search_budget_cost -- --ignored --nocapture`):
 /// a hostile mailbox (100 messages of 1 MB of HTML in 14 looks) and a large plain one (10,000
 /// newsletters in two looks), each searched as the owner types; with `UNBOUNDED=1`, as a search
 /// with no bound would.
@@ -283,7 +283,7 @@ fn search_budget_cost() {
 /// not worked out yet, it reads nothing and has no line, never one the pane may not show.
 #[test]
 fn a_row_reads_no_costly_body_for_its_line() {
-    let m = mailcraft_model::Message {
+    let m = thoxmail_model::Message {
         body: Body { text: "Text part, row-budget.".into(), html: Some(format!("<p>{}</p>", "<p class=c></p>".repeat(10_000))) },
         ..Default::default()
     };

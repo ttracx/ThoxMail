@@ -5,8 +5,8 @@ use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
 
 use crate::{NetError, test_account};
-use mailcraft_model::{Account, OAuth, OAuthProvider, SaslChoice, Security, Server};
-use mailcraft_proto::smtp::Smtp;
+use thoxmail_model::{Account, OAuth, OAuthProvider, SaslChoice, Security, Server};
+use thoxmail_proto::smtp::Smtp;
 
 const PASSWORD: &str = "invented-horse";
 
@@ -210,7 +210,7 @@ fn a_login_disabled_fallback_names_no_command() {
 
 #[test]
 fn a_refused_sign_in_never_shows_the_password() {
-    let base64 = mailcraft_charset::base64::STANDARD.encode(format!("\0ada\0{PASSWORD}"));
+    let base64 = thoxmail_charset::base64::STANDARD.encode(format!("\0ada\0{PASSWORD}"));
     // (A server that writes back the secrets it was sent: LOGIN sends the password, PLAIN both.)
     let (login, plain) = (PASSWORD.to_string(), format!("{PASSWORD} {base64}"));
     // (The last column: the sign-in command named in the message, or `None` when none is. A `BAD`

@@ -7,9 +7,9 @@
 
 use std::collections::BTreeSet;
 
-use mailcraft_model::Id;
-use mailcraft_time::{Date, DateTime};
 use serde_json::{Value, json};
+use thoxmail_model::Id;
+use thoxmail_time::{Date, DateTime};
 
 use crate::list::Row;
 use crate::{Prefs, Session, sample};
@@ -92,7 +92,7 @@ fn collapsed_groups_are_kept_for_each_folder() {
     let saved = serde_json::to_value(&s.prefs).unwrap();
     let key = date(&group);
     assert_eq!(saved["collapsedGroupKeys"][inbox_id.to_string()], json!([key]), "kept with its kind (#2289)");
-    assert!(saved.get("collapsedGroups").is_none(), "where a MailCraft from before kinds reads headings, nothing is written");
+    assert!(saved.get("collapsedGroups").is_none(), "where a ThoxMail from before kinds reads headings, nothing is written");
     let back: Prefs = serde_json::from_value(saved).unwrap();
     assert!(back.is_collapsed(inbox_id, &key));
     // Settings from before there was any: nothing is collapsed.
@@ -420,7 +420,7 @@ fn the_budget_over_all_folders_holds() {
 }
 
 /// What a settings file holds is cut to the caps as it comes in (#1318): written by hand, or by a
-/// MailCraft whose caps are higher, it would otherwise be carried in memory and written back
+/// ThoxMail whose caps are higher, it would otherwise be carried in memory and written back
 /// whole, and the folder's groups would be answered from more than the window can show.
 #[test]
 fn what_a_settings_file_holds_is_cut_to_the_caps() {
@@ -749,7 +749,7 @@ fn mail_arriving_in_a_collapsed_group_takes_nothing_with_it() {
     let folder = s.mailbox.message(head.id).unwrap().folder;
     let account = s.mailbox.message(head.id).unwrap().account;
     let at = s.mailbox.message(head.id).unwrap().received;
-    let newer = mailcraft_model::Message { folder, account, received: at + 1, subject: "Newer".into(), ..Default::default() };
+    let newer = thoxmail_model::Message { folder, account, received: at + 1, subject: "Newer".into(), ..Default::default() };
     let newer = s.mailbox.add_message(newer).unwrap();
     s.mailbox_changed();
 
@@ -849,8 +849,8 @@ fn a_heading_too_long_is_refused_and_a_sender_s_long_name_is_cut_to_fit() {
     let long = "N".repeat(crate::Prefs::GROUP_CHARS + 1);
     let folder = s.view.folder;
     let account = s.mailbox.folder(folder).unwrap().account;
-    let from = mailcraft_model::Address::new(long.clone(), "long@example.org");
-    let m = mailcraft_model::Message { folder, account, from, subject: "Long".into(), ..Default::default() };
+    let from = thoxmail_model::Address::new(long.clone(), "long@example.org");
+    let m = thoxmail_model::Message { folder, account, from, subject: "Long".into(), ..Default::default() };
     s.mailbox.add_message(m).unwrap();
     s.mailbox_changed();
     run(&mut s, "view.sort", json!({"by": "from"}));
@@ -1009,9 +1009,9 @@ fn the_groups_of_a_folder_that_is_gone_are_let_go_of() {
 
     // Reading the same file again is not another file: Save reads its own file back that way,
     // and the groups are the owner's, not the file's.
-    let dir = std::env::temp_dir().join(format!("mailcraft-929-groups-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("thoxmail-929-groups-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let (mine, theirs) = (dir.join("mine.mailcraft"), dir.join("theirs.mailcraft"));
+    let (mine, theirs) = (dir.join("mine.thoxmail"), dir.join("theirs.thoxmail"));
     run(&mut s, "file.save", json!({"path": mine}));
     run(&mut s, "file.save", json!({"path": theirs}));
     s.run("file.save", &json!({"path": mine})).unwrap();
@@ -1067,15 +1067,15 @@ fn the_group_is_the_rows_even_when_another_message_heads_it() {
 #[test]
 fn replacing_the_mailbox_leaves_the_path_as_it_was() {
     let (mut s, group) = inbox();
-    let kept = std::env::temp_dir().join("mailcraft-929-kept.mailcraft");
+    let kept = std::env::temp_dir().join("thoxmail-929-kept.thoxmail");
     s.path = Some(kept.clone());
     run(&mut s, "view.collapseGroup", json!({"group": group}));
 
-    s.replace_mailbox(mailcraft_model::Mailbox::with_local_account("", ""), None);
+    s.replace_mailbox(thoxmail_model::Mailbox::with_local_account("", ""), None);
     assert_eq!(s.path.as_deref(), Some(kept.as_path()), "a mailbox from no file leaves the path alone");
     assert!(s.prefs.collapsed_groups.is_empty(), "and its groups go with the mailbox before it");
 
-    s.replace_mailbox(mailcraft_model::Mailbox::with_local_account("", ""), Some(std::env::temp_dir().join("elsewhere.mailcraft")));
+    s.replace_mailbox(thoxmail_model::Mailbox::with_local_account("", ""), Some(std::env::temp_dir().join("elsewhere.thoxmail")));
     assert_eq!(s.path.as_deref(), Some(kept.as_path()), "nor does one from another file");
 }
 
@@ -1127,7 +1127,7 @@ fn a_sender_named_pinned_is_not_the_pinned_group() {
     assert!(s.mailbox.messages.values().any(|m| m.folder == folder && m.pinned), "the sample's Inbox has a pinned message");
     for id in &unpinned {
         let m = std::sync::Arc::make_mut(s.mailbox.messages.get_mut(id).unwrap());
-        m.from = mailcraft_model::Address::new("Pinned".to_string(), m.from.email.clone());
+        m.from = thoxmail_model::Address::new("Pinned".to_string(), m.from.email.clone());
     }
     s.mailbox_changed();
     run(&mut s, "view.sort", json!({"by": "from"}));
@@ -1142,7 +1142,7 @@ fn every_sender_called(s: &mut Session, name: &str) {
     let unpinned: Vec<Id> = s.mailbox.messages.values().filter(|m| m.folder == folder && !m.pinned).map(|m| m.id).collect();
     for id in &unpinned {
         let m = std::sync::Arc::make_mut(s.mailbox.messages.get_mut(id).unwrap());
-        m.from = mailcraft_model::Address::new(name.to_string(), m.from.email.clone());
+        m.from = thoxmail_model::Address::new(name.to_string(), m.from.email.clone());
     }
     s.mailbox_changed();
 }
@@ -1211,11 +1211,11 @@ fn a_collapsed_date_group_folds_no_sender_of_its_name() {
     assert_eq!(s.prefs.collapsed_in(s.view.folder).collect::<Vec<_>>(), vec![date(&group).as_str()]);
 }
 
-/// The settings of a MailCraft from before groups were kept with their kind (#2289), read as a
+/// The settings of a ThoxMail from before groups were kept with their kind (#2289), read as a
 /// settings file is: every heading it kept collapsed still folds its group, so nothing the owner
 /// left collapsed opens on the update, and expanding the group lets it go.
 #[test]
-fn a_heading_kept_by_a_mailcraft_from_before_kinds_still_folds_its_group() {
+fn a_heading_kept_by_a_thoxmail_from_before_kinds_still_folds_its_group() {
     let (mut s, group) = inbox();
     let folder = s.view.folder;
     let mut read: Prefs = serde_json::from_value(json!({"collapsedGroups": {folder.to_string(): [group]}})).unwrap();
@@ -1232,7 +1232,7 @@ fn a_heading_kept_by_a_mailcraft_from_before_kinds_still_folds_its_group() {
     assert!(s.rows().iter().all(|r| r.folded.is_none()));
 }
 
-/// A heading a MailCraft from before kinds kept is that heading whatever it looks like (#2289,
+/// A heading a ThoxMail from before kinds kept is that heading whatever it looks like (#2289,
 /// review of #2728): a sender who was called "date:Today" is still that sender's group, and never
 /// the Today group kept with its kind.
 #[test]
@@ -1394,7 +1394,7 @@ fn save_picture_without_an_id_takes_nothing_from_a_collapsed_groups_row() {
     run(&mut s, "view.collapseGroup", json!({"group": group}));
     let head = s.rows().iter().find(|r| r.folded.is_some()).cloned().unwrap();
     let m = std::sync::Arc::make_mut(s.mailbox.messages.get_mut(&head.id).unwrap());
-    let mut a = mailcraft_model::Attachment::new("logo.png", "image/png", b"\x89PNG\r\n\x1a\nbytes".to_vec());
+    let mut a = thoxmail_model::Attachment::new("logo.png", "image/png", b"\x89PNG\r\n\x1a\nbytes".to_vec());
     a.content_id = "logo@example.org".into();
     a.inline = true;
     m.attachments.push(a);

@@ -10,7 +10,7 @@
 //!
 //! Only what a span says is written: its bold, italic, underline and strike-through, its colour,
 //! highlight, size and font, and its link when that is one a message may have (`http`, `https`,
-//! `mailto`, `tel`) and the sender made it: one MailCraft made of an address in the text to read
+//! `mailto`, `tel`) and the sender made it: one ThoxMail made of an address in the text to read
 //! by ([`Span::found`]) is not carried into what the owner writes. What stands between two texts
 //! (line breaks, tabs) is written as the plain copy writes it.
 //! A picture that is shown, whole in the selection, goes as an `<img>` that carries
@@ -21,10 +21,10 @@
 use std::fmt::Write as _;
 use std::ops::Range;
 
-use mailcraft_html::Span;
-use mailcraft_model::rich::Raised;
+use thoxmail_html::Span;
+use thoxmail_model::rich::Raised;
 
-use mailcraft_model::pictures::picture_mime;
+use thoxmail_model::pictures::picture_mime;
 
 use super::layout::{ItemKind, Join, Laid, PictureItem};
 use super::select::{Point, Surface, char_slice, part};
@@ -230,7 +230,7 @@ fn span_html(out: &mut String, span: &Span, text: &str, space: &mut bool) -> boo
 /// A link a message may have and a copy keeps: not one that runs or reads something of this
 /// computer, nor an embedded picture's.
 fn safe_link(url: &str) -> bool {
-    mailcraft_html::is_safe_url(url) && !mailcraft_html::is_embedded(url) && !url.to_ascii_lowercase().starts_with("cid:")
+    thoxmail_html::is_safe_url(url) && !thoxmail_html::is_embedded(url) && !url.to_ascii_lowercase().starts_with("cid:")
 }
 
 /// The CSS of a span: only what it says, in values this writes itself.

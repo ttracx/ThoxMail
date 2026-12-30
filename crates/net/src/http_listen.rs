@@ -70,12 +70,12 @@ pub(crate) fn stopped() -> NetError {
 
 /// Whether `error` says that the caller stopped the listen.
 pub(crate) fn is_stopped(error: &NetError) -> bool {
-    matches!(error, NetError::Proto(mailcraft_proto::ProtoError::Io(why)) if why.to_string() == STOPPED)
+    matches!(error, NetError::Proto(thoxmail_proto::ProtoError::Io(why)) if why.to_string() == STOPPED)
 }
 
 /// Whether `error` says that the body said nothing for as long as it was given.
 pub(crate) fn is_silent(error: &NetError) -> bool {
-    matches!(error, NetError::Proto(mailcraft_proto::ProtoError::Io(why)) if why.to_string() == SILENT)
+    matches!(error, NetError::Proto(thoxmail_proto::ProtoError::Io(why)) if why.to_string() == SILENT)
 }
 
 /// The head of the answer: what [`super::Reply`] keeps of one, without a body.

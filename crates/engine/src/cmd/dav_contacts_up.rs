@@ -7,7 +7,7 @@
 //!
 //! **Into the server's own card.** A change is written into the card the server sent, kept as it
 //! came under its ETag ([`crate::dav_cards`]): only the fields the owner changed
-//! ([`mailcraft_vcard::edit_card`]), so what MailCraft doesn't know of it stays. With no such
+//! ([`thoxmail_vcard::edit_card`]), so what ThoxMail doesn't know of it stays. With no such
 //! card, no ETag to make the change on, or a card it can't be written into without loss, the
 //! change is refused before it is noted ([`check`]).
 //!
@@ -46,11 +46,11 @@
 use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
-use mailcraft_model::contact_sync::{ContactChange, ContactChangeKind, ContactField, ContactOp, ContactOutcome, ContactResult, Unsure, wait_after};
-use mailcraft_model::dav_down::{MAX_WRITES, strong_entity_tag};
-use mailcraft_model::remote::{ContactsDownload, RemoteContact};
-use mailcraft_model::{Contact, DavWrite, DavWriteKind, DavWriteResult, DavWritten, Id, Mailbox};
-use mailcraft_vcard::{details, edit_card, is_v4, new_card, unshown};
+use thoxmail_model::contact_sync::{ContactChange, ContactChangeKind, ContactField, ContactOp, ContactOutcome, ContactResult, Unsure, wait_after};
+use thoxmail_model::dav_down::{MAX_WRITES, strong_entity_tag};
+use thoxmail_model::remote::{ContactsDownload, RemoteContact};
+use thoxmail_model::{Contact, DavWrite, DavWriteKind, DavWriteResult, DavWritten, Id, Mailbox};
+use thoxmail_vcard::{details, edit_card, is_v4, new_card, unshown};
 
 use super::contacts_remote::{ContactsApplied, called, give_up, home, kept_from, merge_contacts};
 use super::dav_contacts::{download_of, person_of, unsent_lines};
@@ -127,14 +127,14 @@ fn uuid() -> String {
     format!("{}-{}-{}-{}-{}", piece(0, 8), piece(8, 12), piece(12, 16), piece(16, 20), piece(20, 32))
 }
 
-const NO_CARD: &str = "MailCraft has no copy of this contact's card as its server sent it, so a change could lose something of it";
+const NO_CARD: &str = "ThoxMail has no copy of this contact's card as its server sent it, so a change could lose something of it";
 const NO_TAG: &str = "this contact's server doesn't say which version of it there is, so a change could undo somebody else's";
 const STILL_SENT: &str = "what was changed of this contact is still being sent to its server: try again shortly";
 const NOT_WHOLE: &str = "this can't be written into the contact's card on its server without losing something of it";
 const OTHER_VERSION: &str = "the address book doesn't take cards of the version this contact's is in, and changing that could lose something of it";
 const MORE: &str = "its card has a photo, or something else that can't be moved to another kind of server and would be lost";
 const DESKTOP_ONLY: &str = "contacts on a contacts server can only be changed in the desktop app, and not when it is started with those servers off";
-const READ_ONLY: &str = "contacts on a contacts server can only be read: MailCraft was started so that nothing is sent to contacts servers";
+const READ_ONLY: &str = "contacts on a contacts server can only be read: ThoxMail was started so that nothing is sent to contacts servers";
 const OFF: &str = "changes to contacts are not sent to this account's server: File › Info › Calendars and Contacts turns that on";
 /// Why a change waits.
 const NO_ANSWER: &str = "the server's answer didn't come: what it has is looked at first";
@@ -210,7 +210,7 @@ fn card_of(s: &Session, note: &ContactChange, here: &Contact) -> Result<(String,
         // One moved, from that of the contact it leaves behind: while that is still on its server,
         // the move waits for this one, and is refused rather than lose something of it.
         let source = s.mailbox.contact_changes.iter().find(|n| n.contact == here.moved_from && n.kind == ContactChangeKind::Delete);
-        if let Some(source) = source.filter(|n| s.mailbox.account(n.account).is_some_and(mailcraft_model::Account::contacts_in_dav)) {
+        if let Some(source) = source.filter(|n| s.mailbox.account(n.account).is_some_and(thoxmail_model::Account::contacts_in_dav)) {
             return Ok((from_old(&kept_card(file, source)?, here, only)?, false));
         }
         if let Some(raw) = old(here.moved_from) {
@@ -231,7 +231,7 @@ fn card_of(s: &Session, note: &ContactChange, here: &Contact) -> Result<(String,
 /// command then changes nothing. `before` is the mailbox as the command found it.
 pub(crate) fn check(s: &Session, before: &Mailbox) -> Result<(), CmdError> {
     // (The same notes say nothing: a second edit of a field, or any of a new contact, leaves its note.)
-    if s.mailbox.contact_changes.is_empty() || !s.mailbox.accounts.iter().any(mailcraft_model::Account::contacts_in_dav) {
+    if s.mailbox.contact_changes.is_empty() || !s.mailbox.accounts.iter().any(thoxmail_model::Account::contacts_in_dav) {
         return Ok(());
     }
     let had: HashMap<Id, &ContactChange> = before.contact_changes.iter().map(|n| (n.contact, n)).collect();
@@ -241,7 +241,7 @@ pub(crate) fn check(s: &Session, before: &Mailbox) -> Result<(), CmdError> {
             (Some(now), Some(was)) => now.folder == was.folder && ContactField::changed(was, now).is_empty(),
             (now, was) => now.is_none() && was.is_none(),
         };
-        if had.get(&note.contact) == Some(&note) && same || !s.mailbox.account(note.account).is_some_and(mailcraft_model::Account::contacts_in_dav) {
+        if had.get(&note.contact) == Some(&note) && same || !s.mailbox.account(note.account).is_some_and(thoxmail_model::Account::contacts_in_dav) {
             continue;
         }
         if !s.sends_contact_changes(note.account) {
@@ -294,7 +294,7 @@ pub(crate) fn choose_places(s: &mut Session) {
     }
     let mailbox = &s.mailbox;
     let dav =
-        |n: &ContactChange| s.sends_contact_changes(n.account) && mailbox.account(n.account).is_some_and(mailcraft_model::Account::contacts_in_dav);
+        |n: &ContactChange| s.sends_contact_changes(n.account) && mailbox.account(n.account).is_some_and(thoxmail_model::Account::contacts_in_dav);
     let new = |n: &ContactChange| n.kind == ContactChangeKind::Create && n.place.is_empty() && dav(n);
     let places: Vec<(usize, String)> = mailbox
         .contact_changes
@@ -319,7 +319,7 @@ pub fn waiting(s: &Session) -> impl Iterator<Item = Id> + '_ {
             && s.sends_contact_changes(n.account)
             && !(n.kind == ContactChangeKind::Delete && held.contains(&n.contact))
             && home(&s.mailbox, n.folder).is_some_and(|f| f.writable)
-            && s.mailbox.account(n.account).is_some_and(mailcraft_model::Account::contacts_in_dav)
+            && s.mailbox.account(n.account).is_some_and(thoxmail_model::Account::contacts_in_dav)
     };
     s.mailbox.contact_changes.iter().filter(due).map(|n| n.account)
 }
@@ -713,7 +713,7 @@ fn delete_this(s: &mut Session, note: &ContactChange, theirs: Contact) {
 
 /// The contact the card `raw` gives, as the server's copy of it is kept here.
 fn read_back(raw: &str) -> Option<Contact> {
-    let mailcraft_vcard::ServerCard::Person(c) = mailcraft_vcard::read_card(raw) else { return None };
+    let thoxmail_vcard::ServerCard::Person(c) = thoxmail_vcard::read_card(raw) else { return None };
     let mut remote = RemoteContact::of(&c);
     remote.tidy();
     Some(super::remote::contact_from_remote(&remote))

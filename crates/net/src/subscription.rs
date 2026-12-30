@@ -24,8 +24,8 @@
 
 use std::time::{Duration, Instant};
 
-use mailcraft_charset::fold::Reading;
-use mailcraft_model::subscription::{Failure, MAX_TEXT, SubscriptionOutcome, check_address, clean_validator};
+use thoxmail_charset::fold::Reading;
+use thoxmail_model::subscription::{Failure, MAX_TEXT, SubscriptionOutcome, check_address, clean_validator};
 
 use crate::pictures::{self, Limits, MAX_RETRY_WAIT, PictureError, Reach, Sent};
 
@@ -58,7 +58,7 @@ impl std::fmt::Debug for Fetched {
     }
 }
 
-/// Look at the calendar at `address` (an address that `mailcraft_model::subscription::check_address`
+/// Look at the calendar at `address` (an address that `thoxmail_model::subscription::check_address`
 /// let through), asking whether it changed since the copy that `etag` and `last_modified` mark
 /// (empty for none). Blocks, for [`PATIENCE`] at most, so a host calls it on a background thread.
 pub fn fetch(address: &str, etag: &str, last_modified: &str) -> Result<Fetched, Failure> {
@@ -136,11 +136,11 @@ pub(crate) fn fetch_with(address: &str, etag: &str, last_modified: &str, reach: 
                 // cut in two is put back together first (RFC 5545 §3.1): else one such character
                 // would make the whole file Windows-1252.
                 let set = answer.said.charset.as_deref().unwrap_or("");
-                let body = match mailcraft_charset::fold::reading(set) {
-                    Reading::Utf8 | Reading::Guessed => mailcraft_charset::fold::mended(&body),
+                let body = match thoxmail_charset::fold::reading(set) {
+                    Reading::Utf8 | Reading::Guessed => thoxmail_charset::fold::mended(&body),
                     Reading::Other => std::borrow::Cow::Borrowed(&body[..]),
                 };
-                let text = mailcraft_charset::decode(&body, set);
+                let text = thoxmail_charset::decode(&body, set);
                 let said = &answer.said;
                 // The marks are kept for the server that gave them: after a redirect to another
                 // host (or port) they are not kept, and so are never sent to the first.

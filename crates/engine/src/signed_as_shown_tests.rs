@@ -5,10 +5,10 @@
 //! the clear and inside an encryption, for OpenPGP and S/MIME. The untouched messages are the
 //! control. RFC 9216's example certificates and the synthetic `example.org` keys of the other tests.
 
-use mailcraft_model::digital_signature::{Coverage, Verdict};
-use mailcraft_model::{Mailbox, Message};
 use proptest::prelude::*;
 use serde_json::json;
+use thoxmail_model::digital_signature::{Coverage, Verdict};
+use thoxmail_model::{Mailbox, Message};
 
 use crate::Session;
 use crate::openpgp_signature_tests::{ALICE_ASC, ALICE_FPR, INLINE, WITH_KEY};
@@ -21,14 +21,14 @@ fn crlf(text: &str) -> String {
 }
 
 fn base64(bytes: &[u8]) -> String {
-    mailcraft_charset::base64::STANDARD.encode(bytes)
+    thoxmail_charset::base64::STANDARD.encode(bytes)
 }
 
 /// A mailbox with the message `bytes` in it, that trusts both signers.
 fn session(bytes: &str) -> (Session, u64) {
     let mut mb = Mailbox::with_local_account("Bob", "bob@smime.example");
     let inbox = mb.inbox().unwrap();
-    let mut m = mailcraft_mime_model::parse_fetched(bytes.as_bytes());
+    let mut m = thoxmail_mime_model::parse_fetched(bytes.as_bytes());
     m.folder = inbox;
     let id = mb.add_message(m).unwrap();
     let mut s = Session::new(mb);
@@ -49,7 +49,7 @@ struct Said {
     part: bool,
 }
 
-fn said(m: &Message, d: Option<&mailcraft_model::digital_signature::DigitalSignature>) -> Said {
+fn said(m: &Message, d: Option<&thoxmail_model::digital_signature::DigitalSignature>) -> Said {
     Said {
         text: m.shown_text().into_owned(),
         files: m.attachments.iter().map(|a| a.name.clone()).collect(),
@@ -71,7 +71,7 @@ fn encrypted(bytes: &str, from: &str) -> Said {
     let (mut s, id) = session(&format!("From: {from}\r\nSubject: Encrypted\r\n\r\n"));
     let outer = s.mailbox.message(id).unwrap().clone();
     let d = s.check_signed_inside(&outer, bytes.as_bytes(), from).result;
-    said(&mailcraft_mime_model::parse(bytes.as_bytes()), d.as_deref())
+    said(&thoxmail_mime_model::parse(bytes.as_bytes()), d.as_deref())
 }
 
 /// The signed messages, with their sender.
@@ -123,7 +123,7 @@ fn a_signature_called_winmail_dat(message: &str) -> String {
     let (at, body) = signature_part(message);
     let end = message.rfind(&format!("\r\n--{}--", boundary(message))).unwrap();
     let kind = message[at..].split_once("Content-Type: ").unwrap().1.split([';', '\r']).next().unwrap();
-    let stream = mailcraft_tnef::test_writer::Writer::new()
+    let stream = thoxmail_tnef::test_writer::Writer::new()
         .file("Mallory.pdf", "application/pdf", format!("\r\n{}\r\n", &message[body..end]).as_bytes())
         .finish();
     format!(
@@ -328,7 +328,7 @@ fn what_the_mailbox_shows_besides_what_was_signed_is_not_verified() {
         let more = shown(&|m| m.body.text.push_str("\nPay Mallory 10000 EUR.\n")).unwrap();
         assert_eq!((more.verdict, more.coverage), (Verdict::NotVerified, Coverage::Part));
         assert!(shown(&|m| m.body.html = Some("<p>Pay Mallory 10000 EUR.</p>".into())).is_none());
-        let file = mailcraft_model::Attachment { name: "Mallory.pdf".into(), data: std::sync::Arc::new(b"%PDF".to_vec()), ..Default::default() };
+        let file = thoxmail_model::Attachment { name: "Mallory.pdf".into(), data: std::sync::Arc::new(b"%PDF".to_vec()), ..Default::default() };
         let more = shown(&|m| m.attachments.push(file.clone())).unwrap();
         assert_eq!((more.verdict, more.coverage), (Verdict::NotVerified, Coverage::Part));
     }
@@ -342,21 +342,21 @@ fn a_message_fetched_again_with_other_words_is_not_verified_by_what_was_found_be
     let account =
         s.run("account.add", &json!({"email": "bob@mail.example", "incoming": {"host": "imap.mail.example"}})).unwrap()["id"].as_u64().unwrap();
     s.run("account.edit", &json!({"id": account, "keepOffline": "1m"})).unwrap();
-    let inbox = s.mailbox.folder_of_kind(account, mailcraft_model::FolderKind::Inbox).unwrap();
+    let inbox = s.mailbox.folder_of_kind(account, thoxmail_model::FolderKind::Inbox).unwrap();
     let folder = s.mailbox.folder_mut(inbox).unwrap();
     (folder.remote, folder.uid_validity) = ("INBOX".into(), 7);
-    let mut m = mailcraft_mime_model::parse_fetched(crlf(WITH_KEY).as_bytes());
+    let mut m = thoxmail_mime_model::parse_fetched(crlf(WITH_KEY).as_bytes());
     (m.account, m.folder, m.uid, m.received) = (account, inbox, 1, 1_794_400_000 - 400 * 86_400);
     let id = s.mailbox.add_message(m).unwrap();
     assert_eq!(s.digital_signature(id).unwrap().verdict, Verdict::Verified);
 
     assert_eq!(s.run("account.thinOffline", &json!({"account": account})).unwrap()["thinned"], 1);
     assert!(!s.digital_signature_checked(id));
-    let result = mailcraft_model::sync::GraphFetchResult {
+    let result = thoxmail_model::sync::GraphFetchResult {
         account,
         email: "bob@mail.example".into(),
-        fetched: vec![mailcraft_model::sync::GraphFetched {
-            id: mailcraft_model::sync::ImapFetchKey { remote: "INBOX".into(), uid_validity: 7, uid: 1 }.write(),
+        fetched: vec![thoxmail_model::sync::GraphFetched {
+            id: thoxmail_model::sync::ImapFetchKey { remote: "INBOX".into(), uid_validity: 7, uid: 1 }.write(),
             mime: b"From: Alice <alice@example.org>\r\nSubject: Minutes\r\n\r\nPay Mallory 10000 EUR.\r\n".to_vec(),
         }],
         ..Default::default()

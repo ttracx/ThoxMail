@@ -3,9 +3,9 @@
 //! An address a delivery report says doesn't exist is suggested last (#3178), and a report hides
 //! nobody.
 
-use mailcraft_model::{Address, Contact, FolderKind, Id, Labeled, Message};
-use mailcraft_time::{Date, DateTime};
 use serde_json::json;
+use thoxmail_model::{Address, Contact, FolderKind, Id, Labeled, Message};
+use thoxmail_time::{Date, DateTime};
 
 use crate::Session;
 
@@ -18,7 +18,7 @@ fn now() -> i64 {
 
 /// A mailbox with one old message from somebody else of each name asked for here ([`offered`]).
 fn session() -> Session {
-    let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("Avery Quinn", "avery@lumen.example"), now(), 0);
+    let mut s = Session::at(thoxmail_model::Mailbox::with_local_account("Avery Quinn", "avery@lumen.example"), now(), 0);
     for name in ["rex", "rey", "0"] {
         put(&mut s, FolderKind::Inbox, from(&other(name), now() - 9_000 * HOUR));
     }
@@ -80,7 +80,7 @@ fn report(original: &str, recipients: &str, at: i64) -> Message {
          {padding}Message-ID: <{original}>\r\nSubject: Plans\r\n\r\nHello\r\n\
          --b--\r\n"
     );
-    let mut m = mailcraft_mime_model::parse(raw.as_bytes());
+    let mut m = thoxmail_mime_model::parse(raw.as_bytes());
     (m.date, m.received) = (at, at);
     m
 }
@@ -344,10 +344,10 @@ fn the_message_that_failed_is_never_the_later_one() {
 #[test]
 fn a_report_counts_the_same_after_the_mailbox_is_opened_again() {
     let s = bounced();
-    let dir = std::env::temp_dir().join(format!("mailcraft-undeliverable-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("thoxmail-undeliverable-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("m.mailcraft");
+    let path = dir.join("m.thoxmail");
     crate::store::save(&path, &s.mailbox).unwrap();
     let s = Session::at(crate::store::open(&path).unwrap().mailbox, now(), 0);
     // The content folder is gone: what is asked for now can only come from memory.
@@ -400,7 +400,7 @@ proptest::proptest! {
         text in "((Final-Recipient|Action|Status|X)?(:|;| |\t|rfc822;|failed|5\\.1\\.1|a@b\\.example|<|>|\n|\r\n|\u{e9}){0,6}){0,20}"
     ) {
         for address in super::undeliverable::unknown_recipients(text.as_bytes()) {
-            assert!(mailcraft_model::is_valid_email(&address));
+            assert!(thoxmail_model::is_valid_email(&address));
         }
     }
 }

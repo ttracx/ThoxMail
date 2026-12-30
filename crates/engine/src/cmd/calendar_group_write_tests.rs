@@ -4,10 +4,10 @@
 //! account may edit when the host lists it so, and, while the host says it can only be read,
 //! refuses changes naming each thing that may be in the way.
 
-use mailcraft_model::remote::{CalendarsDownload, RemoteCalendar, opened_id};
-use mailcraft_model::{Address, Attendee, CalendarOwner, Event, Id, Origin, Response, Rights};
-use mailcraft_time::{Date, DateTime};
 use serde_json::json;
+use thoxmail_model::remote::{CalendarsDownload, RemoteCalendar, opened_id};
+use thoxmail_model::{Address, Attendee, CalendarOwner, Event, Id, Origin, Response, Rights};
+use thoxmail_time::{Date, DateTime};
 
 use crate::Session;
 use crate::cmd::remote;

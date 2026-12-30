@@ -14,8 +14,8 @@
 //! in the text field it is typing new lines in. A key counts only when it is pressed alone.
 
 use egui::{Event, Key, LayerId, Modifiers, Order, ViewportId, ViewportIdMap};
-use mailcraft_engine::Module;
 use serde_json::json;
+use thoxmail_engine::Module;
 
 use crate::MailApp;
 
@@ -81,7 +81,7 @@ struct Chain {
 const REMEMBERED: usize = 32;
 
 fn store() -> egui::Id {
-    egui::Id::unique("mailcraft-key-chain")
+    egui::Id::unique("thoxmail-key-chain")
 }
 
 /// A press (or a repeat) of `key` alone.
@@ -441,13 +441,13 @@ fn ask(ctx: &egui::Context, layer: LayerId, key: Key, want: Want, take: bool) ->
 /// for it to take with [`take_escape_any`]. Said again in every pass it is held.
 pub(crate) fn hold_escape(ctx: &egui::Context, layer: LayerId, id: egui::Id) {
     let held = (ctx.viewport_id(), ctx.cumulative_pass_nr(), layer, id);
-    ctx.data_mut(|d| d.insert_temp(egui::Id::unique("mailcraft-escape-held"), held));
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique("thoxmail-escape-held"), held));
 }
 
 /// What holds Escape now ([`hold_escape`]): said in this pass or the one before, in this viewport.
 fn escape_held(ctx: &egui::Context) -> Option<(LayerId, egui::Id)> {
     let (viewport, pass) = (ctx.viewport_id(), ctx.cumulative_pass_nr());
-    ctx.data(|d| d.get_temp::<(ViewportId, u64, LayerId, egui::Id)>(egui::Id::unique("mailcraft-escape-held")))
+    ctx.data(|d| d.get_temp::<(ViewportId, u64, LayerId, egui::Id)>(egui::Id::unique("thoxmail-escape-held")))
         .filter(|(v, p, _, _)| *v == viewport && p.saturating_add(1) >= pass)
         .map(|(_, _, layer, id)| (layer, id))
 }
@@ -725,7 +725,7 @@ pub(crate) fn file_is_open(app: &MailApp) -> bool {
 }
 
 /// Whether the window takes command keys now: not while File (backstage), a dialog or an agent's
-/// question is open (#503), or MailCraft's data is being removed (#1876). The menu bar asks the same, so its items are greyed then.
+/// question is open (#503), or ThoxMail's data is being removed (#1876). The menu bar asks the same, so its items are greyed then.
 pub fn takes_commands(app: &MailApp) -> bool {
     !file_is_open(app) && app.dialog.is_none() && app.asking.is_empty() && app.data_removal.is_none()
 }
@@ -752,9 +752,9 @@ pub fn resolve(app: &MailApp, key: &str) -> Option<&'static str> {
     // Calendar isn't about a message that isn't there.)
     let composing = app.session.view.module == Module::Mail
         && crate::windows::compose_window::pane_compose(app).is_some_and(|c| app.session.compose_id() == Some(c));
-    let bound = |c: &&mailcraft_engine::CommandSpec| !c.shortcut.is_empty() && c.shortcut.split(" / ").any(|k| k.eq_ignore_ascii_case(key));
-    let fits = |c: &&mailcraft_engine::CommandSpec| window_command(app, c.id).is_some() && (composing || !c.writing);
-    let mut hits: Vec<&mailcraft_engine::CommandSpec> = app.session.registry.all().iter().filter(bound).filter(fits).collect();
+    let bound = |c: &&thoxmail_engine::CommandSpec| !c.shortcut.is_empty() && c.shortcut.split(" / ").any(|k| k.eq_ignore_ascii_case(key));
+    let fits = |c: &&thoxmail_engine::CommandSpec| window_command(app, c.id).is_some() && (composing || !c.writing);
+    let mut hits: Vec<&thoxmail_engine::CommandSpec> = app.session.registry.all().iter().filter(bound).filter(fits).collect();
     // While writing, the commands on the message being written win (Mod+S saves the draft, Mod+F
     // is Find and not Forward, #3376); otherwise they are out.
     hits.sort_by_key(|c| (c.writing || c.id.starts_with("compose.")) != composing);
@@ -789,7 +789,7 @@ pub fn global_shortcuts(app: &mut MailApp, ctx: &egui::Context) {
     // the ✕ on the bar over the list does (#115). (In the search box itself, the box does it.)
     if !typing
         && crate::windows::compose_window::pane_compose(app).is_none()
-        && app.session.view.module == mailcraft_engine::Module::Mail
+        && app.session.view.module == thoxmail_engine::Module::Mail
         && !app.session.view.search.trim().is_empty()
         && take_escape(ctx, main_layer())
     {
@@ -945,7 +945,7 @@ mod tests {
 
     #[test]
     fn every_shortcut_in_the_registry_names_a_real_key() {
-        let s = mailcraft_engine::Session::empty();
+        let s = thoxmail_engine::Session::empty();
         let names: Vec<&str> = Key::ALL.iter().filter_map(|k| key_name(*k)).collect();
         for c in s.registry.all().iter().filter(|c| !c.shortcut.is_empty()) {
             for k in c.shortcut.split(" / ") {

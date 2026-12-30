@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use mailcraft_i18n::Lang;
-use mailcraft_model::Id;
-use mailcraft_model::remote_tasks::TasksDownload;
 use serde_json::json;
+use thoxmail_i18n::Lang;
+use thoxmail_model::Id;
+use thoxmail_model::remote_tasks::TasksDownload;
 
 use super::tasks::*;
 use super::{Busy, Permission, fingerprint};
@@ -186,7 +186,7 @@ fn the_host_switch_and_working_offline_stop_the_jobs_that_start_by_themselves() 
 
 #[test]
 fn an_answer_let_go_of_says_nothing_of_the_permission() {
-    use mailcraft_model::remote_tasks::{TaskOpKind, TaskOutcome, TaskResult, TasksUploaded};
+    use thoxmail_model::remote_tasks::{TaskOpKind, TaskOutcome, TaskResult, TasksUploaded};
     let (mut s, a) = session();
     s.driver.tasks.allowed(a);
     let settling = s.driver.tasks.settling.get(&a).copied();

@@ -8,10 +8,10 @@
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
-use mailcraft_model::sync::{GraphMailResult, Tokens};
-use mailcraft_model::{Directory, Id, OAuth, OAuthProvider};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::sync::{GraphMailResult, Tokens};
+use thoxmail_model::{Directory, Id, OAuth, OAuthProvider};
 
 use crate::dialogs::Dialog;
 use crate::task_sync::Permission;
@@ -32,7 +32,7 @@ fn window() -> (MailApp, Id, Runs, Arc<Mutex<bool>>) {
     app.session.mailbox.account_mut(owner).unwrap().oauth =
         Some(OAuth { provider: OAuthProvider::Microsoft, directory: Directory::Personal, ..Default::default() });
     app.tokens
-        .insert(owner, Tokens { access: "own".into(), refresh: "ref-1".into(), expires_at: mailcraft_time::now() + 3_600, ..Default::default() });
+        .insert(owner, Tokens { access: "own".into(), refresh: "ref-1".into(), expires_at: thoxmail_time::now() + 3_600, ..Default::default() });
     let runs: Runs = Default::default();
     let consent = Arc::new(Mutex::new(true));
     let (note, needed) = (runs.clone(), consent.clone());
@@ -47,7 +47,7 @@ fn window() -> (MailApp, Id, Runs, Arc<Mutex<bool>>) {
         tx.send(GraphResult { account: req.account.id, smtp_consent_needed, smtp_allowed: !smtp_consent_needed, ..Default::default() }).unwrap();
         rx
     }));
-    app.services.sync = Some(Box::new(|_req: mailcraft_model::sync::SyncRequest| mpsc::channel().1));
+    app.services.sync = Some(Box::new(|_req: thoxmail_model::sync::SyncRequest| mpsc::channel().1));
     (app, owner, runs, consent)
 }
 

@@ -3,8 +3,8 @@
 //! A horizontal line in a draft another program wrote is still there after Continue editing and
 //! Save (#3108).
 
-use mailcraft_model::{Address, Body, FolderKind, Id, Message};
 use serde_json::json;
+use thoxmail_model::{Address, Body, FolderKind, Id, Message};
 
 use super::quote_tests::{compose, run, session};
 use crate::Session;
@@ -60,7 +60,7 @@ fn a_line_is_one_character_to_delete_and_undo_brings_it_back() {
     run(&mut s, "mail.editDraft", json!({"id": id}));
     let lines = |s: &Session| compose(s).body.text().paragraphs().iter().flat_map(|p| &p.runs).filter(|r| r.rule).count();
     let before = compose(&s).body.text().clone();
-    let at = before.text().chars().position(|c| c == mailcraft_model::rich::OBJECT).unwrap();
+    let at = before.text().chars().position(|c| c == thoxmail_model::rich::OBJECT).unwrap();
     assert_eq!(lines(&s), 1);
     // Typed beside, it stays the line it is.
     run(&mut s, "compose.select", json!({"from": at + 1}));

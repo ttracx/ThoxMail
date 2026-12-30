@@ -23,13 +23,13 @@ fn all_accounts_shows_with_two_accounts_and_all_inboxes_lists_both() {
     let mut harness = window();
     // One account: no All Accounts.
     assert!(harness.state().hit.rect("folderHeading", ALL_ACCOUNTS).is_none());
-    let work = harness.state_mut().session.mailbox.add_account(mailcraft_model::Account {
+    let work = harness.state_mut().session.mailbox.add_account(thoxmail_model::Account {
         name: "Work".into(),
         email: "me@work.example".into(),
         ..Default::default()
     });
     let work_inbox = harness.state().session.mailbox.folder_of_kind(work, FolderKind::Inbox).unwrap();
-    let m = mailcraft_model::Message { folder: work_inbox, subject: "From work".into(), date: 1_791_990_000, ..Default::default() };
+    let m = thoxmail_model::Message { folder: work_inbox, subject: "From work".into(), date: 1_791_990_000, ..Default::default() };
     harness.state_mut().session.mailbox.add_message(m).unwrap();
     harness.run_steps(3);
     let heading = harness.state().hit.rect("folderHeading", ALL_ACCOUNTS).expect("All Accounts with two accounts");
@@ -39,7 +39,7 @@ fn all_accounts_shows_with_two_accounts_and_all_inboxes_lists_both() {
     let row = harness.state().hit.rect("unifiedFolder", 0).unwrap();
     click(&mut harness, row.center());
     let app = harness.state_mut();
-    assert_eq!(mailcraft_engine::unified::of(&app.session), Some(FolderKind::Inbox));
+    assert_eq!(thoxmail_engine::unified::of(&app.session), Some(FolderKind::Inbox));
     let rows = app.session.rows();
     let accounts: std::collections::HashSet<Id> = rows.iter().filter_map(|r| app.session.mailbox.message(r.id)).map(|m| m.account).collect();
     assert_eq!(accounts.len(), 2, "both accounts' mail in one list");
@@ -51,7 +51,7 @@ fn all_accounts_shows_with_two_accounts_and_all_inboxes_lists_both() {
 #[test]
 fn all_accounts_is_turned_off_from_the_view_tab() {
     let mut harness = window();
-    harness.state_mut().session.mailbox.add_account(mailcraft_model::Account {
+    harness.state_mut().session.mailbox.add_account(thoxmail_model::Account {
         name: "Work".into(),
         email: "me@work.example".into(),
         ..Default::default()
@@ -60,13 +60,13 @@ fn all_accounts_is_turned_off_from_the_view_tab() {
     assert!(harness.state().ui.show_all_accounts);
     assert!(harness.state().hit.rect("folderHeading", ALL_ACCOUNTS).is_some());
     harness.state_mut().execute("view.allAccounts", serde_json::json!({"kind": "inbox"})).unwrap();
-    assert!(mailcraft_engine::unified::of(&harness.state().session).is_some());
+    assert!(thoxmail_engine::unified::of(&harness.state().session).is_some());
 
     harness.state_mut().execute("ui.showAllAccounts", serde_json::json!({"value": false})).unwrap();
     harness.run_steps(3);
     assert!(harness.state().hit.rect("folderHeading", ALL_ACCOUNTS).is_none());
     assert!(harness.state().hit.rect("unifiedFolder", 0).is_none());
-    assert!(mailcraft_engine::unified::of(&harness.state().session).is_none(), "back on an account's own folder");
+    assert!(thoxmail_engine::unified::of(&harness.state().session).is_none(), "back on an account's own folder");
     assert_eq!(serde_json::to_value(harness.state().prefs()).unwrap()["showAllAccounts"], false);
 
     // Turned off with another module in front, that module stays.
@@ -75,9 +75,9 @@ fn all_accounts_is_turned_off_from_the_view_tab() {
     harness.state_mut().execute("view.search", serde_json::json!({"query": "budget"})).unwrap();
     harness.state_mut().execute("view.calendar", serde_json::json!({})).unwrap();
     harness.state_mut().execute("ui.showAllAccounts", serde_json::json!({"value": false})).unwrap();
-    assert_eq!(harness.state().session.view.module, mailcraft_engine::Module::Calendar, "the Calendar stays in front");
+    assert_eq!(harness.state().session.view.module, thoxmail_engine::Module::Calendar, "the Calendar stays in front");
     assert_eq!(harness.state().session.view.search, "", "the search typed in that list goes with it");
-    assert!(mailcraft_engine::unified::of(&harness.state().session).is_none());
+    assert!(thoxmail_engine::unified::of(&harness.state().session).is_none());
     harness.state_mut().execute("view.mail", serde_json::json!({})).unwrap();
 
     // Without `value` it turns over.
@@ -91,7 +91,7 @@ fn all_accounts_is_turned_off_from_the_view_tab() {
 #[test]
 fn hidden_all_accounts_is_refused_with_the_reason() {
     let mut harness = window();
-    harness.state_mut().session.mailbox.add_account(mailcraft_model::Account {
+    harness.state_mut().session.mailbox.add_account(thoxmail_model::Account {
         name: "Work".into(),
         email: "me@work.example".into(),
         ..Default::default()
@@ -101,13 +101,13 @@ fn hidden_all_accounts_is_refused_with_the_reason() {
     let folder = harness.state().session.view.folder;
     let refused = harness.state_mut().execute("view.allAccounts", serde_json::json!({"kind": "inbox"})).unwrap_err();
     assert!(refused.contains("All Accounts is hidden in the Folder Pane"), "{refused}");
-    assert!(mailcraft_engine::unified::of(&harness.state().session).is_none(), "not in view");
+    assert!(thoxmail_engine::unified::of(&harness.state().session).is_none(), "not in view");
     assert_eq!(harness.state().session.view.folder, folder, "the folder in view stays");
     assert!(!harness.state().enabled("view.allAccounts"), "greyed in command search");
 
     harness.state_mut().execute("ui.showAllAccounts", serde_json::json!({"value": true})).unwrap();
     harness.state_mut().execute("view.allAccounts", serde_json::json!({"kind": "inbox"})).unwrap();
-    assert_eq!(mailcraft_engine::unified::of(&harness.state().session), Some(FolderKind::Inbox));
+    assert_eq!(thoxmail_engine::unified::of(&harness.state().session), Some(FolderKind::Inbox));
 }
 
 /// The pin is `ui.pinFavorites`: `value` sets it, none turns it over, anything else is refused.
@@ -132,7 +132,7 @@ fn the_pin_keeps_all_accounts_in_view_when_there_are_no_favorites() {
     let mut harness = window();
     {
         let mb = &mut harness.state_mut().session.mailbox;
-        mb.add_account(mailcraft_model::Account { name: "Work".into(), email: "me@work.example".into(), ..Default::default() });
+        mb.add_account(thoxmail_model::Account { name: "Work".into(), email: "me@work.example".into(), ..Default::default() });
         let ids: Vec<Id> = mb.folders.iter().map(|f| f.id).collect();
         for id in ids {
             mb.folder_mut(id).unwrap().favorite = false;
@@ -177,7 +177,7 @@ fn the_pin_keeps_all_accounts_in_view_when_there_are_no_favorites() {
 fn only_all_inboxes() -> egui_kittest::Harness<'static, MailApp> {
     let mut harness = window();
     let mb = &mut harness.state_mut().session.mailbox;
-    mb.add_account(mailcraft_model::Account { name: "Work".into(), email: "me@work.example".into(), ..Default::default() });
+    mb.add_account(thoxmail_model::Account { name: "Work".into(), email: "me@work.example".into(), ..Default::default() });
     for f in mb.folders.iter_mut() {
         f.favorite = false;
     }
@@ -215,29 +215,29 @@ fn a_favorite_of_all_accounts_works_with_the_section_hidden() {
     harness.run_steps(3);
     let favorite = harness.state().hit.rect("unifiedFavorite", 0).unwrap();
     click(&mut harness, favorite.center());
-    assert_eq!(mailcraft_engine::unified::of(&harness.state().session), Some(FolderKind::Inbox));
+    assert_eq!(thoxmail_engine::unified::of(&harness.state().session), Some(FolderKind::Inbox));
     assert!(harness.state().enabled("view.allAccounts"));
     assert!(harness.state_mut().execute("view.allAccounts", serde_json::json!({"kind": "sent"})).is_err());
 
     // Hidden while it is in view: it stays. All Sent Items, no favourite, doesn't.
     harness.state_mut().execute("ui.showAllAccounts", serde_json::json!({"value": true})).unwrap();
     harness.state_mut().execute("ui.showAllAccounts", hide.clone()).unwrap();
-    assert_eq!(mailcraft_engine::unified::of(&harness.state().session), Some(FolderKind::Inbox));
+    assert_eq!(thoxmail_engine::unified::of(&harness.state().session), Some(FolderKind::Inbox));
     let prefs = serde_json::to_string(&harness.state().prefs()).unwrap();
     harness.state_mut().execute("ui.showAllAccounts", serde_json::json!({"value": true})).unwrap();
     harness.state_mut().execute("view.allAccounts", serde_json::json!({"kind": "sent"})).unwrap();
     harness.state_mut().execute("ui.showAllAccounts", hide).unwrap();
-    assert_eq!(mailcraft_engine::unified::of(&harness.state().session), None);
+    assert_eq!(thoxmail_engine::unified::of(&harness.state().session), None);
 
     // The next start: again where it is a favourite, the usual folder where it isn't.
     let mut next = only_all_inboxes();
     next.state_mut().apply_prefs(serde_json::from_str(&prefs).unwrap());
     assert!(!next.state().ui.show_all_accounts);
-    assert_eq!(mailcraft_engine::unified::of(&next.state().session), Some(FolderKind::Inbox));
+    assert_eq!(thoxmail_engine::unified::of(&next.state().session), Some(FolderKind::Inbox));
     let mut other = only_all_inboxes();
     other.state_mut().session.mailbox.all_accounts_favorites.clear();
     other.state_mut().apply_prefs(serde_json::from_str(&prefs).unwrap());
-    assert_eq!(mailcraft_engine::unified::of(&other.state().session), None);
+    assert_eq!(thoxmail_engine::unified::of(&other.state().session), None);
 }
 
 /// Pinned, All Inboxes among the Favorites stays above the folders that scroll, and opens there.
@@ -264,7 +264,7 @@ fn a_favorite_of_all_accounts_is_kept_in_the_pinned_part() {
     assert!(harness.state().hit.rect("folderHeading", mine).unwrap().min.y < heading.min.y - ROW_H, "the folders scrolled");
     assert_eq!(harness.state().hit.rect("unifiedFavorite", 0), Some(favorite), "the favourite stayed");
     click(&mut harness, favorite.center());
-    assert_eq!(mailcraft_engine::unified::of(&harness.state().session), Some(FolderKind::Inbox));
+    assert_eq!(thoxmail_engine::unified::of(&harness.state().session), Some(FolderKind::Inbox));
 }
 
 /// Empty Folder is greyed over every account's Deleted Items (#625): the ribbon can't say whose;
@@ -273,7 +273,7 @@ fn a_favorite_of_all_accounts_is_kept_in_the_pinned_part() {
 fn empty_folder_is_greyed_over_all_deleted_items() {
     let mut harness = window();
     let app = harness.state_mut();
-    app.session.mailbox.add_account(mailcraft_model::Account { name: "Work".into(), email: "me@work.example".into(), ..Default::default() });
+    app.session.mailbox.add_account(thoxmail_model::Account { name: "Work".into(), email: "me@work.example".into(), ..Default::default() });
     app.execute("view.allAccounts", serde_json::json!({"kind": "deleted"})).unwrap();
     assert!(!app.enabled("folder.empty"));
     // Nothing is filled in for it: run without a folder, it refuses.
@@ -296,13 +296,13 @@ fn right_click(harness: &mut egui_kittest::Harness<'static, MailApp>, pos: Pos2)
 #[test]
 fn all_inboxes_is_added_to_favorites_from_its_menu_and_opens_from_there() {
     let mut harness = window();
-    let work = harness.state_mut().session.mailbox.add_account(mailcraft_model::Account {
+    let work = harness.state_mut().session.mailbox.add_account(thoxmail_model::Account {
         name: "Work".into(),
         email: "me@work.example".into(),
         ..Default::default()
     });
     let work_inbox = harness.state().session.mailbox.folder_of_kind(work, FolderKind::Inbox).unwrap();
-    let m = mailcraft_model::Message { folder: work_inbox, subject: "From work".into(), date: 1_791_990_000, ..Default::default() };
+    let m = thoxmail_model::Message { folder: work_inbox, subject: "From work".into(), date: 1_791_990_000, ..Default::default() };
     harness.state_mut().session.mailbox.add_message(m).unwrap();
     harness.run_steps(3);
     assert!(harness.state().hit.rect("unifiedFavorite", 0).is_none());
@@ -322,7 +322,7 @@ fn all_inboxes_is_added_to_favorites_from_its_menu_and_opens_from_there() {
     assert!(favorite.min.y >= heading.max.y);
     assert!(favorite.min.y > row.max.y);
     click(&mut harness, favorite.center());
-    assert_eq!(mailcraft_engine::unified::of(&harness.state().session), Some(FolderKind::Inbox));
+    assert_eq!(thoxmail_engine::unified::of(&harness.state().session), Some(FolderKind::Inbox));
     assert_eq!(harness.state().title_stem(), "All Inboxes");
 
     // Its own menu takes it out.
@@ -334,12 +334,12 @@ fn all_inboxes_is_added_to_favorites_from_its_menu_and_opens_from_there() {
     assert!(harness.state().hit.rect("unifiedFavorite", 0).is_none());
 }
 
-/// The pictures for the pull request (#2904), in both themes, when `MAILCRAFT_SHOTS_DIR` names a
+/// The pictures for the pull request (#2904), in both themes, when `THOXMAIL_SHOTS_DIR` names a
 /// folder: All Inboxes' right-click menu, then All Inboxes and All Sent Items under Favorites with
 /// All Inboxes open.
 #[test]
 fn shots() {
-    let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") else { return };
+    let Ok(dir) = std::env::var("THOXMAIL_SHOTS_DIR") else { return };
     let dir = std::path::Path::new(&dir);
     let save = |w: &mut egui_kittest::Harness<'static, MailApp>, name: &str| {
         for theme in ["light", "dark"] {
@@ -349,15 +349,15 @@ fn shots() {
         }
     };
     let mut w = window();
-    let work = w.state_mut().session.mailbox.add_account(mailcraft_model::Account {
+    let work = w.state_mut().session.mailbox.add_account(thoxmail_model::Account {
         name: "Work".into(),
         email: "me@work.example".into(),
         ..Default::default()
     });
     let work_inbox = w.state().session.mailbox.folder_of_kind(work, FolderKind::Inbox).unwrap();
-    let m = mailcraft_model::Message {
+    let m = thoxmail_model::Message {
         folder: work_inbox,
-        from: mailcraft_model::Address::new("Sam Lee", "sam@work.example"),
+        from: thoxmail_model::Address::new("Sam Lee", "sam@work.example"),
         subject: "Rota for next week".into(),
         date: 1_791_990_000,
         ..Default::default()

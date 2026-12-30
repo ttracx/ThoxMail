@@ -3,8 +3,8 @@
 //! What a server sends is hostile: reading anything at all into the types is an answer or an error,
 //! never a panic.
 
-use mailcraft_jmap_types::{Email, EmailQueryRequest, GetResponse, Response, Session, SetResponse, StateChange};
 use proptest::prelude::*;
+use thoxmail_jmap_types::{Email, EmailQueryRequest, GetResponse, Response, Session, SetResponse, StateChange};
 
 fn read_all(bytes: &[u8]) {
     let _ = serde_json::from_slice::<Session>(bytes);

@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! The Exit item at the foot of the File column (#3375): it quits MailCraft the way the tray
+//! The Exit item at the foot of the File column (#3375): it quits ThoxMail the way the tray
 //! icon's Quit does — the app's own quit, never a hide to the system tray — and stands at the
 //! foot of the column on every page. The browser build has no app to quit, so it has no Exit.
 
-use mailcraft_engine::Session;
 use serde_json::json;
+use thoxmail_engine::Session;
 
 use crate::{MailApp, Services};
 
@@ -13,7 +13,7 @@ use crate::{MailApp, Services};
 const NOW: i64 = 1_791_993_600;
 
 fn app() -> MailApp {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app
 }
@@ -66,7 +66,7 @@ mod desktop {
         assert!(rect.center().y > 740.0, "Exit stands at the foot of the column, at {rect:?}");
         assert!(rect.max.x <= 300.0, "Exit stands in the column at the window's left, at {rect:?}");
         click_at(&mut harness, rect.center());
-        assert!(harness.state().quit_requested, "Exit quits MailCraft");
+        assert!(harness.state().quit_requested, "Exit quits ThoxMail");
     }
 
     /// The keyboard shows where it is: Tab from Back, over the five pages, comes to Exit, which has a
@@ -162,7 +162,7 @@ mod desktop {
         // the click — there the page list reached into the footer's band (#3375 review).
         let rect = exit_rect(&harness).expect("the File column has an Exit item");
         click_at(&mut harness, egui::pos2(rect.center().x, rect.min.y + 2.0));
-        assert!(harness.state().quit_requested, "the top of Exit quits MailCraft");
+        assert!(harness.state().quit_requested, "the top of Exit quits ThoxMail");
         assert_eq!(harness.state().ui.backstage_page, "info", "the top of Exit does not activate the page under it");
     }
 

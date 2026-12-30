@@ -3,8 +3,8 @@
 //! Writing a message: recipients, subject, attachments and the body, in place of the reading pane.
 
 use egui::{Align2, Rect, Sense, Stroke, Ui, pos2, vec2};
-use mailcraft_engine::{BodyFormat, ComposeMode};
 use serde_json::json;
+use thoxmail_engine::{BodyFormat, ComposeMode};
 
 use crate::theme::{Tokens, paint_clipped, regular};
 use crate::{MailApp, icons};
@@ -38,7 +38,7 @@ mod tests;
 const MIN_LABEL_WIDTH: f32 = 62.0;
 
 pub(crate) fn header_id(compose: u64, field: &str) -> egui::Id {
-    egui::Id::unique("mailcraft-compose-header").with((compose, field))
+    egui::Id::unique("thoxmail-compose-header").with((compose, field))
 }
 
 /// The draft's single-line field with the keyboard, if any.
@@ -99,7 +99,7 @@ const SUGGESTED_NAME: usize = 200;
 /// own `content(..).description(..)` lets the name be the part that shrinks, so a long address
 /// squeezed it to a letter per line (#2352). Here the address is the part that shrinks, and it is
 /// cut with an ellipsis; a finite maximum width is what makes egui truncate rather than wrap.
-pub(crate) fn suggestion_row(insert: String, who: mailcraft_engine::cmd::compose::Suggestion) -> egui::Suggestion {
+pub(crate) fn suggestion_row(insert: String, who: thoxmail_engine::cmd::compose::Suggestion) -> egui::Suggestion {
     use egui::{Atom, AtomExt as _, RichText};
     let address = Atom::from(RichText::new(who.email).weak()).atom_shrink(true).atom_max_size(vec2(100_000.0, f32::INFINITY));
     let row = egui::Suggestion::new(insert);
@@ -112,7 +112,7 @@ pub(crate) fn suggestion_row(insert: String, who: mailcraft_engine::cmd::compose
     row.content((name, Atom::grow(), address))
 }
 
-pub(crate) fn completed(first: bool, who: &mailcraft_engine::cmd::compose::Suggestion) -> String {
+pub(crate) fn completed(first: bool, who: &thoxmail_engine::cmd::compose::Suggestion) -> String {
     let name: String = who.name.chars().filter(|c| !c.is_control() && !"\"<>".contains(*c)).collect();
     let name = name.trim();
     let written = if name.is_empty() || name.eq_ignore_ascii_case(&who.email) {
@@ -133,7 +133,7 @@ pub(crate) fn completed(first: bool, who: &mailcraft_engine::cmd::compose::Sugge
 /// typed. `offer`: whether anything is suggested now.
 pub(crate) fn recipient_line(
     ui: &mut Ui,
-    s: &mailcraft_engine::Session,
+    s: &thoxmail_engine::Session,
     id: egui::Id,
     edit: egui::TextEdit<'_>,
     offer: bool,
@@ -172,10 +172,10 @@ pub(crate) fn recipient_line(
 /// keyboard is drawn at least twice a second (its cursor blinks), and asking reads the whole
 /// mailbox.
 ///
-/// [`Session::rev`]: mailcraft_engine::Session::rev
-/// [`Session::openings`]: mailcraft_engine::Session::openings
-fn suggestions(ctx: &egui::Context, s: &mailcraft_engine::Session, id: egui::Id, typed: &str) -> Vec<mailcraft_engine::cmd::compose::Suggestion> {
-    type Asked = ((String, u64, u64), Vec<mailcraft_engine::cmd::compose::Suggestion>);
+/// [`Session::rev`]: thoxmail_engine::Session::rev
+/// [`Session::openings`]: thoxmail_engine::Session::openings
+fn suggestions(ctx: &egui::Context, s: &thoxmail_engine::Session, id: egui::Id, typed: &str) -> Vec<thoxmail_engine::cmd::compose::Suggestion> {
+    type Asked = ((String, u64, u64), Vec<thoxmail_engine::cmd::compose::Suggestion>);
     let kept = id.with("suggestions");
     let asking = (typed.to_string(), s.rev(), s.openings());
     if let Some((at, found)) = ctx.data(|d| d.get_temp::<Asked>(kept))
@@ -183,7 +183,7 @@ fn suggestions(ctx: &egui::Context, s: &mailcraft_engine::Session, id: egui::Id,
     {
         return found;
     }
-    let found = mailcraft_engine::cmd::compose::suggest(s, typed, 6);
+    let found = thoxmail_engine::cmd::compose::suggest(s, typed, 6);
     ctx.data_mut(|d| d.insert_temp::<Asked>(kept, (asking, found.clone())));
     found
 }
@@ -252,11 +252,11 @@ impl Shown {
             attachments: c
                 .attachments
                 .iter()
-                .map(|a| (mailcraft_engine::opening::file_name(&a.name), mailcraft_model::size_label_in(crate::i18n::current(), a.size() as u64)))
+                .map(|a| (thoxmail_engine::opening::file_name(&a.name), thoxmail_model::size_label_in(crate::i18n::current(), a.size() as u64)))
                 .collect(),
             quote: c.quote.is_some(),
-            signing: mailcraft_engine::cmd::signing::will_sign(&app.session, c)
-                .map(|key| key.as_ref().map(mailcraft_model::signing::SigningKey::shown)),
+            signing: thoxmail_engine::cmd::signing::will_sign(&app.session, c)
+                .map(|key| key.as_ref().map(thoxmail_model::signing::SigningKey::shown)),
         })
     }
 }
@@ -453,7 +453,7 @@ fn signing_line(app: &mut MailApp, ui: &mut Ui, c: &Shown) {
         Ok(None) => return,
         Ok(Some(key)) => (crate::i18n::fmt(tl!("Digitally signed at Send with {key} (clear-signed)"), &[("key", key)]), false),
         // (The line itself opens Digital Signatures: it says so, rather than where else it is.)
-        Err(why) if *why == mailcraft_engine::cmd::signing::NO_KEY => {
+        Err(why) if *why == thoxmail_engine::cmd::signing::NO_KEY => {
             (tl!("Click here to choose the certificate or key to sign with, or turn Sign off").to_string(), true)
         }
         Err(why) => (crate::i18n::t(why).to_string(), true),
@@ -847,9 +847,9 @@ fn signature(app: &mut MailApp, ui: &mut Ui) {
     // The last few signatures shown (one a window being written; at least one for each window
     // open, so that none misses every frame), under one key: not one entry in
     // egui's memory for every signature ever shown.
-    type Kept = Vec<(egui::Id, std::sync::Arc<mailcraft_model::Message>)>;
+    type Kept = Vec<(egui::Id, std::sync::Arc<thoxmail_model::Message>)>;
     const KEPT: usize = 4;
-    let key = egui::Id::unique("mailcraft-compose-signature");
+    let key = egui::Id::unique("thoxmail-compose-signature");
     let part_ids: Vec<_> = parts.iter().map(|p| (&p.content_id, std::sync::Arc::as_ptr(&p.data))).collect();
     let this = egui::Id::unique((&html, part_ids));
     let known = ctx.data(|d| d.get_temp::<Kept>(key)).unwrap_or_default();

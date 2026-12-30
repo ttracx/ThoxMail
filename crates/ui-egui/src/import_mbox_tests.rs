@@ -9,8 +9,8 @@ use std::time::{Duration, Instant};
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use mailcraft_engine::Session;
 use serde_json::{Value, json};
+use thoxmail_engine::Session;
 
 use crate::{MailApp, Services};
 
@@ -21,7 +21,7 @@ struct File(PathBuf);
 
 impl File {
     fn new(name: &str, messages: usize) -> File {
-        let path = std::env::temp_dir().join(format!("mailcraft-ui-mbox-{}-{name}.mbox", std::process::id()));
+        let path = std::env::temp_dir().join(format!("thoxmail-ui-mbox-{}-{name}.mbox", std::process::id()));
         let one = |i: usize| {
             format!(
                 "From a@example.org Mon Oct 12 10:00:00 2026\nFrom: a@example.org\nSubject: Old {i}\nMessage-ID: <old-{i}@example.org>\nDate: Mon, 12 Oct 2026 10:00:00 +0000\n\n{}\n\n",
@@ -40,7 +40,7 @@ impl Drop for File {
 }
 
 fn window() -> Harness<'static, MailApp> {
-    let app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     let mut h = Harness::builder().with_accessibility_check(false).allow_missing_glyphs().with_size(egui::vec2(1280.0, 900.0)).build_ui_state(
         |ui, app: &mut MailApp| {
             let ctx = ui.ctx().clone();
@@ -134,8 +134,8 @@ fn called_off_as_the_reading_ends_nothing_comes_in() {
         let mut h = window();
         let before = count(&h);
         let path = file.0.to_string_lossy().into_owned();
-        let job = mailcraft_engine::import_mbox::job(&h.state().session, &path, &path, None).unwrap();
-        let read = mailcraft_engine::import_mbox::read(job, &super::Progress::default()).unwrap();
+        let job = thoxmail_engine::import_mbox::job(&h.state().session, &path, &path, None).unwrap();
+        let read = thoxmail_engine::import_mbox::read(job, &super::Progress::default()).unwrap();
         let (tx, rx) = std::sync::mpsc::channel();
         let dialog = super::ImportMbox {
             name: "old.mbox".into(),

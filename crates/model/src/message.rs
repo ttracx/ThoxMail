@@ -4,8 +4,8 @@
 
 use std::sync::Arc;
 
-use mailcraft_time::Timestamp;
 use serde::{Deserialize, Serialize};
+use thoxmail_time::Timestamp;
 
 use crate::headers::HeaderBlock;
 use crate::sync::{MovingOut, RemoteFlags, ServerMessage};
@@ -248,18 +248,18 @@ pub fn text_hash(text: &str) -> u64 {
     h.finish()
 }
 
-/// The header `mailcraft-net` gives a message too large to download, with its size on the server.
-pub const NOT_DOWNLOADED: &str = "X-MailCraft-Not-Downloaded";
-/// How the note `mailcraft-net` keeps in place of such a message's text begins.
+/// The header `thoxmail-net` gives a message too large to download, with its size on the server.
+pub const NOT_DOWNLOADED: &str = "X-ThoxMail-Not-Downloaded";
+/// How the note `thoxmail-net` keeps in place of such a message's text begins.
 pub const NOT_DOWNLOADED_NOTE: &str = "This message is too large to download:";
 
 /// A byte count for people.
 pub fn size_label(bytes: u64) -> String {
-    size_label_in(mailcraft_i18n::Lang::English, bytes)
+    size_label_in(thoxmail_i18n::Lang::English, bytes)
 }
 
 /// [`size_label`] in `lang` (its units, and its decimal mark: the template has it).
-pub fn size_label_in(lang: mailcraft_i18n::Lang, bytes: u64) -> String {
+pub fn size_label_in(lang: thoxmail_i18n::Lang, bytes: u64) -> String {
     const KB: u64 = 1024;
     // Tenths of `unit`, rounded.
     let tenths = |unit: u64| (u128::from(bytes) * 10 + u128::from(unit / 2)) / u128::from(unit);
@@ -274,7 +274,7 @@ pub fn size_label_in(lang: mailcraft_i18n::Lang, bytes: u64) -> String {
         let t = tenths(KB * KB * KB);
         (lang.t("{n}.{tenth} GB"), t / 10, t % 10)
     };
-    mailcraft_i18n::fmt(template, &[("n", &n.to_string()), ("tenth", &tenth.to_string())])
+    thoxmail_i18n::fmt(template, &[("n", &n.to_string()), ("tenth", &tenth.to_string())])
 }
 
 /// The most text of what a sender hid ([`Message::hidden_text`]) that is kept, in bytes.
@@ -421,7 +421,7 @@ pub struct Message {
     /// a kind that appears later brings it back.
     #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "crate::sync::lenient_list")]
     pub warnings_dismissed: Vec<String>,
-    /// The header lines MailCraft doesn't model that it reads by name ([`crate::headers::WORKING`],
+    /// The header lines ThoxMail doesn't model that it reads by name ([`crate::headers::WORKING`],
     /// and its own notes), in order; the others are its [`Message::header_block`].
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub headers: Vec<(String, String)>,
@@ -429,7 +429,7 @@ pub struct Message {
     /// the mailbox file and read when the message is written out ([`crate::headers`]).
     #[serde(skip_serializing_if = "HeaderBlock::none_in_memory")]
     pub header_block: HeaderBlock,
-    /// The lines of its header MailCraft reads into the message itself (From, To, Cc, Bcc,
+    /// The lines of its header ThoxMail reads into the message itself (From, To, Cc, Bcc,
     /// Reply-To, Subject, Message-ID, In-Reply-To, References, Date, MIME-Version, the Content-
     /// lines, Importance, X-Priority, Keywords, Status, X-Status) or keeps among its other lines
     /// only decoded (a line with encoded words), as they came, one `name: value` to a line (a
@@ -448,12 +448,12 @@ pub struct Message {
     /// that reads it reads.
     #[serde(skip_serializing_if = "is_false")]
     pub read_header_cut: bool,
-    /// Whether Exchange's stamps in [`Message::headers`] were read from the message by a MailCraft
+    /// Whether Exchange's stamps in [`Message::headers`] were read from the message by a ThoxMail
     /// that leaves them behind when mail goes to another account (#781). Only then are they
     /// believed: one saved before may be a sender's own, carried in from another account.
     #[serde(skip_serializing_if = "is_false")]
     pub fresh_stamps: bool,
-    /// Whether [`Message::headers`] were split by a MailCraft that keeps the topmost `Received`
+    /// Whether [`Message::headers`] were split by a ThoxMail that keeps the topmost `Received`
     /// hops on the message, down to the one at which the receiving server took it in
     /// ([`crate::headers::split`], #2059). Only then is a server of the account's own believed by
     /// where its verdict stands among them: a version before kept a hop too long for its block on
@@ -461,7 +461,7 @@ pub struct Message {
     /// False for mail split before, and for a file from before, and it stays so when such mail is
     /// split again here ([`Message::split_headers`]): its block may be one lost (damaged, or
     /// named by a name that isn't one) with the server's hop in it, which no later split can
-    /// tell. Set as a message is read (`mailcraft_mime_model`) and kept only for mail read from a
+    /// tell. Set as a message is read (`thoxmail_mime_model`) and kept only for mail read from a
     /// server of the owner's (IMAP, Microsoft Graph, JMAP, Exchange): mail from a file (opened,
     /// imported from .eml, mbox or .pst, or only looked at) leaves it false, since its hops may
     /// all be the file's giver's. Carried after that. A mailbox file (one opened from elsewhere
@@ -471,14 +471,14 @@ pub struct Message {
     /// without its verdicts (`Session::loaded_to_write` in the engine).
     #[serde(skip_serializing_if = "is_false")]
     pub hops_kept: bool,
-    /// Whether [`Message::headers`] were split by a MailCraft that keeps on the message the line
+    /// Whether [`Message::headers`] were split by a ThoxMail that keeps on the message the line
     /// that ends each run of `Authentication-Results` ([`crate::headers::split`], #2393). Only then
     /// is a provider that writes one header per check (iCloud) read by its run of them: in mail
     /// split before, the line that ended the server's run may be in the block, and a sender's
     /// header below it would seem to carry on the run. Set and carried as [`Message::hops_kept`].
     #[serde(skip_serializing_if = "is_false")]
     pub results_ends_kept: bool,
-    /// Whether [`Message::headers`] were split by a MailCraft that keeps on the message the lines
+    /// Whether [`Message::headers`] were split by a ThoxMail that keeps on the message the lines
     /// a server writes among its `Authentication-Results` ([`crate::headers::RESULTS_ASIDE`]) and
     /// the line after them (#2706). Only then is a provider's run of results read past those
     /// lines: in mail split before, a line after them may be in the block, and a sender's header
@@ -629,13 +629,13 @@ pub struct Message {
     #[serde(skip_serializing_if = "is_false")]
     pub incomplete: bool,
     /// Some of its header fields, recipients (To, Cc) or categories were left out as it was read,
-    /// past what is kept of one message (`mailcraft_mime`), or, before it is fetched, some of its
+    /// past what is kept of one message (`thoxmail_mime`), or, before it is fetched, some of its
     /// recipients or its subject as its server listed it ([`crate::sync::GraphMessage::cut`]): a
     /// rule can't tell from it what they said (#566).
     #[serde(skip_serializing_if = "is_false")]
     pub headers_cut: bool,
     /// Some of its MIME parts weren't read, past what the reader takes of one message (1,000
-    /// parts, 20 levels of multipart, `mailcraft_mime`): files and text after them are missing
+    /// parts, 20 levels of multipart, `thoxmail_mime`): files and text after them are missing
     /// from what is kept here, and nothing in the message says so (#3139). Not for a message
     /// whose server lists its files itself.
     #[serde(skip_serializing_if = "is_false")]
@@ -1056,7 +1056,7 @@ impl Message {
     /// look of the message has a place for it, and it is a PNG, JPEG, GIF or WebP by its bytes)
     /// and that is marked inline. A picture the HTML hides in every look is listed (#2806). A part
     /// the body draws is marked inline when the message is read in, however its sender labelled it
-    /// (`mailcraft_mime_model::mark_drawn`: a signature picture sent as `Content-Disposition:
+    /// (`thoxmail_mime_model::mark_drawn`: a signature picture sent as `Content-Disposition:
     /// attachment`, or one Graph calls `isInline: false`), so the mark goes with the body to disk.
     /// A file merely marked "inline" by the sending program, which no `<img>` of the body asks
     /// for, is still listed, and so is a file of any other kind, whatever the body says of it.
@@ -1298,8 +1298,8 @@ impl Message {
 
     /// Whether a line of its header holds one of `words` (an empty one looks for nothing),
     /// whatever the letters' case: the header a rule with words in the header looks in
-    /// ([`crate::Condition::HeaderContains`]). The header as it came, but for MailCraft's own lines
-    /// (`X-MailCraft-…`, such as where a .pst import found it), which it wasn't sent with. Those
+    /// ([`crate::Condition::HeaderContains`]). The header as it came, but for ThoxMail's own lines
+    /// (`X-ThoxMail-…`, such as where a .pst import found it), which it wasn't sent with. Those
     /// read into the message as they came ([`Message::read_header`]) and those kept beside it, of
     /// a field not read so, its block among them while it is in memory ([`Message::all_headers`]);
     /// for a message read before they were kept, or made here, those it models written as it has
@@ -1319,7 +1319,7 @@ impl Message {
             return true;
         }
         let line = |name: &str, value: &str| format!("{name}: {value}").to_lowercase();
-        let ours = |name: &str| name.get(..12).is_some_and(|p| p.eq_ignore_ascii_case("x-mailcraft-"));
+        let ours = |name: &str| name.get(..12).is_some_and(|p| p.eq_ignore_ascii_case("x-thoxmail-"));
         let all = self.all_headers();
         let rest: Vec<String> = if read.is_empty() {
             let people = |list: &[Address]| list.iter().map(Address::full).collect::<Vec<_>>().join(", ");
@@ -1410,9 +1410,9 @@ mod tests {
             (size_label(1), size_label(1024 * 1024 * 1024 * 3 / 2), size_label(u64::MAX)),
             ("1 byte".into(), "1.5 GB".into(), "17179869184.0 GB".into())
         );
-        let fr = mailcraft_i18n::test_support::po(&[("{n}.{tenth} MB", "{n},{tenth} Mo")]);
-        mailcraft_i18n::test_support::with_catalogue(mailcraft_i18n::Lang::French, &fr, || {
-            assert_eq!(size_label_in(mailcraft_i18n::Lang::French, 5 * 1024 * 1024 / 2), "2,5 Mo");
+        let fr = thoxmail_i18n::test_support::po(&[("{n}.{tenth} MB", "{n},{tenth} Mo")]);
+        thoxmail_i18n::test_support::with_catalogue(thoxmail_i18n::Lang::French, &fr, || {
+            assert_eq!(size_label_in(thoxmail_i18n::Lang::French, 5 * 1024 * 1024 / 2), "2,5 Mo");
         });
         assert_eq!(Importance::parse("HIGH"), Some(Importance::High));
     }

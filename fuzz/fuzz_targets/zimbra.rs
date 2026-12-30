@@ -8,7 +8,7 @@
 
 #![no_main]
 
-use mailcraft_zimbra::HttpResponse;
+use thoxmail_zimbra::HttpResponse;
 
 /// An accepted answer is looked at whole, as a log line or a caller would.
 fn inspect<T: std::fmt::Debug, E>(answer: Result<T, E>) {
@@ -20,14 +20,14 @@ fn inspect<T: std::fmt::Debug, E>(answer: Result<T, E>) {
 libfuzzer_sys::fuzz_target!(|data: &[u8]| {
     for status in [200, 500] {
         let response = HttpResponse::new(status, data.to_vec());
-        inspect(mailcraft_zimbra::soap::answer("AuthRequest", &response));
-        inspect(mailcraft_zimbra::auth::answer(&response));
-        inspect(mailcraft_zimbra::folders::answer(&response));
+        inspect(thoxmail_zimbra::soap::answer("AuthRequest", &response));
+        inspect(thoxmail_zimbra::auth::answer(&response));
+        inspect(thoxmail_zimbra::folders::answer(&response));
         for first in [false, true] {
-            inspect(mailcraft_zimbra::delta::answer(&response, first));
+            inspect(thoxmail_zimbra::delta::answer(&response, first));
         }
-        inspect(mailcraft_zimbra::items::answer(&response));
-        inspect(mailcraft_zimbra::items::probe_answer(&response, "257"));
-        inspect(mailcraft_zimbra::fetch::answer(&response));
+        inspect(thoxmail_zimbra::items::answer(&response));
+        inspect(thoxmail_zimbra::items::probe_answer(&response, "257"));
+        inspect(thoxmail_zimbra::fetch::answer(&response));
     }
 });

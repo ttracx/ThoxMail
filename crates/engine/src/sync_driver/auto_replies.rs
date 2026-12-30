@@ -10,9 +10,9 @@
 
 use std::collections::HashMap;
 
-use mailcraft_model::Id;
-use mailcraft_model::auto_replies::AutoReplies;
 use serde_json::json;
+use thoxmail_model::Id;
+use thoxmail_model::auto_replies::AutoReplies;
 
 use super::{Busy, Permission, Start};
 use crate::Session;

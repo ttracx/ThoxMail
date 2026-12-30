@@ -6,15 +6,15 @@ use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 use std::sync::Arc;
 
-use mailcraft_mime_model::rich::{Img, to_html_with};
-use mailcraft_model::rich::{Paragraph, RichText};
-use mailcraft_model::signature::Picture;
-use mailcraft_model::sync::{DirectoryKind, DirectoryPerson, DraftKind, DraftOf, DraftState, MAX_CHECK_NAMES, MAX_RESOLVE_PEOPLE, ServerDraft};
-use mailcraft_model::{
+use serde_json::{Value, json};
+use thoxmail_mime_model::rich::{Img, to_html_with};
+use thoxmail_model::rich::{Paragraph, RichText};
+use thoxmail_model::signature::Picture;
+use thoxmail_model::sync::{DirectoryKind, DirectoryPerson, DraftKind, DraftOf, DraftState, MAX_CHECK_NAMES, MAX_RESOLVE_PEOPLE, ServerDraft};
+use thoxmail_model::{
     AccountKind, Address, Answers, Attachment, Body, FlagStatus, FolderKind, FollowUp, Id, Importance, KeptSignature, MAX_FOLLOW_UP_AHEAD, Message,
     NOT_DOWNLOADED, NOT_DOWNLOADED_NOTE, RichBody, Signature, format_list, is_valid_email,
 };
-use serde_json::{Value, json};
 
 use super::encrypting::SEALED_DRAFT;
 use super::followup::FollowUpPlan;
@@ -99,11 +99,11 @@ pub fn specs() -> Vec<CommandSpec> {
             .when_writing(needs_compose),
         CommandSpec::new("compose.readReceipt", "Request a Read Receipt", "Options › Tracking", read_receipt)
             .pure()
-            .params(r#"{"value"?: bool} (default: the other way round) — whether the message being written asks for a read receipt: `Disposition-Notification-To` naming its sender, or Exchange's flag for one. Kept with its draft. MailCraft only ever asks for receipts: it never answers a request in mail that comes in"#)
+            .params(r#"{"value"?: bool} (default: the other way round) — whether the message being written asks for a read receipt: `Disposition-Notification-To` naming its sender, or Exchange's flag for one. Kept with its draft. ThoxMail only ever asks for receipts: it never answers a request in mail that comes in"#)
             .when_writing(needs_compose),
         CommandSpec::new("compose.deliveryReceipt", "Request a Delivery Receipt", "Options › Tracking", delivery_receipt)
             .pure()
-            .params(r#"{"value"?: bool} (default: the other way round) — whether the message being written asks for a delivery receipt. Kept with its draft, off until asked. A Microsoft account sets `isDeliveryReceiptRequested`; an Exchange server account sets `IsDeliveryReceiptRequested`; an IMAP account asks with SMTP delivery status notifications (RFC 3461) when the server offers them, and otherwise the message is sent and the owner is told. A JMAP account does not ask yet, and the owner is told when the message is sent. MailCraft only ever asks: it never answers a receipt that comes in"#)
+            .params(r#"{"value"?: bool} (default: the other way round) — whether the message being written asks for a delivery receipt. Kept with its draft, off until asked. A Microsoft account sets `isDeliveryReceiptRequested`; an Exchange server account sets `IsDeliveryReceiptRequested`; an IMAP account asks with SMTP delivery status notifications (RFC 3461) when the server offers them, and otherwise the message is sent and the owner is told. A JMAP account does not ask yet, and the owner is told when the message is sent. ThoxMail only ever asks: it never answers a receipt that comes in"#)
             .when_writing(needs_compose),
         CommandSpec::new("compose.followUp", "Follow Up", "Message › Tags", super::followup::compose_follow_up)
             .pure()
@@ -305,7 +305,7 @@ fn take_signature_out(c: &mut Compose) -> Result<(), CmdError> {
 /// Whether `line` is the line an original quoted in the text starts with, in any interface
 /// language.
 fn is_original_line(line: &str) -> bool {
-    mailcraft_i18n::Lang::ALL.iter().any(|lang| line.trim() == lang.t(ORIGINAL))
+    thoxmail_i18n::Lang::ALL.iter().any(|lang| line.trim() == lang.t(ORIGINAL))
 }
 
 /// Whether `line` is a line drawn across, as the original in HTML starts with ([`QUOTE_HEADER`]).
@@ -365,7 +365,7 @@ fn put_signature_back(c: &mut Compose, sig: &Signature) -> Result<(), CmdError> 
     // them, unless they are below it.
     let was = c.body.selection();
     let len_before = c.body.text().len();
-    let mut blank_line = |at: usize| c.body.insert_at(at, "\n", &mailcraft_model::rich::Style::default()).map_err(|e| fail(e.to_string()));
+    let mut blank_line = |at: usize| c.body.insert_at(at, "\n", &thoxmail_model::rich::Style::default()).map_err(|e| fail(e.to_string()));
     let at = match place {
         Place::Blank(at) => at,
         Place::BlankBefore(at) => {
@@ -483,8 +483,8 @@ fn new(s: &mut Session, v: &Value) -> CmdResult {
     // A link clicked somewhere else says who the message is for and how it starts; what the
     // caller names itself comes first.
     let link = match p::str(v, "mailto") {
-        Some(link) => mailcraft_mime::parse_mailto(link).ok_or_else(|| bad("`mailto` is a mailto: link"))?,
-        None => mailcraft_mime::Mailto::default(),
+        Some(link) => thoxmail_mime::parse_mailto(link).ok_or_else(|| bad("`mailto` is a mailto: link"))?,
+        None => thoxmail_mime::Mailto::default(),
     };
     let text = |key: &str, linked: String| p::str(v, key).map_or(linked, str::to_string);
     let body = text("body", link.body);
@@ -548,7 +548,7 @@ const ORIGINAL: &str = "-----Original Message-----";
 /// original is not in the body, so this is only for a quote written into the text.
 pub(super) fn plain_quote_start(text: &str) -> Option<usize> {
     let mut best: Option<usize> = None;
-    for lang in mailcraft_i18n::Lang::ALL {
+    for lang in thoxmail_i18n::Lang::ALL {
         let marker = format!("\n\n{}", lang.t(ORIGINAL));
         let Some(byte) = text.find(&marker) else { continue };
         let chars = text.get(..byte).map_or(0, |head| head.chars().count());
@@ -569,7 +569,7 @@ fn header_names(s: &Session) -> [&'static str; 5] {
 /// the account the original is in, is shown by (#1903), so a reply to a Halifax account's mail says
 /// the time the list shows; an online archive's own, though its owner's account sends the reply.
 fn sent_on(s: &Session, m: &Message, shown_by: Id) -> String {
-    let at = mailcraft_time::DateTime::from_timestamp(m.date, s.mail_offset_at(shown_by, m.date));
+    let at = thoxmail_time::DateTime::from_timestamp(m.date, s.mail_offset_at(shown_by, m.date));
     s.date_time_said(at)
 }
 
@@ -583,7 +583,7 @@ const QUOTED_NAME: usize = 256;
 /// A recipient line for the quote under a reply or forward, as names are shown (#454), cut after
 /// [`QUOTED_NAMES`] with a count; empty when nobody on it shows anything.
 fn quoted_list(list: &[Address]) -> String {
-    let (line, more) = mailcraft_model::shown_list_capped(list, QUOTED_NAMES, QUOTED_NAME);
+    let (line, more) = thoxmail_model::shown_list_capped(list, QUOTED_NAMES, QUOTED_NAME);
     match (line.is_empty(), more) {
         (_, 0) => line,
         (true, more) => format!("… (+{more})"),
@@ -636,34 +636,34 @@ fn quoted(s: &Session, m: &Message, shown_by: Id) -> String {
 /// its HTML reads as, under the opening line. Never the text alternative its sender wrote beside
 /// it (the owner never saw that one, and it can say something else).
 fn quote_text(marker: &str, quoted_html: &str) -> String {
-    let text = mailcraft_html::quote_to_text(quoted_html);
+    let text = thoxmail_html::quote_to_text(quoted_html);
     // (The rule above the header lines is for the eye.)
     let text = if after_generated_headers(quoted_html).is_some() { text.trim_start_matches('-') } else { &text };
     let text = text.trim();
     format!("\n\n{marker}\n{text}\n")
 }
 
-/// Where the quoted original starts in the HTML MailCraft writes; what is above it is the
+/// Where the quoted original starts in the HTML ThoxMail writes; what is above it is the
 /// owner's (a draft reopens on it).
-pub(crate) const QUOTE_MARK: &str = "<div id=\"mailcraft-quote\">";
+pub(crate) const QUOTE_MARK: &str = "<div id=\"thoxmail-quote\">";
 
 /// Boundaries of an unchanged HTML signature in a draft. The content is still untrusted and
 /// cleaned on restoration, just as a quoted original is; the comments grant no permissions.
-const SIGNATURE_START: &str = "<!--mailcraft-signature-->";
-const SIGNATURE_END: &str = "<!--/mailcraft-signature-->";
+const SIGNATURE_START: &str = "<!--thoxmail-signature-->";
+const SIGNATURE_END: &str = "<!--/thoxmail-signature-->";
 /// The element round it, a second boundary for the servers and programs that drop comments from the
 /// HTML they keep (#1652): its opening tag up to [`signature_mark`], which says what was in it. Only
 /// in a draft, never in the body of a message sent.
-const SIGNATURE_BOX: &str = "<div id=\"mailcraft-signature-";
+const SIGNATURE_BOX: &str = "<div id=\"thoxmail-signature-";
 const SIGNATURE_BOX_END: &str = "</div>";
 
-// The header values are escaped before they are written, so only MailCraft's
+// The header values are escaped before they are written, so only ThoxMail's
 // generated block can contain the closing delimiter before the original begins.
 const QUOTE_HEADER: &str = "<hr style=\"border:none;border-top:solid #E1E1E1 1.0pt\"><div>";
 const QUOTE_HEADER_END: &str = "</div><br>\r\n";
 // Put where the header lines were once they are removed: a sibling (it adds no nesting to the
 // original) that keeps matching markup at the start of the original from passing for them.
-const NO_HEADERS: &str = "<div id=\"mailcraft-no-headers\"></div>";
+const NO_HEADERS: &str = "<div id=\"thoxmail-no-headers\"></div>";
 
 fn forward_without_headers(q: &Quote) -> Option<&str> {
     if !q.forward {
@@ -697,11 +697,11 @@ fn remove_forward_headers(s: &mut Session, _: &Value) -> CmdResult {
 
 /// The original under a reply or forward, in HTML: Outlook's header lines (written here, every
 /// value escaped) and the original's look, without anything in it that runs, embeds or tracks
-/// (`mailcraft_html::quotable`): it goes to other people, whose programs might run what ours never
+/// (`thoxmail_html::quotable`): it goes to other people, whose programs might run what ours never
 /// would. With it, the pictures written into the original (`data:`) that it shows, each to go
 /// as a part of its own ([`Written`]).
-fn quoted_html(s: &Session, m: &Message, shown_by: Id, html: &str, envs: &[mailcraft_html::Env]) -> (String, Vec<Attachment>) {
-    let e = mailcraft_html::escape;
+fn quoted_html(s: &Session, m: &Message, shown_by: Id, html: &str, envs: &[thoxmail_html::Env]) -> (String, Vec<Attachment>) {
+    let e = thoxmail_html::escape;
     let [from, sent, to, cc, subject] = header_names(s).map(e);
     let mut out = String::from(QUOTE_MARK);
     out.push_str(QUOTE_HEADER);
@@ -715,14 +715,14 @@ fn quoted_html(s: &Session, m: &Message, shown_by: Id, html: &str, envs: &[mailc
     }
     out.push_str(&format!("<b>{subject}</b> {}{QUOTE_HEADER_END}", e(&m.subject)));
     let mut written = Written::of(m);
-    out.push_str(&mailcraft_html::quotable_with_pictures(html, &mut |mime, picture| written.add(mime, picture), envs));
+    out.push_str(&thoxmail_html::quotable_with_pictures(html, &mut |mime, picture| written.add(mime, picture), envs));
     out.push_str("\r\n</div>");
     // (One the quote left out after all, before a `<body>` that came later, doesn't go: only
     // those a picture of the quote refers to. The Content-ID is no secret, so the sender may
     // refer to one from before the `<body>` with a picture of his own in it: what goes then is
     // still a picture of his own message, within the caps.)
     let mut pictures = written.pictures;
-    pictures.retain(|a: &Attachment| out.contains(&format!("src=\"cid:{}\"", mailcraft_html::escape(&a.content_id))));
+    pictures.retain(|a: &Attachment| out.contains(&format!("src=\"cid:{}\"", thoxmail_html::escape(&a.content_id))));
     (out, pictures)
 }
 
@@ -745,8 +745,8 @@ impl Written {
     /// The Content-ID `picture` goes out under: unique to the picture, naming nothing of the
     /// owner, and never one the original's parts have; `None` when no such one is left, and the
     /// picture is left out. Its type is what its own bytes say, else what its address said.
-    fn add(&mut self, mime: &str, picture: &mailcraft_html::Picture) -> Option<String> {
-        let hash = mailcraft_model::sync::fingerprint(picture);
+    fn add(&mut self, mime: &str, picture: &thoxmail_html::Picture) -> Option<String> {
+        let hash = thoxmail_model::sync::fingerprint(picture);
         let same = self.hashes.iter().zip(&self.pictures).find(|(h, a)| **h == hash && a.data.as_slice() == &picture[..]);
         if let Some((_, same)) = same {
             return Some(same.content_id.clone());
@@ -755,8 +755,8 @@ impl Written {
         // (Ours differ from each other by `n`; only the original's can be in the way.)
         let cid = (0..=self.taken.len())
             .map(|again| match again {
-                0 => format!("quote-{n}.{hash:016x}@mailcraft.invalid"),
-                _ => format!("quote-{n}-{again}.{hash:016x}@mailcraft.invalid"),
+                0 => format!("quote-{n}.{hash:016x}@thoxmail.invalid"),
+                _ => format!("quote-{n}-{again}.{hash:016x}@thoxmail.invalid"),
             })
             .find(|cid| !self.taken.contains(cid))?;
         let mime = sniffed(picture).unwrap_or(mime);
@@ -794,20 +794,20 @@ fn sniffed(bytes: &[u8]) -> Option<&'static str> {
     }
 }
 
-/// The original's pictures that its HTML shows in place ([`mailcraft_model::shown`]): what an
+/// The original's pictures that its HTML shows in place ([`thoxmail_model::shown`]): what an
 /// `<img>` asks for by `cid:` and is a picture by its bytes.
 /// The original's HTML for a message no pane has said how it showed ([`Session::read_at`]): its
 /// text part only when the HTML reads to no text and no picture at all, in every pane its `@media`
 /// tells apart (when they can all be told: else the HTML, which is then quoted as nothing), beside
 /// a text part that says something. (Never the text part when the HTML shows
 /// something a pane might show: that at worst quotes less than was shown, never words that
-/// weren't. Stricter than the pane's own choice, `mailcraft_html::shows_html`, on purpose: what
+/// weren't. Stricter than the pane's own choice, `thoxmail_html::shows_html`, on purpose: what
 /// is written from it goes to other people.)
 /// How message `m` was shown to the owner asking in `place`: its HTML (`None`: its text part),
-/// and the panes it was read in, as [`mailcraft_html::quotable_with_pictures`] takes them. As it
+/// and the panes it was read in, as [`thoxmail_html::quotable_with_pictures`] takes them. As it
 /// was read there; else as every other place it was read in read it (the owner saw those); else
 /// as every pane would.
-pub(super) fn as_shown<'m>(s: &Session, m: &'m Message, place: crate::ReadIn) -> (Option<&'m str>, Vec<mailcraft_html::Env>) {
+pub(super) fn as_shown<'m>(s: &Session, m: &'m Message, place: crate::ReadIn) -> (Option<&'m str>, Vec<thoxmail_html::Env>) {
     let read = match s.read_as(m.id, place) {
         Some(read) => vec![read],
         None => s.read_elsewhere(m.id),
@@ -828,13 +828,13 @@ fn shown_html(m: &Message) -> Option<&str> {
     if m.body.text.trim().is_empty() {
         return Some(html);
     }
-    let (envs, every) = mailcraft_html::media_envs(&mailcraft_html::media_lists(html));
+    let (envs, every) = thoxmail_html::media_envs(&thoxmail_html::media_lists(html));
     if !every {
         return Some(html);
     }
-    let shows = |env: &mailcraft_html::Env| {
-        let blocks = mailcraft_html::parse_in(html, env).blocks;
-        mailcraft_html::has_text(&blocks) || !mailcraft_html::images(&blocks).is_empty()
+    let shows = |env: &thoxmail_html::Env| {
+        let blocks = thoxmail_html::parse_in(html, env).blocks;
+        thoxmail_html::has_text(&blocks) || !thoxmail_html::images(&blocks).is_empty()
     };
     envs.iter().any(shows).then_some(html)
 }
@@ -842,15 +842,15 @@ fn shown_html(m: &Message) -> Option<&str> {
 /// The pictures of `m` that `html`, its quote in a reply, refers to. (The quote has left out those
 /// the original hides; every one it kept goes with it.)
 fn shown_pictures(m: &Message, html: &str) -> Vec<Attachment> {
-    let ids = mailcraft_model::shown::asked_ids(html);
-    m.attachments.iter().filter(|a| mailcraft_model::shown::shown_in_place(&ids, a)).cloned().collect()
+    let ids = thoxmail_model::shown::asked_ids(html);
+    m.attachments.iter().filter(|a| thoxmail_model::shown::shown_in_place(&ids, a)).cloned().collect()
 }
 
 /// Partition a quoted original once, while opening it: only the actual parts the HTML
 /// draws belong to its pictures. Ordinary files keep their order and original metadata.
 /// Selecting by part index preserves the reader's priority when Content-IDs are repeated.
 fn quoted_parts(m: &Message, html: &str) -> (Vec<Attachment>, Vec<Attachment>) {
-    let drawn = mailcraft_mime_model::drawn_parts(html, &m.attachments);
+    let drawn = thoxmail_mime_model::drawn_parts(html, &m.attachments);
     let mut pictures = Vec::new();
     let mut files = Vec::new();
     for (index, part) in m.attachments.iter().enumerate() {
@@ -943,7 +943,7 @@ fn reply_line(s: &Session, m: &Message, from: &str, sent_as: bool) -> Vec<Addres
     let is_from = |a: &Address| acc.is_some_and(|acc| acc.from_address(from).same_mailbox(a));
     let mut to: Vec<Address> = Vec::new();
     let add = |to: &mut Vec<Address>, a: &Address| {
-        if to.len() < mailcraft_mime::MAX_RECIPIENTS && !to.iter().any(|x| x.same_mailbox(a)) {
+        if to.len() < thoxmail_mime::MAX_RECIPIENTS && !to.iter().any(|x| x.same_mailbox(a)) {
             to.push(a.clone());
         }
     };
@@ -988,7 +988,7 @@ fn respond(s: &mut Session, v: &Value, mode: ComposeMode) -> CmdResult {
     // account has no UID until the next Send/Receive, and offline nothing comes. Only for an
     // IMAP account's message (#653 is about IMAP): a Microsoft, Exchange or JMAP account's was
     // answered from its preview before, and its own download goes on as it did.
-    if m.unfetched && s.mailbox.account(m.account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Imap) {
+    if m.unfetched && s.mailbox.account(m.account).is_some_and(|a| a.kind == thoxmail_model::AccountKind::Imap) {
         return Err(fail("this message isn't downloaded yet: open it once you're online, then reply to it or forward it"));
     }
     // Too large to download, so that only a preview is here, or an IMAP message's note that says so
@@ -1010,7 +1010,7 @@ fn respond(s: &mut Session, v: &Value, mode: ComposeMode) -> CmdResult {
             // Each address once, and no more of them than a message may carry: a message's
             // lines are the sender's to write, as long as he likes.
             let add = |list: &mut Vec<Address>, others: &[Address], a: &Address| {
-                if list.len() < mailcraft_mime::MAX_RECIPIENTS && !list.iter().chain(others).any(|x| x.same_mailbox(a)) {
+                if list.len() < thoxmail_mime::MAX_RECIPIENTS && !list.iter().chain(others).any(|x| x.same_mailbox(a)) {
                     list.push(a.clone());
                 }
             };
@@ -1122,7 +1122,7 @@ fn reply_and_delete(s: &mut Session, v: &Value) -> CmdResult {
         && let Some(bin) = s.mailbox.folder_of_kind(m.account, FolderKind::Deleted).filter(|bin| !s.mailbox.subtree(*bin).contains(&m.folder))
         && s.mailbox.stays_out_of(id, bin)
     {
-        return Err(fail(mailcraft_model::ONLY_SERVER_FOLDERS));
+        return Err(fail(thoxmail_model::ONLY_SERVER_FOLDERS));
     }
     let before = s.rows();
     let mut out = respond(s, &with_window(id, v), ComposeMode::Reply)?;
@@ -1321,14 +1321,14 @@ fn too_large_to_download(m: &Message) -> CmdError {
 }
 
 /// A message as a refusal names it: its subject on one line, at most 80 characters of it.
-pub(crate) fn subject_of(m: &Message) -> mailcraft_i18n::Arg {
+pub(crate) fn subject_of(m: &Message) -> thoxmail_i18n::Arg {
     let line = m.subject.split(char::is_control).flat_map(str::split_whitespace).collect::<Vec<_>>().join(" ");
     if line.is_empty() {
-        return mailcraft_i18n::Arg::words("(no subject)");
+        return thoxmail_i18n::Arg::words("(no subject)");
     }
     match line.char_indices().nth(80) {
-        Some((at, _)) => mailcraft_i18n::Arg::Plain(format!("{}…", line.get(..at).unwrap_or(""))),
-        None => mailcraft_i18n::Arg::Plain(line),
+        Some((at, _)) => thoxmail_i18n::Arg::Plain(format!("{}…", line.get(..at).unwrap_or(""))),
+        None => thoxmail_i18n::Arg::Plain(line),
     }
 }
 
@@ -1373,17 +1373,17 @@ fn eml_attachment(s: &Session, id: Id) -> Result<Attachment, CmdError> {
     // What is attached goes to other people: a draft's Bcc, the owner's own marks on the
     // message (read, answered, flagged, categorised), and every header kept with it but those
     // known to come from the sender or the servers on the way, stay here.
-    let opts = mailcraft_mime_model::WriteOptions { include_bcc: false, offset_minutes: s.offset_at(m.date) };
+    let opts = thoxmail_mime_model::WriteOptions { include_bcc: false, offset_minutes: s.offset_at(m.date) };
     let unmarked = Message {
         read: false,
         answered: false,
         flag: FlagStatus::None,
         categories: Vec::new(),
         headers: m.all_headers().into_iter().filter(|(name, _)| goes_along(name)).collect(),
-        header_block: mailcraft_model::HeaderBlock::default(),
+        header_block: thoxmail_model::HeaderBlock::default(),
         ..Message::clone(&m)
     };
-    let bytes = mailcraft_mime_model::write(&unmarked, &opts);
+    let bytes = thoxmail_mime_model::write(&unmarked, &opts);
     Ok(Attachment::new(super::file::eml_name(&m), "message/rfc822", bytes))
 }
 
@@ -1397,7 +1397,7 @@ mod attach_item_tests;
 mod check_names_tests;
 
 /// Whether `m` is what is kept of an IMAP message too large to download: its header and, in
-/// place of its text, a note that says so, with the mark `mailcraft-net` gives it. A sender can
+/// place of its text, a note that says so, with the mark `thoxmail-net` gives it. A sender can
 /// write that mark into a message of their own; only plain text that opens as the note does,
 /// with no file, is taken for it.
 pub(crate) fn not_downloaded(m: &Message) -> bool {
@@ -1530,7 +1530,7 @@ fn resend(s: &mut Session, v: &Value) -> CmdResult {
     // An Encrypted message that was sent is kept as the Encrypted message: its text can't be had
     // here until decrypting is built (part 6), and a new message made of it would be empty.
     if super::encrypting::was_encrypted(&m) {
-        return Err(fail("this message was Encrypted when it was sent, and can't be sent again from here until MailCraft can decrypt"));
+        return Err(fail("this message was Encrypted when it was sent, and can't be sent again from here until ThoxMail can decrypt"));
     }
     if m.never_coming() {
         return Err(fail(super::ews_mail::too_large_said(s, &m)));
@@ -1641,7 +1641,7 @@ fn signature_box(html: &str) -> Option<SignatureBox<'_>> {
 /// What tells whether anybody wrote in a signature since: its words, white space aside, and how
 /// many pictures it has, as a short digest (the same in every build: it is written in the draft).
 pub(super) fn signature_mark(html: &str) -> String {
-    let (html, _) = mailcraft_mime_model::rich::html_signature_parts(html, &|n| format!("sig-{n}"));
+    let (html, _) = thoxmail_mime_model::rich::html_signature_parts(html, &|n| format!("sig-{n}"));
     let words: String = super::signature::html_stand_in(&html).text().split_whitespace().collect();
     let pictures = html.matches("<img ").count();
     <sha2::Sha256 as sha2::Digest>::digest(format!("{pictures} {words}").as_bytes()).iter().take(8).map(|b| format!("{b:02x}")).collect()
@@ -1696,7 +1696,7 @@ fn signature_place(s: &Session, m: &Message, html: &str, quote_at: Option<usize>
             before.contains(SIGNATURE_END) || source.contains(SIGNATURE_START) || after.contains(SIGNATURE_START) || after.contains(SIGNATURE_END);
         return (!twice && known(source, None)).then_some((outer, inner..end, false));
     }
-    let written = |html: &str| mailcraft_html::signature_html(html, None);
+    let written = |html: &str| thoxmail_html::signature_html(html, None);
     let at = if let Some(kept) = kept {
         let (start, written) = (without_cr(own, kept.at)?, written(&kept.html));
         (!written.trim().is_empty() && own.get(start..)?.starts_with(&written)).then(|| start..start + written.len())?
@@ -1714,10 +1714,10 @@ fn signature_place(s: &Session, m: &Message, html: &str, quote_at: Option<usize>
 /// Whether nothing of the owner's stands in `html`, what is below a signature: nothing at all, or a
 /// plain-text original quoted there.
 fn nothing_below(html: &str) -> bool {
-    let text = mailcraft_html::to_text(html);
+    let text = thoxmail_html::to_text(html);
     let text = text.trim();
-    let original = mailcraft_i18n::Lang::ALL.iter().any(|l| text.starts_with(l.t(ORIGINAL)));
-    original || (text.is_empty() && mailcraft_html::images(&mailcraft_html::parse_text(html)).is_empty())
+    let original = thoxmail_i18n::Lang::ALL.iter().any(|l| text.starts_with(l.t(ORIGINAL)));
+    original || (text.is_empty() && thoxmail_html::images(&thoxmail_html::parse_text(html)).is_empty())
 }
 
 /// `m` as it is handed over to be sent: a draft let go from the Outbox (before #1747) without what
@@ -1736,17 +1736,17 @@ pub(super) fn without_draft_marks(mut m: Message) -> Message {
 /// Recover a bounded, cleaned HTML signature and only the raster parts it actually draws.
 fn restored_signature<'h>(s: &Session, m: &Message, html: &'h str, quote_at: Option<usize>) -> Option<(&'h str, InsertedSignature, &'h str)> {
     let html_draft = m.draft && !m.draft_plain;
-    if html_draft && html.len() > mailcraft_html::MAX_INPUT {
+    if html_draft && html.len() > thoxmail_html::MAX_INPUT {
         return None;
     }
     let (outer, inner, boxed) = signature_place(s, m, html, quote_at)?;
     let (before, source, after) = (html.get(..outer.start)?, html.get(inner)?, html.get(outer.end..)?);
     // A saved signature's expanded CID markup uses the HTML read limit, as on main.
-    if source.len() > mailcraft_html::MAX_INPUT {
+    if source.len() > thoxmail_html::MAX_INPUT {
         return None;
     }
     let body_after = html.get(outer.end..quote_at.unwrap_or(html.len()))?;
-    let cleaned = mailcraft_html::signature_html(source, None);
+    let cleaned = thoxmail_html::signature_html(source, None);
     if html_draft && cleaned.is_empty() {
         return None;
     }
@@ -1766,17 +1766,17 @@ fn restored_signature<'h>(s: &Session, m: &Message, html: &'h str, quote_at: Opt
     };
     // Restoration reads the signature in the default environment. An intersection of media
     // environments can agree even when this read would bring hidden text back.
-    if !matches_whole(mailcraft_html::quotable) || (html_draft && !matches_whole(|part| mailcraft_html::quotable_in(part, &[]))) {
+    if !matches_whole(thoxmail_html::quotable) || (html_draft && !matches_whole(|part| thoxmail_html::quotable_in(part, &[]))) {
         return None;
     }
-    let drawn = mailcraft_mime_model::drawn_parts(&cleaned, &m.attachments);
+    let drawn = thoxmail_mime_model::drawn_parts(&cleaned, &m.attachments);
     let mut parts = Vec::new();
     let mut bytes = 0usize;
     for (_, part) in m.attachments.iter().enumerate().filter(|(index, _)| drawn.contains(index)) {
         bytes = bytes.saturating_add(part.data.len());
-        if parts.len() >= mailcraft_html::MAX_DATA_PICTURES
-            || part.data.len() > mailcraft_html::MAX_DATA_PICTURE_BYTES
-            || bytes > mailcraft_html::MAX_DATA_PICTURES_BYTES
+        if parts.len() >= thoxmail_html::MAX_DATA_PICTURES
+            || part.data.len() > thoxmail_html::MAX_DATA_PICTURE_BYTES
+            || bytes > thoxmail_html::MAX_DATA_PICTURES_BYTES
         {
             return None;
         }
@@ -1804,7 +1804,7 @@ fn plain_signature(s: &Session, m: &Message, text: &str) -> Option<(RichText, In
     }
     let lines = |text: &str| RichText::from_plain(text).paragraphs().to_vec();
     let mut paragraphs = before.strip_suffix('\n').map(|b| lines(b.strip_suffix('\r').unwrap_or(b))).unwrap_or_default();
-    paragraphs.extend(signature.paragraphs().iter().map(|p| mailcraft_model::rich::Paragraph { signature: true, ..p.clone() }));
+    paragraphs.extend(signature.paragraphs().iter().map(|p| thoxmail_model::rich::Paragraph { signature: true, ..p.clone() }));
     paragraphs.extend(below.map(lines).unwrap_or_default());
     let body = RichText::from_paragraphs(paragraphs);
     let text = body.signature()?;
@@ -1845,25 +1845,25 @@ fn reopened(s: &Session, m: &Message) -> Result<Compose, CmdError> {
         .zip(quote_at)
         .filter(|_| html_draft && restored.is_none())
         .map(|(html, at)| {
-            mailcraft_html::split_draft_quote(html, at, mailcraft_model::rich::safe_link)
+            thoxmail_html::split_draft_quote(html, at, thoxmail_model::rich::safe_link)
                 .ok_or_else(|| failed!("this draft's HTML can't be read safely enough to edit it"))
         })
         .transpose()?;
     // A draft written here with an original quoted below opens as it was: the owner's text in
     // rich text, the original as it was carried. A draft is a file anybody could have written (or
-    // an older MailCraft, which carried the original as it came), so what is below the mark is
+    // an older ThoxMail, which carried the original as it came), so what is below the mark is
     // made fit to quote again: for what this program wrote, that changes nothing.
     let mut quoted_files = None;
     let (own_html, quote) = match html.zip(quote_at) {
         Some((html, at)) => {
             let (own, quoted) = safe_split.unwrap_or_else(|| {
                 let end = html.rfind("</body>").filter(|end| *end >= at).unwrap_or(html.len());
-                (html.get(..at).unwrap_or("").to_string(), mailcraft_html::quotable(html.get(at..end).unwrap_or("")))
+                (html.get(..at).unwrap_or("").to_string(), thoxmail_html::quotable(html.get(at..end).unwrap_or("")))
             });
             let quoted = quoted.trim_end().to_string();
             // (Its text part is what the HTML reads as: the text part the draft file carries is
             // only asked which language the opening line is in.)
-            let marker = mailcraft_i18n::Lang::ALL
+            let marker = thoxmail_i18n::Lang::ALL
                 .iter()
                 .map(|l| l.t(ORIGINAL))
                 .find(|marker| m.body.text.contains(&format!("\n\n{marker}")))
@@ -1894,18 +1894,18 @@ fn reopened(s: &Session, m: &Message) -> Result<Compose, CmdError> {
     }
     let own_id = |cid: &str| {
         let id = cid.strip_prefix(PICTURE_CID)?.split('.').next()?.parse::<u32>().ok()?;
-        (id >= mailcraft_model::pictures::FIRST_ID || cid.ends_with("@mailcraft.invalid")).then_some(id)
+        (id >= thoxmail_model::pictures::FIRST_ID || cid.ends_with("@thoxmail.invalid")).then_some(id)
     };
     let signature_id = |cid: &str| cid.strip_prefix("sig-").and_then(|id| id.split('.').next()).is_some_and(|id| id.parse::<u32>().is_ok());
     let read_pictures = |omitted: &HashMap<String, bool>| {
-        let eligible = |img: &mailcraft_mime_model::rich::ImgRef| omitted.get(&img.cid) != Some(&img.small);
+        let eligible = |img: &thoxmail_mime_model::rich::ImgRef| omitted.get(&img.cid) != Some(&img.small);
         let mut pictures: Vec<Picture> = Vec::new();
         let mut taken: Vec<(String, bool)> = Vec::new();
         // A picture refused once is refused again, without its bytes copied and checked again for
         // each time the HTML shows it, and each Content-ID is found without going through the
         // attachments again (#2414): the HTML may show one picture millions of times.
         let mut refused: HashSet<String> = HashSet::new();
-        let mut claim = |img: &mailcraft_mime_model::rich::ImgRef| {
+        let mut claim = |img: &thoxmail_mime_model::rich::ImgRef| {
             // Only the `<img>`s the text shows are asked about (`mark_pictures`, by the reading of the
             // text: none hidden, in a comment or a `<template>`), and one the reading leaves out for
             // being two pixels or less, as a tracker is (`ImgRef::small`). Such a small one of this
@@ -1924,7 +1924,7 @@ fn reopened(s: &Session, m: &Message) -> Result<Compose, CmdError> {
             }
             let picture = (|| {
                 // (Refused before its bytes are copied: past the cap, `take` refuses it.)
-                if pictures.len() >= mailcraft_model::pictures::MAX_PICTURES {
+                if pictures.len() >= thoxmail_model::pictures::MAX_PICTURES {
                     return None;
                 }
                 let a = inline.get(img.cid.as_str())?;
@@ -1947,11 +1947,11 @@ fn reopened(s: &Session, m: &Message) -> Result<Compose, CmdError> {
                 let id = match own_id(&img.cid) {
                     Some(id) => id,
                     None => {
-                        let first = mailcraft_model::pictures::FIRST_ID;
+                        let first = thoxmail_model::pictures::FIRST_ID;
                         highest.map_or(Some(first), |id| id.checked_add(1))?.max(first)
                     }
                 };
-                mailcraft_model::pictures::take(&pictures, id, &a.name, a.data.to_vec(), &img.alt, img.width)
+                thoxmail_model::pictures::take(&pictures, id, &a.name, a.data.to_vec(), &img.alt, img.width)
             })();
             let Some(picture) = picture else {
                 refused.insert(img.cid.clone());
@@ -1964,8 +1964,8 @@ fn reopened(s: &Session, m: &Message) -> Result<Compose, CmdError> {
         };
         let rich = own_html.as_deref().map(|html| match &restored {
             Some((before, signature, after)) => {
-                let before = mailcraft_mime_model::rich::from_html_with_selected_pictures(before, &eligible, &mut claim);
-                let after = mailcraft_mime_model::rich::from_html_with_selected_pictures(after, &eligible, &mut claim);
+                let before = thoxmail_mime_model::rich::from_html_with_selected_pictures(before, &eligible, &mut claim);
+                let after = thoxmail_mime_model::rich::from_html_with_selected_pictures(after, &eligible, &mut claim);
                 let mut paragraphs = before.paragraphs().to_vec();
                 paragraphs.extend(signature.text.paragraphs().iter().map(|p| Paragraph { signature: true, ..p.clone() }));
                 if !after.is_empty() {
@@ -1973,7 +1973,7 @@ fn reopened(s: &Session, m: &Message) -> Result<Compose, CmdError> {
                 }
                 RichText::from_paragraphs(paragraphs)
             }
-            None => mailcraft_mime_model::rich::from_html_with_selected_pictures(html, &eligible, &mut claim),
+            None => thoxmail_mime_model::rich::from_html_with_selected_pictures(html, &eligible, &mut claim),
         });
         (rich, pictures, taken)
     };
@@ -1993,7 +1993,7 @@ fn reopened(s: &Session, m: &Message) -> Result<Compose, CmdError> {
             (rich, pictures, taken) = (retry, retry_pictures, retry_taken);
         }
     }
-    let picture_seq = pictures.iter().map(|p| p.id.saturating_sub(mailcraft_model::pictures::FIRST_ID).saturating_add(1)).max().unwrap_or(0);
+    let picture_seq = pictures.iter().map(|p| p.id.saturating_sub(thoxmail_model::pictures::FIRST_ID).saturating_add(1)).max().unwrap_or(0);
     // A picture whose `<img>` the text then left out (in an element the text hides, as one with
     // `display:none`, or past what a text holds) would be neither shown nor sent: its part stays
     // the attachment it was.
@@ -2007,7 +2007,7 @@ fn reopened(s: &Session, m: &Message) -> Result<Compose, CmdError> {
         .zip(&taken)
         .filter(|(_, cid)| {
             if own_id(cid).is_some() {
-                cid.strip_suffix("@mailcraft.invalid").and_then(|local| local.split('.').nth(1)) == Some(PICTURE_AS_FILE_MARK)
+                cid.strip_suffix("@thoxmail.invalid").and_then(|local| local.split('.').nth(1)) == Some(PICTURE_AS_FILE_MARK)
             } else {
                 !signature_id(cid)
             }
@@ -2191,7 +2191,7 @@ fn prepend_text(s: &mut Session, v: &Value) -> CmdResult {
     let text = p::req_str(v, "text")?;
     let c = compose_mut(s)?;
     let len = c.body.text().len();
-    c.body.insert_at(0, text, &mailcraft_model::rich::Style::default()).map_err(|e| fail(e.to_string()))?;
+    c.body.insert_at(0, text, &thoxmail_model::rich::Style::default()).map_err(|e| fail(e.to_string()))?;
     if c.body.text().len() != len {
         c.dirty = true;
         c.note_body_edit();
@@ -2457,7 +2457,7 @@ fn attach(s: &mut Session, v: &Value) -> CmdResult {
     // Only the file's own name travels, never the folders it was in.
     let name = name.rsplit(['/', '\\']).next().unwrap_or("").trim().to_string();
     let name = if name.is_empty() { "attachment".to_string() } else { name };
-    let mime = p::str(v, "mime").map(str::to_string).unwrap_or_else(|| mailcraft_mime::media_type_for(&name).to_string());
+    let mime = p::str(v, "mime").map(str::to_string).unwrap_or_else(|| thoxmail_mime::media_type_for(&name).to_string());
     let c = compose_mut(s)?;
     if c.attachments.len() >= MAX_ATTACHMENTS {
         return Err(fail("this message already has as many attachments as it can carry"));
@@ -2592,7 +2592,7 @@ fn as_typed(a: &Address) -> String {
 
 /// A name as it is matched with what was looked up: one line, as it was sent, in any letter case.
 fn text_key(text: &str) -> String {
-    mailcraft_model::sync::one_line(text, mailcraft_model::sync::MAX_RESOLVE_TEXT).to_lowercase()
+    thoxmail_model::sync::one_line(text, thoxmail_model::sync::MAX_RESOLVE_TEXT).to_lowercase()
 }
 
 /// One person a name could stand for, as `choices` lists them.
@@ -2679,7 +2679,7 @@ fn build_as(s: &Session, c: &Compose, sending: bool, message_id: Option<&str>) -
             return Err(failed!(
                 "\"{address}\" on the {what} line isn't an e-mail address",
                 address = bad_one.email,
-                what = mailcraft_i18n::Arg::words(what)
+                what = thoxmail_i18n::Arg::words(what)
             ));
         }
         Ok(list)
@@ -2701,7 +2701,7 @@ fn build_as(s: &Session, c: &Compose, sending: bool, message_id: Option<&str>) -
     let domain = from.email.rsplit_once('@').map_or("", |(_, d)| d);
     let message_id = match message_id {
         Some(id) => id.to_string(),
-        None => mailcraft_mime::new_message_id(
+        None => thoxmail_mime::new_message_id(
             domain,
             now,
             s.rev().wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ c.body.text().len() as u64 ^ (c.subject.len() as u64) << 32,
@@ -2764,20 +2764,20 @@ fn body_and_attachments(c: &Compose, message_id: &str, draft: bool) -> (Body, Ve
         let unique = |n| {
             (0..=reserved.len())
                 .map(|again| match again {
-                    0 => format!("sig-{n}.html.{local}@mailcraft.invalid"),
-                    _ => format!("sig-{n}.html-{again}.{local}@mailcraft.invalid"),
+                    0 => format!("sig-{n}.html.{local}@thoxmail.invalid"),
+                    _ => format!("sig-{n}.html-{again}.{local}@thoxmail.invalid"),
                 })
                 .find(|id| !reserved.contains(&id.to_ascii_lowercase()))
                 .unwrap_or_default()
         };
-        let (mut html, mut pictures) = mailcraft_mime_model::rich::html_signature_parts(html, &unique);
+        let (mut html, mut pictures) = thoxmail_mime_model::rich::html_signature_parts(html, &unique);
         // Resolve against all original signature parts before renaming any of them. Exact
         // matches take precedence over case-insensitive matches, including encoded CIDs.
-        let originals = mailcraft_model::shown::PartIndex::new(carried);
-        let blocks = mailcraft_html::parse_text(&html);
+        let originals = thoxmail_model::shown::PartIndex::new(carried);
+        let blocks = thoxmail_html::parse_text(&html);
         let mut sources: HashMap<usize, HashSet<String>> = HashMap::new();
-        for image in mailcraft_html::images(&blocks) {
-            if let mailcraft_html::BlockKind::Image { src, .. } = &image.kind
+        for image in thoxmail_html::images(&blocks) {
+            if let thoxmail_html::BlockKind::Image { src, .. } = &image.kind
                 && let Some((index, _)) = originals.find(src)
             {
                 sources.entry(index).or_default().insert(src.clone());
@@ -2792,7 +2792,7 @@ fn body_and_attachments(c: &Compose, message_id: &str, draft: bool) -> (Body, Ve
                 let id = unique(first.saturating_add(index));
                 // Collect every spelling, but never scan the whole HTML per spelling.
                 for src in sources.remove(&index).unwrap_or_default() {
-                    replacements.insert(mailcraft_html::escape(&src), format!("cid:{}", mailcraft_html::escape(&id)));
+                    replacements.insert(thoxmail_html::escape(&src), format!("cid:{}", thoxmail_html::escape(&id)));
                 }
                 part.content_id = id;
                 used.insert(part.content_id.to_ascii_lowercase());
@@ -2871,11 +2871,11 @@ fn body_of(c: &Compose, message_id: &str, signature_html: Option<&str>) -> (Body
         c.pictures
             .iter()
             .find(|p| p.id == id)
-            .map(|p| if p.alt.is_empty() { mailcraft_model::pictures::PLACEHOLDER.to_string() } else { p.alt.clone() })
+            .map(|p| if p.alt.is_empty() { thoxmail_model::pictures::PLACEHOLDER.to_string() } else { p.alt.clone() })
     };
     let Some((before, sig, after)) = sent_signature(c) else {
         let plain = format!("{}{quote_text}", text.to_plain_with(say));
-        let html = (c.format == BodyFormat::Html).then(|| mailcraft_mime_model::rich::document(&to_html_with(text, &img), quote_html));
+        let html = (c.format == BodyFormat::Html).then(|| thoxmail_mime_model::rich::document(&to_html_with(text, &img), quote_html));
         return (Body { text: plain, html }, None);
     };
     // The signature laid out as it was made, its pictures the message's own parts.
@@ -2888,10 +2888,10 @@ fn body_of(c: &Compose, message_id: &str, signature_html: Option<&str>) -> (Body
             // An HTML signature goes out as the owner wrote it, cleaned, unless they edited it here.
             let html = [
                 before.as_ref().map(|t| to_html_with(t, &img)),
-                Some(signature_html.map_or_else(|| mailcraft_mime_model::rich::signature_html(&sig, &cid), str::to_string)),
+                Some(signature_html.map_or_else(|| thoxmail_mime_model::rich::signature_html(&sig, &cid), str::to_string)),
                 after.as_ref().map(|t| to_html_with(t, &img)),
             ];
-            let html = mailcraft_mime_model::rich::document(&html.into_iter().flatten().collect::<String>(), quote_html);
+            let html = thoxmail_mime_model::rich::document(&html.into_iter().flatten().collect::<String>(), quote_html);
             (Body { text: plain, html: Some(html) }, None)
         }
         BodyFormat::Plain => (Body { text: plain, html: None }, Some(at)),
@@ -2909,7 +2909,7 @@ fn sent_signature(c: &Compose) -> Option<(Option<RichText>, Signature, Option<Ri
 /// A signature picture's Content-ID: unique to the message, and naming nothing of the owner.
 fn signature_cid(p: &Picture, message_id: &str) -> String {
     let local = message_id.split('@').next().unwrap_or("");
-    format!("sig-{}.{local}@mailcraft.invalid", p.id)
+    format!("sig-{}.{local}@thoxmail.invalid", p.id)
 }
 
 /// A picture the owner put in the text: its Content-ID, unique to the message and naming nothing
@@ -2917,9 +2917,9 @@ fn signature_cid(p: &Picture, message_id: &str) -> String {
 fn picture_cid(c: &Compose, p: &Picture, message_id: &str) -> String {
     let local = message_id.split('@').next().unwrap_or("");
     if c.pictures_as_files.contains(&p.id) {
-        return format!("{PICTURE_CID}{}.{PICTURE_AS_FILE_MARK}.{local}@mailcraft.invalid", p.id);
+        return format!("{PICTURE_CID}{}.{PICTURE_AS_FILE_MARK}.{local}@thoxmail.invalid", p.id);
     }
-    format!("{PICTURE_CID}{}.{local}@mailcraft.invalid", p.id)
+    format!("{PICTURE_CID}{}.{local}@thoxmail.invalid", p.id)
 }
 
 /// What a Content-ID of a picture the owner put in the text starts with.
@@ -3059,7 +3059,7 @@ pub(super) fn send_now(s: &mut Session) -> CmdResult {
     if account.kind == AccountKind::Zimbra {
         return Err(failed!(
             "{why}: send this message from another account, or save it as a draft",
-            why = mailcraft_i18n::Arg::words(SENDING_NOT_BUILT)
+            why = thoxmail_i18n::Arg::words(SENDING_NOT_BUILT)
         ));
     }
     // What it will be is decided now, from the account's setting as it stands and the owner's
@@ -3108,16 +3108,16 @@ pub(super) fn send_now(s: &mut Session) -> CmdResult {
     m.folder = s
         .mailbox
         .folder_of_kind(account.id, kind)
-        .ok_or_else(|| failed!("this account has no {folder} folder", folder = mailcraft_i18n::Arg::folder(kind.default_name())))?;
+        .ok_or_else(|| failed!("this account has no {folder} folder", folder = thoxmail_i18n::Arg::folder(kind.default_name())))?;
     // The original is marked replied or forwarded once this has gone (#154): from the Outbox when
     // the server has taken it, at once for a local account, which files it as sent.
     m.answers = answers_of(s, &c).or_else(|| c.draft.and_then(|d| s.mailbox.message(d)).and_then(|d| d.answers.clone()));
     let id = s.mailbox.add_message(m.clone())?;
-    // A draft begun elsewhere and sent here is queued here: it carries MailCraft's marker, as one
+    // A draft begun elsewhere and sent here is queued here: it carries ThoxMail's marker, as one
     // saved here does, so that it is the owner's to send and never taken for mail the server
     // itself put in the Outbox (`graph_send::from_server`).
     if let Some(marker) = retired {
-        let until = s.now().saturating_add(mailcraft_model::sync::LATE_SAVE);
+        let until = s.now().saturating_add(thoxmail_model::sync::LATE_SAVE);
         super::graph_drafts::add_marker(&mut s.mailbox, m.account, marker, until);
     }
     let now = u64::try_from(s.now()).unwrap_or_default();
@@ -3227,7 +3227,7 @@ fn save_draft(s: &mut Session, _: &Value) -> CmdResult {
             .server_draft
             .take()
             .filter(|sd| !away_from_server && m.server.is_none() && !sd.marker.is_empty())
-            .map(|sd| mailcraft_model::sync::ServerDraft { pending: false, ..sd });
+            .map(|sd| thoxmail_model::sync::ServerDraft { pending: false, ..sd });
         (m.server_draft, m.sealed_draft) = (leftover, false);
         if away_from_server {
             (m.server, m.uid, m.synced) = (None, 0, None);
@@ -3259,12 +3259,12 @@ fn save_draft(s: &mut Session, _: &Value) -> CmdResult {
                 &mut s.mailbox,
                 m.account,
                 std::mem::take(&mut sd.marker),
-                now.saturating_add(mailcraft_model::sync::LATE_SAVE),
+                now.saturating_add(thoxmail_model::sync::LATE_SAVE),
             );
             // (Made from the time, which may be the same second: never one still looked for.)
             let (tag, seed) = (s.mailbox.draft_tag(), u64::try_from(now).unwrap_or_default());
             let listed = |marker: &String| s.mailbox.clear_markers.iter().any(|c| c.marker == *marker);
-            sd.marker = (1..=mailcraft_model::sync::MAX_CLEAR_MARKERS as u64 + 1)
+            sd.marker = (1..=thoxmail_model::sync::MAX_CLEAR_MARKERS as u64 + 1)
                 .map(|n| super::graph_drafts::marker(&tag, was, seed.wrapping_add(n)))
                 .find(|marker| !listed(marker))
                 .unwrap_or_default();
@@ -3376,7 +3376,7 @@ impl Typed {
         if q.is_empty() || q.chars().count() > 200 {
             return None;
         }
-        let wanted = if q.contains('@') { Vec::new() } else { mailcraft_model::words::words(&q) };
+        let wanted = if q.contains('@') { Vec::new() } else { thoxmail_model::words::words(&q) };
         Some(Typed { wanted, q })
     }
 
@@ -3386,7 +3386,7 @@ impl Typed {
     pub(crate) fn fits(&self, name: &str, email: &str) -> bool {
         email.to_lowercase().starts_with(&self.q)
             || name.to_lowercase().starts_with(&self.q)
-            || (!self.wanted.is_empty() && mailcraft_model::words::starts_in(name, &self.wanted))
+            || (!self.wanted.is_empty() && thoxmail_model::words::starts_in(name, &self.wanted))
     }
 }
 
@@ -3589,7 +3589,7 @@ struct Ranked {
 }
 
 fn seed_candidates(s: &Session, typed: &Typed) -> (HashMap<String, ContactFact>, HashMap<String, String>, HashMap<String, Candidate>) {
-    let mut contacts: Vec<&mailcraft_model::Contact> = s.mailbox.contacts.values().map(std::sync::Arc::as_ref).collect();
+    let mut contacts: Vec<&thoxmail_model::Contact> = s.mailbox.contacts.values().map(std::sync::Arc::as_ref).collect();
     contacts.sort_by_cached_key(|c| (!c.favorite, c.name().to_lowercase()));
     let mut facts: HashMap<String, ContactFact> = HashMap::new();
     let mut account_names: HashMap<String, String> = HashMap::new();
@@ -3769,10 +3769,10 @@ fn folder_sets(s: &Session) -> (HashSet<Id>, HashSet<Id>, HashSet<Id>) {
     (junk, drafts, outgoing)
 }
 
-/// `email` in lower case, on the stack when it is ASCII and not over [`mailcraft_model::MAX_ADDRESS`].
+/// `email` in lower case, on the stack when it is ASCII and not over [`thoxmail_model::MAX_ADDRESS`].
 fn with_lower(email: &str, mut f: impl FnMut(&str)) {
-    if email.is_ascii() && email.len() <= mailcraft_model::MAX_ADDRESS {
-        let mut buf = [0u8; mailcraft_model::MAX_ADDRESS];
+    if email.is_ascii() && email.len() <= thoxmail_model::MAX_ADDRESS {
+        let mut buf = [0u8; thoxmail_model::MAX_ADDRESS];
         for (slot, b) in buf.iter_mut().zip(email.bytes()) {
             *slot = b.to_ascii_lowercase();
         }

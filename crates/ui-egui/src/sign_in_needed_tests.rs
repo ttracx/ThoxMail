@@ -13,10 +13,10 @@ use std::sync::{Arc, Mutex, mpsc};
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use mailcraft_engine::Session;
-use mailcraft_model::Id;
-use mailcraft_model::sync::{EwsFolderDeltas, EwsMailResult, GraphMailResult, JmapMailResult, SyncRequest, SyncResult, SyncStage, SyncStep, Tokens};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::Id;
+use thoxmail_model::sync::{EwsFolderDeltas, EwsMailResult, GraphMailResult, JmapMailResult, SyncRequest, SyncResult, SyncStage, SyncStep, Tokens};
 
 use crate::{GraphRequest, GraphResult, MailApp, Services, approval, dialogs};
 
@@ -28,7 +28,7 @@ const EWS: &str = "https://exchange.example.org/EWS/Exchange.asmx";
 const JMAP: &str = "https://jmap.example.org/jmap/session";
 
 fn app() -> MailApp {
-    let mut a = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut a = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     a.autosave = false;
     a.session.driver.set_auto_sync(false);
     a
@@ -50,7 +50,7 @@ fn imap_host(a: &mut MailApp) -> Runs {
     runs
 }
 
-/// A run turned down with `error` (the host says so itself, as `mailcraft-net` does), and one the
+/// A run turned down with `error` (the host says so itself, as `thoxmail-net` does), and one the
 /// server lets in.
 fn turned_down(error: &str) -> Vec<SyncResult> {
     vec![SyncResult { errors: vec![error.to_string()], auth_refused: Some(true), ..Default::default() }]
@@ -77,7 +77,7 @@ fn asks_password(a: &MailApp, id: Id) -> bool {
 }
 
 fn tokens(refresh: &str) -> Tokens {
-    Tokens { access: format!("access-{refresh}").into(), refresh: refresh.into(), expires_at: mailcraft_time::now() + 3_600, ..Default::default() }
+    Tokens { access: format!("access-{refresh}").into(), refresh: refresh.into(), expires_at: thoxmail_time::now() + 3_600, ..Default::default() }
 }
 
 /// A sign-in host that answers each sign-in with what comes next, and notes whether each went
@@ -397,7 +397,7 @@ fn a_revoked_microsoft_token_marks_the_account_and_sign_in_again_fixes_it() {
             tx.send(GraphResult { account, sign_in_refused: true, ..Default::default() }).unwrap();
         } else {
             if let Some(pieces) = req.mail_pieces.clone() {
-                let listing = Some(mailcraft_model::sync::FolderListing::default());
+                let listing = Some(thoxmail_model::sync::FolderListing::default());
                 pieces.send(GraphMailResult { account, email, listing, ..Default::default() }).unwrap();
             }
             tx.send(GraphResult { account, ..Default::default() }).unwrap();
@@ -461,7 +461,7 @@ fn mail_that_came_before_a_refusal_part_way_doesnt_take_the_mark_away() {
 /// folders or a page of mail, an empty one too.
 #[test]
 fn a_graph_run_that_brought_only_errors_leaves_the_mark() {
-    use mailcraft_model::sync::{FolderListing, MessagePage};
+    use thoxmail_model::sync::{FolderListing, MessagePage};
     #[derive(Clone, Copy, PartialEq, Debug)]
     enum Whose {
         Own,
@@ -642,7 +642,7 @@ fn a_jmap_server_that_turns_the_secret_down_marks_the_account_until_it_answers()
     // One the server answers with its mailboxes takes the mark away, whole or not (a mailbox it
     // couldn't read, say).
     let listed = JmapMailResult {
-        listing: Some(mailcraft_model::sync::FolderListing::default()),
+        listing: Some(thoxmail_model::sync::FolderListing::default()),
         errors: vec!["Couldn't read the mailbox Archive".into()],
         ..Default::default()
     };
@@ -690,7 +690,7 @@ fn a_mark_on_a_shared_mailbox_an_archive_or_an_account_with_no_server_is_never_s
     let archive = a.execute("account.add", json!({"email": "archive@example.org"})).unwrap()["id"].as_u64().unwrap();
     {
         let archive = a.session.mailbox.account_mut(archive).unwrap();
-        archive.kind = mailcraft_model::AccountKind::Exchange;
+        archive.kind = thoxmail_model::AccountKind::Exchange;
         archive.archive_of = Some(owner);
     }
     for id in [shared, local, archive] {
@@ -769,7 +769,7 @@ fn account_problems_and_the_folder_pane_say_it_until_a_sign_in_goes_through() {
     // Nothing to say for an account that is signed in.
     let mut h = window(a);
     assert!(h.state().hit.rect("accountProblems", 0).is_none() && h.state().hit.rect("accountSignInNeeded", id).is_none());
-    mailcraft_engine::cmd::account::note_sign_in_needed(&mut h.state_mut().session, id, true);
+    thoxmail_engine::cmd::account::note_sign_in_needed(&mut h.state_mut().session, id, true);
     h.run_steps(3);
     let problems = h.state().hit.rect("accountProblems", 0).expect("Account Problems at the top right");
     assert!(problems.min.x > 640.0 && problems.max.y < 60.0, "{problems:?}");
@@ -796,7 +796,7 @@ fn the_folder_panes_mark_signs_in_again() {
     let mut a = app();
     let id = a.execute("account.add", json!({"email": "cy@example.org", "kind": "exchange", "ews": {"url": EWS}})).unwrap()["id"].as_u64().unwrap();
     a.services.ews = Some(Box::new(|_job| mpsc::channel().1));
-    mailcraft_engine::cmd::account::note_sign_in_needed(&mut a.session, id, true);
+    thoxmail_engine::cmd::account::note_sign_in_needed(&mut a.session, id, true);
     let mut h = window(a);
     let mark = h.state().hit.rect("accountSignInNeeded", id).expect("the folder pane's mark");
     click_at(&mut h, mark.center());
@@ -810,10 +810,10 @@ fn the_folder_panes_mark_leaves_room_for_the_count_and_the_colour() {
     for name in ["Cy", "An account with a name that is far too long for the folder pane to show"] {
         let mut a = app();
         let id = a.execute("account.add", json!({"email": "cy@example.org", "name": name, "color": "#123456"})).unwrap()["id"].as_u64().unwrap();
-        a.session.mailbox.account_mut(id).unwrap().kind = mailcraft_model::AccountKind::Imap;
-        let folder = a.session.mailbox.folder_of_kind(id, mailcraft_model::FolderKind::Inbox).unwrap();
-        a.session.mailbox.add_message(mailcraft_model::Message { folder, date: NOW - 60, ..Default::default() }).unwrap();
-        mailcraft_engine::cmd::account::note_sign_in_needed(&mut a.session, id, true);
+        a.session.mailbox.account_mut(id).unwrap().kind = thoxmail_model::AccountKind::Imap;
+        let folder = a.session.mailbox.folder_of_kind(id, thoxmail_model::FolderKind::Inbox).unwrap();
+        a.session.mailbox.add_message(thoxmail_model::Message { folder, date: NOW - 60, ..Default::default() }).unwrap();
+        thoxmail_engine::cmd::account::note_sign_in_needed(&mut a.session, id, true);
         a.execute("ui.toggleFolder", json!({"id": id})).unwrap();
         let h = window(a);
         let rect = |kind| h.state().hit.rect(kind, id).unwrap_or_else(|| panic!("no {kind}: {name}"));
@@ -830,7 +830,7 @@ fn account_problems_leaves_room_for_the_search_box_in_a_narrow_window() {
     let mut a = app();
     a.execute("ui.language", json!({"language": "en"})).unwrap();
     let id = a.execute("account.add", json!({"email": "cy@example.org", "kind": "exchange", "ews": {"url": EWS}})).unwrap()["id"].as_u64().unwrap();
-    mailcraft_engine::cmd::account::note_sign_in_needed(&mut a.session, id, true);
+    thoxmail_engine::cmd::account::note_sign_in_needed(&mut a.session, id, true);
     let mut h = window(a);
     let at = |h: &mut Harness<'static, MailApp>, width: f32| {
         h.set_size(egui::vec2(width, 700.0));
@@ -875,7 +875,7 @@ fn open_problems(language: &str, accounts: usize) -> (Harness<'static, MailApp>,
         .map(|n| {
             let account = json!({"email": format!("cy{n}@example.org"), "kind": "exchange", "ews": {"url": EWS}});
             let id = a.execute("account.add", account).unwrap()["id"].as_u64().unwrap();
-            mailcraft_engine::cmd::account::note_sign_in_needed(&mut a.session, id, true);
+            thoxmail_engine::cmd::account::note_sign_in_needed(&mut a.session, id, true);
             id
         })
         .collect();
@@ -1117,7 +1117,7 @@ fn a_graph_run_for_the_address_before_an_edit_leaves_the_mark_as_it_is() {
         let tx = held.lock().unwrap().take().unwrap();
         a.execute("account.edit", json!({"id": id, "email": "noor.new@example.org"})).unwrap();
         // (With its folders listed: an answer of the server's, which would take the mark away.)
-        let listing = Some(mailcraft_model::sync::FolderListing::default());
+        let listing = Some(thoxmail_model::sync::FolderListing::default());
         let mail = (!refused).then(|| GraphMailResult { account: id, email: "noor@example.org".into(), listing, ..Default::default() });
         tx.send(GraphResult { account: id, sign_in_refused: refused, mail, ..Default::default() }).unwrap();
         settle(&mut a);
@@ -1151,7 +1151,7 @@ fn a_jmap_run_for_the_session_before_an_edit_leaves_the_mark_as_it_is() {
             email: "ada@example.org".into(),
             auth_refused: refused,
             whole: !refused,
-            listing: (!refused).then(mailcraft_model::sync::FolderListing::default),
+            listing: (!refused).then(thoxmail_model::sync::FolderListing::default),
             ..Default::default()
         };
         tx.send(piece).unwrap();
@@ -1408,7 +1408,7 @@ fn a_renewal_turned_down_for_other_settings_than_the_accounts_marks_nothing() {
     type Change = fn(&mut MailApp, Id);
     let changes: [(&str, Change); 3] = [
         ("how the secret is sent", |a, id| {
-            a.session.mailbox.account_mut(id).unwrap().oauth.as_mut().unwrap().client_auth = mailcraft_model::ClientAuth::Post
+            a.session.mailbox.account_mut(id).unwrap().oauth.as_mut().unwrap().client_auth = thoxmail_model::ClientAuth::Post
         }),
         ("the application", |a, _| a.ui.google_client_id = "another-application".into()),
         ("nothing", |_, _| {}),
@@ -1520,9 +1520,9 @@ fn own_outgoing(a: &mut MailApp) -> Id {
         .unwrap()["id"]
         .as_u64()
         .unwrap();
-    let folder = a.session.mailbox.folder_of_kind(id, mailcraft_model::FolderKind::Outbox).unwrap();
-    let to = vec![mailcraft_model::Address::new("Bob", "bob@example.org")];
-    a.session.mailbox.add_message(mailcraft_model::Message { account: id, folder, to, subject: "Waiting".into(), ..Default::default() }).unwrap();
+    let folder = a.session.mailbox.folder_of_kind(id, thoxmail_model::FolderKind::Outbox).unwrap();
+    let to = vec![thoxmail_model::Address::new("Bob", "bob@example.org")];
+    a.session.mailbox.add_message(thoxmail_model::Message { account: id, folder, to, subject: "Waiting".into(), ..Default::default() }).unwrap();
     id
 }
 

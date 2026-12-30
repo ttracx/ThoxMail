@@ -3,7 +3,7 @@
 //! #1903 review: a list's date counts the days between a message and now by the clock at each,
 //! so a change of the clocks between them moves no message into the wrong day.
 
-use mailcraft_time::{Date, DateTime, Timestamp, Zone};
+use thoxmail_time::{Date, DateTime, Timestamp, Zone};
 
 use super::{list_label, list_label_in};
 

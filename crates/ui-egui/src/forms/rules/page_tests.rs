@@ -306,7 +306,7 @@ fn a_rule_the_server_locks_moves_with_its_arrows_as_any_rule_does() {
     let download = json!({"account": account, "email": "noor@example.org", "complete": true,
         "rules": [rule("a", "Alpha", 1, false), rule("b", "Locked", 2, true), rule("c", "Gamma", 3, false), rule("d", "Delta", 4, false)]});
     s.run("sync.applyRules", &json!({"download": download})).unwrap();
-    let inbox = s.mailbox.folder_of_kind(account, mailcraft_model::FolderKind::Inbox).unwrap();
+    let inbox = s.mailbox.folder_of_kind(account, thoxmail_model::FolderKind::Inbox).unwrap();
     s.run("folder.select", &json!({"id": inbox})).unwrap();
     let mut app = MailApp::new(s, Services::default());
     app.autosave = false;
@@ -333,7 +333,7 @@ fn a_rule_the_server_locks_moves_with_its_arrows_as_any_rule_does() {
     assert_eq!(order(&h), ["Alpha", "Gamma", "Locked", "Delta"]);
     assert!(h.state().dialog.as_ref().is_some_and(|d| d.name() == "rules"));
     // Its new place is told to the server, first.
-    let ops = mailcraft_engine::cmd::rules_remote::rule_upload(&h.state().session.mailbox, account).unwrap().ops;
+    let ops = thoxmail_engine::cmd::rules_remote::rule_upload(&h.state().session.mailbox, account).unwrap().ops;
     assert!(ops.first().is_some_and(|op| op.id == "b" && op.locked && op.sequence == Some(3)), "{ops:?}");
     h.get_by_label("Move the rule Alpha down: it runs later").click();
     h.run_steps(3);
@@ -459,7 +459,7 @@ fn the_rules_dialog_opens_at_the_size_it_was_left_at() {
     let kept = (h.state().ui.rules_width, h.state().ui.rules_height);
     assert!((kept.0 - shown.x).abs() <= 1.0 && (kept.1 - shown.y).abs() <= 1.0, "kept {kept:?}, shown {shown:?}");
     assert!(shown.x > 1062.0, "{shown:?}");
-    // MailCraft's window made smaller while an edge is held, or in the frame it is let go: the size
+    // ThoxMail's window made smaller while an edge is held, or in the frame it is let go: the size
     // that forces on the dialog is not kept.
     let before = kept;
     for (shrink_after_release, small) in [(false, egui::vec2(800.0, 600.0)), (true, egui::vec2(700.0, 500.0))] {
@@ -621,7 +621,7 @@ fn a_click_in_the_search_box_lets_the_owner_type_in_it() {
 #[test]
 fn a_rule_in_words_is_in_the_windows_language() {
     let mut app = MailApp::new(Session::at(Mailbox::with_local_account("", ""), NOW, 0), Services::default());
-    let inbox = app.session.mailbox.folders.iter().find(|f| f.kind == mailcraft_model::FolderKind::Inbox).map(|f| f.id).unwrap();
+    let inbox = app.session.mailbox.folders.iter().find(|f| f.kind == thoxmail_model::FolderKind::Inbox).map(|f| f.id).unwrap();
     let rule = json!({
         "name": "Atlas",
         "conditions": [{"type": "subjectContains", "value": "Atlas"}, {"type": "hasAttachment"}],
@@ -673,7 +673,7 @@ fn rules_for_every_account_are_listed_apart_under_all_accounts() {
         id,
         name: name.into(),
         enabled: true,
-        conditions: vec![mailcraft_model::Condition::HasAttachment],
+        conditions: vec![thoxmail_model::Condition::HasAttachment],
         actions: vec![Action::MarkRead],
         ..Default::default()
     };
@@ -733,12 +733,12 @@ fn run_rules_now_under_all_accounts_runs_the_rules_listed_there_alone() {
         id,
         name: "Old".into(),
         enabled: true,
-        conditions: vec![mailcraft_model::Condition::SubjectContains(vec!["x".into()])],
+        conditions: vec![thoxmail_model::Condition::SubjectContains(vec!["x".into()])],
         actions: vec![Action::Flag],
         ..Default::default()
     });
     let inbox = app.session.mailbox.inbox().unwrap();
-    let m = app.session.mailbox.add_message(mailcraft_model::Message { folder: inbox, subject: "x".into(), ..Default::default() }).unwrap();
+    let m = app.session.mailbox.add_message(thoxmail_model::Message { folder: inbox, subject: "x".into(), ..Default::default() }).unwrap();
     app.session.view.folder = inbox;
     app.execute("ui.dialog", json!({"name": "rules"})).unwrap();
     let mut h = Harness::builder().with_accessibility_check(false).allow_missing_glyphs().with_size(egui::vec2(1280.0, 800.0)).build_ui_state(
@@ -762,7 +762,7 @@ fn run_rules_now_under_all_accounts_runs_the_rules_listed_there_alone() {
     h.get_by_label("Run Rules Now").click();
     h.run_steps(3);
     let message = h.state().session.mailbox.message(m).unwrap().clone();
-    assert_eq!(message.flag, mailcraft_model::FlagStatus::Flagged, "the rule listed ran");
+    assert_eq!(message.flag, thoxmail_model::FlagStatus::Flagged, "the rule listed ran");
     assert!(!message.read, "the account's own rule, not listed, ran too");
 }
 
@@ -776,7 +776,7 @@ fn a_rule_edit_rule_is_greyed_for_opens_no_page() {
         id,
         name: "Old".into(),
         enabled: true,
-        conditions: vec![mailcraft_model::Condition::HasAttachment],
+        conditions: vec![thoxmail_model::Condition::HasAttachment],
         actions: vec![Action::MarkRead],
         ..Default::default()
     };
@@ -806,7 +806,7 @@ fn edit_rule_waits_for_the_servers_answer_to_a_new_rule() {
     assert!(RulesForm::new(&h.state().session, &json!({"edit": alpha})).is_editing());
 }
 
-/// With no account at all (a file MailCraft didn't make), a rule is listed with no All accounts,
+/// With no account at all (a file ThoxMail didn't make), a rule is listed with no All accounts,
 /// nor a word about them, and New Rule makes more (#566).
 #[test]
 fn with_no_account_at_all_there_is_no_all_accounts() {
@@ -840,7 +840,7 @@ fn run_rules_now_runs_the_chosen_accounts_rules_over_that_accounts_mail() {
     let mut app = MailApp::new(Session::at(Mailbox::with_local_account("", "a@example.org"), NOW, 0), Services::default());
     app.autosave = false;
     let a = app.session.mailbox.accounts[0].id;
-    let b = app.session.mailbox.add_account(mailcraft_model::Account { name: "Work".into(), email: "b@example.org".into(), ..Default::default() });
+    let b = app.session.mailbox.add_account(thoxmail_model::Account { name: "Work".into(), email: "b@example.org".into(), ..Default::default() });
     for (account, name) in [(a, "Mine"), (b, "Theirs")] {
         let rule =
             json!({"name": name, "account": account, "conditions": [{"type": "subjectContains", "value": "x"}], "actions": [{"type": "markRead"}]});
@@ -849,7 +849,7 @@ fn run_rules_now_runs_the_chosen_accounts_rules_over_that_accounts_mail() {
     let mb = &mut app.session.mailbox;
     let folder = |mb: &Mailbox, account, kind| mb.folder_of_kind(account, kind).unwrap();
     let (a_inbox, b_inbox, b_archive) = (folder(mb, a, FolderKind::Inbox), folder(mb, b, FolderKind::Inbox), folder(mb, b, FolderKind::Archive));
-    let mut mail = |folder| mb.add_message(mailcraft_model::Message { folder, subject: "x".into(), ..Default::default() }).unwrap();
+    let mut mail = |folder| mb.add_message(thoxmail_model::Message { folder, subject: "x".into(), ..Default::default() }).unwrap();
     let (in_a, in_b, archived) = (mail(a_inbox), mail(b_inbox), mail(b_archive));
     app.session.view.folder = a_inbox;
     app.execute("ui.dialog", json!({"name": "rules"})).unwrap();

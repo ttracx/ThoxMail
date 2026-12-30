@@ -18,7 +18,7 @@ const PROVIDERS: &[(&str, &str)] = &[
 #[test]
 fn every_app_password_preset_has_a_row_on_the_providers_own_https_domain() {
     for (address, domain) in PROVIDERS {
-        let preset = mailcraft_model::provider::by_domain(address.rsplit('@').next().unwrap()).unwrap();
+        let preset = thoxmail_model::provider::by_domain(address.rsplit('@').next().unwrap()).unwrap();
         assert!(!preset.note.is_empty(), "{address}");
         let row = APP_PASSWORD_PAGES.iter().find(|p| p.host == preset.incoming.host).unwrap_or_else(|| panic!("no row for {address}"));
         assert_eq!(row.smtp, preset.outgoing.host, "{address}");
@@ -27,7 +27,7 @@ fn every_app_password_preset_has_a_row_on_the_providers_own_https_domain() {
     }
     // Workspace and the Yahoo exchangers land on the same rows.
     for mx in ["aspmx.l.google.com", "mta5.am0.yahoodns.net", "mx1.mail.icloud.com", "in1-smtp.messagingengine.com"] {
-        let host = mailcraft_model::provider::by_mx(mx).unwrap().incoming.host;
+        let host = thoxmail_model::provider::by_mx(mx).unwrap().incoming.host;
         assert!(APP_PASSWORD_PAGES.iter().any(|p| p.host == host), "{mx}");
     }
 }

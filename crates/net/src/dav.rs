@@ -3,7 +3,7 @@
 //! The host's half of reading an account's calendars from a CalDAV server, and its contacts from a
 //! CardDAV one ([`DavAsk::contacts`]: the same read of address books) (#209):
 //! `PROPFIND`, `REPORT` and `GET` over the crate's TLS (`https`), the requests and answers
-//! of `mailcraft-dav`, and the decisions of `sync.davRequest` (what to ask) carried out; what came
+//! of `thoxmail-dav`, and the decisions of `sync.davRequest` (what to ask) carried out; what came
 //! back is a [`DavDownload`], which the engine takes in (`sync.applyDav`).
 //!
 //! The rules, each held where a request is made ([`Run::call`]):
@@ -21,13 +21,13 @@
 //!   machine, for tests), with the one certificate the owner trusted when there is one
 //!   ([`crate::https`]); a certificate the system doesn't trust is refused before any request.
 //! - **Redirects** are followed one at a time, at most [`MAX_REDIRECTS`], to an address on the
-//!   same origin only (the address is resolved against it, [`mailcraft_dav::href::Origin::resolve`]):
+//!   same origin only (the address is resolved against it, [`thoxmail_dav::href::Origin::resolve`]):
 //!   a redirect to another origin ends the run with [`DavProblem::Redirected`] (but one that
 //!   answers a change of an event, which waits: [`Run::sent_elsewhere`]) and the credential goes
 //!   nowhere.
 //! - **Every address the server names** is resolved against the collection it came in, must be on
 //!   the origin and inside the collection, or it is left unread and counted.
-//! - **Microsoft's and Google's hosts** are never contacted ([`mailcraft_model::DavServer::check_home`],
+//! - **Microsoft's and Google's hosts** are never contacted ([`thoxmail_model::DavServer::check_home`],
 //!   checked for every request).
 //! - **Everything is capped:** requests and raw bytes for a run, the time it takes, pages for a
 //!   collection, resources for a collection, documents per request. A run that reaches a limit
@@ -61,14 +61,14 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use mailcraft_dav::answer::{Collections, Entry, Multistatus};
-use mailcraft_dav::href::{Origin, TrustedOrigin};
-use mailcraft_dav::http::{HttpExchange, HttpRequest, HttpResponse, TransportError};
-use mailcraft_dav::login::Login;
-use mailcraft_dav::request::{Endpoint, Kind, MAX_MULTIGET, MAX_PAGE, RequestError, Stamp};
-use mailcraft_dav::status::{self, Verdict};
-use mailcraft_model::dav_down::{MAX_READ, MAX_RESOURCES, MAX_RUN_CHANGES, MAX_RUN_RAW};
-use mailcraft_model::{
+use thoxmail_dav::answer::{Collections, Entry, Multistatus};
+use thoxmail_dav::href::{Origin, TrustedOrigin};
+use thoxmail_dav::http::{HttpExchange, HttpRequest, HttpResponse, TransportError};
+use thoxmail_dav::login::Login;
+use thoxmail_dav::request::{Endpoint, Kind, MAX_MULTIGET, MAX_PAGE, RequestError, Stamp};
+use thoxmail_dav::status::{self, Verdict};
+use thoxmail_model::dav_down::{MAX_READ, MAX_RESOURCES, MAX_RUN_CHANGES, MAX_RUN_RAW};
+use thoxmail_model::{
     DavAsk, DavAskCollection, DavCalendar, DavChange, DavCreated, DavDeleted, DavDownload, DavGone, DavListing, DavProblem, DavPut, DavPutOver,
     DavRead, DavReadState, DavServer, DavUpdated, Rgb,
 };
@@ -107,7 +107,7 @@ impl Default for Limits {
     }
 }
 
-/// A password for an origin (`mailcraft_model::origin_of` form), asked for only when that origin
+/// A password for an origin (`thoxmail_model::origin_of` form), asked for only when that origin
 /// has challenged.
 pub type Passwords<'a> = &'a dyn Fn(&str) -> Option<String>;
 
@@ -392,7 +392,7 @@ pub(crate) fn random() -> [u8; 16] {
 
 impl Run<'_> {
     fn add_site(&mut self, url: &str) -> bool {
-        let Some(key) = mailcraft_model::origin_of(url) else { return false };
+        let Some(key) = thoxmail_model::origin_of(url) else { return false };
         if self.sites.iter().any(|site| site.key == key) {
             return true;
         }
@@ -403,7 +403,7 @@ impl Run<'_> {
     }
 
     fn site_of(&self, url: &str) -> Option<usize> {
-        let key = mailcraft_model::origin_of(url)?;
+        let key = thoxmail_model::origin_of(url)?;
         self.sites.iter().position(|site| site.key == key)
     }
 
@@ -432,7 +432,7 @@ impl Run<'_> {
     /// with `If-None-Match: *`, so that nothing the server has is overwritten, and never through a
     /// redirect. The read that follows brings what the server made of them.
     fn put_creates(&mut self, ask: &DavAsk, out: &mut DavDownload) {
-        for create in ask.creates.iter().take(mailcraft_model::remote::MAX_EVENT_OPS) {
+        for create in ask.creates.iter().take(thoxmail_model::remote::MAX_EVENT_OPS) {
             let mut answer = DavCreated { event: create.event, ..Default::default() };
             let (collection, name, body) = (create.collection.as_str(), create.name.as_str(), create.body.as_str());
             let Some(site) = self.site_of(collection) else {
@@ -494,7 +494,7 @@ impl Run<'_> {
     /// the read (#209 D6): each only while it has the ETag it was read with (`If-Match`), never
     /// through a redirect.
     fn deletes(&mut self, ask: &DavAsk, out: &mut DavDownload) {
-        for delete in ask.deletes.iter().take(mailcraft_model::remote::MAX_EVENT_OPS) {
+        for delete in ask.deletes.iter().take(thoxmail_model::remote::MAX_EVENT_OPS) {
             let mut answer = DavDeleted { href: delete.href.clone(), ..Default::default() };
             let (collection, href, etag) = (delete.collection.as_str(), delete.href.as_str(), delete.etag.as_str());
             let Some(site) = self.site_of(href) else {
@@ -546,7 +546,7 @@ impl Run<'_> {
     /// the read (#209 D6): each only while it has the ETag it was read with (`If-Match`), never
     /// through a redirect.
     fn updates(&mut self, ask: &DavAsk, out: &mut DavDownload) {
-        for update in ask.updates.iter().take(mailcraft_model::remote::MAX_EVENT_OPS) {
+        for update in ask.updates.iter().take(thoxmail_model::remote::MAX_EVENT_OPS) {
             let mut answer = DavUpdated { href: update.href.clone(), ..Default::default() };
             let (collection, href, etag, body) = (update.collection.as_str(), update.href.as_str(), update.etag.as_str(), update.body.as_str());
             let Some(site) = self.site_of(href) else {
@@ -1385,8 +1385,8 @@ impl Run<'_> {
                 // card, where a `.vcf` file's is, RFC 6350 §3.2: a vCard 2.1 fold keeps its white
                 // space, and a value in a set of its own keeps U+FFFD for what isn't UTF-8.)
                 let whole = match self.kind {
-                    Kind::AddressBook => mailcraft_vcard::mended(response.body()),
-                    Kind::Calendar => mailcraft_charset::fold::mended(response.body()),
+                    Kind::AddressBook => thoxmail_vcard::mended(response.body()),
+                    Kind::Calendar => thoxmail_charset::fold::mended(response.body()),
                 };
                 Ok(text_of(&whole).map_or(Got::Never, |raw| Got::Doc(etag, raw)))
             }
@@ -1440,7 +1440,7 @@ fn usable(etag: Option<&str>) -> String {
 
 /// An instant as a time range is written (RFC 4791 §9.9).
 fn stamp(at: i64) -> Option<Stamp> {
-    let at = mailcraft_time::DateTime::from_timestamp(at, 0);
+    let at = thoxmail_time::DateTime::from_timestamp(at, 0);
     let text = format!("{:04}{:02}{:02}T{:02}{:02}{:02}Z", at.date.year, at.date.month, at.date.day, at.hour, at.minute, at.second);
     Stamp::parse(&text).ok()
 }

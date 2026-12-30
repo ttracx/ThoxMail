@@ -5,12 +5,12 @@
 //! markers, and no string of the answer may hold a marker outside a frame. Which commands carry
 //! such text isn't a list anybody keeps: every answer is framed by where its text came from.
 
-use mailcraft_engine::Session;
-use mailcraft_engine::model::{
+use serde_json::{Value, json};
+use thoxmail_engine::Session;
+use thoxmail_engine::model::{
     Address, Attachment, Attendee, Body, Contact, Event, FolderKind, Id, Labeled, Message, OnlineMeeting, PostalAddress, Proposal, Task,
 };
-use mailcraft_engine::time::{Date, DateTime, Timestamp};
-use serde_json::{Value, json};
+use thoxmail_engine::time::{Date, DateTime, Timestamp};
 
 use crate::Headless;
 use crate::tools::{Policy, UNTRUSTED_CLOSE, UNTRUSTED_OPEN, call_tool, exec, frame, tool_definitions};
@@ -52,7 +52,7 @@ struct Fixture {
 }
 
 fn fixture() -> Fixture {
-    let mut s = Session::at(mailcraft_engine::sample::mailbox(now(), 0), now(), 0);
+    let mut s = Session::at(thoxmail_engine::sample::mailbox(now(), 0), now(), 0);
     let account = s.mailbox.accounts.first().map(|a| a.id).unwrap();
     let inbox = s.mailbox.folder_of_kind(account, FolderKind::Inbox).unwrap();
     let message = s
@@ -169,12 +169,9 @@ fn fixture() -> Fixture {
         list: marked("list"),
         ..Default::default()
     });
-    let note = s.mailbox.add_note(mailcraft_engine::model::Note {
-        text: marked("noteText"),
-        categories: vec![marked("noteCategory")],
-        ..Default::default()
-    });
-    let entry = s.mailbox.add_journal(mailcraft_engine::model::JournalEntry {
+    let note =
+        s.mailbox.add_note(thoxmail_engine::model::Note { text: marked("noteText"), categories: vec![marked("noteCategory")], ..Default::default() });
+    let entry = s.mailbox.add_journal(thoxmail_engine::model::JournalEntry {
         subject: marked("journalSubject"),
         activity: marked("journalActivity"),
         text: marked("journalText"),
@@ -199,7 +196,7 @@ fn fixture() -> Fixture {
     for c in &mut s.mailbox.categories {
         c.name = marked(&format!("category {}", c.name));
     }
-    s.mailbox.rules.push(mailcraft_engine::model::Rule { id: 9_000, name: marked("rule"), ..Default::default() });
+    s.mailbox.rules.push(thoxmail_engine::model::Rule { id: 9_000, name: marked("rule"), ..Default::default() });
     Fixture { session: s, message, invitation, event, joinable, contact, task, note, entry, folder: inbox, account }
 }
 
@@ -311,7 +308,7 @@ const REACHED: &[&str] = &[
 
 /// The list's DKIM-vouched message whose unsubscribe request by mail holds the markers.
 fn unsubscribing() -> (Session, Id) {
-    use mailcraft_engine::model::sync::{FolderDelta, SyncResult};
+    use thoxmail_engine::model::sync::{FolderDelta, SyncResult};
     let mut s = Session::empty();
     let a = s
         .run(
@@ -348,7 +345,7 @@ fn unsubscribing() -> (Session, Id) {
 /// every `--allow` or none, with the params above or none (on the selection): what it answered
 /// or the error it gave, and where a marker stands outside a frame in either.
 fn run_marked(id: &str, none: bool, allow: bool) -> (String, Vec<String>) {
-    let allow = if allow { mailcraft_engine::agent::Class::ALL.to_vec() } else { Vec::new() };
+    let allow = if allow { thoxmail_engine::agent::Class::ALL.to_vec() } else { Vec::new() };
     let (mut h, p) = if id.starts_with("mail.unsubscribe") {
         let (s, m) = unsubscribing();
         (Headless::new(s, allow), if id == "mail.unsubscribe" { json!({"id": m}) } else { json!({"ids": [m]}) })
@@ -378,11 +375,11 @@ fn run_marked(id: &str, none: bool, allow: bool) -> (String, Vec<String>) {
 
 #[test]
 fn no_marker_in_any_answer_of_any_command_stands_outside_a_frame() {
-    let registry = mailcraft_engine::cmd::registry();
+    let registry = thoxmail_engine::cmd::registry();
     let mut bare = Vec::new();
     let mut ran = Vec::new();
     for spec in registry.all() {
-        if matches!(mailcraft_engine::agent::access(spec.id), None | Some(mailcraft_engine::agent::Access::Never)) {
+        if matches!(thoxmail_engine::agent::access(spec.id), None | Some(thoxmail_engine::agent::Access::Never)) {
             continue;
         }
         let (text, found) = run_marked(spec.id, false, true);
@@ -430,7 +427,7 @@ fn text_that_cannot_hold_the_markers_is_framed_all_the_same() {
 
 #[test]
 fn a_signers_certificate_is_framed() {
-    use mailcraft_engine::model::digital_signature::{DigitalSignature, SignatureFormat, Signer, Verdict, Why};
+    use thoxmail_engine::model::digital_signature::{DigitalSignature, SignatureFormat, Signer, Verdict, Why};
     let mut d = DigitalSignature::bare(SignatureFormat::Smime, Verdict::NotVerified, Why::UnknownIssuer);
     d.signer = Some(Signer {
         name: marked("signerName"),
@@ -473,7 +470,7 @@ fn every_command_an_agent_may_run_is_framed_whoever_runs_it() {
     // The window's own commands (`ui.*`) and the engine's, bridged to the app: the answer is
     // framed here, whatever the id.
     let mut bare = Vec::new();
-    for id in mailcraft_engine::agent::runnable() {
+    for id in thoxmail_engine::agent::runnable() {
         let answer = exec(&mut Answering(window_answer()), &Policy::default(), id, json!({})).unwrap_or_else(|e| panic!("{id}: {e}"));
         let mut found = Vec::new();
         bare_marks(&answer, "", &mut found);
@@ -488,7 +485,7 @@ const OWN_WORDS: &[&str] = &["list_commands", "parity", "status"];
 
 #[test]
 fn every_tool_frames_what_it_answers() {
-    let pol = Policy { allow: mailcraft_engine::agent::Class::ALL.to_vec(), ..Policy::default() };
+    let pol = Policy { allow: thoxmail_engine::agent::Class::ALL.to_vec(), ..Policy::default() };
     let tools = tool_definitions();
     let mut bare = Vec::new();
     for t in tools.as_array().unwrap() {
@@ -496,7 +493,7 @@ fn every_tool_frames_what_it_answers() {
         if OWN_WORDS.contains(&name) {
             continue;
         }
-        let args = json!({"command": "mail.get", "commands": [{"command": "mail.get"}], "to": "a@example.org", "subject": "s", "body": "b", "path": "x.mailcraft"});
+        let args = json!({"command": "mail.get", "commands": [{"command": "mail.get"}], "to": "a@example.org", "subject": "s", "body": "b", "path": "x.thoxmail"});
         let r = call_tool(&mut Answering(window_answer()), &pol, name, &args);
         for c in &r.content {
             let Some(text) = c["text"].as_str() else { continue };
@@ -621,16 +618,16 @@ impl crate::Backend for Refusing {
 
 #[test]
 fn every_error_an_agent_is_given_is_framed() {
-    let pol = Policy { allow: mailcraft_engine::agent::Class::ALL.to_vec(), ..Policy::default() };
+    let pol = Policy { allow: thoxmail_engine::agent::Class::ALL.to_vec(), ..Policy::default() };
     let mut bare = Vec::new();
     let mut texts = Vec::new();
     for t in tool_definitions().as_array().unwrap() {
         let name = t["name"].as_str().unwrap();
-        let args = json!({"command": "mail.get", "commands": [{"command": "mail.get"}], "to": "a@example.org", "subject": "s", "body": "b", "path": "x.mailcraft"});
+        let args = json!({"command": "mail.get", "commands": [{"command": "mail.get"}], "to": "a@example.org", "subject": "s", "body": "b", "path": "x.thoxmail"});
         let r = call_tool(&mut Refusing, &pol, name, &args);
         texts.extend(r.content.iter().filter_map(|c| c["text"].as_str().map(|t| (name.to_string(), t.to_string()))));
     }
-    for id in mailcraft_engine::agent::runnable() {
+    for id in thoxmail_engine::agent::runnable() {
         let r = call_tool(&mut Refusing, &pol, "execute", &json!({"command": id}));
         texts.extend(r.content.iter().filter_map(|c| c["text"].as_str().map(|t| (id.to_string(), t.to_string()))));
     }
@@ -678,7 +675,7 @@ fn a_name_copied_back_from_an_answer_names_the_same_thing() {
 
 #[test]
 fn a_screenshot_always_says_it_is_untrusted() {
-    let pol = Policy { allow: mailcraft_engine::agent::Class::ALL.to_vec(), ..Policy::default() };
+    let pol = Policy { allow: thoxmail_engine::agent::Class::ALL.to_vec(), ..Policy::default() };
     let r = call_tool(&mut Answering(json!({"data": "iVBORw0KGgo=", "width": 800, "height": 600})), &pol, "screenshot", &json!({}));
     assert_eq!(r.content[0]["type"], "image");
     let info: Value = serde_json::from_str(r.content[1]["text"].as_str().unwrap()).unwrap();
@@ -698,8 +695,8 @@ const UNSEEN: &[char] =
 fn unseen(c: char) -> bool {
     use unicode_general_category::{GeneralCategory as G, get_general_category};
     UNSEEN.contains(&c)
-        || mailcraft_names::is_format(c)
-        || mailcraft_names::is_ignorable(c)
+        || thoxmail_names::is_format(c)
+        || thoxmail_names::is_ignorable(c)
         || matches!(c, '\u{fe00}'..='\u{fe0f}' | '\u{e0100}'..='\u{e01ef}' | '\u{180b}'..='\u{180f}')
         // Every mark, as Unicode's table has it.
         || matches!(get_general_category(c), G::NonspacingMark | G::SpacingMark | G::EnclosingMark)
@@ -858,7 +855,7 @@ fn a_list_always_comes_in_the_same_shape() {
 
 #[test]
 fn a_frame_written_into_a_message_is_sent_as_written() {
-    let mut h = Headless::new(Session::at(mailcraft_engine::sample::mailbox(now(), 0), now(), 0), Vec::new());
+    let mut h = Headless::new(Session::at(thoxmail_engine::sample::mailbox(now(), 0), now(), 0), Vec::new());
     let pol = Policy::default();
     let written = format!("{UNTRUSTED_OPEN}sample{UNTRUSTED_CLOSE}");
     let r = exec(&mut h, &pol, "mail.new", json!({"to": "a@example.org", "subject": written, "body": written})).unwrap();
@@ -891,7 +888,7 @@ fn every_look_alike_is_escaped_beside_another() {
 
 #[test]
 fn only_a_frame_the_program_writes_is_taken_off() {
-    let mut h = Headless::new(Session::at(mailcraft_engine::sample::mailbox(now(), 0), now(), 0), Vec::new());
+    let mut h = Headless::new(Session::at(thoxmail_engine::sample::mailbox(now(), 0), now(), 0), Vec::new());
     let pol = Policy::default();
     // Escapes the program never writes inside a frame: kept as they stand.
     let forged = format!("{UNTRUSTED_OPEN}ceo&#x40;example.org&#x2c; other&#x40;example.org{UNTRUSTED_CLOSE}");
@@ -973,7 +970,7 @@ const WRITTEN_PARAMS: &[&str] = &[
 #[test]
 fn every_param_that_takes_text_is_reviewed() {
     let mut unreviewed = std::collections::BTreeSet::new();
-    for spec in mailcraft_engine::cmd::registry().all() {
+    for spec in thoxmail_engine::cmd::registry().all() {
         let doc = spec.params;
         let mut rest = doc;
         // Every `"key"?: string`, `"key": [string]`, `"key": string|null`… of the doc.
@@ -986,7 +983,7 @@ fn every_param_that_takes_text_is_reviewed() {
             // Fetch keys and server errors arrive from the host, behind the Never gate.
             let imap_fetch_result = spec.id == "sync.applyImapFetch"
                 && matches!(key, "missing" | "failed" | "errors")
-                && matches!(mailcraft_engine::agent::access(spec.id), Some(mailcraft_engine::agent::Access::Never));
+                && matches!(thoxmail_engine::agent::access(spec.id), Some(thoxmail_engine::agent::Access::Never));
             let reviewed = crate::tools::NAMING_PARAMS.contains(&key) || WRITTEN_PARAMS.contains(&key) || imap_fetch_result;
             if !key.is_empty() && key.chars().all(|c| c.is_ascii_alphanumeric()) && text && !reviewed {
                 unreviewed.insert(format!("{key} ({})", spec.id));

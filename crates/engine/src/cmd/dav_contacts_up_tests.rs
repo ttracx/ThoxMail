@@ -7,18 +7,18 @@
 
 use std::collections::BTreeMap;
 
-use mailcraft_model::contact_sync::{ContactChange, ContactChangeKind, ContactField};
-use mailcraft_model::{
+use serde_json::{Value, json};
+use thoxmail_model::contact_sync::{ContactChange, ContactChangeKind, ContactField};
+use thoxmail_model::{
     DavAsk, DavCalendar, DavChange, DavDownload, DavListing, DavProblem, DavRead, DavReadState, DavWrite, DavWriteKind, DavWriteResult, DavWritten,
     Id,
 };
-use serde_json::{Value, json};
 
 use crate::Session;
 
 const HOME: &str = "https://dav.example.org/card/ada/";
 const BOOK: &str = "https://dav.example.org/card/ada/people/";
-/// Properties MailCraft knows nothing of, a photo, and a birthday it can't show.
+/// Properties ThoxMail knows nothing of, a photo, and a birthday it can't show.
 const ODD: &str = "X-PHONETIC-FIRST-NAME:AY-da\r\nPHOTO;ENCODING=b;TYPE=JPEG:AAECAwQFBgcICQ==\r\nitem1.X-ABRELATEDNAMES:Ben\r\nitem1.X-ABLabel:_$!<Brother>!$_\r\nBDAY:--0412\r\n";
 
 /// What becomes of a write's answer.
@@ -166,13 +166,13 @@ fn card(uid: &str, name: &str) -> String {
 fn desk(name: &str) -> Desk {
     static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("mailcraft-dav-up-{name}-{}-{n}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("thoxmail-dav-up-{name}-{}-{n}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let mut s = Session::empty();
     s.switch_dav(Some("1"));
     s.clock.offset = Some(0);
-    s.path = Some(dir.join("box.mailcraft"));
+    s.path = Some(dir.join("box.thoxmail"));
     let id = s
         .run("account.add", &json!({"email": "ada@example.org", "incoming": {"host": "imap.example.org"}, "outgoing": {"host": "smtp.example.org"}}))
         .unwrap()["id"]
@@ -312,7 +312,7 @@ impl Desk {
         self.s.run("people.edit", &json!({"id": id, field: value})).unwrap();
     }
 
-    fn here(&self) -> mailcraft_model::Contact {
+    fn here(&self) -> thoxmail_model::Contact {
         self.s.mailbox.contact(self.ada()).unwrap().clone()
     }
 
@@ -645,7 +645,7 @@ fn a_contact_deleted_there_and_changed_here_stays_deleted_and_the_owners_version
 #[test]
 fn an_undo_without_the_yes_shuts_the_address_book_at_once() {
     let d = desk("undo-shuts");
-    let writable = |mailbox: &mailcraft_model::Mailbox| mailbox.contact_folders.iter().find(|f| f.remote == BOOK).unwrap().writable;
+    let writable = |mailbox: &thoxmail_model::Mailbox| mailbox.contact_folders.iter().find(|f| f.remote == BOOK).unwrap().writable;
     for (elsewhere, open) in [(false, true), (true, false)] {
         let now = d.s.mailbox.clone();
         let mut back = now.clone();
@@ -826,11 +826,11 @@ fn a_job_sends_so_many_and_an_address_book_of_4_0_gets_4_0() {
     let mut d = desk("caps");
     let book = DavCalendar { href: BOOK.into(), name: "People".into(), components: vec!["4.0".into()], ..Default::default() };
     d.take_in(DavDownload { listing: Some(DavListing { calendars: vec![book], complete: true, capped: false }), ..Default::default() });
-    for _ in 0..mailcraft_model::dav_down::MAX_WRITES + 5 {
+    for _ in 0..thoxmail_model::dav_down::MAX_WRITES + 5 {
         d.make();
     }
     let ask = d.ask();
-    assert_eq!(ask.writes.len(), mailcraft_model::dav_down::MAX_WRITES);
+    assert_eq!(ask.writes.len(), thoxmail_model::dav_down::MAX_WRITES);
     assert!(ask.writes[0].raw.contains("VERSION:4.0\r\n") && ask.writes[0].raw.contains("UID:urn:uuid:"));
     let places: std::collections::HashSet<&str> = ask.writes.iter().map(|w| w.href.as_str()).collect();
     assert_eq!(places.len(), ask.writes.len(), "each at an address of its own");
@@ -852,7 +852,7 @@ fn hostile_answers_change_nothing() {
         DavWritten { card: theirs(evil, &card("e", "Eve")), ..fine.clone() },
         fine.clone(),
         DavWritten { card: theirs(&w.href, "<html>"), ..fine.clone() },
-        DavWritten { card: theirs(&w.href, &"x".repeat(mailcraft_model::dav_down::MAX_READ + 1)), ..fine.clone() },
+        DavWritten { card: theirs(&w.href, &"x".repeat(thoxmail_model::dav_down::MAX_READ + 1)), ..fine.clone() },
     ] {
         d.take_in(DavDownload { written: vec![one], problem: DavProblem::None, ..Default::default() });
         assert_eq!((d.here().title.as_str(), d.s.mailbox.contacts.len()), ("Analyst", 1));
@@ -1200,7 +1200,7 @@ fn whatever_is_lost_nothing_of_the_owners_is_and_both_sides_end_the_same() {
                     let wanted = note
                         .is_some_and(|n| !n.fields.is_empty() || n.kind == ContactChangeKind::Create || n.unsure.as_ref().is_some_and(|u| u.deleted));
                     // (Deleted there after it was changed here: it is said, and kept on this computer.)
-                    let copy = |c: &std::sync::Arc<mailcraft_model::Contact>| {
+                    let copy = |c: &std::sync::Arc<thoxmail_model::Contact>| {
                         c.folder == 0 && (c.name(), &c.title, &c.nickname) == (was.name(), &was.title, &was.nickname)
                     };
                     if said && d.server.removed.contains(&was.origin.id) && d.s.mailbox.contacts.values().any(copy) {
@@ -2152,12 +2152,12 @@ fn a_server_put_away_tells_of_contacts_and_events_that_waited() {
     d.read();
     d.make();
     let work = "https://dav.example.org/cal/ada/work/";
-    let state = mailcraft_model::DavCollectionState { href: work.into(), ..Default::default() };
+    let state = thoxmail_model::DavCollectionState { href: work.into(), ..Default::default() };
     d.s.mailbox.account_mut(d.id).unwrap().dav.as_mut().unwrap().collections.push(state);
-    let base = mailcraft_model::Event { title: "Termin".into(), ..Default::default() };
-    d.s.mailbox.event_changes.push(mailcraft_model::remote::EventChange {
+    let base = thoxmail_model::Event { title: "Termin".into(), ..Default::default() };
+    d.s.mailbox.event_changes.push(thoxmail_model::remote::EventChange {
         account: d.id,
-        kind: mailcraft_model::remote::EventChangeKind::Delete,
+        kind: thoxmail_model::remote::EventChangeKind::Delete,
         remote: format!("{work}1.ics"),
         base: Some(Box::new(base)),
         ..Default::default()

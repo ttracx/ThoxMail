@@ -7,10 +7,10 @@
 
 use std::fs;
 
-use mailcraft_model::Message;
-use mailcraft_model::digital_signature::SignatureFormat;
-use mailcraft_model::encrypting::{EncryptTo, Encryption};
-use mailcraft_model::signing::SigningKey;
+use thoxmail_model::Message;
+use thoxmail_model::digital_signature::SignatureFormat;
+use thoxmail_model::encrypting::{EncryptTo, Encryption};
+use thoxmail_model::signing::SigningKey;
 
 use super::*;
 

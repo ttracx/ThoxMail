@@ -4,8 +4,8 @@
 //! (#2171), so that it can be given a colour. (Which list, and where mail is taken into another
 //! account, has its tests in the model: `rule_categories_tests`.)
 
-use mailcraft_model::{GREY_CATEGORY, Rgb};
 use serde_json::{Value, json};
+use thoxmail_model::{GREY_CATEGORY, Rgb};
 
 use crate::Session;
 

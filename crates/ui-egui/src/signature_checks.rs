@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Large messages' Digital signatures, checked on threads of their own (#3328):
-//! the engine says which messages wait for that ([`mailcraft_engine::Session::digital_signature_waits`]),
+//! the engine says which messages wait for that ([`thoxmail_engine::Session::digital_signature_waits`]),
 //! makes the job and judges whether its answer still counts; this runs it. A small message is
 //! checked as it is drawn, and so is every message in the browser.
 
@@ -9,9 +9,9 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::Duration;
 
-use mailcraft_engine::SignatureChecked;
-use mailcraft_model::Id;
-use mailcraft_model::digital_signature::DigitalSignature;
+use thoxmail_engine::SignatureChecked;
+use thoxmail_model::Id;
+use thoxmail_model::digital_signature::DigitalSignature;
 
 use crate::MailApp;
 

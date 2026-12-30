@@ -5,9 +5,9 @@
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use mailcraft_model::contact_sync::{FolderOwner, RemoteContactFolder};
-use mailcraft_model::remote::{ContactsDownload, RemoteContact};
 use serde_json::json;
+use thoxmail_model::contact_sync::{FolderOwner, RemoteContactFolder};
+use thoxmail_model::remote::{ContactsDownload, RemoteContact};
 
 use super::*;
 use crate::pick_item::{PickKind, rows};
@@ -20,7 +20,7 @@ fn add(w: &mut Harness<'_, MailApp>, email: &str) -> Id {
 fn from_server(w: &mut Harness<'_, MailApp>, account: Id, email: &str, name: &str) -> Id {
     let contact = RemoteContact { id: "w1".into(), display_name: name.into(), ..Default::default() };
     let download = ContactsDownload { account, email: email.into(), complete: true, contacts: vec![contact], ..Default::default() };
-    mailcraft_engine::cmd::remote::apply_contacts(&mut w.state_mut().session, &download).unwrap();
+    thoxmail_engine::cmd::remote::apply_contacts(&mut w.state_mut().session, &download).unwrap();
     w.state().session.mailbox.contacts.values().find(|c| c.display_name == name).unwrap().id
 }
 
@@ -85,7 +85,7 @@ fn with_every_account_each_contact_says_where_it_is() {
 /// One place says nothing: an account's contacts alone, with none on this computer.
 #[test]
 fn contacts_all_of_one_account_dont_each_say_so() {
-    let mut w = testing::window_on(mailcraft_model::Mailbox::default(), "view.people");
+    let mut w = testing::window_on(thoxmail_model::Mailbox::default(), "view.people");
     let work = add(&mut w, "work@example.org");
     from_server(&mut w, work, "work@example.org", "Wren Work");
     show(&mut w, json!("all"));
@@ -119,7 +119,7 @@ fn a_contact_of_a_read_only_folder_says_it_is_read_only_here() {
         folder: Some(folder),
         ..Default::default()
     };
-    mailcraft_engine::cmd::remote::apply_contacts(&mut w.state_mut().session, &download).unwrap();
+    thoxmail_engine::cmd::remote::apply_contacts(&mut w.state_mut().session, &download).unwrap();
     let shared = w.state().session.mailbox.contacts.values().find(|c| c.display_name == "Sam Sales").unwrap().id;
     let read_only = |w: &Harness<'_, MailApp>, id: Id| read_only_here(w.state(), w.state().session.mailbox.contact(id).unwrap());
     assert!(read_only(&w, shared));
@@ -209,7 +209,7 @@ fn the_choice_is_remembered_with_the_other_view_choices() {
 fn one_accounts_contacts_are_remembered_for_that_account_only() {
     let app = |email: &str| {
         let now = 1_791_993_600;
-        let mut a = MailApp::new(mailcraft_engine::Session::at(mailcraft_engine::sample::mailbox(now, 0), now, 0), crate::Services::default());
+        let mut a = MailApp::new(thoxmail_engine::Session::at(thoxmail_engine::sample::mailbox(now, 0), now, 0), crate::Services::default());
         let params = json!({"email": email, "incoming": {"host": "outlook.example.org"}, "auth": "oauth2"});
         let id = a.execute("account.add", params).unwrap()["id"].as_u64().unwrap();
         (a, id)

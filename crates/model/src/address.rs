@@ -24,7 +24,7 @@ pub struct Address {
 }
 
 /// How many characters of an address [`shown_address`] reads, as a name's cleaning reads no more
-/// ([`mailcraft_names::shown`]): a message may hold an address of any length.
+/// ([`thoxmail_names::shown`]): a message may hold an address of any length.
 const ADDRESS_READ: usize = 65_536;
 
 /// An address as it is shown, whole (#454): one line, without control characters or the
@@ -36,12 +36,12 @@ pub fn shown_whole_address(email: &str) -> String {
     let kept: String = email
         .chars()
         .map(|c| if c.is_whitespace() { ' ' } else { c })
-        .filter(|&c| !c.is_control() && !mailcraft_names::is_format(c) && !mailcraft_names::is_ignorable(c))
+        .filter(|&c| !c.is_control() && !thoxmail_names::is_format(c) && !thoxmail_names::is_ignorable(c))
         .collect();
     let kept = kept.trim();
     // An address of nothing that shows, as a name's cleaning judges it (a braille blank, variation
     // selectors alone), is none.
-    if mailcraft_names::incoming(kept, 1).is_none() { String::new() } else { kept.to_string() }
+    if thoxmail_names::incoming(kept, 1).is_none() { String::new() } else { kept.to_string() }
 }
 
 /// An address in a name's place (#454): [`shown_whole_address`] at most `max` characters, the
@@ -137,11 +137,11 @@ impl Address {
     }
 
     /// [`Address::display`] as a name is shown (#454): the name cleaned and cut to at most `max`
-    /// characters ([`mailcraft_names::shown`]), or, when the name shows nothing, the address
+    /// characters ([`thoxmail_names::shown`]), or, when the name shows nothing, the address
     /// without what shows nothing but with its spaces as they are ([`shown_address`]). Empty when
     /// neither shows anything.
     pub fn shown_name(&self, max: usize) -> String {
-        let name = mailcraft_names::shown(&self.name, max);
+        let name = thoxmail_names::shown(&self.name, max);
         if name.is_empty() { shown_address(&self.email, max) } else { name }
     }
 
@@ -154,11 +154,11 @@ impl Address {
         if plain { format!("{} <{}>", self.name, self.email) } else { format!("\"{}\" <{}>", self.name.replace('"', "\\\""), self.email) }
     }
 
-    /// [`Address::full`] as a name is shown (#454): the name through [`mailcraft_names::shown`]
+    /// [`Address::full`] as a name is shown (#454): the name through [`thoxmail_names::shown`]
     /// at most `max` characters, beside the address as it is kept, or the address alone when the
     /// name shows nothing.
     pub fn shown_full(&self, max: usize) -> String {
-        Address { name: mailcraft_names::shown(&self.name, max), email: self.email.clone() }.full()
+        Address { name: thoxmail_names::shown(&self.name, max), email: self.email.clone() }.full()
     }
 
     /// Up to two initials for an avatar.

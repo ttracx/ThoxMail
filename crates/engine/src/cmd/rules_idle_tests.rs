@@ -10,10 +10,10 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use mailcraft_model::messages::CHUNK;
-use mailcraft_model::sync::{GraphFetchResult, GraphFetched, GraphMailResult, GraphMessage, MessagePage, ServerMessage};
-use mailcraft_model::{Address, FlagStatus, FolderKind, Id, RulesWaiting, ServerFolder};
 use serde_json::json;
+use thoxmail_model::messages::CHUNK;
+use thoxmail_model::sync::{GraphFetchResult, GraphFetched, GraphMailResult, GraphMessage, MessagePage, ServerMessage};
+use thoxmail_model::{Address, FlagStatus, FolderKind, Id, RulesWaiting, ServerFolder};
 
 use super::account::apply_sync;
 use super::graph_mail;

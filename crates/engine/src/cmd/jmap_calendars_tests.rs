@@ -3,11 +3,11 @@
 //! A JMAP account's calendars (#1072) as the engine asks for them and takes them in, with results made
 //! by hand: read only, never where a new event goes, the events of a calendar the list didn't make left
 //! out, and read again only a quarter of an hour on. (Against the crate's JMAP server in the process:
-//! `apps/mailcraft-cli/tests/jmap_calendars.rs`.)
+//! `apps/thoxmail-cli/tests/jmap_calendars.rs`.)
 
-use mailcraft_model::Rights;
-use mailcraft_model::remote::{CalendarsDownload, EventsDownload, RemoteCalendar, RemoteEvent};
 use serde_json::json;
+use thoxmail_model::Rights;
+use thoxmail_model::remote::{CalendarsDownload, EventsDownload, RemoteCalendar, RemoteEvent};
 
 use super::tests::{ME, piece, session};
 use super::*;
@@ -50,7 +50,7 @@ fn the_calendars_come_in_read_only_and_new_events_still_go_to_this_computer() {
         EventsDownload { account, ..read("K404", "Stray") },
     ];
     apply_jmap_mail(&mut s, JmapMailResult { calendar_list: Some(list), calendar_events: events, ..piece(account) }).unwrap();
-    let ours: Vec<&mailcraft_model::Calendar> = s.mailbox.calendars.iter().filter(|c| c.origin.account == account).collect();
+    let ours: Vec<&thoxmail_model::Calendar> = s.mailbox.calendars.iter().filter(|c| c.origin.account == account).collect();
     assert_eq!(ours.len(), 2, "{ours:?}");
     assert!(ours.iter().all(|c| c.rights == Rights::Read));
     let titles: Vec<&str> = s.mailbox.events.values().map(|e| e.title.as_str()).collect();
@@ -155,7 +155,7 @@ fn a_waiting_forward_given_up_by_a_calendar_read_is_told_once() {
     )
     .unwrap();
     let event = s.mailbox.events.values().find(|e| e.title == "Standup").map(|e| (**e).clone()).unwrap();
-    super::super::remote::note_forward(&mut s, &event, None, vec![mailcraft_model::Address::new("Dana", "dana@example.org")], "").unwrap();
+    super::super::remote::note_forward(&mut s, &event, None, vec![thoxmail_model::Address::new("Dana", "dana@example.org")], "").unwrap();
     assert_eq!(s.mailbox.event_changes.len(), 1);
     // The list and the events both read: the first to find the forward unfit gives it up, and the other says nothing.
     let answer = apply_jmap_mail(

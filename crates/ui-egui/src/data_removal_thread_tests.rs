@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Remove MailCraft's data from this computer, by hand (#1876): the files go on a thread of their
+//! Remove ThoxMail's data from this computer, by hand (#1876): the files go on a thread of their
 //! own, so the window stays alive and shows how far it has got, and nothing writes meanwhile.
 
 use std::path::Path;
@@ -123,7 +123,7 @@ fn nothing_writes_or_starts_and_the_window_stays_open_while_the_files_go() {
     let (slow, store) = (Slow::default(), Store::default());
     let mut a = started(&slow, &store);
     a.execute("account.add", json!({"email": "avery@mail.example", "incoming": {"host": "imap.mail.example"}})).unwrap();
-    a.session.path = Some(std::path::PathBuf::from("/somewhere/mailbox.mailcraft"));
+    a.session.path = Some(std::path::PathBuf::from("/somewhere/mailbox.thoxmail"));
     a.autosave = true;
     a.run("ui.removeAllData", json!({"confirmed": true})).unwrap();
     assert!(slow.entered.wait(Duration::from_secs(10)));
@@ -180,8 +180,8 @@ fn the_report_follows_as_it_did_and_the_window_waits_for_it_to_be_read() {
     let (slow, store) = (Slow::default(), Store::default());
     *slow.answer.lock().unwrap() = WipeReport {
         removed: 3,
-        failed: vec![("/home/ada/.config/mailcraft/logs/mailcraft.log".into(), Why::Io("permission denied".into()))],
-        left: vec![("/usb/mail.mailcraft".into(), Why::KeptByOwner)],
+        failed: vec![("/home/ada/.config/thoxmail/logs/thoxmail.log".into(), Why::Io("permission denied".into()))],
+        left: vec![("/usb/mail.thoxmail".into(), Why::KeptByOwner)],
     };
     let mut a = started(&slow, &store);
     a.run("ui.removeAllData", json!({"confirmed": true})).unwrap();
@@ -192,7 +192,7 @@ fn the_report_follows_as_it_did_and_the_window_waits_for_it_to_be_read() {
     let Some(Dialog::Report { name, lines, .. }) = &a.dialog else { panic!("no report") };
     assert_eq!(*name, "dataRemoval");
     let text = lines.join("\n");
-    assert!(text.contains("mailcraft.log") && text.contains("permission denied") && text.contains("/usb/mail.mailcraft"), "{text}");
+    assert!(text.contains("thoxmail.log") && text.contains("permission denied") && text.contains("/usb/mail.thoxmail"), "{text}");
     a.data_removal_tick();
     assert!(!a.quit_requested, "quit before the report was read");
     a.dialog = None;
@@ -206,7 +206,7 @@ fn the_report_follows_as_it_did_and_the_window_waits_for_it_to_be_read() {
 fn the_checks_still_come_first_and_leave_everything_as_it_was() {
     let (host, store) = (Host::default(), Store::default());
     let mut a = app(&host, &store);
-    a.session.path = Some(std::path::PathBuf::from("/somewhere/mailbox.mailcraft"));
+    a.session.path = Some(std::path::PathBuf::from("/somewhere/mailbox.thoxmail"));
     store.set("password:avery@lumen.example", "pw").unwrap();
     a.services.saver = Some(Box::new(super::tests::Busy));
     let refused = a.run("ui.removeAllData", json!({"confirmed": true}));
@@ -294,7 +294,7 @@ impl SecretStore for Stuck {
         self.0.lock().unwrap().push(key.to_string());
         Some("still here".into())
     }
-    fn set(&self, _: &str, _: &str) -> Result<(), mailcraft_host::SecretError> {
+    fn set(&self, _: &str, _: &str) -> Result<(), thoxmail_host::SecretError> {
         Ok(())
     }
     fn delete(&self, _: &str) {}
@@ -322,7 +322,7 @@ fn the_sign_ins_go_on_the_thread_after_the_files_in_that_order() {
         fn get(&self, _: &str) -> Option<String> {
             None
         }
-        fn set(&self, _: &str, _: &str) -> Result<(), mailcraft_host::SecretError> {
+        fn set(&self, _: &str, _: &str) -> Result<(), thoxmail_host::SecretError> {
             Ok(())
         }
         fn delete(&self, _: &str) {
@@ -353,7 +353,7 @@ impl SecretStore for Waiting {
     fn get(&self, _: &str) -> Option<String> {
         None
     }
-    fn set(&self, _: &str, _: &str) -> Result<(), mailcraft_host::SecretError> {
+    fn set(&self, _: &str, _: &str) -> Result<(), thoxmail_host::SecretError> {
         Ok(())
     }
     fn delete(&self, _: &str) {
@@ -382,7 +382,7 @@ fn the_window_says_it_is_at_the_sign_ins_while_the_store_is_asked() {
 
 #[test]
 fn a_report_brings_the_window_forward_by_hand_and_a_script_leaves_it_be() {
-    let report = WipeReport { failed: vec![("/x/mailcraft".into(), Why::IsLink)], ..Default::default() };
+    let report = WipeReport { failed: vec![("/x/thoxmail".into(), Why::IsLink)], ..Default::default() };
     for by_hand in [true, false] {
         let (host, store) = (Host::default(), Store::default());
         *host.answer.lock().unwrap() = report.clone();
@@ -411,14 +411,14 @@ fn without_a_thread_it_is_the_call_that_waits_and_nothing_was_touched_before() {
     let (host, store) = (Host::default(), Store::default());
     host.answer.lock().unwrap().removed = 7;
     let mut a = app(&host, &store);
-    a.session.path = Some(std::path::PathBuf::from("/somewhere/mailbox.mailcraft"));
+    a.session.path = Some(std::path::PathBuf::from("/somewhere/mailbox.thoxmail"));
     super::NO_THREAD.with(|n| n.set(true));
     let answered = a.run("ui.removeAllData", json!({"confirmed": true}));
     super::NO_THREAD.with(|n| n.set(false));
     assert!(answered.is_ok(), "{answered:?}");
     assert_eq!(answered.unwrap()["removed"], 7);
     assert!(a.data_removal.is_none() && a.data_removed);
-    assert_eq!(host.asked.lock().unwrap().as_slice(), [Some(std::path::PathBuf::from("/somewhere/mailbox.mailcraft"))]);
+    assert_eq!(host.asked.lock().unwrap().as_slice(), [Some(std::path::PathBuf::from("/somewhere/mailbox.thoxmail"))]);
     a.data_removal_tick();
     assert!(a.quit_requested);
     // And the refusals are still before anything is touched, with no thread either.
@@ -446,7 +446,7 @@ impl SecretStore for Troubled {
     fn get(&self, _: &str) -> Option<String> {
         None
     }
-    fn set(&self, _: &str, _: &str) -> Result<(), mailcraft_host::SecretError> {
+    fn set(&self, _: &str, _: &str) -> Result<(), thoxmail_host::SecretError> {
         Ok(())
     }
     fn delete(&self, _: &str) {
@@ -507,7 +507,7 @@ fn a_dead_thread_has_its_sign_ins_taken_out_on_a_thread_and_the_removal_stays_un
         fn get(&self, _: &str) -> Option<String> {
             None
         }
-        fn set(&self, _: &str, _: &str) -> Result<(), mailcraft_host::SecretError> {
+        fn set(&self, _: &str, _: &str) -> Result<(), thoxmail_host::SecretError> {
             Ok(())
         }
         fn delete(&self, _: &str) {

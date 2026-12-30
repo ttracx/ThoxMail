@@ -15,7 +15,7 @@ use std::future::poll_fn;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::task::{Poll, Waker};
 
-use mailcraft_link::WebLink;
+use thoxmail_link::WebLink;
 
 use crate::host::{Host, HostScope};
 use crate::{AddressError, Connection, Credentials, Error, HttpExchange, Session, TransportError, judge_response};

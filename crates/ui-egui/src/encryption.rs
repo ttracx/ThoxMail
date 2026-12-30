@@ -5,7 +5,7 @@
 //! unencrypted, Remove, or Cancel; and the same stop when several different keys arrived with mail
 //! for a recipient and none is the owner's (which one is theirs to say).
 //!
-//! The window only asks and shows: the engine decides ([`mailcraft_engine::cmd::encrypting`]) and
+//! The window only asks and shows: the engine decides ([`thoxmail_engine::cmd::encrypting`]) and
 //! the host encrypts. Sending in the clear is the owner's choice, made here with a click:
 //! Send unencrypted turns Encrypt off for that message (`compose.encrypt`, which an agent can't do)
 //! and sends it. Nothing here is ever a command's params that an agent could send, and input the
@@ -16,9 +16,9 @@
 use std::hash::{Hash, Hasher};
 
 use egui::Ui;
-use mailcraft_engine::cmd::encrypting::{self, KeyConflict, Will};
-use mailcraft_model::digital_signature::SignatureFormat;
 use serde_json::json;
+use thoxmail_engine::cmd::encrypting::{self, KeyConflict, Will};
+use thoxmail_model::digital_signature::SignatureFormat;
 
 use crate::MailApp;
 use crate::dialogs::button_row;
@@ -118,7 +118,7 @@ pub(crate) fn words(will: &Will) -> Option<(String, bool)> {
 pub(crate) fn draft_note(app: &MailApp) -> Option<String> {
     let c = app.session.compose.as_ref()?;
     let kept = match c.draft_sealed? {
-        true => tl!("the draft is kept Encrypted on this computer, and can't be reopened to edit until MailCraft can decrypt"),
+        true => tl!("the draft is kept Encrypted on this computer, and can't be reopened to edit until ThoxMail can decrypt"),
         false => tl!("the draft is kept on this computer only, as you wrote it, not Encrypted"),
     };
     // What became of a copy a server had of it in the clear: never said to be gone while it isn't.
@@ -163,7 +163,7 @@ pub struct Stop {
 /// A message's account, sender, To, Cc and Bcc.
 pub(crate) type Shown = (u64, String, String, String, String);
 
-fn goes_to(c: &mailcraft_engine::Compose) -> Shown {
+fn goes_to(c: &thoxmail_engine::Compose) -> Shown {
     (c.account, c.from.clone(), c.to.clone(), c.cc.clone(), c.bcc.clone())
 }
 
@@ -279,7 +279,7 @@ impl Stop {
                                     &[(
                                         "date",
                                         &crate::dates::medium(
-                                            mailcraft_time::DateTime::from_timestamp(candidate.seen, app.session.offset_at(candidate.seen)).date,
+                                            thoxmail_time::DateTime::from_timestamp(candidate.seen, app.session.offset_at(candidate.seen)).date,
                                         ),
                                     )],
                                 ))

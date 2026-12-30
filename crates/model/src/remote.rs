@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Calendar events and contacts that an account's server keeps besides its mail.
 //!
-//! Plain data, like [`crate::sync`]: a host with sockets (`mailcraft-net`, which asks Microsoft
+//! Plain data, like [`crate::sync`]: a host with sockets (`thoxmail-net`, which asks Microsoft
 //! Graph) brings an [`EventsDownload`] or a [`ContactsDownload`], and the engine merges it into
 //! the mailbox (`sync.applyEvents`, `sync.applyContacts`). What came from a server says so in its
 //! [`Origin`], which is also what a change sent back to the server would name the item by.
@@ -10,8 +10,8 @@
 //! All of it is hostile: it comes from a server, or from a command's parameters.
 //! [`RemoteEvent::tidy`] and [`RemoteContact::tidy`] cut it to size before any of it is kept.
 
-use mailcraft_time::{Date, DateTime, Timestamp};
 use serde::{Deserialize, Serialize};
+use thoxmail_time::{Date, DateTime, Timestamp};
 
 use crate::{
     Account, Address, Attendee, CalendarOwner, Category, Event, FolderKind, Id, Importance, Labeled, MAX_NAME, OnlineMeeting, OnlineProvider,
@@ -1922,10 +1922,10 @@ pub fn forward_recipients(list: Vec<Address>) -> Vec<Address> {
     recipients(list)
 }
 
-/// Somebody an event names: with a name as names are kept ([`mailcraft_names::incoming`], #454)
+/// Somebody an event names: with a name as names are kept ([`thoxmail_names::incoming`], #454)
 /// and an address that is one. `None` when neither is left.
 fn person(address: Address) -> Option<Address> {
-    let person = Address { name: mailcraft_names::incoming(&address.name, MAX_LINE).unwrap_or_default(), email: mailbox(&address.email) };
+    let person = Address { name: thoxmail_names::incoming(&address.name, MAX_LINE).unwrap_or_default(), email: mailbox(&address.email) };
     (!person.name.is_empty() || !person.email.is_empty()).then_some(person)
 }
 

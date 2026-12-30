@@ -3,9 +3,9 @@
 //! A series that came from a calendar document counts its days as RFC 5545 does. What is changed of
 //! it here, by a form or a program that knows nothing of that, leaves it on the same days.
 
-use mailcraft_model::Id;
-use mailcraft_time::{Date, DateTime, Timestamp};
 use serde_json::{Value, json};
+use thoxmail_model::Id;
+use thoxmail_time::{Date, DateTime, Timestamp};
 
 use crate::Session;
 
@@ -22,7 +22,7 @@ fn session() -> Session {
 fn series(s: &mut Session, start: &str, rule: &str) -> Id {
     let text =
         format!("BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:rent@example.org\nSUMMARY:Rent\nDTSTART:{start}\nRRULE:{rule}\nEND:VEVENT\nEND:VCALENDAR\n");
-    let mut event = mailcraft_ical::parse(&text, &|_| 0).events.remove(0);
+    let mut event = thoxmail_ical::parse(&text, &|_| 0).events.remove(0);
     (event.id, event.calendar) = (900_001, s.mailbox.calendars[0].id);
     s.mailbox.events.insert(event.id, event.into());
     900_001
@@ -63,7 +63,7 @@ fn a_changed_detail_leaves_a_series_on_its_days() {
         assert_eq!(days(&s, id), on, "{rule}: as the form says it");
         // As it is saved with the mailbox, too.
         let saved = serde_json::to_string(s.mailbox.event(id).unwrap()).unwrap();
-        let back: mailcraft_model::Event = serde_json::from_str(&saved).unwrap();
+        let back: thoxmail_model::Event = serde_json::from_str(&saved).unwrap();
         assert_eq!(&back, s.mailbox.event(id).unwrap(), "{saved}");
     }
 }

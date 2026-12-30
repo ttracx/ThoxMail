@@ -1,24 +1,24 @@
-# MailCraft app icon
+# ThoxMail app icon
 
 An **envelope that is also a calendar page**, with two ring tabs at its top, in front of two
 tilted sheets, on a rounded tile, in blue: mail, calendar and the rest of the program in one mark.
 
-The design is Martin Ball's. The SVG was drawn by hand as vectors for MailCraft (not traced, and
-nothing in it comes from any other product's icon). It is original work of the MailCraft
+The design is Martin Ball's. The SVG was drawn by hand as vectors for ThoxMail (not traced, and
+nothing in it comes from any other product's icon). It is original work of the ThoxMail
 contributors, under the project's licence (MIT OR Apache-2.0).
 
 ## Files
 
 | Path | What |
 |---|---|
-| `source/mailcraft.svg` | The source: everything else here is written from it |
+| `source/thoxmail.svg` | The source: everything else here is written from it |
 | `alternates/calmail-{teal,violet,sunset,green,graphite}.svg` | The same drawing in other colour schemes, kept for the future and not used yet |
 | `alternates/gen.py` | Writes every scheme, blue included, from one template and a palette per scheme |
 | `hicolor/` | Linux: PNGs from 16 to 512 px, and the SVG as the scalable icon |
-| `mailcraft.ico` | Windows: 16 to 256 px |
-| `mailcraft.icns`, `mailcraft-macos-512.png` | macOS, on Apple's 824/1024 grid |
-| `mailcraft-1024.png` | The icon at 1024 px |
-| `apps/mailcraft-android/app/src/main/res/` (`mipmap-anydpi/ic_launcher.xml`, `drawable/ic_launcher_*.xml`, `drawable/ic_notification.xml`) | Android: the adaptive launcher icon (the tile behind, the sheets and the page in front within the 66 dp safe circle, the page alone in one colour for themed icons) and the status-bar icon (the page in white), the source's shapes written by hand as Android vectors |
+| `thoxmail.ico` | Windows: 16 to 256 px |
+| `thoxmail.icns`, `thoxmail-macos-512.png` | macOS, on Apple's 824/1024 grid |
+| `thoxmail-1024.png` | The icon at 1024 px |
+| `apps/thoxmail-android/app/src/main/res/` (`mipmap-anydpi/ic_launcher.xml`, `drawable/ic_launcher_*.xml`, `drawable/ic_notification.xml`) | Android: the adaptive launcher icon (the tile behind, the sheets and the page in front within the 66 dp safe circle, the page alone in one colour for themed icons) and the status-bar icon (the page in white), the source's shapes written by hand as Android vectors |
 
 ## Geometry
 
@@ -30,7 +30,7 @@ and 1.04 times), so the page and its envelope still read.
 
 ## Changing it
 
-Edit `source/mailcraft.svg` (or the template in `alternates/gen.py`, then copy its blue output
+Edit `source/thoxmail.svg` (or the template in `alternates/gen.py`, then copy its blue output
 there), then:
 
 ```sh

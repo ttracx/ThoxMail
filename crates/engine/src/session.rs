@@ -8,12 +8,12 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use mailcraft_model::shown::{ShownIds, shown_ids};
-use mailcraft_model::{AccountChoice, Attachment, Category, ContentRef, Id, Importance, Mailbox, Message, RichBody};
-use mailcraft_time::{Date, DateTime, Timestamp, Weekday, Zone};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use thoxmail_model::shown::{ShownIds, shown_ids};
+use thoxmail_model::{AccountChoice, Attachment, Category, ContentRef, Id, Importance, Mailbox, Message, RichBody};
+use thoxmail_time::{Date, DateTime, Timestamp, Weekday, Zone};
 
 use crate::list::Row;
 use crate::{CmdError, Registry};
@@ -32,7 +32,7 @@ const SEARCH_TIME: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// How much of the HTML of bodies whose shown text isn't remembered one search reads
 /// ([`Session::search_work`]): bytes, each look of a body counting once
-/// (`mailcraft_model::shown::ShownBudget`). The browser's bound, which has no clock; on the
+/// (`thoxmail_model::shown::ShownBudget`). The browser's bound, which has no clock; on the
 /// desktop [`SEARCH_TIME`] mostly comes first. Some 1 to 3 seconds of reading (64 MB).
 // lean: one figure for every machine; measure the rate as it reads if slow machines need less.
 pub const SEARCH_WORK: u64 = 64 << 20;
@@ -410,13 +410,13 @@ pub struct ViewState {
     /// or search starts with all of them closed. Not kept with the view's settings, which would
     /// write subjects of mail into them.
     #[serde(skip)]
-    pub open: Vec<(Id, mailcraft_model::ThreadKey)>,
+    pub open: Vec<(Id, thoxmail_model::ThreadKey)>,
     pub filter: Filter,
     /// The Gmail category of the folder in view the list shows (#911): that Inbox's mail Gmail
     /// put in it. Only while that folder is in view (`folder.select` with `gmail`); `None` for
     /// the whole folder. Not kept between sessions: the window opens on the whole folder.
     #[serde(skip)]
-    pub gmail: Option<(Id, mailcraft_model::GmailCategory)>,
+    pub gmail: Option<(Id, thoxmail_model::GmailCategory)>,
     /// Gmail's categories as a row of tabs above a Gmail Inbox's list, in place of the five
     /// folders under it in the folder pane (#911; `view.gmailCategories`). Off: as folders.
     pub gmail_tabs: bool,
@@ -426,7 +426,7 @@ pub struct ViewState {
     /// Kept with the view's settings, so that the window opens on it again (read leniently: a
     /// value that isn't a kind is none).
     #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "lenient_kind")]
-    pub unified: Option<mailcraft_model::FolderKind>,
+    pub unified: Option<thoxmail_model::FolderKind>,
     pub search: String,
     pub scope: Scope,
     pub reading_pane: Pane,
@@ -483,7 +483,7 @@ pub struct ViewState {
 
 /// [`ViewState::unified`] from saved settings: a kind of folder, or none for anything else, so a
 /// damaged or newer value never loses the rest of the settings.
-fn lenient_kind<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<mailcraft_model::FolderKind>, D::Error> {
+fn lenient_kind<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<thoxmail_model::FolderKind>, D::Error> {
     let value = <Value as Deserialize>::deserialize(d)?;
     Ok(serde_json::from_value(value).ok())
 }
@@ -572,7 +572,7 @@ pub const MAX_SELECTED_EVENTS: usize = 200;
 
 /// A calendar item: a whole nonrepeating event, or one occurrence of a series.
 ///
-/// `day` is the intrinsic [`mailcraft_model::Occurrence::day`] key, not the displayed start
+/// `day` is the intrinsic [`thoxmail_model::Occurrence::day`] key, not the displayed start
 /// date. The legacy [`Selection::event_day`] remains the displayed date of the focused item.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -663,11 +663,11 @@ pub struct Stays {
 pub(crate) struct ListOf {
     folder: Id,
     /// Every account's folder of a kind (#625).
-    unified: Option<mailcraft_model::FolderKind>,
+    unified: Option<thoxmail_model::FolderKind>,
     filter: Filter,
     /// The Gmail category it shows, if any (#911).
-    gmail: Option<(Id, mailcraft_model::GmailCategory)>,
-    search: Option<(mailcraft_model::search::Query, Scope)>,
+    gmail: Option<(Id, thoxmail_model::GmailCategory)>,
+    search: Option<(thoxmail_model::search::Query, Scope)>,
     /// The day, the first day of the week and the zone, for a search with dates in it:
     /// `received:today` is other messages tomorrow (#329).
     when: Option<String>,
@@ -677,7 +677,7 @@ impl ListOf {
     /// `when` is the day and the zone the search is made in ([`Session::list_of`]); it counts only
     /// for a search with dates in it.
     pub(crate) fn of(view: &ViewState, when: impl FnOnce() -> String) -> Self {
-        let query = mailcraft_model::search::Query::parse(&view.search);
+        let query = thoxmail_model::search::Query::parse(&view.search);
         let when = query.has_dates().then(when);
         let search = (!query.is_empty()).then_some((query, view.scope));
         ListOf { folder: view.folder, unified: view.unified, filter: view.filter, gmail: view.gmail, search, when }
@@ -851,7 +851,7 @@ pub enum BodyFormat {
 }
 
 /// The original under a reply or forward that has HTML, carried with its look but without
-/// anything in it that runs, embeds or tracks (`mailcraft_html::quotable`): it goes out below the
+/// anything in it that runs, embeds or tracks (`thoxmail_html::quotable`): it goes out below the
 /// owner's text and is never edited here.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -981,7 +981,7 @@ pub struct Compose {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub encrypt: Option<bool>,
     /// What the last save of it as a draft kept (#30 part 7), when it was to be Encrypted:
-    /// `Some(true)` Encrypted to the owner's own key (it can't be opened to edit until MailCraft
+    /// `Some(true)` Encrypted to the owner's own key (it can't be opened to edit until ThoxMail
     /// decrypts), `Some(false)` on this computer only, as written, because it couldn't be. Not kept.
     #[serde(skip)]
     pub draft_sealed: Option<bool>,
@@ -996,7 +996,7 @@ pub struct Compose {
     #[serde(skip)]
     pub names_left_out: bool,
     /// The draft it was opened from is an earlier version, from its server
-    /// ([`mailcraft_model::sync::ServerDraft::earlier`]): the window says so. Not kept.
+    /// ([`thoxmail_model::sync::ServerDraft::earlier`]): the window says so. Not kept.
     #[serde(skip)]
     pub earlier_draft: bool,
     /// Delay Delivery (#950, `compose.delay`): the message is not sent before this time (seconds
@@ -1025,10 +1025,10 @@ pub struct Compose {
     #[serde(skip)]
     pub(crate) original_lines: Option<std::sync::Arc<[String]>>,
     /// The pictures put in the text with Insert › Pictures (#547): the text has a picture run for
-    /// each it shows (ids from `mailcraft_model::pictures::FIRST_ID`). Those the text no longer
+    /// each it shows (ids from `thoxmail_model::pictures::FIRST_ID`). Those the text no longer
     /// shows stay until a cap needs the room, so that undo can bring one back; none is sent then.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub pictures: Vec<mailcraft_model::signature::Picture>,
+    pub pictures: Vec<thoxmail_model::signature::Picture>,
     /// Reopened inline pictures that still go as files when sent in Plain Text.
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub(crate) pictures_as_files: BTreeSet<u32>,
@@ -1086,7 +1086,7 @@ fn html_signature_has_pictures(html: &str) -> bool {
     {
         return *answer;
     }
-    let answer = !mailcraft_mime_model::rich::html_signature_parts(html, &|n| format!("sig-{n}@draft.invalid")).1.is_empty();
+    let answer = !thoxmail_mime_model::rich::html_signature_parts(html, &|n| format!("sig-{n}@draft.invalid")).1.is_empty();
     if let Some(last) = last.as_mut() {
         **last = Some((html.to_string(), answer));
     }
@@ -1165,14 +1165,14 @@ fn is_zero_u8(n: &u8) -> bool {
 #[serde(default, rename_all = "camelCase")]
 pub struct InsertedSignature {
     pub name: String,
-    pub layout: mailcraft_model::signature::Layout,
-    pub pictures: Vec<mailcraft_model::signature::Picture>,
+    pub layout: thoxmail_model::signature::Layout,
+    pub pictures: Vec<thoxmail_model::signature::Picture>,
     /// Inline parts of an unchanged HTML signature restored from a draft. Kept apart from
     /// editable body pictures so its layout, dimensions and accepted image count survive.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub parts: Vec<Attachment>,
     /// Its text as it went in.
-    pub text: mailcraft_model::RichText,
+    pub text: thoxmail_model::RichText,
     /// The owner's own HTML, for an HTML signature: what goes out while the text is unedited.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub html: Option<String>,
@@ -1188,7 +1188,7 @@ pub struct InsertedSignature {
 pub struct SignatureEdit {
     /// The signature as it was opened (its name, layout and pictures, as they are changed);
     /// its text is `body`'s.
-    pub signature: mailcraft_model::signature::Signature,
+    pub signature: thoxmail_model::signature::Signature,
     pub body: RichBody,
     /// Changed since it was opened or last saved.
     pub dirty: bool,
@@ -1279,7 +1279,7 @@ pub struct Prefs {
     pub week_numbers: bool,
     /// A meeting request (or a cancellation) in an Inbox of the owner's own accounts that was
     /// answered from the mail goes to Deleted Items (`calendar.deleteAnsweredRequests`). Off here,
-    /// so a session without the window's settings (`mailcraft-cli run`, headless `mcp`) keeps the
+    /// so a session without the window's settings (`thoxmail-cli run`, headless `mcp`) keeps the
     /// request; the window's settings for a new install turn it on, as in Outlook (#755).
     pub delete_answered_requests: bool,
     /// The working hours above are used even when the account's mailbox has its own
@@ -1346,13 +1346,13 @@ pub struct Prefs {
     /// kind and its heading as the list names it in English (`date:Last Month`, `pinned:Pinned`,
     /// `from:` and a sender; [`Prefs::group_key`]), so that the program's own Pinned group, a
     /// date group and a sender's group of the same name are three groups (#2289). Written as
-    /// `collapsedGroupKeys`, a field a MailCraft from before kinds doesn't read; a heading that one
+    /// `collapsedGroupKeys`, a field a ThoxMail from before kinds doesn't read; a heading that one
     /// kept is `any:` and the heading ([`Prefs::collapsed_before_kinds`]), which stands for every
     /// group of its name. Read through [`Prefs::collapsed_in`], which keeps to the limits whatever
     /// the settings file says.
     #[serde(rename = "collapsedGroupKeys", skip_serializing_if = "BTreeMap::is_empty")]
     pub collapsed_groups: BTreeMap<Id, BTreeSet<String>>,
-    /// The groups a MailCraft from before kinds kept collapsed, by their heading alone, as its
+    /// The groups a ThoxMail from before kinds kept collapsed, by their heading alone, as its
     /// settings file has them (`collapsedGroups`, #2289): read and never written.
     /// [`Prefs::cap_collapsed`], which every reading of the settings runs, takes each into
     /// [`Prefs::collapsed_groups`] as `any:` and its heading, whatever the heading looks like: a
@@ -1459,12 +1459,12 @@ impl Prefs {
     pub const GROUP_CHARS: usize = 254;
 
     /// The kinds a collapsed group is kept under (#2289): the program's own Pinned group, a date
-    /// group, each arrangement whose headings are words, and `any`, a heading kept by a MailCraft
+    /// group, each arrangement whose headings are words, and `any`, a heading kept by a ThoxMail
     /// from before kinds, which stands for every group of its name.
     const GROUP_KINDS: [&'static str; 11] =
         ["pinned", "date", "from", "subject", "size", "importance", "categories", "attachments", "flag", "read", "any"];
 
-    /// The kind of a heading kept by a MailCraft from before kinds (#2289).
+    /// The kind of a heading kept by a ThoxMail from before kinds (#2289).
     pub const ANY_KIND: &'static str = "any";
 
     /// How a collapsed group is kept (#2289): its kind ([`SortBy::group_kind`], or `pinned` or
@@ -1500,7 +1500,7 @@ impl Prefs {
     }
 
     /// Whether the group kept as `key` ([`Prefs::group_key`]) is collapsed in `folder` (#929):
-    /// kept as it is, or its heading kept by a MailCraft from before kinds (#2289), which stands
+    /// kept as it is, or its heading kept by a ThoxMail from before kinds (#2289), which stands
     /// for every group of that name as it did. Asked of every heading of the list, so it is the set's own
     /// lookup and not a walk: what is kept was cut to the caps when it came in
     /// ([`Prefs::cap_collapsed`]), which is what makes the two the same answer.
@@ -1515,7 +1515,7 @@ impl Prefs {
     }
 
     /// How the group of `key` can be kept from before kinds (#2289): as `any:` and its heading,
-    /// as a settings file of a MailCraft from before kinds is read; and as its heading alone,
+    /// as a settings file of a ThoxMail from before kinds is read; and as its heading alone,
     /// where that can't be read as another kind and heading.
     fn kept_before(key: &str) -> Vec<String> {
         let (kind, heading) = Self::split_group_key(key);
@@ -1550,14 +1550,14 @@ impl Prefs {
         self.collapsed_groups.values().map(BTreeSet::len).sum()
     }
 
-    /// Cuts what came from the settings file to what this MailCraft would keep (#929): the
+    /// Cuts what came from the settings file to what this ThoxMail would keep (#929): the
     /// headings too long to be kept, then each folder's to [`Prefs::COLLAPSED_GROUPS`] and all of
     /// them together to [`Prefs::COLLAPSED_TOTAL`], then the folders with nothing left. A file
-    /// written by hand, or by a MailCraft whose caps are higher, would otherwise be carried in
+    /// written by hand, or by a ThoxMail whose caps are higher, would otherwise be carried in
     /// memory and written back whole, and [`Prefs::is_collapsed`] would answer from more than the
     /// window can ever show.
     pub fn cap_collapsed(&mut self) {
-        // What a MailCraft from before kinds kept, each heading as it was (#2289).
+        // What a ThoxMail from before kinds kept, each heading as it was (#2289).
         for (folder, headings) in std::mem::take(&mut self.collapsed_before_kinds) {
             let kept = self.collapsed_groups.entry(folder).or_default();
             kept.extend(headings.iter().map(|heading| Self::group_key(Self::ANY_KIND, heading)));
@@ -1601,7 +1601,7 @@ impl Prefs {
     /// Britain: 24-hour, Monday); the ones they chose are kept. Settings saved before this was
     /// kept count what differs from the old defaults (12-hour, Sunday) as chosen, so they behave
     /// as they always did.
-    pub fn follow_conventions(&mut self, own: mailcraft_i18n::date::Conventions) {
+    pub fn follow_conventions(&mut self, own: thoxmail_i18n::date::Conventions) {
         let old = Prefs::default();
         let clock = *self.clock_chosen.get_or_insert(self.twelve_hour != old.twelve_hour);
         let week = *self.week_start_chosen.get_or_insert(self.week_start != old.week_start);
@@ -1725,7 +1725,7 @@ pub(crate) struct CopyGaps {
 pub struct Session {
     /// Trusted host settings only, never loaded from a mailbox or exposed as command parameters.
     /// Called afresh when a message chooses its account's default signature.
-    pub signature_file: Option<Box<dyn Fn(&str) -> Result<Option<mailcraft_model::Signature>, String> + Send + Sync>>,
+    pub signature_file: Option<Box<dyn Fn(&str) -> Result<Option<thoxmail_model::Signature>, String> + Send + Sync>>,
     pub(crate) signature_file_warning: std::sync::Mutex<Option<String>>,
     pub mailbox: Mailbox,
     pub view: ViewState,
@@ -1748,7 +1748,7 @@ pub struct Session {
     /// [`Session::openings`], [`Session::restored`]) and the account's address
     /// (`cmd::ews_directory`, #2594): a calendar the server says nothing changed in since isn't
     /// read again. In memory only.
-    pub(crate) ews_calendar_states: HashMap<Id, ((u64, u64), String, Vec<mailcraft_model::sync::EwsCalendarState>)>,
+    pub(crate) ews_calendar_states: HashMap<Id, ((u64, u64), String, Vec<thoxmail_model::sync::EwsCalendarState>)>,
     /// Where each Exchange server was when last asked about an account's calendars and contacts
     /// folders (`cmd::ews_directory`, #2594). In memory only.
     pub(crate) ews_places: HashMap<Id, crate::cmd::ews_directory::Places>,
@@ -1882,7 +1882,7 @@ pub struct Session {
     pub graph_switch_backup: Option<(Id, PathBuf)>,
     /// Zimbra accounts may be added and kept in step through a Zimbra server's web service: the
     /// switch for testing, off until a tester has confirmed it on a server of their own. Set by the
-    /// host (`MAILCRAFT_ZIMBRA=1`), never by a command's params. Never saved.
+    /// host (`THOXMAIL_ZIMBRA=1`), never by a command's params. Never saved.
     pub zimbra: bool,
     /// A folder tree of mbox files read and parsed by the host off the window's thread, waiting
     /// for `file.importFolderTree` with `staged` to put it in (#420). Never saved.
@@ -2014,16 +2014,16 @@ pub struct Session {
     /// How much HTML one search may read to work out what bodies show ([`SEARCH_WORK`]).
     pub search_work: u64,
     /// How much HTML the rules may read of mail as it comes in one [`Session::rule_period`]
-    /// ([`mailcraft_model::RULE_WORK`]).
+    /// ([`thoxmail_model::RULE_WORK`]).
     pub rule_work: u64,
     /// How long after a period began [`Session::rule_work`] is given again
-    /// ([`mailcraft_model::RULE_PERIOD`]): a period begins as its work is given, and again as the
+    /// ([`thoxmail_model::RULE_PERIOD`]): a period begins as its work is given, and again as the
     /// turn that read its first body ends.
     pub rule_period: std::time::Duration,
     /// What is left of it this period, and when the period began: when its work was given, then
     /// again when the turn that read its first body ended ([`Session::rule_work_left`]).
-    pub(crate) rule_left: mailcraft_model::RuleWork,
-    rule_given: Option<mailcraft_time::Stopwatch>,
+    pub(crate) rule_left: thoxmail_model::RuleWork,
+    rule_given: Option<thoxmail_time::Stopwatch>,
     /// Mail here whole still has rules waiting for a later period ([`Session::rules_tick`]): the
     /// window, and a phone's Send/Receive driver, come back for them.
     pub rules_still_waiting: bool,
@@ -2031,7 +2031,7 @@ pub struct Session {
     /// until the mailbox is opened again, as a body that couldn't be, or the rules change.
     pub(crate) rules_unread: HashSet<Id>,
     /// The rules those waited by.
-    pub(crate) rules_unread_by: Vec<mailcraft_model::Rule>,
+    pub(crate) rules_unread_by: Vec<thoxmail_model::Rule>,
     /// The messages here whole whose rules wait, looked for again only in what changed since
     /// ([`crate::rules_due`], #2142).
     pub(crate) due_rules: crate::rules_due::RulesDue,
@@ -2054,7 +2054,7 @@ pub struct Session {
     /// whose body was let go of since matched it ([`Session::load_bodies_for_search`]). Kept
     /// while the list stays as it was searched (`searched_for`), so that a result opened, whose
     /// body comes in, doesn't search everything again.
-    search_pass: Option<(mailcraft_model::search::Query, std::collections::HashMap<Id, bool>)>,
+    search_pass: Option<(thoxmail_model::search::Query, std::collections::HashMap<Id, bool>)>,
     /// What the list was when `search_pass` was made: its key without the loads and the open
     /// conversations.
     searched_for: Option<String>,
@@ -2066,8 +2066,8 @@ pub struct Session {
     /// and the browser follow the owner's choice; the CLI and a headless MCP server leave it
     /// English). What the engine writes for a person is to follow it; commands, their parameters
     /// and what agents read stay English. Never saved in the mailbox file.
-    pub interface_language: mailcraft_i18n::Lang,
-    /// The region the system's dates are written for (`GB`; `mailcraft_i18n::date::region_of`
+    pub interface_language: thoxmail_i18n::Lang,
+    /// The region the system's dates are written for (`GB`; `thoxmail_i18n::date::region_of`
     /// the regional format's tag), set by the host with the language: English writes the day
     /// first outside the US (#978). `None`: the language's own way. Never saved.
     pub date_region: Option<String>,
@@ -2107,7 +2107,7 @@ pub struct Session {
     /// Each event a calendar server was last asked to make, change or delete, as it was sent (#209
     /// D6): one changed or taken back while the request was out is settled once the answer comes. Never
     /// saved: a request out when the program ends brings no answer.
-    pub dav_sent: std::collections::HashMap<Id, mailcraft_model::Event>,
+    pub dav_sent: std::collections::HashMap<Id, thoxmail_model::Event>,
     /// The events of [`Session::dav_sent`] that had gone before without an answer (#209 D6): a
     /// server that says they changed there may mean that earlier try. Never saved.
     pub dav_again: std::collections::HashSet<Id>,
@@ -2122,7 +2122,7 @@ pub struct Session {
     /// ([`Session::read_at`]): a reply or forward quotes it as it was read where it was asked for,
     /// with what its `@media` hid there left out. A message not read there is quoted with only
     /// what every pane would show of it.
-    read_at: HashMap<(Id, ReadIn), (mailcraft_html::Env, bool, u64)>,
+    read_at: HashMap<(Id, ReadIn), (thoxmail_html::Env, bool, u64)>,
     /// The messages whose drawn pictures were looked for ([`Session::note_drawn`]): forgotten
     /// when an Undo or Redo may put back a message from before it, and with another mailbox.
     // lean: one id per message opened; a cap if a session ever opens millions.
@@ -2199,7 +2199,7 @@ impl Session {
     /// Message `id` was read in `place` at the width and in the theme `env`, its text part shown
     /// instead of its HTML when `as_text` (the host says so each time it shows it, and only when
     /// it had HTML to choose from).
-    pub fn read_at(&mut self, id: Id, place: ReadIn, env: mailcraft_html::Env, as_text: bool) {
+    pub fn read_at(&mut self, id: Id, place: ReadIn, env: thoxmail_html::Env, as_text: bool) {
         self.read_count = self.read_count.saturating_add(1);
         // The pictures its body draws are the body's (looked for once: [`Session::note_drawn`]).
         if !self.drawn_checked.contains(&id)
@@ -2217,7 +2217,7 @@ impl Session {
     }
 
     /// Mark inline the parts of message `id` that its HTML draws, as `seen` (the message with its
-    /// body in memory) has it ([`mailcraft_mime_model::drawn_parts`]): for a message read in
+    /// body in memory) has it ([`thoxmail_mime_model::drawn_parts`]): for a message read in
     /// before that was told (#1970), so that its signature pictures are no longer attachments,
     /// here or in the list, with its body on disk too. Outside the history: nothing the owner did.
     ///
@@ -2234,14 +2234,14 @@ impl Session {
         else {
             return;
         };
-        let drawn = mailcraft_mime_model::drawn_parts(html, &m.attachments);
+        let drawn = thoxmail_mime_model::drawn_parts(html, &m.attachments);
         if drawn.iter().all(|i| m.attachments.get(*i).is_none_or(|a| a.inline)) {
             return;
         }
         let mut copy = Message::clone(m);
-        mailcraft_mime_model::mark_parts(&mut copy.attachments, &drawn);
+        thoxmail_mime_model::mark_parts(&mut copy.attachments, &drawn);
         let stands = self.view.filter == Filter::All
-            && mailcraft_model::search::Query::parse(&self.view.search).is_empty()
+            && thoxmail_model::search::Query::parse(&self.view.search).is_empty()
             // Arranged by Attachments, a picture drawn inline can move its row (#2828).
             && !self.sorts_by(SortBy::Attachments)
             && self.list_cache.as_ref().is_some_and(|c| c.key == self.list_key());
@@ -2256,7 +2256,7 @@ impl Session {
     }
 
     /// How message `id` was last read in each place it is remembered in ([`Session::read_as`]).
-    pub fn read_elsewhere(&self, id: Id) -> Vec<(mailcraft_html::Env, bool)> {
+    pub fn read_elsewhere(&self, id: Id) -> Vec<(thoxmail_html::Env, bool)> {
         let mut out: Vec<_> = self.read_at.iter().filter(|((of, _), _)| *of == id).map(|(_, r)| (r.0, r.1)).collect();
         // In one order, whatever the map's.
         out.sort_by_key(|(env, as_text)| (env.width(), env.dark(), *as_text));
@@ -2265,7 +2265,7 @@ impl Session {
 
     /// The width and theme message `id` was last read at in `place`, and whether as its text part
     /// ([`Session::read_at`]); `None` when it wasn't read there (or was forgotten).
-    pub fn read_as(&self, id: Id, place: ReadIn) -> Option<(mailcraft_html::Env, bool)> {
+    pub fn read_as(&self, id: Id, place: ReadIn) -> Option<(thoxmail_html::Env, bool)> {
         self.read_at.get(&(id, place)).map(|r| (r.0, r.1))
     }
 
@@ -2376,9 +2376,9 @@ impl Session {
             unsearched: 0,
             search_work_left: 0,
             search_work: SEARCH_WORK,
-            rule_work: mailcraft_model::RULE_WORK,
-            rule_period: mailcraft_model::RULE_PERIOD,
-            rule_left: mailcraft_model::RuleWork::default(),
+            rule_work: thoxmail_model::RULE_WORK,
+            rule_period: thoxmail_model::RULE_PERIOD,
+            rule_left: thoxmail_model::RuleWork::default(),
             rule_given: None,
             rules_still_waiting: false,
             rules_unread: HashSet::new(),
@@ -2393,7 +2393,7 @@ impl Session {
             search_pass: None,
             searched_for: None,
             index_words: false,
-            interface_language: mailcraft_i18n::Lang::English,
+            interface_language: thoxmail_i18n::Lang::English,
             date_region: None,
             gmail_category_moves: crate::gmail::GMAIL_CATEGORY_MOVES,
             dav_enabled: false,
@@ -2423,7 +2423,7 @@ impl Session {
         s
     }
 
-    /// Calendar servers (#209) as the desktop app has them, from what `MAILCRAFT_DAV` says: `0`
+    /// Calendar servers (#209) as the desktop app has them, from what `THOXMAIL_DAV` says: `0`
     /// turns them off, `read` has them read only, whatever the accounts say. Not set (or `1`, which
     /// earlier versions wanted for it), each account's own word decides what is sent. (Anything else is
     /// taken for `read`: a misspelt one sends nothing.)
@@ -2484,7 +2484,7 @@ impl Session {
     }
 
     pub fn now(&self) -> Timestamp {
-        self.clock.now.unwrap_or_else(mailcraft_time::now)
+        self.clock.now.unwrap_or_else(thoxmail_time::now)
     }
 
     /// The zone the calendar is shown in, which is the one the mailbox's wall-clock times are
@@ -2507,8 +2507,8 @@ impl Session {
 
     /// The clock the rules run by: now, in the zone the calendar is shown in, with a flag a rule
     /// sets falling due at the end of the working day.
-    pub fn rule_clock(&self) -> mailcraft_model::RuleClock {
-        mailcraft_model::RuleClock { now: self.now(), zone: self.zone(), due_hour: self.prefs.work_end }
+    pub fn rule_clock(&self) -> thoxmail_model::RuleClock {
+        thoxmail_model::RuleClock { now: self.now(), zone: self.zone(), due_hour: self.prefs.work_end }
     }
 
     /// The offset at `ts` of the zone the calendar is shown in, in minutes east of UTC.
@@ -2538,7 +2538,7 @@ impl Session {
         if self.mailbox.accounts.iter().all(|a| a.time_zone.is_empty()) {
             return self.offset_at(ts);
         }
-        match self.mailbox.account(account).and_then(mailcraft_model::Account::own_zone) {
+        match self.mailbox.account(account).and_then(thoxmail_model::Account::own_zone) {
             Some(zone) => zone.offset_at(ts),
             None => self.offset_at(ts),
         }
@@ -2575,7 +2575,7 @@ impl Session {
     /// event) is stamped with it, and nothing else changes. One that names another (this
     /// computer was carried to another zone, the owner chose another one in the options, the
     /// file comes from another machine) has its timed events moved to this zone's clock
-    /// ([`Mailbox::rebase`](mailcraft_model::Mailbox::rebase)): they stay at their instants,
+    /// ([`Mailbox::rebase`](thoxmail_model::Mailbox::rebase)): they stay at their instants,
     /// whole-day events stay on their days, and nothing is noted for a server to be told.
     ///
     /// Called wherever the mailbox or the zone may have changed: when a session is made, before
@@ -2648,20 +2648,20 @@ impl Session {
     }
 
     /// What dates are said in: the interface language, written the way of [`Session::date_region`].
-    pub fn dated(&self) -> mailcraft_i18n::date::Dated {
-        mailcraft_i18n::date::Dated::new(self.interface_language, self.date_region.as_deref())
+    pub fn dated(&self) -> thoxmail_i18n::date::Dated {
+        thoxmail_i18n::date::Dated::new(self.interface_language, self.date_region.as_deref())
     }
 
     /// `at`'s time as the interface language says it, on the owner's clock.
     pub fn time_said(&self, at: DateTime) -> String {
-        mailcraft_i18n::date::time(&self.dated(), at.hour, at.minute, self.prefs.twelve_hour)
+        thoxmail_i18n::date::time(&self.dated(), at.hour, at.minute, self.prefs.twelve_hour)
     }
 
     /// `at`'s date (`Sunday, October 11, 2026`) and time as the interface language says them.
     pub fn date_time_said(&self, at: DateTime) -> String {
         let d = at.date;
-        let day = mailcraft_i18n::date::Day { year: d.year, month: d.month, day: d.day, weekday: d.weekday().index() };
-        format!("{} {}", mailcraft_i18n::date::long(&self.dated(), day), self.time_said(at))
+        let day = thoxmail_i18n::date::Day { year: d.year, month: d.month, day: d.day, weekday: d.weekday().index() };
+        format!("{} {}", thoxmail_i18n::date::long(&self.dated(), day), self.time_said(at))
     }
 
     pub fn local_now(&self) -> DateTime {
@@ -2705,8 +2705,8 @@ impl Session {
 
     /// The search in view, made today with the owner's first day of the week (#329): what every
     /// message is matched against (`received:today`, a date without a year).
-    pub(crate) fn search_query(&self) -> mailcraft_model::search::Query {
-        mailcraft_model::search::Query::parse(&self.view.search).on(self.today(), self.prefs.week_start)
+    pub(crate) fn search_query(&self) -> thoxmail_model::search::Query {
+        thoxmail_model::search::Query::parse(&self.view.search).on(self.today(), self.prefs.week_start)
     }
 
     // ---- state ----
@@ -2803,7 +2803,7 @@ impl Session {
     /// says: the rows built for the mailbox as it is (in the window, those on screen), but for
     /// those kept for a selection let go of since.
     pub(crate) fn in_list(&mut self, ids: &[Id]) -> HashSet<Id> {
-        if mailcraft_model::search::Query::parse(&self.view.search).is_empty() {
+        if thoxmail_model::search::Query::parse(&self.view.search).is_empty() {
             let mut shown = crate::list::lists(self, ids);
             // And those of another folder listed under their open conversation (#503).
             if !self.view.open.is_empty() && ids.iter().any(|id| !shown.contains(id)) {
@@ -2934,13 +2934,13 @@ impl Session {
         // time it by; a deadline past what the clock can say is none), and what it reads of the
         // bodies' shown text kept while it runs (`remembered::pass`).
         let out_of_time = self.search_clock();
-        let _pass = mailcraft_model::shown::remembered::pass();
-        let mut budget = mailcraft_model::shown::ShownBudget { work: self.search_work, out_of_time: &out_of_time };
+        let _pass = thoxmail_model::shown::remembered::pass();
+        let mut budget = thoxmail_model::shown::ShownBudget { work: self.search_work, out_of_time: &out_of_time };
         // (Counted once per change to the mailbox: the search finds the messages in view in the
         // folders' own lists, and the list is built from them.)
         let _ = self.folder_counts();
         #[cfg(not(target_arch = "wasm32"))]
-        self.words_in_step(!mailcraft_model::search::Query::parse(&self.view.search).is_empty());
+        self.words_in_step(!thoxmail_model::search::Query::parse(&self.view.search).is_empty());
         #[cfg(not(target_arch = "wasm32"))]
         let (decided, unverified) = self.search_words(&mut budget);
         #[cfg(target_arch = "wasm32")]
@@ -2989,10 +2989,10 @@ impl Session {
     /// What the rules may still read of mail as it comes: what is left of this period's
     /// [`Session::rule_work`], or all of it again once [`Session::rule_period`] has gone by since
     /// the period began ([`Session::rule_work_left`]).
-    pub(crate) fn rule_work_now(&mut self) -> mailcraft_model::RuleWork {
+    pub(crate) fn rule_work_now(&mut self) -> thoxmail_model::RuleWork {
         if self.rule_period_over() {
-            self.rule_left = mailcraft_model::RuleWork { left: self.rule_work, fresh: true };
-            self.rule_given = Some(mailcraft_time::Stopwatch::start());
+            self.rule_left = thoxmail_model::RuleWork { left: self.rule_work, fresh: true };
+            self.rule_given = Some(thoxmail_time::Stopwatch::start());
         }
         // (A budget lowered meanwhile holds at once.)
         self.rule_left.left = self.rule_left.left.min(self.rule_work);
@@ -3026,9 +3026,9 @@ impl Session {
     /// however long the read took (#2139). A turn that read nothing, or read only within what was
     /// left of a period already under way, leaves the period as it was, so answers that keep
     /// coming don't hold the next one off.
-    pub(crate) fn rule_work_left(&mut self, left: mailcraft_model::RuleWork) {
+    pub(crate) fn rule_work_left(&mut self, left: thoxmail_model::RuleWork) {
         if self.rule_left.fresh && !left.fresh {
-            self.rule_given = Some(mailcraft_time::Stopwatch::start());
+            self.rule_given = Some(thoxmail_time::Stopwatch::start());
         }
         self.rule_left = left;
     }
@@ -3115,7 +3115,7 @@ impl Session {
     /// moves rows of a list arranged by Read or Flag (#2828).
     fn list_stands(&self, before: &Mailbox, changes: &[(Id, Option<Arc<Message>>, Option<Arc<Message>>)]) -> Option<Vec<Id>> {
         const MOST: usize = 1024;
-        if self.view.filter != Filter::All || !mailcraft_model::search::Query::parse(&self.view.search).is_empty() {
+        if self.view.filter != Filter::All || !thoxmail_model::search::Query::parse(&self.view.search).is_empty() {
             return None;
         }
         if changes.is_empty() || changes.len() > MOST || !self.list_cache.as_ref().is_some_and(|c| c.key == self.list_key()) {
@@ -3202,7 +3202,7 @@ impl Session {
         let Some(old) = self.mailbox.messages.get(&id).cloned().filter(|m| !m.read && !m.draft) else { return };
         let carried = light
             && self.view.filter == Filter::All
-            && mailcraft_model::search::Query::parse(&self.view.search).is_empty()
+            && thoxmail_model::search::Query::parse(&self.view.search).is_empty()
             // Arranged by Read, the opened message belongs elsewhere in the rows now (#2828).
             && !self.sorts_by(SortBy::Read)
             && self.list_cache.as_ref().is_some_and(|c| c.key == self.list_key());
@@ -3276,7 +3276,7 @@ impl Session {
         // message. Folder counts and conversation grouping never read these headers.
         let list_stands = light
             && self.view.filter == Filter::All
-            && mailcraft_model::search::Query::parse(&self.view.search).is_empty()
+            && thoxmail_model::search::Query::parse(&self.view.search).is_empty()
             && self.list_cache.as_ref().is_some_and(|cache| cache.key == self.list_key())
             && old.list_size() == lifted.list_size();
         let Ok(m) = self.mailbox.message_mut(id) else { return };
@@ -3491,10 +3491,10 @@ impl Session {
     /// (`Message::shown_within`); a message it can't be for is left to the list to search, which
     /// counts it when it can't either.
     #[cfg(not(target_arch = "wasm32"))]
-    fn search_words(&self, budget: &mut mailcraft_model::shown::ShownBudget<'_>) -> (std::collections::HashMap<Id, bool>, usize) {
+    fn search_words(&self, budget: &mut thoxmail_model::shown::ShownBudget<'_>) -> (std::collections::HashMap<Id, bool>, usize) {
         use std::cell::Cell;
 
-        use mailcraft_model::search::{Need, Read};
+        use thoxmail_model::search::{Need, Read};
         let mut decided = std::collections::HashMap::new();
         let query = self.search_query();
         let Some(words) = self.words.as_ref().filter(|_| !query.is_empty()) else { return (decided, 0) };
@@ -3522,7 +3522,7 @@ impl Session {
                     return Some(true);
                 }
                 // A phrase: its words one after another, looked at on the message.
-                if fields & mailcraft_model::words::BODY != 0 && crate::words::body_on_disk(m) {
+                if fields & thoxmail_model::words::BODY != 0 && crate::words::body_on_disk(m) {
                     unread_phrase.set(true);
                     return Some(true);
                 }
@@ -3709,7 +3709,7 @@ impl Session {
     /// and HTML read from where they are kept outside memory (also when reading the text failed
     /// before, and the message says so in its place); `None` when `budget` is spent.
     #[cfg(not(target_arch = "wasm32"))]
-    fn kept_text_within(&self, m: &Message, budget: &mut mailcraft_model::shown::ShownBudget<'_>) -> Option<String> {
+    fn kept_text_within(&self, m: &Message, budget: &mut thoxmail_model::shown::ShownBudget<'_>) -> Option<String> {
         crate::words::body_text_within(m, &|r| self.fetch(r).ok().map(|bytes| bytes.to_vec()), budget)
     }
 
@@ -3841,7 +3841,7 @@ impl Session {
         if m.header_block.is_loaded() {
             return m;
         }
-        match self.content(m.id, Part::Headers).map(|bytes| mailcraft_model::HeaderBlock::read(&bytes)) {
+        match self.content(m.id, Part::Headers).map(|bytes| thoxmail_model::HeaderBlock::read(&bytes)) {
             Ok(Some(block)) => {
                 let mut copy = Message::clone(&m);
                 copy.header_block = block;
@@ -3904,7 +3904,7 @@ impl Session {
     /// unless its parts are only a note, the message being in those bytes alone (one kept
     /// Encrypted, or sent so).
     ///
-    /// A text that couldn't be read before ([`mailcraft_model::KeptBody::failed`]) is read again, and
+    /// A text that couldn't be read before ([`thoxmail_model::KeptBody::failed`]) is read again, and
     /// is an error when it still can't be: what the message says in its place is never the
     /// message, so it is never sent, put on a server, exported or written over.
     pub fn loaded_message(&self, id: Id) -> Result<Arc<Message>, CmdError> {
@@ -3958,14 +3958,14 @@ impl Session {
     /// Whether `m` waits to be put on its account's server, or its original on another account's
     /// server goes once it is safe here (#451).
     fn replaces_another(&self, m: &Message) -> bool {
-        use mailcraft_model::{Pending, Queued};
+        use thoxmail_model::{Pending, Queued};
         m.moving_out.is_some()
             || self.mailbox.queued.iter().any(|q| matches!(q, Queued::PlaceMessage { message, .. } if *message == m.id))
             || self.mailbox.pending.iter().any(|p| matches!(p, Pending::Move { account, message, .. } if *message == m.id && *account != m.account))
     }
 
     fn in_outbox(&self, m: &Message) -> bool {
-        self.mailbox.folder(m.folder).is_some_and(|f| f.kind == mailcraft_model::FolderKind::Outbox)
+        self.mailbox.folder(m.folder).is_some_and(|f| f.kind == thoxmail_model::FolderKind::Outbox)
     }
 
     /// Mark `copy`, a message that goes ([`Session::goes`]) in a copy of the mailbox that hasn't all
@@ -4056,7 +4056,7 @@ impl Session {
             if kept.text.is_some() && copy.body.text == crate::store_placeholder() {
                 copy.body.text = String::new();
             }
-            kept.text_hash = mailcraft_model::text_hash(&copy.body.text);
+            kept.text_hash = thoxmail_model::text_hash(&copy.body.text);
         }
         self.put_message(id, copy);
         self.display_failed.remove(&id);
@@ -4188,7 +4188,7 @@ impl Session {
             return Ok(m);
         }
         let mut copy = Message::clone(&m);
-        mailcraft_model::auth_results::forget_stamps(&mut copy);
+        thoxmail_model::auth_results::forget_stamps(&mut copy);
         Ok(Arc::new(copy))
     }
 
@@ -4260,7 +4260,7 @@ impl Session {
         }
         let why = if m.original_no_room > 0 {
             Held::NoRoom
-        } else if m.original_tries >= mailcraft_model::ORIGINAL_TRIES {
+        } else if m.original_tries >= thoxmail_model::ORIGINAL_TRIES {
             Held::NotGiven
         } else {
             Held::Asked
@@ -4298,11 +4298,11 @@ impl Session {
 
     /// The document of the calendar server's event `e` isn't here: it is fetched again with the
     /// account's next reads, whatever its ETag ([`crate::cmd::dav_sync`]).
-    pub(crate) fn want_document(&self, e: &mailcraft_model::Event) {
+    pub(crate) fn want_document(&self, e: &thoxmail_model::Event) {
         // (Without a mailbox file there is no place to keep it.)
         if self.path.is_some()
             && let Ok(mut wanted) = self.dav_wanted.lock()
-            && wanted.len() < mailcraft_model::dav_down::MAX_KNOWN
+            && wanted.len() < thoxmail_model::dav_down::MAX_KNOWN
         {
             wanted.insert((e.origin.account, crate::cmd::dav_sync::resource_of(&e.origin.id).to_string()), crate::cmd::dav_sync::WANTED_READS);
         }
@@ -4370,7 +4370,7 @@ impl Session {
             if kept.text.is_some() && copy.body.text.is_empty() {
                 copy.body.text = crate::store_placeholder().to_string();
             }
-            kept.text_hash = mailcraft_model::text_hash(&copy.body.text);
+            kept.text_hash = thoxmail_model::text_hash(&copy.body.text);
         }
         // What came in before a part that failed is in memory all the same, and counted.
         let brought = in_memory(&copy).saturating_sub(in_memory(m));
@@ -4418,7 +4418,7 @@ impl Session {
                 kept.hidden = None;
             }
             // (The kept HTML goes with the text as it now reads.)
-            kept.text_hash = mailcraft_model::text_hash(&copy.body.text);
+            kept.text_hash = thoxmail_model::text_hash(&copy.body.text);
             copy.kept = (!kept.is_empty()).then(|| Box::new(kept));
             self.put_message(body.id, copy);
             took += 1;
@@ -4459,7 +4459,7 @@ impl Session {
                 if gone(kept.text) && copy.body.text.is_empty() {
                     copy.body.text = crate::store_placeholder().to_string();
                 }
-                kept.text_hash = mailcraft_model::text_hash(&copy.body.text);
+                kept.text_hash = thoxmail_model::text_hash(&copy.body.text);
             }
             self.put_message(*id, copy);
         }
@@ -4478,7 +4478,7 @@ impl Session {
             if let Some(kept) = copy.kept.as_deref_mut() {
                 kept.hidden = None;
             }
-            if copy.kept.as_deref().is_some_and(mailcraft_model::KeptBody::is_empty) {
+            if copy.kept.as_deref().is_some_and(thoxmail_model::KeptBody::is_empty) {
                 copy.kept = None;
             }
             self.put_message(*id, copy);
@@ -4602,7 +4602,7 @@ impl Session {
         if kept.text.is_some() && m.body.text.is_empty() {
             m.body.text = crate::store_placeholder().to_string();
         }
-        kept.text_hash = mailcraft_model::text_hash(&m.body.text);
+        kept.text_hash = thoxmail_model::text_hash(&m.body.text);
         m.kept = (!kept.is_empty()).then(|| Box::new(kept));
     }
 
@@ -4614,7 +4614,7 @@ impl Session {
     pub(crate) fn ask_for_opened(&mut self, id: Id) -> bool {
         let Some(m) = self.mailbox.message(id).filter(|m| !m.unfetched) else { return false };
         let kind = self.mailbox.account(m.account).map(|a| a.kind);
-        if kind == Some(mailcraft_model::AccountKind::Local) {
+        if kind == Some(thoxmail_model::AccountKind::Local) {
             return false;
         }
         let kept = m.kept.as_deref();
@@ -4681,7 +4681,7 @@ impl Session {
             return;
         }
         let Some(new) = self.mailbox.messages.get(&id) else { return };
-        let mut done = mailcraft_model::messages::Replaced::default();
+        let mut done = thoxmail_model::messages::Replaced::default();
         // Each version found in a step, before and after this change.
         let mut made: Vec<(Arc<Message>, Arc<Message>)> = vec![(old.clone(), new.clone())];
         let live = &self.mailbox.messages;
@@ -4710,7 +4710,7 @@ impl Session {
     }
 
     /// Mail set aside with a folder its server no longer lists
-    /// ([`Mailbox::gone_with_folders`](mailcraft_model::Mailbox::gone_with_folders)) is in no
+    /// ([`Mailbox::gone_with_folders`](thoxmail_model::Mailbox::gone_with_folders)) is in no
     /// mailbox file while it waits to be seen in another folder. Set aside, it is the message the
     /// save that dropped its record keeps from the sweep; one a command changed while it waits
     /// (a category renamed) is another, and what it keeps on disk (its content, its header block)
@@ -4840,9 +4840,9 @@ impl Session {
                 // about to be named only, and the list reads it after this.
                 // Within what is left of its budget: one it can't say of is left to the list,
                 // which counts it as not searched.
-                let mut budget = mailcraft_model::shown::ShownBudget::of(self.search_work_left);
+                let mut budget = thoxmail_model::shown::ShownBudget::of(self.search_work_left);
                 let hit = lean.as_ref().and(self.search_pass.as_ref()).and_then(|(q, _)| {
-                    q.matches_within(m, |at| self.offset_at(at), |_| None, |need| mailcraft_model::search::Read::within(m, need, &mut budget))
+                    q.matches_within(m, |at| self.offset_at(at), |_| None, |need| thoxmail_model::search::Read::within(m, need, &mut budget))
                 });
                 self.search_work_left = budget.work;
                 if let (Some(hit), Some((_, hits))) = (hit, &mut self.search_pass) {
@@ -5058,7 +5058,7 @@ impl Session {
     fn load_bodies_for_search(
         &mut self,
         decided: &std::collections::HashMap<Id, bool>,
-        budget: &mut mailcraft_model::shown::ShownBudget<'_>,
+        budget: &mut thoxmail_model::shown::ShownBudget<'_>,
     ) -> std::collections::HashMap<Id, bool> {
         self.search_pass = None;
         let query = self.search_query();
@@ -5181,7 +5181,7 @@ impl Session {
     /// this before it makes a heading a switch, so that a heading never takes a click the engine
     /// would refuse.
     pub fn groups_collapse(&self) -> bool {
-        self.prefs.show_groups && self.view.sort != crate::SortBy::Categories && mailcraft_model::search::Query::parse(&self.view.search).is_empty()
+        self.prefs.show_groups && self.view.sort != crate::SortBy::Categories && thoxmail_model::search::Query::parse(&self.view.search).is_empty()
     }
 
     /// The groups kept collapsed have changed, so the list is built again at once (#929).
@@ -5746,7 +5746,7 @@ impl Session {
         added: &[Id],
         contacts: &[Id],
         made: &[Id],
-        categories: Vec<mailcraft_model::Category>,
+        categories: Vec<thoxmail_model::Category>,
     ) {
         self.keep_import_step_with(label, added, contacts, &ImportedPlans::default(), made, categories);
     }
@@ -5759,7 +5759,7 @@ impl Session {
         contacts: &[Id],
         plans: &ImportedPlans,
         made: &[Id],
-        categories: Vec<mailcraft_model::Category>,
+        categories: Vec<thoxmail_model::Category>,
     ) {
         if added.is_empty() && contacts.is_empty() && plans.is_empty() && made.is_empty() && categories == self.mailbox.categories {
             return;
@@ -5931,7 +5931,7 @@ impl Session {
     /// (the calendars put back are as they were). A change is this event's by its id here and its
     /// server's id for it both: another account's server may use the same id.
     fn tell_events_again(&mut self, now: &Mailbox, touched: &crate::undo::Touched) {
-        use mailcraft_model::remote::{EventChange, EventChangeKind};
+        use thoxmail_model::remote::{EventChange, EventChangeKind};
         let offset_at = crate::cmd::remote::offset_of(self);
         let mut no_room = 0u64;
         let waiting =
@@ -5967,7 +5967,7 @@ impl Session {
                 "{n} event keeps its categories as they were on its server: too many changes are waiting to be sent.",
                 "{n} events keep their categories as they were on their servers: too many changes are waiting to be sent.",
             );
-            self.undo_said.push(mailcraft_i18n::fmt(line, &[("n", &no_room.to_string())]));
+            self.undo_said.push(thoxmail_i18n::fmt(line, &[("n", &no_room.to_string())]));
         }
     }
 
@@ -6019,7 +6019,7 @@ impl Session {
                 "The deletion of {n} event had been sent to its calendar server before it was undone: if the server took it, the event is gone.",
                 "The deletions of {n} events had been sent to their calendar server before they were undone: those it took are gone.",
             );
-            self.undo_said.push(mailcraft_i18n::fmt(line, &[("n", &gone.to_string())]));
+            self.undo_said.push(thoxmail_i18n::fmt(line, &[("n", &gone.to_string())]));
         }
         // (A read that is out was asked before this: what it brings is taken in, and asked again.)
         for (token, _) in self.dav_asked_from.values_mut().flat_map(|from| from.values_mut()) {
@@ -6034,7 +6034,7 @@ impl Session {
                 "{n} contact isn't undone: too many changes are waiting to be sent to its server.",
                 "{n} contacts aren't undone: too many changes are waiting to be sent to their servers.",
             );
-            self.undo_said.push(mailcraft_i18n::fmt(line, &[("n", &no_room.to_string())]));
+            self.undo_said.push(thoxmail_i18n::fmt(line, &[("n", &no_room.to_string())]));
         }
         if read_only > 0 {
             let line = self.interface_language.tn(
@@ -6042,7 +6042,7 @@ impl Session {
                 "{n} contact isn't undone: its contacts folder can only be read now.",
                 "{n} contacts aren't undone: their contacts folders can only be read now.",
             );
-            self.undo_said.push(mailcraft_i18n::fmt(line, &[("n", &read_only.to_string())]));
+            self.undo_said.push(thoxmail_i18n::fmt(line, &[("n", &read_only.to_string())]));
         }
         // Where each message is, is looked at afresh.
         self.graph_index = Default::default();
@@ -6144,7 +6144,7 @@ impl Session {
         let Some(step) = (if redo { self.redo.last() } else { self.history.last() }) else { return (false, false) };
         match step.mailbox.messages.get(&message) {
             None => (true, false),
-            Some(then) => (false, step.mailbox.folder(then.folder).is_some_and(|f| f.kind == mailcraft_model::FolderKind::Outbox)),
+            Some(then) => (false, step.mailbox.folder(then.folder).is_some_and(|f| f.kind == thoxmail_model::FolderKind::Outbox)),
         }
     }
 
@@ -6236,7 +6236,7 @@ impl Session {
             return Vec::new();
         }
         let (back, _) = crate::undo::keep_in_step(step.mailbox.clone(), &step.touched, &self.mailbox, self.interface_language);
-        let same = mailcraft_model::sync::same_category;
+        let same = thoxmail_model::sync::same_category;
         // What a job is to delete there: known there and not on the list here (or kept here
         // alone), or on it in other letters (`Some`: those), which the server can't rename: it is
         // deleted there and made again.
@@ -6338,7 +6338,7 @@ impl Session {
         let Some(step) = (if redo { self.redo.last() } else { self.history.last() }) else { return false };
         let (to, now) = (&step.mailbox, &self.mailbox);
         // A send-bearing change to an event that the mailbox hasn't got: the step brings it back.
-        let same = |a: &mailcraft_model::remote::EventChange, b: &mailcraft_model::remote::EventChange| {
+        let same = |a: &thoxmail_model::remote::EventChange, b: &thoxmail_model::remote::EventChange| {
             b.send && a.account == b.account && a.kind == b.kind && a.event == b.event && a.token == b.token
         };
         to.event_changes.iter().any(|c| c.send && !now.event_changes.iter().any(|n| same(c, n)))
@@ -6360,7 +6360,7 @@ impl Session {
         }
         let Some(step) = (if redo { self.redo.last() } else { self.history.last() }) else { return Vec::new() };
         let (back, _) = crate::undo::keep_in_step(step.mailbox.clone(), &step.touched, &self.mailbox, self.interface_language);
-        let same = mailcraft_model::sync::same_category;
+        let same = thoxmail_model::sync::same_category;
         let mut names: Vec<String> = Vec::new();
         for (owner, local) in &self.mailbox.local_categories {
             let (Some(synced), Some(list)) = (back.synced_categories.get(owner), back.account_categories.get(owner)) else { continue };
@@ -6390,7 +6390,7 @@ impl Session {
             return Vec::new();
         }
         let (back, _) = crate::undo::keep_in_step(step.mailbox.clone(), &step.touched, &self.mailbox, self.interface_language);
-        let same = mailcraft_model::sync::same_category;
+        let same = thoxmail_model::sync::same_category;
         let mut out: Vec<(String, bool)> = Vec::new();
         for owner in back.category_writes.iter().filter(|id| back.synced_categories.contains_key(id)) {
             let already = self.mailbox.categories_to_write(*owner);
@@ -6446,7 +6446,7 @@ impl Session {
     /// its way again: one brought back that waits to be made there and doesn't wait now (#566).
     /// Read off the queue the undo itself makes, by the merge it runs (on a copy, O(n)).
     pub fn undo_places(&self, redo: bool) -> Vec<Id> {
-        use mailcraft_model::Queued;
+        use thoxmail_model::Queued;
         let Some(step) = (if redo { self.redo.last() } else { self.history.last() }) else { return Vec::new() };
         let (back, _) = crate::undo::keep_in_step(step.mailbox.clone(), &step.touched, &self.mailbox, self.interface_language);
         let waits = |q: &Queued| match q {
@@ -6653,7 +6653,7 @@ impl Session {
         let lang = self.interface_language;
         let say = |folder: &std::path::Path| RefusedDocument {
             folder: folder.to_path_buf(),
-            said: mailcraft_i18n::fmt(
+            said: thoxmail_i18n::fmt(
                 lang.t("The calendar and contacts documents in {folder} couldn't all be removed."),
                 &[("folder", &folder.display().to_string())],
             ),
@@ -6692,7 +6692,7 @@ impl Session {
             "{n} more folder of such documents couldn't be removed.",
             "{n} more folders of such documents couldn't be removed.",
         );
-        mailcraft_i18n::fmt(line, &[("n", &n.to_string())])
+        thoxmail_i18n::fmt(line, &[("n", &n.to_string())])
     }
 
     #[cfg(target_arch = "wasm32")]
@@ -6710,7 +6710,7 @@ impl Session {
         let kind = self.mailbox.account(m.account).map(|a| a.kind);
         let source = crate::cmd::mail::check_again::source_copy(&self.mailbox, id);
         let mut copy = Message::clone(m);
-        if copy.original_no_room > 0 && kept.saturating_add(copy.original_no_room) <= mailcraft_model::MAX_ORIGINALS {
+        if copy.original_no_room > 0 && kept.saturating_add(copy.original_no_room) <= thoxmail_model::MAX_ORIGINALS {
             copy.original_no_room = 0;
         }
         let asked = if source.is_some() {
@@ -6862,7 +6862,7 @@ impl Session {
             Ok(r) => r,
             Err(_) => {
                 log::error!("command `{id}` panicked; the mailbox was restored");
-                Err(failed!("{command} failed unexpectedly; nothing was changed", command = mailcraft_i18n::Arg::words(spec.label)))
+                Err(failed!("{command} failed unexpectedly; nothing was changed", command = thoxmail_i18n::Arg::words(spec.label)))
             }
         };
         // The message a selection opened is marked read now that the command is done; one that
@@ -6963,7 +6963,7 @@ impl Session {
                 }
                 if !light && self.mailbox != before.mailbox {
                     // The messages the command changed, once: the chunks of the map it left
-                    // alone aren't looked into ([`mailcraft_model::Messages::changes`]).
+                    // alone aren't looked into ([`thoxmail_model::Messages::changes`]).
                     let changes: Vec<(Id, Option<Arc<Message>>, Option<Arc<Message>>)> =
                         self.mailbox.messages.changes(&before.mailbox.messages).into_iter().map(|(id, a, b)| (id, a.cloned(), b.cloned())).collect();
                     self.hold_replaced(&changes);
@@ -7208,7 +7208,7 @@ pub(crate) fn is_readable_calendar_part(a: &Attachment) -> bool {
 }
 
 /// Whether an `<img>` of the HTML whose ids are `ids` asks for `a` (`cid:`,
-/// [`mailcraft_model::shown`]): a part to bring in with the body. Whether it is a picture is told
+/// [`thoxmail_model::shown`]): a part to bring in with the body. Whether it is a picture is told
 /// by its bytes once they are here.
 fn shown_in(ids: &ShownIds, a: &Attachment) -> bool {
     ids.may_show(&a.content_id)

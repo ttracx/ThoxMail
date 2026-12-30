@@ -7,7 +7,7 @@
 //! ([`Contact::folder`] 0). A change made here to a contact of a folder that a server keeps is
 //! made in the mailbox at once and noted in [`crate::Mailbox::contact_changes`]
 //! ([`ContactChange`]): the server's copy as it was (`base`) and which fields the owner changed.
-//! Only those fields are sent ([`ContactOp::fields`]), so what a server keeps and MailCraft
+//! Only those fields are sent ([`ContactOp::fields`]), so what a server keeps and ThoxMail
 //! doesn't show is never written over.
 //!
 //! Plain data, like [`crate::remote`]: the engine says what is to go ([`ContactsUpload`],
@@ -17,8 +17,8 @@
 
 use std::collections::BTreeSet;
 
-use mailcraft_time::Timestamp;
 use serde::{Deserialize, Serialize};
+use thoxmail_time::Timestamp;
 
 use crate::remote::{RemoteContact, key, line, mailbox};
 use crate::{Account, Contact, Id, Labeled, MAX_NAME, PostalAddress};
@@ -991,7 +991,7 @@ pub fn ews_places(emails: &[Labeled], phones: &[Labeled], addresses: &[PostalAdd
     ews_places_as(emails, phones, addresses, websites, false)
 }
 
-/// [`ews_places`]; with `before_2302` as MailCraft gave them before #2302, when a later number of
+/// [`ews_places`]; with `before_2302` as ThoxMail gave them before #2302, when a later number of
 /// a kind with a key of its own took a business key if one was free ([`keep_ews_overflow`]).
 fn ews_places_as(emails: &[Labeled], phones: &[Labeled], addresses: &[PostalAddress], websites: &[String], before_2302: bool) -> EwsPlaces {
     let is = |label: &str, kinds: &[&str]| kinds.iter().any(|kind| label.trim().eq_ignore_ascii_case(kind));
@@ -1310,7 +1310,7 @@ pub fn keep_graph_overflow(fresh: &mut Contact, was: &Contact) {
 }
 
 /// An Exchange server's [`keep_overflow`]. When no whole read of the folder was taken in since
-/// #2302 (`unread`), a number of `was` has a place only when MailCraft gave it one before that as
+/// #2302 (`unread`), a number of `was` has a place only when ThoxMail gave it one before that as
 /// well: a server written then may hold a second mobile under a business key, and not the work
 /// number after it that takes that key now. Sent, answered and not read back (the read failed),
 /// nothing waits to go up, so that number is kept, not taken for one the server let go. The numbers
@@ -1449,7 +1449,7 @@ fn places_of(mailbox: &crate::Mailbox, c: &Contact) -> Option<fn(&Contact) -> Pl
         // An Exchange server account that keeps contacts (not a shared mailbox nor an archive,
         // #2418): its fixed keys are its places (#962).
         Some(a) if a.contacts_in_ews() => Some(ews_of),
-        // Other servers keep every entry, as far as MailCraft knows; one that doesn't adds its
+        // Other servers keep every entry, as far as ThoxMail knows; one that doesn't adds its
         // places here.
         _ => None,
     }
@@ -1494,7 +1494,7 @@ pub fn waiting_of(mailbox: &crate::Mailbox, here: &Contact, server: &Contact) ->
 }
 
 /// The entries of a contact that its server has no place for, by their position in the
-/// contact's own lists (#1917): they are kept, and shown, on this computer only. MailCraft never
+/// contact's own lists (#1917): they are kept, and shown, on this computer only. ThoxMail never
 /// limits how many a contact has; this only says which of them the server can't hold.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct LocalOnly {

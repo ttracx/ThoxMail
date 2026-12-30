@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! A contact card (JSContact, RFC 9553, as JMAP for Contacts keeps it, RFC 9610 §3) and MailCraft's
+//! A contact card (JSContact, RFC 9553, as JMAP for Contacts keeps it, RFC 9610 §3) and ThoxMail's
 //! contact, both ways.
 //!
 //! - **Read** ([`read`]): what a contact shows (names, organisation, job title, e-mail addresses, phone
@@ -10,17 +10,17 @@
 //! - **Made** ([`made`]): a whole card for a new contact, in the address book given.
 //! - **Changed** ([`patch`]): a patch (RFC 8620 §5.3) of only the properties of the fields the owner
 //!   changed, each worked out from the server's card as it is now, so that what the card holds and
-//!   MailCraft doesn't show (a name's title, an address's extra parts, an entry's preference, other
+//!   ThoxMail doesn't show (a name's title, an address's extra parts, an entry's preference, other
 //!   notes' authors, members no field names) is kept: an entry the contact still has keeps its key and
 //!   everything else of it. Only where a list would read back in another order than the owner's are
 //!   its entries given preferences that say it.
 
-use mailcraft_model::Labeled;
-use mailcraft_model::PostalAddress;
-use mailcraft_model::contact_sync::{ContactField, ContactOp, addresses_merged, in_their_order, reordered, same_entry, same_value};
-use mailcraft_model::remote::RemoteContact;
-use mailcraft_time::Date;
 use serde_json::{Map, Value, json};
+use thoxmail_model::Labeled;
+use thoxmail_model::PostalAddress;
+use thoxmail_model::contact_sync::{ContactField, ContactOp, addresses_merged, in_their_order, reordered, same_entry, same_value};
+use thoxmail_model::remote::RemoteContact;
+use thoxmail_time::Date;
 
 use crate::Id;
 
@@ -69,7 +69,7 @@ fn has(entry: &Map<String, Value>, set: &str, name: &str) -> bool {
     entry.get(set).and_then(|s| s.get(name)).and_then(Value::as_bool).unwrap_or(false)
 }
 
-/// The label MailCraft gives an entry: a phone's kind (`mobile`, `fax`), else its context (`work`,
+/// The label ThoxMail gives an entry: a phone's kind (`mobile`, `fax`), else its context (`work`,
 /// `home` for `private`), else the card's own label, else none.
 fn label_of(entry: &Map<String, Value>) -> String {
     let label = if has(entry, "features", "mobile") {
@@ -86,7 +86,7 @@ fn label_of(entry: &Map<String, Value>) -> String {
     label.to_string()
 }
 
-/// `entry` with what says `label` set as a card says it, and every other word MailCraft labels with
+/// `entry` with what says `label` set as a card says it, and every other word ThoxMail labels with
 /// taken away; the contexts and features it doesn't label with (`billing`, `voice`…) stay.
 fn labelled(mut entry: Map<String, Value>, label: &str, phone: bool) -> Map<String, Value> {
     let set = |entry: &mut Map<String, Value>, member: &str, take: &[&str], put: Option<&str>| {
@@ -125,7 +125,7 @@ fn labelled(mut entry: Map<String, Value>, label: &str, phone: bool) -> Map<Stri
     entry
 }
 
-/// A postal address of a card as MailCraft keeps one: the street from its number and street name
+/// A postal address of a card as ThoxMail keeps one: the street from its number and street name
 /// (or its whole text when it has no parts), the town, region, postcode and country.
 fn address_of(entry: &Map<String, Value>) -> PostalAddress {
     let mut street: Vec<&str> = Vec::new();
@@ -357,7 +357,7 @@ fn rebuilt<T: PartialEq>(
 /// what that entry does, and that entry and its text are the only ones of their kind among those
 /// left on both sides (no guess); any other is a new entry. So an entry's hidden parts (an
 /// apartment, coordinates) stay with it or are lost with it, and never go to another address.
-/// Entries no longer wanted go; those never shown (past [`MAX_ENTRIES`], or with nothing MailCraft
+/// Entries no longer wanted go; those never shown (past [`MAX_ENTRIES`], or with nothing ThoxMail
 /// shows) stay as they are. Which is which doesn't hang on the order `wanted` is in.
 fn addresses_rebuilt(server: &Value, wanted: &[PostalAddress]) -> Value {
     let had: Vec<(&String, &Map<String, Value>)> = entries(server, "addresses").into_iter().filter(|(_, e)| !address_of(e).is_empty()).collect();
@@ -384,7 +384,7 @@ fn addresses_rebuilt(server: &Value, wanted: &[PostalAddress]) -> Value {
         .iter()
         .map(|w| {
             if named(&w.key) {
-                // As read from the card, or as MailCraft wrote it there since.
+                // As read from the card, or as ThoxMail wrote it there since.
                 let as_read = |said: String| said == w.read_as || said == as_written(&w.read_as);
                 had.iter().position(|(k, e)| **k == w.key && as_read(address_of(e).said()))
             } else {
@@ -417,9 +417,9 @@ fn addresses_rebuilt(server: &Value, wanted: &[PostalAddress]) -> Value {
     written(server, "addresses", "a", &had, slots, wanted, edit, address_entry)
 }
 
-/// What an address that reads as `said` ([`PostalAddress::said`]) reads as once MailCraft has
+/// What an address that reads as `said` ([`PostalAddress::said`]) reads as once ThoxMail has
 /// written it to a card: the card's words for it (a label `Business` as the `work` context, one
-/// with spaces around it trimmed, a street without them). For one MailCraft sent and the server
+/// with spaces around it trimmed, a street without them). For one ThoxMail sent and the server
 /// took. Not what one read from a card says, whose own label member (`Home`, ` Office `) stays as
 /// it was: that is matched as read.
 fn as_written(said: &str) -> String {
@@ -497,7 +497,7 @@ fn address_entry(a: &PostalAddress) -> Map<String, Value> {
     labelled(Map::from_iter([("components".to_string(), Value::Array(parts))]), &a.label, false)
 }
 
-/// The server's postal address `entry` changed to say `a`: the parts MailCraft shows replaced (the
+/// The server's postal address `entry` changed to say `a`: the parts ThoxMail shows replaced (the
 /// street as one `name` part, in place of the number and street name), every other part (an
 /// apartment, a district) and member (its coordinates, its time zone) kept; its whole text goes, as
 /// it no longer says the same.

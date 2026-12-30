@@ -23,15 +23,15 @@
 //! up once it may be changed again. They go up after the rest of the job's, before the groups'
 //! calendars come down.
 
-use mailcraft_model::remote::{
+use thoxmail_model::remote::{
     CalendarAsk, EventChangeKind, EventOp, EventOutcome, EventResult, EventsUpload, EventsUploaded, OpenedRefusal, OpenedWhy, RemoteCalendar,
     opened_id,
 };
-use mailcraft_model::sync::Tokens;
-use mailcraft_model::{Account, OAuth, OpenedCalendar};
-use mailcraft_net::NetError;
-use mailcraft_net::graph::{self, GroupLookup, Opened};
-use mailcraft_net::oauth::GraphTokens;
+use thoxmail_model::sync::Tokens;
+use thoxmail_model::{Account, OAuth, OpenedCalendar};
+use thoxmail_net::NetError;
+use thoxmail_net::graph::{self, GroupLookup, Opened};
+use thoxmail_net::oauth::GraphTokens;
 
 use super::{CALENDAR_AHEAD, CALENDAR_BEHIND};
 use crate::graph::{GraphRequest, GraphResult};
@@ -44,7 +44,7 @@ pub type RenewGroups<'a> = &'a dyn Fn(&OAuth, &str, bool) -> Result<GraphTokens,
 #[derive(Default)]
 pub(super) struct GroupsAsk {
     /// The groups opened by address whose id the mailbox knows, at most
-    /// [`mailcraft_model::MAX_OPENED_CALENDARS`].
+    /// [`thoxmail_model::MAX_OPENED_CALENDARS`].
     known: Vec<OpenedCalendar>,
     /// What the job asked of their calendars (the series it expects in each).
     asks: Vec<CalendarAsk>,
@@ -88,10 +88,10 @@ impl GroupsAsk {
                 EventsUpload { account: upload.account, email: upload.email.clone(), zone: upload.zone.clone(), ops: groups, ..Default::default() };
             (!base.ops.is_empty()).then_some(base)
         });
-        let now = mailcraft_time::now();
+        let now = thoxmail_time::now();
         let stretch = if request.directory { request.calendar.or(Some((now - CALENDAR_BEHIND, now + CALENDAR_AHEAD))) } else { request.calendar };
         GroupsAsk {
-            known: known.into_iter().take(mailcraft_model::MAX_OPENED_CALENDARS).collect(),
+            known: known.into_iter().take(thoxmail_model::MAX_OPENED_CALENDARS).collect(),
             asks,
             directory: request.directory,
             stretch,
@@ -201,9 +201,8 @@ fn read(
 ) -> Result<(), OpenedWhy> {
     // A sign-in that names somebody else reads nothing: the job's, or the one renewed for groups
     // (logged without naming anybody).
-    let foreign = |tokens: Option<&mailcraft_model::sync::Tokens>| {
-        ask.signer.as_ref().is_some_and(|s| crate::job_sign_in::foreign_sign_in(s, tokens).is_some())
-    };
+    let foreign =
+        |tokens: Option<&thoxmail_model::sync::Tokens>| ask.signer.as_ref().is_some_and(|s| crate::job_sign_in::foreign_sign_in(s, tokens).is_some());
     // (The newest refresh token there is: the job's own, when it got one.)
     let refresh = out.tokens.as_ref().map(|t| t.refresh.clone()).filter(|r| !r.is_empty()).unwrap_or_else(|| ask.refresh.clone().into());
     let usable = !refresh.is_empty() && !foreign(out.tokens.as_ref());
@@ -235,7 +234,7 @@ fn read(
     }
     let access = tokens.access.clone();
     *renewed = Some(tokens);
-    for address in found.iter().take(mailcraft_model::MAX_OPENED_CALENDARS) {
+    for address in found.iter().take(thoxmail_model::MAX_OPENED_CALENDARS) {
         match graph::group_of(&access, address) {
             GroupLookup::Found(id) => groups.push((address.clone(), id)),
             // A distribution list or a security group: it has no calendar (the refusal stands).
@@ -310,7 +309,7 @@ fn read(
 /// What is said of a change to a group's calendar that this account can't make now: its
 /// organisation's administrator hasn't allowed changing groups, or the organisation asks for a
 /// step of the sign-in first, such as a second factor.
-const NOT_ALLOWED: &str = "the organisation's administrator hasn't allowed MailCraft to change groups (Group.ReadWrite.All and User.Read) yet, or a step of the sign-in the organisation asks for is still to be taken";
+const NOT_ALLOWED: &str = "the organisation's administrator hasn't allowed ThoxMail to change groups (Group.ReadWrite.All and User.Read) yet, or a step of the sign-in the organisation asks for is still to be taken";
 
 /// What is said when whether the owner is a member of the groups couldn't be asked.
 const UNASKED: &str = "whether the owner is a member of the group couldn't be asked just now";
@@ -389,7 +388,7 @@ fn uploaded_of<'a>(out: &'a mut GraphResult, writes: &EventsUpload) -> &'a mut E
 /// refusal of its address when there was one.
 fn listed(out: &mut GraphResult, calendar: RemoteCalendar) {
     let Some(list) = out.calendars.as_mut() else { return };
-    let address = mailcraft_model::remote::opened_address(&calendar.id).unwrap_or_default();
+    let address = thoxmail_model::remote::opened_address(&calendar.id).unwrap_or_default();
     list.refused.retain(|refusal| !refusal.address.eq_ignore_ascii_case(&address));
     list.calendars.push(calendar);
 }

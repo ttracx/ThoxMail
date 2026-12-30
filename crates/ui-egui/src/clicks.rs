@@ -78,7 +78,7 @@ impl Clicks {
 /// clicks in a row it is. `None` when it did not go down. A text that selects asks in every pass
 /// it is shown, pressed or not, so that the clicks before a press are counted.
 pub(crate) fn pressed(ctx: &Context) -> Option<Unit> {
-    let id = Id::unique("mailcraft-clicks").with(ctx.viewport_id());
+    let id = Id::unique("thoxmail-clicks").with(ctx.viewport_id());
     let pass = ctx.cumulative_pass_nr();
     let mut clicks: Clicks = ctx.data(|d| d.get_temp(id)).unwrap_or_default();
     if clicks.pass != Some(pass) {
@@ -140,5 +140,5 @@ pub(crate) fn pressed(ctx: &Context) -> Option<Unit> {
 /// button's own: by the end of a slow frame the pointer can be somewhere else.
 pub(crate) fn came_up(ctx: &Context) -> Option<Pos2> {
     pressed(ctx);
-    ctx.data(|d| d.get_temp::<Clicks>(Id::unique("mailcraft-clicks").with(ctx.viewport_id()))).and_then(|clicks| clicks.put)
+    ctx.data(|d| d.get_temp::<Clicks>(Id::unique("thoxmail-clicks").with(ctx.viewport_id()))).and_then(|clicks| clicks.put)
 }

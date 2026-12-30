@@ -6,11 +6,11 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use mailcraft_engine::{Module, Session};
-use mailcraft_model::remote::{CalendarsDownload, EventsDownload, RemoteCalendar, RemoteEvent, RemoteEventKind};
-use mailcraft_model::sync::EwsDirectoryRequest;
-use mailcraft_model::{Account, AccountKind, EwsServer, Id, Rights};
 use serde_json::json;
+use thoxmail_engine::{Module, Session};
+use thoxmail_model::remote::{CalendarsDownload, EventsDownload, RemoteCalendar, RemoteEvent, RemoteEventKind};
+use thoxmail_model::sync::EwsDirectoryRequest;
+use thoxmail_model::{Account, AccountKind, EwsServer, Id, Rights};
 
 use super::*;
 use crate::Services;
@@ -73,7 +73,7 @@ fn found(request: &EwsDirectoryRequest) -> EwsDirectoryResult {
 /// in front, and the host above.
 fn app(answer: fn(&EwsDirectoryRequest) -> EwsDirectoryResult) -> (MailApp, Id, Asked) {
     let asked: Asked = Rc::default();
-    let session = Session::at(mailcraft_model::Mailbox::default(), NOW, 0);
+    let session = Session::at(thoxmail_model::Mailbox::default(), NOW, 0);
     let mut a = MailApp::new(session, host(&asked, answer));
     a.autosave = false;
     let server = EwsServer { url: "https://mail.example.org/EWS/Exchange.asmx".into(), ..Default::default() };
@@ -314,7 +314,7 @@ fn another_mailbox_forgets_the_reads() {
     assert!(cancel.load(Ordering::Relaxed) && !a.ews_calendar_reading());
 }
 
-/// Removing MailCraft's data calls off a read in flight: it goes with the password (#2418).
+/// Removing ThoxMail's data calls off a read in flight: it goes with the password (#2418).
 #[test]
 fn removing_the_data_calls_the_read_off() {
     struct Wipe;

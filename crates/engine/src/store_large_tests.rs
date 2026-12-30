@@ -4,7 +4,7 @@
 //! and on what is written are the same, and a file that isn't a mailbox is not called too large.
 //! (The limits are small under test: `MAX_MAILBOX_JSON` 16 MB, `MAX_INDEX` 64 MB.)
 
-use mailcraft_model::{Address, Mailbox, Message};
+use thoxmail_model::{Address, Mailbox, Message};
 
 use super::*;
 
@@ -12,14 +12,14 @@ struct Temp(PathBuf);
 
 impl Temp {
     fn new(name: &str) -> Temp {
-        let dir = std::env::temp_dir().join(format!("mailcraft-large-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("thoxmail-large-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         Temp(dir)
     }
 
     fn file(&self) -> PathBuf {
-        self.0.join("mailbox.mailcraft")
+        self.0.join("mailbox.thoxmail")
     }
 }
 
@@ -76,7 +76,7 @@ fn a_one_file_mailbox_over_the_limit_that_is_not_a_mailbox_is_refused_and_left_a
     bytes.resize(usize::try_from(MAX_MAILBOX_JSON).unwrap() + 10, b'x');
     fs::write(&path, &bytes).unwrap();
     let e = open(&path).unwrap_err();
-    assert!(e.contains("isn't a MailCraft mailbox") || e.contains("too large"), "{e}");
+    assert!(e.contains("isn't a ThoxMail mailbox") || e.contains("too large"), "{e}");
     assert_eq!(fs::read(&path).unwrap(), bytes);
 }
 
@@ -87,7 +87,7 @@ fn a_big_file_that_is_not_a_mailbox_is_not_called_too_large() {
     // What a system leaves when it is cut off in the middle of a write: zeros.
     fs::write(&path, vec![0u8; usize::try_from(MAX_MAILBOX_JSON).unwrap() + 10]).unwrap();
     let e = open(&path).unwrap_err();
-    assert!(e.contains("isn't a MailCraft mailbox"), "{e}");
+    assert!(e.contains("isn't a ThoxMail mailbox"), "{e}");
     assert!(!e.contains("larger than"), "{e}");
 }
 
@@ -137,7 +137,7 @@ fn the_message_export_limit_counts_base64_expansion() {
     let path = tmp.file();
     let mut mb = mailbox(1, 100);
     let id = *mb.messages.keys().next().unwrap();
-    mb.message_mut(id).unwrap().attachments.push(mailcraft_model::Attachment::new(
+    mb.message_mut(id).unwrap().attachments.push(thoxmail_model::Attachment::new(
         "synthetic.bin",
         "application/octet-stream",
         vec![0; usize::try_from(stream::MAX_ITEM * 3 / 4).unwrap()],
@@ -181,7 +181,7 @@ fn a_failed_single_file_export_keeps_the_destination_and_removes_its_temporary_f
 #[test]
 fn whether_a_copy_may_replace_a_file_is_asked_of_the_file_it_would_replace() {
     let tmp = Temp::new("export-link");
-    let (path, good, free) = (tmp.file(), tmp.0.join("good.mailcraft"), tmp.0.join("free.mailcraft"));
+    let (path, good, free) = (tmp.file(), tmp.0.join("good.thoxmail"), tmp.0.join("free.thoxmail"));
     fs::write(&good, b"the last whole copy").unwrap();
     if !super::tests::link(&good, &path) {
         return;
@@ -216,7 +216,7 @@ fn the_log_form_refuses_to_grow_past_what_it_opens_and_keeps_the_file_readable()
         mb.add_message(m).unwrap();
     }
     let e = save(&path, &mb).unwrap_err();
-    assert!(e.contains("more than MailCraft opens"), "{e}");
+    assert!(e.contains("more than ThoxMail opens"), "{e}");
     assert_eq!(fs::read(&path).unwrap(), before);
     assert_eq!(open(&path).unwrap().mailbox.messages.len(), 2_000);
 }
@@ -244,7 +244,7 @@ fn an_append_that_would_pass_the_limit_compacts_instead_of_refusing() {
     assert_eq!(opened.mailbox.messages.values().filter(|m| m.read).count(), 3_000);
     // And the saves after it go on.
     let first = *mb.messages.keys().next().unwrap();
-    mb.message_mut(first).unwrap().flag = mailcraft_model::FlagStatus::Flagged;
+    mb.message_mut(first).unwrap().flag = thoxmail_model::FlagStatus::Flagged;
     save(&path, &mb).unwrap();
 }
 

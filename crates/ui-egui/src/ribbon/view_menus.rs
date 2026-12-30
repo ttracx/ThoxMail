@@ -4,8 +4,8 @@
 //! message being read, and the searches run lately. Each entry runs a command.
 
 use egui::{Ui, vec2};
-use mailcraft_engine::cmd::view::display::ListView;
 use serde_json::json;
+use thoxmail_engine::cmd::view::display::ListView;
 
 use super::Menu;
 use crate::MailApp;

@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! A `ui.*` switch is turned over only when no `value` is given: a `null` is refused (#3071).
 
-use mailcraft_engine::Session;
-use mailcraft_model::Mailbox;
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::Mailbox;
 
 use crate::{MailApp, Services};
 

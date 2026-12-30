@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The phone's mailbox on disk: the same file and content folder the desktop keeps
-//! (`mailcraft_engine::store`: an append-only log, content beside it, atomic writes, the same
+//! (`thoxmail_engine::store`: an append-only log, content beside it, atomic writes, the same
 //! budgets), in a private directory the app names. Everything here runs on the session's thread,
 //! which is the mailbox's one writer, so a save always sees a whole state.
 //!
 //! - Opening restores what is there; a first start begins with an empty mailbox. A file that
-//!   can't be read is renamed aside (`mailbox.mailcraft.unreadable-<millis>`, never written
+//!   can't be read is renamed aside (`mailbox.thoxmail.unreadable-<millis>`, never written
 //!   over) and a fresh mailbox starts, with a `StorageNotice` event for the owner. When even
 //!   that rename fails nothing is written at all and saving says so.
 //! - Saving: after a change once a few seconds have passed ([`EVERY`]), before a send (the
@@ -20,15 +20,15 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use mailcraft_engine::Session;
-use mailcraft_model::Mailbox;
+use thoxmail_engine::Session;
+use thoxmail_model::Mailbox;
 
 use crate::CoreError;
 use crate::events::{Event, EventSink, StorageNotice};
 
 /// The mailbox file's name (the content folder is `<name>.blobs` beside it). The same as the
 /// first Kotlin keeper used, so a phone that has a mailbox keeps it.
-pub(crate) const FILE_NAME: &str = "mailbox.mailcraft";
+pub(crate) const FILE_NAME: &str = "mailbox.thoxmail";
 /// How long after a change the autosave waits, and how long after a failed save.
 pub(crate) const EVERY: Duration = if cfg!(test) { Duration::from_millis(60) } else { Duration::from_secs(3) };
 pub(crate) const RETRY: Duration = if cfg!(test) { Duration::from_millis(150) } else { Duration::from_secs(10) };
@@ -63,7 +63,7 @@ impl Keep {
         if !dir.is_absolute() {
             return Err(bad("it is not an absolute path"));
         }
-        mailcraft_engine::store::create_private_dir_all(&dir).map_err(|_| bad("it can't be made"))?;
+        thoxmail_engine::store::create_private_dir_all(&dir).map_err(|_| bad("it can't be made"))?;
         if !fs::metadata(&dir).is_ok_and(|m| m.is_dir()) {
             return Err(bad("it is not a folder"));
         }
@@ -96,13 +96,13 @@ impl Keep {
         }
         // An encrypted mailbox (a phone has no key for one) stays where it is, beside its content:
         // it isn't damaged, and nothing is kept in its place.
-        if mailcraft_engine::store::is_locked(&self.path) || mailcraft_engine::store::convert::in_sealed_place(&self.path) {
+        if thoxmail_engine::store::is_locked(&self.path) || thoxmail_engine::store::convert::in_sealed_place(&self.path) {
             log::error!("the mailbox file is an encrypted one, and its key isn't here");
             self.lock().writable = false;
             self.sink.push(Event::StorageNotice { notice: StorageNotice::NotKept, detail: String::new() });
             return Mailbox::with_local_account("", "");
         }
-        let opened = catch_unwind(AssertUnwindSafe(|| mailcraft_engine::store::open(&self.path)))
+        let opened = catch_unwind(AssertUnwindSafe(|| thoxmail_engine::store::open(&self.path)))
             .unwrap_or_else(|_| Err("the file crashed the reader".to_string()));
         match opened {
             Ok(o) => {
@@ -126,7 +126,7 @@ impl Keep {
         }
     }
 
-    /// Rename the file to `mailbox.mailcraft.unreadable-<millis>`; the name, or `None` when it can't be.
+    /// Rename the file to `mailbox.thoxmail.unreadable-<millis>`; the name, or `None` when it can't be.
     fn set_aside(&self) -> Option<String> {
         let millis = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis());
         for n in 0..20u32 {
@@ -170,7 +170,7 @@ impl Keep {
                 return Ok(());
             }
         }
-        let saved = catch_unwind(AssertUnwindSafe(|| mailcraft_engine::store::save(&self.path, &session.mailbox)))
+        let saved = catch_unwind(AssertUnwindSafe(|| thoxmail_engine::store::save(&self.path, &session.mailbox)))
             .unwrap_or_else(|_| Err("saving crashed; the last good file is kept".to_string()));
         saved?;
         let mut st = self.lock();
@@ -220,8 +220,8 @@ impl Keep {
             }
             Err(_) => failed += 1,
         }
-        mailcraft_engine::store::forget_ahead(&self.path);
-        mailcraft_engine::store::clear_cache();
+        thoxmail_engine::store::forget_ahead(&self.path);
+        thoxmail_engine::store::clear_cache();
         if failed > 0 { Err(format!("{failed} files of the phone's mail couldn't be removed")) } else { Ok(()) }
     }
 

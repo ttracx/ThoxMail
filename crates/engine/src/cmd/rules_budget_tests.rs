@@ -7,10 +7,10 @@
 //! in order at a later turn. Counted in bodies worked out, not in time, except in the tests of
 //! when a period begins (#2139), which use the real clock: `Session` has no other.
 
-use mailcraft_model::shown::remembered;
-use mailcraft_model::sync::{FolderDelta, SyncResult};
-use mailcraft_model::{Address, Body, FlagStatus, FolderKind, Id, Message};
 use serde_json::json;
+use thoxmail_model::shown::remembered;
+use thoxmail_model::sync::{FolderDelta, SyncResult};
+use thoxmail_model::{Address, Body, FlagStatus, FolderKind, Id, Message};
 
 use crate::Session;
 use crate::cmd::account::apply_sync;
@@ -33,7 +33,7 @@ pub(super) fn imap() -> (Session, Id) {
 
 /// HTML of some 32 KB in four looks (wide or narrow, light or dark), its own for `tag` and `uid`,
 /// and these tests' own: the shown text of a body is remembered for the whole process
-/// (`mailcraft_model::shown::remembered`), so a body another file's test makes too would be found
+/// (`thoxmail_model::shown::remembered`), so a body another file's test makes too would be found
 /// there already worked out, whichever test ran first.
 fn html(tag: &str, uid: u32) -> String {
     let sheet = "<style>@media (max-width:600px){.c{color:#123}} @media (prefers-color-scheme: dark){.c{color:#eee}}</style>";
@@ -48,7 +48,7 @@ fn cost(tag: &str) -> u64 {
 
 fn cost_of(html: String) -> u64 {
     let m = Message { body: Body { text: String::new(), html: Some(html) }, ..Default::default() };
-    let mut budget = mailcraft_model::shown::ShownBudget::of(u64::MAX);
+    let mut budget = thoxmail_model::shown::ShownBudget::of(u64::MAX);
     let _ = m.shown_within(&mut budget);
     u64::MAX - budget.work
 }
@@ -82,7 +82,7 @@ fn rules_read_arriving_mail_within_a_budget_and_the_rest_waits_its_turn() {
     let each = cost("budget-r");
     // Given again at every answer here: the first body of each, whatever it costs, and one more
     // (the most one can cost: its HTML in every look there can be).
-    let most = html("budget-r", 2).len() as u64 * mailcraft_html::MAX_MEDIA_ENVS as u64;
+    let most = html("budget-r", 2).len() as u64 * thoxmail_html::MAX_MEDIA_ENVS as u64;
     (s.rule_work, s.rule_period) = (each + most, std::time::Duration::ZERO);
     let before = remembered::worked();
     apply_sync(&mut s, arriving(a, "budget-r", 2..=7)).unwrap();
@@ -135,8 +135,8 @@ fn a_rule_about_attachments_keeps_to_the_budget_too() {
     for m in &mut came.folders[0].new {
         let html = m.body.html.take().unwrap();
         m.body.html = Some(format!("{html}<p hidden><img src=\"cid:logo@a.example\"></p>"));
-        let logo = mailcraft_model::Attachment::new("logo.png", "image/png", b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec());
-        m.attachments = vec![mailcraft_model::Attachment { content_id: "logo@a.example".into(), inline: true, ..logo }];
+        let logo = thoxmail_model::Attachment::new("logo.png", "image/png", b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec());
+        m.attachments = vec![thoxmail_model::Attachment { content_id: "logo@a.example".into(), inline: true, ..logo }];
     }
     apply_sync(&mut s, came).unwrap();
     assert_eq!(filed(&s, a), (1, 3));
@@ -169,12 +169,12 @@ fn a_rule_that_waits_reads_the_message_as_it_came() {
         // (The first body of a period is read whatever it costs: the second is the one that waits.)
         apply_sync(&mut s, arriving(a, tag, 2..=3)).unwrap();
         let waited = s.mailbox.messages.values().any(|m| m.subject == "Statement 3" && m.rules_waiting.is_some());
-        s.rule_work = mailcraft_model::RULE_WORK;
+        s.rule_work = thoxmail_model::RULE_WORK;
         apply_sync(&mut s, SyncResult { account: a, ..Default::default() }).unwrap();
         let m = s.mailbox.messages.values().find(|m| m.subject == "Statement 3").unwrap();
         (waited, m.folder == archive, m.categories.clone(), m.rules_waiting.is_some())
     };
-    assert_eq!(outcome(mailcraft_model::RULE_WORK, "budget-t"), (false, true, Vec::<String>::new(), false));
+    assert_eq!(outcome(thoxmail_model::RULE_WORK, "budget-t"), (false, true, Vec::<String>::new(), false));
     assert_eq!(outcome(1, "budget-u"), (true, true, Vec::<String>::new(), false));
 }
 
@@ -196,12 +196,12 @@ fn a_rule_after_a_move_into_another_account_still_reads_the_text() {
         s.run("rules.add", &flag).unwrap();
         (s.rule_work, s.rule_period) = (work, std::time::Duration::ZERO);
         apply_sync(&mut s, arriving(a, tag, 2..=3)).unwrap();
-        s.rule_work = mailcraft_model::RULE_WORK;
+        s.rule_work = thoxmail_model::RULE_WORK;
         apply_sync(&mut s, SyncResult { account: a, ..Default::default() }).unwrap();
         let m = s.mailbox.messages.values().find(|m| m.subject == "Statement 3").unwrap();
         (m.folder == theirs, m.flag, m.rules_waiting.is_some())
     };
-    let at_once = outcome(mailcraft_model::RULE_WORK, "budget-v");
+    let at_once = outcome(thoxmail_model::RULE_WORK, "budget-v");
     assert_eq!(at_once, (true, FlagStatus::Flagged, false));
     assert_eq!(outcome(1, "budget-w"), at_once);
 }
@@ -271,7 +271,7 @@ fn costly_mail_waits_and_cheaper_mail_after_it_is_read_and_the_rest_runs_without
         m.body.html = m.body.html.take().map(|h| h.repeat(4));
     }
     let costly = cost_of(html("budget-k-probe", 0).repeat(4));
-    let ordinary_most = html("budget-k", 22).len() as u64 * mailcraft_html::MAX_MEDIA_ENVS as u64;
+    let ordinary_most = html("budget-k", 22).len() as u64 * thoxmail_html::MAX_MEDIA_ENVS as u64;
     (s.rule_work, s.rule_period) = (costly + ordinary_most, std::time::Duration::from_secs(3600));
     let before = remembered::worked();
     apply_sync(&mut s, result).unwrap();
@@ -314,7 +314,7 @@ fn the_next_period_counts_from_when_the_turn_that_read_ended() {
     // slow body or a large answer would make it. The stopwatch starts after its work was given.
     let mut reading = None;
     crate::cmd::with_rule_work(&mut s, |_| {
-        reading = Some(mailcraft_time::Stopwatch::start());
+        reading = Some(thoxmail_time::Stopwatch::start());
         std::thread::sleep(SLOW);
         Ok(json!({}))
     })
@@ -345,7 +345,7 @@ fn a_period_begins_again_as_the_later_turn_that_reads_its_first_body_ends() {
     assert_eq!(filed(&s, a), (1, 0));
     // A frame begins a period and finds nothing to read.
     s.rules_tick();
-    let begun = mailcraft_time::Stopwatch::start();
+    let begun = thoxmail_time::Stopwatch::start();
     s.rule_period = std::time::Duration::from_secs(3600);
     // SLOW into it, an answer brings two: the first is read, whatever it costs; the other waits.
     std::thread::sleep(SLOW);
@@ -383,12 +383,12 @@ fn answers_that_read_nothing_dont_put_off_the_next_period() {
 fn a_read_within_what_is_left_doesnt_put_off_the_next_period() {
     let (mut s, a) = imap();
     let each = cost("budget-i");
-    let most = html("budget-i", 2).len() as u64 * mailcraft_html::MAX_MEDIA_ENVS as u64;
+    let most = html("budget-i", 2).len() as u64 * thoxmail_html::MAX_MEDIA_ENVS as u64;
     // (The first body of each period, whatever it costs, and one more.)
     (s.rule_work, s.rule_period) = (each + most, std::time::Duration::ZERO);
     apply_sync(&mut s, arriving(a, "budget-i", 2..=2)).unwrap();
     assert_eq!(filed(&s, a), (1, 0));
-    let begun = mailcraft_time::Stopwatch::start();
+    let begun = thoxmail_time::Stopwatch::start();
     s.rule_period = std::time::Duration::from_secs(3600);
     // SLOW into the period, an answer brings two: the first is read within what is left of it,
     // the other waits.
@@ -401,7 +401,7 @@ fn a_read_within_what_is_left_doesnt_put_off_the_next_period() {
     assert_eq!(filed(&s, a), (3, 0), "the period began again at a read within what was left of it");
 }
 
-/// Rough timings (`cargo test -p mailcraft-engine --release rules_budget_cost -- --ignored --nocapture`):
+/// Rough timings (`cargo test -p thoxmail-engine --release rules_budget_cost -- --ignored --nocapture`):
 /// 100 hostile messages (1 MB of HTML in 14 looks) come in four answers at one frame to a rule that
 /// reads the text; with `UNBOUNDED=1`, as rules with no bound would read them.
 #[test]
@@ -437,7 +437,7 @@ fn rules_budget_cost() {
         apply_sync(&mut s, SyncResult { account: a, ..Default::default() }).unwrap();
     }
     println!("next frame, same period: {:?}, {:?}", t.elapsed(), filed(&s, a));
-    std::thread::sleep(mailcraft_model::RULE_PERIOD);
+    std::thread::sleep(thoxmail_model::RULE_PERIOD);
     let t = Instant::now();
     apply_sync(&mut s, SyncResult { account: a, ..Default::default() }).unwrap();
     println!("next period: {:?}, {:?}", t.elapsed(), filed(&s, a));

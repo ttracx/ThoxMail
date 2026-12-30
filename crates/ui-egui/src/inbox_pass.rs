@@ -35,9 +35,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use mailcraft_engine::sync_driver::Start;
-use mailcraft_model::{AccountKind, Id};
 use serde_json::{Value, json};
+use thoxmail_engine::sync_driver::Start;
+use thoxmail_model::{AccountKind, Id};
 
 use crate::{GraphRequest, GraphResult, MailApp, Tokens};
 
@@ -117,13 +117,11 @@ impl MailApp {
                 return None;
             }
             self.inbox_check.last = now;
-            let graph = |a: &&mailcraft_model::Account| a.kind == AccountKind::Microsoft;
+            let graph = |a: &&thoxmail_model::Account| a.kind == AccountKind::Microsoft;
             let accounts: Vec<Id> = self.session.mailbox.accounts.iter().filter(graph).map(|a| a.id).collect();
             self.inbox_check.queue = accounts
                 .into_iter()
-                .filter(|account| {
-                    mailcraft_engine::cmd::graph_mail::graph_inbox_request(&self.session, *account).is_some_and(|r| !r.links.is_empty())
-                })
+                .filter(|account| thoxmail_engine::cmd::graph_mail::graph_inbox_request(&self.session, *account).is_some_and(|r| !r.links.is_empty()))
                 .collect();
         }
         while let Some(account) = self.inbox_check.queue.pop_front() {
@@ -169,7 +167,7 @@ impl MailApp {
         self.session.driver.round.inbox_queue = accounts
             .iter()
             .copied()
-            .filter(|account| mailcraft_engine::cmd::graph_mail::graph_inbox_request(&self.session, *account).is_some())
+            .filter(|account| thoxmail_engine::cmd::graph_mail::graph_inbox_request(&self.session, *account).is_some())
             .map(|account| (account, quiet))
             .collect();
     }
@@ -210,11 +208,11 @@ impl MailApp {
         if refresh.is_empty() {
             return None;
         }
-        let mail = mailcraft_engine::cmd::graph_mail::graph_inbox_request(&self.session, account)?;
+        let mail = thoxmail_engine::cmd::graph_mail::graph_inbox_request(&self.session, account)?;
         // A check every minute goes with the token it had a minute ago while that is still good,
         // as the calendar's job does: one request, not two.
         let access = if check {
-            self.graph_tokens.get(&account).filter(|t| t.fresh_for(mailcraft_time::now(), 60)).map(|t| t.access.clone()).unwrap_or_default()
+            self.graph_tokens.get(&account).filter(|t| t.fresh_for(thoxmail_time::now(), 60)).map(|t| t.access.clone()).unwrap_or_default()
         } else {
             String::new().into()
         };
@@ -262,7 +260,7 @@ impl MailApp {
         }
         // (No run of its own to call off for something made here: the round's runs do that.)
         self.sync_run = None;
-        self.session.sync_progress.phase(account, mailcraft_model::sync::SyncPhase::Inbox);
+        self.session.sync_progress.phase(account, thoxmail_model::sync::SyncPhase::Inbox);
         self.graph_rx = Some((account, quiet, false, opening, job));
         self.graph_signer = self.signer(account);
         self.note_job_sign_in(crate::jobs::JobKind::Graph, account);
@@ -307,7 +305,7 @@ impl MailApp {
                     kept.refresh = tokens.refresh.clone();
                 }
             }
-            let now = mailcraft_time::now();
+            let now = thoxmail_time::now();
             self.graph_tokens.insert(account, Tokens { expires_at: tokens.expires_at.clamp(now, now.saturating_add(86_400)), ..tokens });
         }
     }
@@ -316,7 +314,7 @@ impl MailApp {
     /// let the account wait for the rest of its run. Whatever went wrong is the run's to meet
     /// again, and to ask about.
     /// `answered`: Graph answered the pass
-    /// ([`GraphMailResult::answered`](mailcraft_model::sync::GraphMailResult::answered)); `signer`:
+    /// ([`GraphMailResult::answered`](thoxmail_model::sync::GraphMailResult::answered)); `signer`:
     /// who the account signed in as when it started ([`MailApp::signer`]).
     pub(crate) fn finish_inbox_pass(&mut self, account: Id, result: GraphResult, answered: bool, signer: Option<&str>) {
         // (Its last piece let go of what the account had, unless the job ended without it.)

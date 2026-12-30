@@ -5,8 +5,8 @@
 use std::future::{Future, ready};
 use std::sync::Mutex;
 
-use mailcraft_model::Importance;
-use mailcraft_model::remote::{EventChangeKind, EventFields, EventOp, EventTime, RemoteContact};
+use thoxmail_model::Importance;
+use thoxmail_model::remote::{EventChangeKind, EventFields, EventOp, EventTime, RemoteContact};
 
 use super::*;
 
@@ -26,8 +26,8 @@ impl crate::http::HttpExchange for RefusedUpdate {
 #[test]
 fn an_event_update_refused_inside_http_success_is_denied() {
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new("test")).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
-        changes: Some(mailcraft_model::remote::EventsUpload {
+    let request = thoxmail_model::sync::EwsDirectoryRequest {
+        changes: Some(thoxmail_model::remote::EventsUpload {
             ops: vec![EventOp {
                 kind: EventChangeKind::Update,
                 remote: "event-id".into(),
@@ -67,7 +67,7 @@ fn an_event_to_make_has_the_fields_it_was_sent_with() {
 fn a_stand_in_answers_a_directory_read() {
     let standin = crate::standin::StandIn::new();
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = thoxmail_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         url: "http://127.0.0.1/EWS/Exchange.asmx".into(),
@@ -100,7 +100,7 @@ impl crate::http::HttpExchange for Logged {
 fn a_calendar_read_asks_for_the_calendars_alone() {
     let logged = Logged { standin: crate::standin::StandIn::new(), bodies: Mutex::new(Vec::new()) };
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = thoxmail_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         url: "http://127.0.0.1/EWS/Exchange.asmx".into(),
@@ -168,10 +168,10 @@ impl crate::http::HttpExchange for TruncatedCalendar {
 fn an_overlapping_long_event_does_not_hide_the_next_appointment() {
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
     let server = TruncatedCalendar(crate::standin::StandIn::new());
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = thoxmail_model::sync::EwsDirectoryRequest {
         calendars: true,
-        from: mailcraft_time::iso_to_timestamp("2026-11-01T00:00:00Z", 0).unwrap(),
-        to: mailcraft_time::iso_to_timestamp("2026-11-03T00:00:00Z", 0).unwrap(),
+        from: thoxmail_time::iso_to_timestamp("2026-11-01T00:00:00Z", 0).unwrap(),
+        to: thoxmail_time::iso_to_timestamp("2026-11-03T00:00:00Z", 0).unwrap(),
         ..Default::default()
     };
     let cancel = std::sync::atomic::AtomicBool::new(false);
@@ -209,11 +209,11 @@ impl crate::http::HttpExchange for CalendarRefused {
 fn a_calendar_part_that_fails_leaves_the_mail_run_whole() {
     let exchange = CalendarRefused(crate::standin::StandIn::new());
     let client = crate::Client::new("https://mail.example.org/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
-    let request = mailcraft_model::sync::EwsMailRequest {
+    let request = thoxmail_model::sync::EwsMailRequest {
         email: "ada@example.org".into(),
         url: "https://mail.example.org/EWS/Exchange.asmx".into(),
         list_folders: true,
-        directory: Some(Box::new(mailcraft_model::sync::EwsDirectoryRequest {
+        directory: Some(Box::new(thoxmail_model::sync::EwsDirectoryRequest {
             account: 1,
             email: "ada@example.org".into(),
             calendars: true,
@@ -328,7 +328,7 @@ impl crate::http::HttpExchange for WithContacts {
 /// engine lets a whole read settle — it is never sent again on its own.
 #[test]
 fn a_contact_create_whose_answer_was_lost_waits_for_a_read() {
-    use mailcraft_model::contact_sync::{ContactChangeKind, ContactOp, ContactResult, ContactsUpload};
+    use thoxmail_model::contact_sync::{ContactChangeKind, ContactOp, ContactResult, ContactsUpload};
     struct LostCreate(crate::standin::StandIn);
     impl crate::http::HttpExchange for LostCreate {
         async fn exchange(&self, request: &crate::http::HttpRequest) -> Result<crate::http::HttpResponse, crate::http::TransportError> {
@@ -340,7 +340,7 @@ fn a_contact_create_whose_answer_was_lost_waits_for_a_read() {
     }
     let exchange = LostCreate(crate::standin::StandIn::new());
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = thoxmail_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         contact_changes: Some(ContactsUpload {
@@ -395,7 +395,7 @@ fn a_run_reads_no_more_contact_notes_than_one_run_may_hold() {
     }
     let exchange = BigNotes(crate::standin::StandIn::new());
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = thoxmail_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         calendars: false,
@@ -454,7 +454,7 @@ fn a_run_counts_full_dictionaries_against_its_budget() {
     }
     let exchange = BigDictionaries(crate::standin::StandIn::new());
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = thoxmail_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         calendars: false,
@@ -521,7 +521,7 @@ fn a_run_carries_the_whole_set_of_address_books() {
     let read = |last: &'static str| {
         let exchange = TwoBooks { stand_in: crate::standin::StandIn::new(), last };
         let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
-        let request = mailcraft_model::sync::EwsDirectoryRequest {
+        let request = thoxmail_model::sync::EwsDirectoryRequest {
             account: 1,
             email: "ada@example.org".into(),
             calendars: false,
@@ -548,7 +548,7 @@ fn a_run_carries_the_whole_set_of_address_books() {
 /// One the run stopped before was never sent at all: it stays queued and tries again.
 #[test]
 fn a_contact_create_the_connection_died_on_waits_for_a_read() {
-    use mailcraft_model::contact_sync::{ContactChangeKind, ContactOp, ContactResult, ContactsUpload};
+    use thoxmail_model::contact_sync::{ContactChangeKind, ContactOp, ContactResult, ContactsUpload};
     struct Dropped(crate::standin::StandIn);
     impl crate::http::HttpExchange for Dropped {
         async fn exchange(&self, request: &crate::http::HttpRequest) -> Result<crate::http::HttpResponse, crate::http::TransportError> {
@@ -560,7 +560,7 @@ fn a_contact_create_the_connection_died_on_waits_for_a_read() {
     }
     let exchange = Dropped(crate::standin::StandIn::new());
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = thoxmail_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         contact_changes: Some(ContactsUpload {
@@ -600,7 +600,7 @@ fn a_contact_create_the_connection_died_on_waits_for_a_read() {
 fn the_address_books_come_down_with_their_folder_and_the_moment_they_were_read() {
     let exchange = WithContacts::new();
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = thoxmail_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         url: "http://127.0.0.1/EWS/Exchange.asmx".into(),
@@ -631,7 +631,7 @@ fn the_address_books_come_down_with_their_folder_and_the_moment_they_were_read()
 /// blind; a deletion with its version is acknowledged.
 #[test]
 fn contact_changes_go_up_and_a_change_without_a_version_never_reaches_the_server() {
-    use mailcraft_model::contact_sync::{ContactChangeKind, ContactOp, ContactResult, ContactsUpload};
+    use thoxmail_model::contact_sync::{ContactChangeKind, ContactOp, ContactResult, ContactsUpload};
     let op = |kind: ContactChangeKind, contact: u64, remote: &str, change_key: &str| ContactOp {
         kind,
         contact,
@@ -641,7 +641,7 @@ fn contact_changes_go_up_and_a_change_without_a_version_never_reaches_the_server
     };
     let exchange = WithContacts::new();
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = thoxmail_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         contact_changes: Some(ContactsUpload {
@@ -726,7 +726,7 @@ fn a_run_reads_no_more_calendar_notes_than_one_run_may_hold_and_deletes_nothing(
     }
     let exchange = BigCalendars(crate::standin::StandIn::new());
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = thoxmail_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         calendars: true,
@@ -764,8 +764,8 @@ fn the_event_budget_counts_events_and_everything_kept_of_them() {
     assert!(room.spent() && !room.spend(&small), "and not one more");
     let invited = |n: usize| RemoteEvent {
         attendees: (0..n)
-            .map(|k| mailcraft_model::Attendee {
-                address: mailcraft_model::Address::new("n".repeat(200), format!("p{k}@example.org")),
+            .map(|k| thoxmail_model::Attendee {
+                address: thoxmail_model::Address::new("n".repeat(200), format!("p{k}@example.org")),
                 ..Default::default()
             })
             .collect(),
@@ -786,12 +786,12 @@ fn the_event_budget_counts_events_and_everything_kept_of_them() {
 #[test]
 fn a_download_cut_to_size_is_not_whole() {
     let full = |n: usize| EventsDownload { complete: true, events: vec![RemoteEvent::default(); n], ..Default::default() };
-    let mut at_cap = full(mailcraft_model::remote::MAX_EVENTS);
+    let mut at_cap = full(thoxmail_model::remote::MAX_EVENTS);
     cap_download(&mut at_cap);
-    assert!(at_cap.complete && at_cap.events.len() == mailcraft_model::remote::MAX_EVENTS, "a download at its size is left whole");
-    let mut over = full(mailcraft_model::remote::MAX_EVENTS + 1);
+    assert!(at_cap.complete && at_cap.events.len() == thoxmail_model::remote::MAX_EVENTS, "a download at its size is left whole");
+    let mut over = full(thoxmail_model::remote::MAX_EVENTS + 1);
     cap_download(&mut over);
-    assert!(!over.complete && over.events.len() == mailcraft_model::remote::MAX_EVENTS);
+    assert!(!over.complete && over.events.len() == thoxmail_model::remote::MAX_EVENTS);
 }
 
 /// A stand-in whose mailbox has a calendar and an address book of its own, one of each the owner
@@ -839,10 +839,10 @@ impl crate::http::HttpExchange for WithDeleted {
     }
 }
 
-fn read_with_deleted(refuse_deleted: bool) -> mailcraft_model::sync::EwsDirectoryResult {
+fn read_with_deleted(refuse_deleted: bool) -> thoxmail_model::sync::EwsDirectoryResult {
     let exchange = WithDeleted::new(refuse_deleted);
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = thoxmail_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         url: "http://127.0.0.1/EWS/Exchange.asmx".into(),
@@ -958,7 +958,7 @@ fn a_shifted_contacts_listing_is_not_whole() {
         unread_count: None,
         child_folder_count: None,
         class: "IPF.Contact".into(),
-        rights: mailcraft_model::Rights::Edit,
+        rights: thoxmail_model::Rights::Edit,
     };
     let steady = PagedContacts { book: Book::Steady };
     let mut run = directory_run(&client, &steady);
@@ -986,7 +986,7 @@ fn a_page_ending_with_a_group_is_still_whole() {
         unread_count: None,
         child_folder_count: None,
         class: "IPF.Contact".into(),
-        rights: mailcraft_model::Rights::Edit,
+        rights: thoxmail_model::Rights::Edit,
     };
     let steady = PagedContacts { book: Book::GroupAtEdge };
     let mut run = directory_run(&client, &steady);
@@ -1009,7 +1009,7 @@ fn a_page_ending_with_an_idless_group_is_not_whole() {
         unread_count: None,
         child_folder_count: None,
         class: "IPF.Contact".into(),
-        rights: mailcraft_model::Rights::Edit,
+        rights: thoxmail_model::Rights::Edit,
     };
     let idless = PagedContacts { book: Book::IdlessTail };
     let mut run = directory_run(&client, &idless);
@@ -1031,7 +1031,7 @@ fn a_page_leading_with_an_idless_group_is_not_whole() {
         unread_count: None,
         child_folder_count: None,
         class: "IPF.Contact".into(),
-        rights: mailcraft_model::Rights::Edit,
+        rights: thoxmail_model::Rights::Edit,
     };
     let idless = PagedContacts { book: Book::IdlessLead };
     let mut run = directory_run(&client, &idless);
@@ -1054,7 +1054,7 @@ fn a_page_of_one_entry_leaves_the_next_boundary_unverified() {
         unread_count: None,
         child_folder_count: None,
         class: "IPF.Contact".into(),
-        rights: mailcraft_model::Rights::Edit,
+        rights: thoxmail_model::Rights::Edit,
     };
     let one = PagedContacts { book: Book::OneEntry };
     let mut run = directory_run(&client, &one);
@@ -1077,7 +1077,7 @@ fn a_terminal_page_counting_more_than_the_walk_reached_is_not_whole() {
         unread_count: None,
         child_folder_count: None,
         class: "IPF.Contact".into(),
-        rights: mailcraft_model::Rights::Edit,
+        rights: thoxmail_model::Rights::Edit,
     };
     let lying = PagedContacts { book: Book::LyingTotal };
     let mut run = directory_run(&client, &lying);
@@ -1101,7 +1101,7 @@ fn a_walk_out_of_pages_is_whole_only_when_the_count_says_it_reached_the_end() {
         unread_count: None,
         child_folder_count: None,
         class: "IPF.Contact".into(),
-        rights: mailcraft_model::Rights::Edit,
+        rights: thoxmail_model::Rights::Edit,
     };
     let walked = |book| {
         let server = PagedContacts { book };
@@ -1133,7 +1133,7 @@ fn an_unreadable_total_on_the_terminal_page_is_not_whole() {
         unread_count: None,
         child_folder_count: None,
         class: "IPF.Contact".into(),
-        rights: mailcraft_model::Rights::Edit,
+        rights: thoxmail_model::Rights::Edit,
     };
     let bad = PagedContacts { book: Book::BadTotal };
     let mut run = directory_run(&client, &bad);
@@ -1155,7 +1155,7 @@ fn an_unreadable_total_on_an_early_page_is_not_whole() {
         unread_count: None,
         child_folder_count: None,
         class: "IPF.Contact".into(),
-        rights: mailcraft_model::Rights::Edit,
+        rights: thoxmail_model::Rights::Edit,
     };
     let bad = PagedContacts { book: Book::BadFirstTotal };
     let mut run = directory_run(&client, &bad);
@@ -1178,7 +1178,7 @@ fn a_terminal_page_counting_fewer_contacts_than_the_walk_read_is_not_whole() {
         unread_count: None,
         child_folder_count: None,
         class: "IPF.Contact".into(),
-        rights: mailcraft_model::Rights::Edit,
+        rights: thoxmail_model::Rights::Edit,
     };
     let under = PagedContacts { book: Book::TotalUnder };
     let mut run = directory_run(&client, &under);
@@ -1259,7 +1259,7 @@ fn a_listing_that_steps_over_a_living_contact_confirms_it_and_the_gone_one() {
         unread_count: None,
         child_folder_count: None,
         class: "IPF.Contact".into(),
-        rights: mailcraft_model::Rights::Edit,
+        rights: thoxmail_model::Rights::Edit,
     };
     let held: Vec<String> = (1..=8).map(|n| format!("c-{n}")).collect();
     let mut run = directory_run(&client, &server);
@@ -1283,18 +1283,17 @@ fn read_the_book<E: crate::http::HttpExchange>(server: &E, held: Option<&[&str]>
     let client = calendar_client();
     let mut run = directory_run(&client, server);
     run.confirm_at_a_time = lookups;
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = thoxmail_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         calendars: false,
         contacts: true,
         read_at: 1,
-        contact_held: held.map(|ids| {
-            vec![mailcraft_model::sync::BookHeld { book: String::new(), ids: ids.iter().map(|id| (*id).to_owned()).collect(), cursor: 0 }]
-        }),
+        contact_held: held
+            .map(|ids| vec![thoxmail_model::sync::BookHeld { book: String::new(), ids: ids.iter().map(|id| (*id).to_owned()).collect(), cursor: 0 }]),
         ..Default::default()
     };
-    let mut out = mailcraft_model::sync::EwsDirectoryResult::default();
+    let mut out = thoxmail_model::sync::EwsDirectoryResult::default();
     let Some(Ok(())) = crate::standin::block_on(run.read_contacts(&request, None, &mut out)) else { panic!("the book wasn't read") };
     out.contacts.into_iter().find(|d| d.folder.as_ref().is_some_and(|f| f.id.is_empty())).expect("the book's download")
 }
@@ -1431,19 +1430,19 @@ fn a_stop_in_one_books_confirmation_leaves_every_waiting_book_incomplete() {
     let server = StopsOnFirstConfirm { stand_in: crate::standin::StandIn::new() };
     let mut run = directory_run(&client, &server);
     let held: Vec<String> = (1..=8).map(|n| format!("c-{n}")).collect();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = thoxmail_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         calendars: false,
         contacts: true,
         read_at: 1,
         contact_held: Some(vec![
-            mailcraft_model::sync::BookHeld { book: String::new(), ids: held.clone(), cursor: 0 },
-            mailcraft_model::sync::BookHeld { book: "ab-2".into(), ids: held, cursor: 0 },
+            thoxmail_model::sync::BookHeld { book: String::new(), ids: held.clone(), cursor: 0 },
+            thoxmail_model::sync::BookHeld { book: "ab-2".into(), ids: held, cursor: 0 },
         ]),
         ..Default::default()
     };
-    let mut out = mailcraft_model::sync::EwsDirectoryResult::default();
+    let mut out = thoxmail_model::sync::EwsDirectoryResult::default();
     let stopped = crate::standin::block_on(run.read_contacts(&request, None, &mut out));
     assert!(matches!(stopped, Some(Err(Asked::Stop(_)))), "the run is stopped");
     // (The books that hold ids: the main one, whose confirmation stopped, and the second, whose
@@ -1520,20 +1519,20 @@ impl crate::http::HttpExchange for StopsMidConfirm {
 fn a_stop_partway_through_the_confirmations_carries_what_the_run_had() {
     let client = calendar_client();
     let mut run = directory_run(&client, &StopsMidConfirm);
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = thoxmail_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         calendars: false,
         contacts: true,
         read_at: 1,
-        contact_held: Some(vec![mailcraft_model::sync::BookHeld {
+        contact_held: Some(vec![thoxmail_model::sync::BookHeld {
             book: String::new(),
             ids: ["c-1", "c-2", "c-3", "c-8", "c-9"].iter().map(|s| s.to_string()).collect(),
             cursor: 0,
         }]),
         ..Default::default()
     };
-    let mut out = mailcraft_model::sync::EwsDirectoryResult::default();
+    let mut out = thoxmail_model::sync::EwsDirectoryResult::default();
     let stopped = crate::standin::block_on(run.read_contacts(&request, None, &mut out));
     assert!(matches!(stopped, Some(Err(Asked::Stop(_)))), "the run is stopped");
     let book =
@@ -1642,14 +1641,14 @@ fn each_book_says_whether_it_was_read_through() {
         let client = calendar_client();
         let server = TwoLongBooks { folders: TwoHeldBooks { stand_in: crate::standin::StandIn::new() }, second };
         let mut run = directory_run(&client, &server);
-        let request = mailcraft_model::sync::EwsDirectoryRequest {
+        let request = thoxmail_model::sync::EwsDirectoryRequest {
             account: 1,
             email: "ada@example.org".into(),
             contacts: true,
             read_at: 1,
             ..Default::default()
         };
-        let mut out = mailcraft_model::sync::EwsDirectoryResult::default();
+        let mut out = thoxmail_model::sync::EwsDirectoryResult::default();
         let room = ContactsRoom { contacts, bytes: usize::MAX };
         let ended = crate::standin::block_on(run.read_contacts_in(&request, None, &mut out, room)).expect("it ends");
         assert_eq!(ended.is_err(), second == SecondBook::Stops);
@@ -1732,7 +1731,7 @@ impl crate::http::HttpExchange for GoneForContacts {
 fn a_stop_in_the_address_books_leaves_the_calendar_inventory_whole() {
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
     let exchange = GoneForContacts { stand_in: crate::standin::StandIn::new() };
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = thoxmail_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         url: "http://127.0.0.1/EWS/Exchange.asmx".into(),
@@ -1765,7 +1764,7 @@ impl crate::http::HttpExchange for GoneWhenAsked {
 #[test]
 fn a_stop_while_asking_where_a_calendar_is_at_leaves_their_list_incomplete() {
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new(crate::standin::AUTHORIZATION)).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = thoxmail_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         url: "http://127.0.0.1/EWS/Exchange.asmx".into(),
@@ -1843,7 +1842,7 @@ fn a_repeat_inside_the_page_is_not_whole() {
         unread_count: None,
         child_folder_count: None,
         class: "IPF.Contact".into(),
-        rights: mailcraft_model::Rights::Edit,
+        rights: thoxmail_model::Rights::Edit,
     };
     let shifted = PagedContacts { book: Book::RepeatInside };
     let mut run = directory_run(&client, &shifted);
@@ -1867,7 +1866,7 @@ fn a_listing_whose_pages_report_different_totals_is_not_whole() {
         unread_count: None,
         child_folder_count: None,
         class: "IPF.Contact".into(),
-        rights: mailcraft_model::Rights::Edit,
+        rights: thoxmail_model::Rights::Edit,
     };
     fn listed_with<E: crate::http::HttpExchange>(client: &crate::Client, server: &E, folder: &crate::folder::FolderInfo) -> (Vec<String>, bool) {
         let mut run = directory_run(client, server);
@@ -1906,7 +1905,7 @@ fn a_relisted_distribution_list_away_from_the_seam_cuts_the_own_listing() {
         unread_count: None,
         child_folder_count: None,
         class: "IPF.Contact".into(),
-        rights: mailcraft_model::Rights::Edit,
+        rights: thoxmail_model::Rights::Edit,
     };
     let mut run = directory_run(&client, &ListsAcrossSeam);
     let Some(Ok((ids, listed, ..))) = crate::standin::block_on(run.list_book_paged(&folder, None)) else { panic!("the book wasn't listed") };
@@ -1953,7 +1952,7 @@ fn rows_past_the_raw_budget_leave_the_own_listing_incomplete() {
         unread_count: None,
         child_folder_count: None,
         class: "IPF.Contact".into(),
-        rights: mailcraft_model::Rights::Edit,
+        rights: thoxmail_model::Rights::Edit,
     };
     let mut run = directory_run(&client, &RowsPastTheBudget);
     let Some(Ok((ids, listed, ..))) = crate::standin::block_on(run.list_book_paged(&folder, None)) else { panic!("the book wasn't listed") };
@@ -1993,7 +1992,7 @@ fn a_stable_seam_repeat_spends_no_raw_budget() {
         unread_count: None,
         child_folder_count: None,
         class: "IPF.Contact".into(),
-        rights: mailcraft_model::Rights::Edit,
+        rights: thoxmail_model::Rights::Edit,
     };
     let mut run = directory_run(&client, &SeamRepeatsWithinBudget);
     let Some(Ok((ids, listed, ..))) = crate::standin::block_on(run.list_book_paged(&folder, None)) else { panic!("the book wasn't listed") };
@@ -2057,7 +2056,7 @@ fn a_raw_budget_cut_walk_still_confirms_the_left_out_contacts() {
         unread_count: None,
         child_folder_count: None,
         class: "IPF.Contact".into(),
-        rights: mailcraft_model::Rights::Edit,
+        rights: thoxmail_model::Rights::Edit,
     };
     let mut run = directory_run(&client, &BudgetCutWalk);
     let mut room = ContactsRoom::new();
@@ -2120,7 +2119,7 @@ fn a_split_first_page_is_not_mended_by_a_clean_last_page() {
         unread_count: None,
         child_folder_count: None,
         class: "IPF.Contact".into(),
-        rights: mailcraft_model::Rights::Edit,
+        rights: thoxmail_model::Rights::Edit,
     };
     let mut run = directory_run(&client, &SplitFirstPage);
     let mut room = ContactsRoom::new();
@@ -2444,7 +2443,7 @@ fn the_own_books_confirmation_window_walks_on_from_its_cursor() {
         unread_count: None,
         child_folder_count: None,
         class: "IPF.Contact".into(),
-        rights: mailcraft_model::Rights::Edit,
+        rights: thoxmail_model::Rights::Edit,
     };
     let held: Vec<String> = (0..300).map(|i| format!("c-x-{i}")).collect();
     let book = |cursor: u64| {
@@ -2535,7 +2534,7 @@ fn a_refused_candidate_leaves_the_fetched_body_of_another_in_the_book() {
         unread_count: None,
         child_folder_count: None,
         class: "IPF.Contact".into(),
-        rights: mailcraft_model::Rights::Edit,
+        rights: thoxmail_model::Rights::Edit,
     };
     let mut room = ContactsRoom::new();
     let held = ["c-fit".to_owned(), "c-deny".to_owned()];
@@ -2884,23 +2883,23 @@ fn a_hungry_book_leaves_the_later_books_their_confirmation_share() {
     // (Eight lookups: a deleted contact costs two — its batch row and its own ask — so each
     // book's share of four lookups asks two of them.)
     run.confirm_at_a_time = 8;
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = thoxmail_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         calendars: false,
         contacts: true,
         read_at: 1,
         contact_held: Some(vec![
-            mailcraft_model::sync::BookHeld {
+            thoxmail_model::sync::BookHeld {
                 book: String::new(),
                 ids: ["a-1", "a-2", "a-3", "a-4"].iter().map(|s| s.to_string()).collect(),
                 cursor: 0,
             },
-            mailcraft_model::sync::BookHeld { book: "ab-2".into(), ids: ["b-1", "b-2"].iter().map(|s| s.to_string()).collect(), cursor: 0 },
+            thoxmail_model::sync::BookHeld { book: "ab-2".into(), ids: ["b-1", "b-2"].iter().map(|s| s.to_string()).collect(), cursor: 0 },
         ]),
         ..Default::default()
     };
-    let mut out = mailcraft_model::sync::EwsDirectoryResult::default();
+    let mut out = thoxmail_model::sync::EwsDirectoryResult::default();
     let Some(Ok(())) = crate::standin::block_on(run.read_contacts(&request, None, &mut out)) else { panic!("the books weren't read") };
     let a = out.contacts.iter().find(|d| d.folder.as_ref().is_some_and(|f| f.id.is_empty())).expect("the main book was read");
     assert_eq!(a.gone, ["a-1", "a-2"], "the first book asks only its share of the allowance: {:?}", a.gone);
@@ -2923,19 +2922,19 @@ fn the_confirmation_lookups_of_a_book_stay_within_its_share() {
     // the second stays unconfirmed. Each book ends on the three it was given, the second one
     // too — nothing overspent, nothing left.)
     run.confirm_at_a_time = 6;
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = thoxmail_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         calendars: false,
         contacts: true,
         read_at: 1,
         contact_held: Some(vec![
-            mailcraft_model::sync::BookHeld { book: String::new(), ids: ["a-1", "a-2"].iter().map(|s| s.to_string()).collect(), cursor: 0 },
-            mailcraft_model::sync::BookHeld { book: "ab-2".into(), ids: ["b-1", "b-2"].iter().map(|s| s.to_string()).collect(), cursor: 0 },
+            thoxmail_model::sync::BookHeld { book: String::new(), ids: ["a-1", "a-2"].iter().map(|s| s.to_string()).collect(), cursor: 0 },
+            thoxmail_model::sync::BookHeld { book: "ab-2".into(), ids: ["b-1", "b-2"].iter().map(|s| s.to_string()).collect(), cursor: 0 },
         ]),
         ..Default::default()
     };
-    let mut out = mailcraft_model::sync::EwsDirectoryResult::default();
+    let mut out = thoxmail_model::sync::EwsDirectoryResult::default();
     let Some(Ok(())) = crate::standin::block_on(run.read_contacts(&request, None, &mut out)) else { panic!("the books weren't read") };
     let a = out.contacts.iter().find(|d| d.folder.as_ref().is_some_and(|f| f.id.is_empty())).expect("the main book was read");
     assert_eq!(a.gone, ["a-1"], "the first book's lookups stop at its share of three: {:?}", a.gone);
@@ -2960,19 +2959,19 @@ fn a_book_without_held_ids_reserves_no_lookups() {
     // (The first book holds a deleted contact; the second holds none. A cursor sum of one puts
     // the first book last in the service order — it is still read first, and still gets the
     // lookups the second one doesn't need.)
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = thoxmail_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         calendars: false,
         contacts: true,
         read_at: 1,
         contact_held: Some(vec![
-            mailcraft_model::sync::BookHeld { book: String::new(), ids: vec!["a-1".into()], cursor: 1 },
-            mailcraft_model::sync::BookHeld { book: "ab-2".into(), ids: Vec::new(), cursor: 0 },
+            thoxmail_model::sync::BookHeld { book: String::new(), ids: vec!["a-1".into()], cursor: 1 },
+            thoxmail_model::sync::BookHeld { book: "ab-2".into(), ids: Vec::new(), cursor: 0 },
         ]),
         ..Default::default()
     };
-    let mut out = mailcraft_model::sync::EwsDirectoryResult::default();
+    let mut out = thoxmail_model::sync::EwsDirectoryResult::default();
     let Some(Ok(())) = crate::standin::block_on(run.read_contacts(&request, None, &mut out)) else { panic!("the books weren't read") };
     let a = out.contacts.iter().find(|d| d.folder.as_ref().is_some_and(|f| f.id.is_empty())).expect("the main book was read");
     assert_eq!(a.gone, ["a-1"], "the book with something to ask gets the lookups: {:?}", a.gone);
@@ -2996,19 +2995,19 @@ fn an_idle_book_served_first_leaves_the_lookups_to_the_one_with_something_to_ask
     // contact its listing names, so it asks nothing — and the first book's deleted contact is
     // asked about in this very refresh, not left to a later one.)
     run.confirm_at_a_time = 2;
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = thoxmail_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         calendars: false,
         contacts: true,
         read_at: 1,
         contact_held: Some(vec![
-            mailcraft_model::sync::BookHeld { book: String::new(), ids: vec!["a-1".into(), "c-1".into()], cursor: 1 },
-            mailcraft_model::sync::BookHeld { book: "ab-2".into(), ids: vec!["c-b1".into()], cursor: 0 },
+            thoxmail_model::sync::BookHeld { book: String::new(), ids: vec!["a-1".into(), "c-1".into()], cursor: 1 },
+            thoxmail_model::sync::BookHeld { book: "ab-2".into(), ids: vec!["c-b1".into()], cursor: 0 },
         ]),
         ..Default::default()
     };
-    let mut out = mailcraft_model::sync::EwsDirectoryResult::default();
+    let mut out = thoxmail_model::sync::EwsDirectoryResult::default();
     let Some(Ok(())) = crate::standin::block_on(run.read_contacts(&request, None, &mut out)) else { panic!("the books weren't read") };
     let a = out.contacts.iter().find(|d| d.folder.as_ref().is_some_and(|f| f.id.is_empty())).expect("the main book was read");
     assert_eq!(a.gone, ["a-1"], "the book with something to ask gets the lookups: {:?}", a.gone);
@@ -3022,14 +3021,14 @@ fn an_idle_book_served_first_leaves_the_lookups_to_the_one_with_something_to_ask
 /// would enter a download tagged as the own book's (CodeRabbit on #3093).
 #[test]
 fn a_contact_made_in_a_shared_book_is_not_an_own_books_candidate() {
-    use mailcraft_model::contact_sync::{ContactChangeKind, ContactOp, ContactOutcome, ContactResult, ContactsUploaded, FolderOwner};
+    use thoxmail_model::contact_sync::{ContactChangeKind, ContactOp, ContactOutcome, ContactResult, ContactsUploaded, FolderOwner};
     let made = |owner: FolderOwner, remote: &str| ContactOutcome {
         op: ContactOp { kind: ContactChangeKind::Create, owner, ..Default::default() },
         result: ContactResult::Done,
         remote: remote.into(),
         ..Default::default()
     };
-    let out = mailcraft_model::sync::EwsDirectoryResult {
+    let out = thoxmail_model::sync::EwsDirectoryResult {
         contacts_uploaded: Some(ContactsUploaded {
             outcomes: vec![made(FolderOwner::Own, "c-own"), made(FolderOwner::Person("friend@example.org".into()), "c-shared")],
             ..Default::default()
@@ -3051,23 +3050,19 @@ fn the_confirmation_service_goes_round_the_books() {
         let mut run = directory_run(&client, &exchange);
         // (One lookup for two books: whoever is read first takes it.)
         run.confirm_at_a_time = 1;
-        let request = mailcraft_model::sync::EwsDirectoryRequest {
+        let request = thoxmail_model::sync::EwsDirectoryRequest {
             account: 1,
             email: "ada@example.org".into(),
             calendars: false,
             contacts: true,
             read_at: 1,
             contact_held: Some(vec![
-                mailcraft_model::sync::BookHeld {
-                    book: String::new(),
-                    ids: ["a-1", "a-2"].iter().map(|s| s.to_string()).collect(),
-                    cursor: a_cursor,
-                },
-                mailcraft_model::sync::BookHeld { book: "ab-2".into(), ids: ["b-1", "b-2"].iter().map(|s| s.to_string()).collect(), cursor: 0 },
+                thoxmail_model::sync::BookHeld { book: String::new(), ids: ["a-1", "a-2"].iter().map(|s| s.to_string()).collect(), cursor: a_cursor },
+                thoxmail_model::sync::BookHeld { book: "ab-2".into(), ids: ["b-1", "b-2"].iter().map(|s| s.to_string()).collect(), cursor: 0 },
             ]),
             ..Default::default()
         };
-        let mut out = mailcraft_model::sync::EwsDirectoryResult::default();
+        let mut out = thoxmail_model::sync::EwsDirectoryResult::default();
         let Some(Ok(())) = crate::standin::block_on(run.read_contacts(&request, None, &mut out)) else { panic!("the books weren't read") };
         let gone = |main: bool| {
             out.contacts
@@ -3095,19 +3090,19 @@ fn the_service_going_round_leaves_the_order_of_the_reads_alone() {
     let read = |a_cursor: u64| {
         let mut run = directory_run(&client, &exchange);
         run.confirm_at_a_time = 1;
-        let request = mailcraft_model::sync::EwsDirectoryRequest {
+        let request = thoxmail_model::sync::EwsDirectoryRequest {
             account: 1,
             email: "ada@example.org".into(),
             calendars: false,
             contacts: true,
             read_at: 1,
             contact_held: Some(vec![
-                mailcraft_model::sync::BookHeld { book: String::new(), ids: vec!["a-1".into()], cursor: a_cursor },
-                mailcraft_model::sync::BookHeld { book: "ab-2".into(), ids: vec!["b-1".into()], cursor: 0 },
+                thoxmail_model::sync::BookHeld { book: String::new(), ids: vec!["a-1".into()], cursor: a_cursor },
+                thoxmail_model::sync::BookHeld { book: "ab-2".into(), ids: vec!["b-1".into()], cursor: 0 },
             ]),
             ..Default::default()
         };
-        let mut out = mailcraft_model::sync::EwsDirectoryResult::default();
+        let mut out = thoxmail_model::sync::EwsDirectoryResult::default();
         // (Room for one contact: whichever book is read first takes it.)
         let room = ContactsRoom::sized(1, MAX_CONTACT_BYTES_RUN);
         let Some(Ok(())) = crate::standin::block_on(run.read_contacts_in(&request, None, &mut out, room)) else { panic!("the books weren't read") };
@@ -3169,20 +3164,16 @@ fn a_refusing_batch_stops_the_retries_behind_it() {
     // retries of its twenty-five rows, spend exactly this — and nothing is left for the
     // second batch's rows to retry, so the guard's silence is what says the refusal stands.)
     run.confirm_at_a_time = 60;
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = thoxmail_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         calendars: false,
         contacts: true,
         read_at: 1,
-        contact_held: Some(vec![mailcraft_model::sync::BookHeld {
-            book: String::new(),
-            ids: (0..27).map(|n| format!("h-{n}")).collect(),
-            cursor: 0,
-        }]),
+        contact_held: Some(vec![thoxmail_model::sync::BookHeld { book: String::new(), ids: (0..27).map(|n| format!("h-{n}")).collect(), cursor: 0 }]),
         ..Default::default()
     };
-    let mut out = mailcraft_model::sync::EwsDirectoryResult::default();
+    let mut out = thoxmail_model::sync::EwsDirectoryResult::default();
     let Some(Ok(())) = crate::standin::block_on(run.read_contacts(&request, None, &mut out)) else { panic!("the book wasn't read") };
     let a = out.contacts.iter().find(|d| d.folder.as_ref().is_some_and(|f| f.id.is_empty())).expect("the main book was read");
     assert!(a.gone.is_empty(), "a refusal says no removal: {:?}", a.gone);
@@ -3254,7 +3245,7 @@ fn the_single_ask_refusal_moves_the_confirmation_head() {
         unread_count: None,
         child_folder_count: None,
         class: "IPF.Contact".into(),
-        rights: mailcraft_model::Rights::Edit,
+        rights: thoxmail_model::Rights::Edit,
     };
     let held: Vec<String> = ["d-refused", "d-junk", "d-gone"].iter().map(|s| s.to_string()).collect();
     let book = |cursor: u64| {
@@ -3354,19 +3345,19 @@ fn a_refusing_book_does_not_spend_the_later_books_their_share() {
     // spends its four lookups, and the second book's two deletions stand well inside the
     // four that are left (#1270 review).)
     run.confirm_at_a_time = 8;
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = thoxmail_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         calendars: false,
         contacts: true,
         read_at: 1,
         contact_held: Some(vec![
-            mailcraft_model::sync::BookHeld { book: String::new(), ids: ["a-x", "a-y"].iter().map(|s| s.to_string()).collect(), cursor: 0 },
-            mailcraft_model::sync::BookHeld { book: "ab-2".into(), ids: ["b-1", "b-2"].iter().map(|s| s.to_string()).collect(), cursor: 0 },
+            thoxmail_model::sync::BookHeld { book: String::new(), ids: ["a-x", "a-y"].iter().map(|s| s.to_string()).collect(), cursor: 0 },
+            thoxmail_model::sync::BookHeld { book: "ab-2".into(), ids: ["b-1", "b-2"].iter().map(|s| s.to_string()).collect(), cursor: 0 },
         ]),
         ..Default::default()
     };
-    let mut out = mailcraft_model::sync::EwsDirectoryResult::default();
+    let mut out = thoxmail_model::sync::EwsDirectoryResult::default();
     let Some(Ok(())) = crate::standin::block_on(run.read_contacts(&request, None, &mut out)) else { panic!("the books weren't read") };
     let a = out.contacts.iter().find(|d| d.folder.as_ref().is_some_and(|f| f.id.is_empty())).expect("the main book was read");
     assert!(a.gone.is_empty(), "a refusal says no removal: {:?}", a.gone);
@@ -3384,8 +3375,8 @@ fn a_refusing_book_does_not_spend_the_later_books_their_share() {
 /// against it would refuse the whole change.
 #[test]
 fn an_address_change_names_the_country_by_the_schemas_uri() {
-    use mailcraft_model::PostalAddress;
-    use mailcraft_model::contact_sync::{ContactChangeKind, ContactField, ContactOp, ContactResult, ContactsUpload};
+    use thoxmail_model::PostalAddress;
+    use thoxmail_model::contact_sync::{ContactChangeKind, ContactField, ContactOp, ContactResult, ContactsUpload};
 
     use super::rules_tests::{Script, ok};
 
@@ -3416,7 +3407,7 @@ fn an_address_change_names_the_country_by_the_schemas_uri() {
     };
     let server = Script::new(&[ok("UpdateItem", r#"<t:Contact><t:ItemId Id="c-1" ChangeKey="k-2"/></t:Contact>"#)]);
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new("test")).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = thoxmail_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         contact_changes: Some(ContactsUpload { account: 1, email: "ada@example.org".into(), ops: vec![op] }),

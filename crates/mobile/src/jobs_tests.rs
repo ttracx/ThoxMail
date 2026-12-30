@@ -8,16 +8,16 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use mailcraft_engine::sync_driver::Permission as Perm;
-use mailcraft_host::graph::{GraphRequest, GraphResult};
-use mailcraft_host::tasks::{TasksJob, TasksResult};
-use mailcraft_model::remote::{EventsDownload, RemoteEvent};
-use mailcraft_model::remote_tasks::{RemoteTask, RemoteTaskList, TasksDownload};
 use serde_json::json;
+use thoxmail_engine::sync_driver::Permission as Perm;
+use thoxmail_host::graph::{GraphRequest, GraphResult};
+use thoxmail_host::tasks::{TasksJob, TasksResult};
+use thoxmail_model::remote::{EventsDownload, RemoteEvent};
+use thoxmail_model::remote_tasks::{RemoteTask, RemoteTaskList, TasksDownload};
 
-use mailcraft_engine::Session;
-use mailcraft_host::secrets::secret_key;
-use mailcraft_host::sync::SendReceive;
+use thoxmail_engine::Session;
+use thoxmail_host::secrets::secret_key;
+use thoxmail_host::sync::SendReceive;
 
 use crate::fake_tests::{FakePlatform, block_on};
 use crate::jobs::Runners;
@@ -38,7 +38,7 @@ fn runners(seen: Arc<Seen>, consent: bool) -> Runners {
     Runners {
         calendar: Arc::new(move |req: GraphRequest| {
             let (from, to) = req.calendar.unwrap_or_default();
-            let start = mailcraft_time::now() + 2 * 3600;
+            let start = thoxmail_time::now() + 2 * 3600;
             let events = EventsDownload {
                 account: req.account.id,
                 email: req.account.email.clone(),
@@ -272,7 +272,7 @@ fn a_calendar_that_came_with_somebody_elses_sign_in_is_not_taken_in() {
         calendar: Arc::new(move |req| {
             let mut result = calendar(req);
             result.tokens =
-                Some(mailcraft_model::sync::Tokens { refresh: "bobs-refresh".into(), email: "bob@elsewhere.example".into(), ..Default::default() });
+                Some(thoxmail_model::sync::Tokens { refresh: "bobs-refresh".into(), email: "bob@elsewhere.example".into(), ..Default::default() });
             result
         }),
         tasks: inner.tasks,
@@ -348,7 +348,7 @@ fn to_dos_that_came_with_somebody_elses_sign_in_are_refused_whole() {
         tasks: Arc::new(move |job| {
             let mut result = tasks(job);
             result.tokens =
-                Some(mailcraft_model::sync::Tokens { refresh: "bobs-refresh".into(), email: "bob@elsewhere.example".into(), ..Default::default() });
+                Some(thoxmail_model::sync::Tokens { refresh: "bobs-refresh".into(), email: "bob@elsewhere.example".into(), ..Default::default() });
             result
         }),
     });

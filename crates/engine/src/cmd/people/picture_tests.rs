@@ -3,9 +3,9 @@
 //! A contact's picture through the commands: imported from a card, said to exist (never handed
 //! over) to an agent, kept by an edit, a merge and a server's download, written back on export.
 
-use mailcraft_model::remote::{ContactsDownload, RemoteContact};
-use mailcraft_model::{Contact, ContactPicture, Id, Labeled};
 use serde_json::{Value, json};
+use thoxmail_model::remote::{ContactsDownload, RemoteContact};
+use thoxmail_model::{Contact, ContactPicture, Id, Labeled};
 
 use crate::Session;
 use crate::cmd::base64_encode;
@@ -61,7 +61,7 @@ fn an_edit_keeps_the_picture_and_forwarding_the_card_carries_it() {
     run(&mut s, "people.edit", json!({"id": id, "title": "Archivist", "picture": "ignored"}));
     let c = s.mailbox.contact(id).unwrap();
     assert_eq!((c.title.as_str(), c.picture.is_some()), ("Archivist", true));
-    assert!(mailcraft_vcard::write(&[c]).contains("PHOTO;ENCODING=b;TYPE=PNG:"));
+    assert!(thoxmail_vcard::write(&[c]).contains("PHOTO;ENCODING=b;TYPE=PNG:"));
 }
 
 #[test]

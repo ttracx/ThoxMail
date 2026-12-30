@@ -7,7 +7,7 @@
 //! text too, which change nothing of the text.
 #![no_main]
 
-use mailcraft_html::{Block, BlockKind};
+use thoxmail_html::{Block, BlockKind};
 
 /// The bytes of text, links and fonts the blocks hold, counted once per span or picture.
 fn held(blocks: &[Block], depth: usize) -> usize {
@@ -45,23 +45,23 @@ fn text(blocks: &[Block], depth: usize, out: &mut String) {
 
 libfuzzer_sys::fuzz_target!(|data: &[u8]| {
     let html = String::from_utf8_lossy(data);
-    let blocks = mailcraft_html::parse(&html);
+    let blocks = thoxmail_html::parse(&html);
     let held = held(&blocks, 0);
     assert!(held <= 8 * html.len() + 64 * 1024, "{held} bytes held from {} of input", html.len());
     // Addresses in the text made into links, for a message that is read: the same text, still
     // a small multiple of the input.
     let mut linked = blocks.clone();
-    mailcraft_html::link_addresses(&mut linked);
+    thoxmail_html::link_addresses(&mut linked);
     let (mut before, mut after) = (String::new(), String::new());
     text(&blocks, 0, &mut before);
     text(&linked, 0, &mut after);
     assert_eq!(before, after);
     let held = self::held(&linked, 0);
     assert!(held <= 10 * html.len() + 80 * 1024, "{held} bytes held with links from {} of input", html.len());
-    let _ = mailcraft_mime_model::rich::from_html(&html);
-    let _ = mailcraft_mime_model::rich::from_html_with_pictures(&html, &mut |_| Some(mailcraft_model::pictures::FIRST_ID));
-    let _ = mailcraft_mime_model::rich::data_pictures_as_cid(&html);
-    let quoted = mailcraft_html::quotable(&html).to_ascii_lowercase();
+    let _ = thoxmail_mime_model::rich::from_html(&html);
+    let _ = thoxmail_mime_model::rich::from_html_with_pictures(&html, &mut |_| Some(thoxmail_model::pictures::FIRST_ID));
+    let _ = thoxmail_mime_model::rich::data_pictures_as_cid(&html);
+    let quoted = thoxmail_html::quotable(&html).to_ascii_lowercase();
     for tag in ["<script", "<style", "<iframe", "<object", "<embed"] {
         assert!(!quoted.contains(tag), "{tag} carried");
     }

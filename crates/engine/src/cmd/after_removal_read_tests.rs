@@ -4,9 +4,9 @@
 //! Junk, snoozed) is read as one the owner steps to is (#2004, #2624): marked read when the
 //! reading pane shows it and File › Options marks opened mail read, or once its seconds are up.
 
-use mailcraft_model::{Address, Attachment, FolderKind, HeaderBlock, HeaderLine, Id, Message};
-use mailcraft_time::{Date, DateTime};
 use serde_json::{Value, json};
+use thoxmail_model::{Address, Attachment, FolderKind, HeaderBlock, HeaderLine, Id, Message};
+use thoxmail_time::{Date, DateTime};
 
 use crate::{Session, sample};
 

@@ -14,8 +14,8 @@
 //! All of it is hostile: it comes from a mailbox file, or from a host's answer.
 //! [`ReminderAction::tidy`] cuts it to size before any of it is kept or sent.
 
-use mailcraft_time::Timestamp;
 use serde::{Deserialize, Serialize};
+use thoxmail_time::Timestamp;
 
 use crate::Id;
 use crate::remote::{EventResult, key, line};

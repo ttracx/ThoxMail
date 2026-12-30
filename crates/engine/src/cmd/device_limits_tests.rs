@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Device limits (MB3.16): the setting.
 
-use mailcraft_model::device_limits::{MIN_STORAGE, PHONE_STORAGE};
 use serde_json::json;
+use thoxmail_model::device_limits::{MIN_STORAGE, PHONE_STORAGE};
 
 use crate::Session;
 
@@ -47,7 +47,7 @@ fn account_edit_takes_the_one_megabyte_step() {
     let mut s = Session::empty();
     let id = s.run("account.add", &json!({"email": "owner@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
     s.run("account.edit", &json!({"id": id, "downloadInFull": "upTo1Mb"})).unwrap();
-    assert_eq!(s.mailbox.account(id).unwrap().download_in_full, mailcraft_model::DownloadInFull::UpTo1Mb);
+    assert_eq!(s.mailbox.account(id).unwrap().download_in_full, thoxmail_model::DownloadInFull::UpTo1Mb);
 }
 
 /// 2027-01-15.
@@ -55,7 +55,7 @@ pub(super) const NOW: i64 = 1_800_000_000;
 
 /// A session at [`NOW`] with a Microsoft account keeping a month, whose Inbox the server has.
 pub(super) fn graph_session() -> (Session, u64, u64) {
-    use mailcraft_model::{FolderKind, Mailbox, ServerFolder};
+    use thoxmail_model::{FolderKind, Mailbox, ServerFolder};
     let mut s = Session::at(Mailbox::with_local_account("", ""), NOW, 0);
     let account = s.run("account.add", &json!({"email": "owner@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
     s.run("account.edit", &json!({"id": account, "keepOffline": "1m"})).unwrap();
@@ -76,7 +76,7 @@ fn only_a_phone_asks_its_server_for_the_windows_mail_alone() {
     assert_eq!(request.since, None, "a computer lists everything");
     s.run("account.deviceLimits", &json!({"storage": PHONE_STORAGE})).unwrap();
     let request = crate::cmd::graph_mail::graph_mail_request(&s, account).unwrap();
-    assert_eq!(request.since, mailcraft_model::KeepOffline::Month1.since(NOW));
+    assert_eq!(request.since, thoxmail_model::KeepOffline::Month1.since(NOW));
     assert_eq!(crate::cmd::graph_mail::graph_inbox_request(&s, account).unwrap().since, request.since);
 }
 
@@ -96,7 +96,7 @@ fn a_longer_window_on_a_phone_lists_the_folders_afresh_and_a_shorter_one_does_no
     assert!(link.afresh && link.link.is_empty(), "the old link is never followed");
     assert!(crate::cmd::graph_mail::graph_inbox_request(&s, account).is_none(), "the whole run lists it");
     // A page of the new listing taken in: it goes on from there.
-    let page = mailcraft_model::sync::MessagePage {
+    let page = thoxmail_model::sync::MessagePage {
         folder: "in".into(),
         link: "https://graph.microsoft.com/v1.0/x?$deltatoken=2".into(),
         afresh: true,
@@ -114,8 +114,8 @@ const DAY: i64 = 86_400;
 /// A message of `account` in `folder` (the server's "in" unless it is another), received
 /// `days_ago`, with `body` bytes of text; its id.
 pub(super) fn add(s: &mut Session, account: u64, folder: u64, days_ago: i64, body: usize) -> u64 {
-    use mailcraft_model::sync::ServerMessage;
-    use mailcraft_model::{Body, Message};
+    use thoxmail_model::sync::ServerMessage;
+    use thoxmail_model::{Body, Message};
     let server_folder = s.mailbox.folder(folder).and_then(|f| f.server.as_ref()).map_or("in".to_string(), |f| f.id.clone());
     let server = ServerMessage { id: format!("M{}", s.mailbox.messages.len() + 1), folder: server_folder, ..Default::default() };
     let body = Body { text: "x".repeat(body), html: None };
@@ -124,7 +124,7 @@ pub(super) fn add(s: &mut Session, account: u64, folder: u64, days_ago: i64, bod
 
 #[test]
 fn mail_older_than_the_window_leaves_a_phone_but_never_what_the_server_lacks() {
-    use mailcraft_model::FolderKind;
+    use thoxmail_model::FolderKind;
     let (mut s, account, inbox) = graph_session();
     let recent = add(&mut s, account, inbox, 2, 10);
     let old = add(&mut s, account, inbox, 60, 10);
@@ -134,7 +134,7 @@ fn mail_older_than_the_window_leaves_a_phone_but_never_what_the_server_lacks() {
     let outbox = s.mailbox.folder_of_kind(account, FolderKind::Outbox).unwrap();
     let draft = add(&mut s, account, drafts, 60, 10);
     let waiting = add(&mut s, account, outbox, 60, 10);
-    let mut unsent = mailcraft_model::Message { account, folder: inbox, received: NOW - 90 * DAY, ..Default::default() };
+    let mut unsent = thoxmail_model::Message { account, folder: inbox, received: NOW - 90 * DAY, ..Default::default() };
     unsent.subject = "only here".into();
     let unsent = s.mailbox.add_message(unsent).unwrap();
     // A computer keeps it all.
@@ -192,7 +192,7 @@ fn the_message_shown_never_leaves() {
 
 #[test]
 fn a_page_of_an_earlier_listing_never_meets_a_later_request_to_list_afresh() {
-    use mailcraft_model::sync::MessagePage;
+    use thoxmail_model::sync::MessagePage;
     let (mut s, account, inbox) = graph_session();
     s.run("account.deviceLimits", &json!({"storage": PHONE_STORAGE})).unwrap();
     let relisting = |s: &Session| s.mailbox.folder(inbox).unwrap().server.as_ref().unwrap().relist;
@@ -228,15 +228,15 @@ fn a_device_with_no_limits_starts_from_the_phones_when_one_is_set() {
     let mut s = Session::empty();
     s.run("account.deviceLimits", &json!({"storage": MIN_STORAGE})).unwrap();
     let l = s.mailbox.device_limits.unwrap();
-    assert_eq!(l.defaults, mailcraft_model::PHONE_DEFAULTS, "not moved to the defaults again at the next open");
-    assert_eq!(l.messages, mailcraft_model::DeviceLimits::phone(None).messages);
+    assert_eq!(l.defaults, thoxmail_model::PHONE_DEFAULTS, "not moved to the defaults again at the next open");
+    assert_eq!(l.messages, thoxmail_model::DeviceLimits::phone(None).messages);
 }
 
 #[test]
 fn a_message_with_a_change_waiting_stays_however_many_changes_wait() {
     let (mut s, account, inbox) = graph_session();
     // One more than a request carries: the last in line is as safe as the first.
-    let ids: Vec<u64> = (0..=mailcraft_model::sync::MAX_MESSAGE_CHANGES)
+    let ids: Vec<u64> = (0..=thoxmail_model::sync::MAX_MESSAGE_CHANGES)
         .map(|_| {
             let id = add(&mut s, account, inbox, 60, 0);
             s.mailbox.message_mut(id).unwrap().read = true; // the server still has it unread
@@ -271,7 +271,7 @@ fn thinning_counts_only_what_it_releases_so_the_cap_is_met() {
 /// #2804: what no server is told of a message would go with it for good.
 #[test]
 fn mail_the_owner_gave_something_only_this_device_knows_never_leaves() {
-    use mailcraft_model::{FollowUp, Message, Snooze};
+    use thoxmail_model::{FollowUp, Message, Snooze};
     let (mut s, account, inbox) = graph_session();
     s.run("account.edit", &json!({"id": account, "keepOffline": "all"})).unwrap();
     s.run("account.deviceLimits", &json!({"messages": 2000})).unwrap();
@@ -293,8 +293,8 @@ fn mail_the_owner_gave_something_only_this_device_knows_never_leaves() {
 /// #2804: a run is told what fits, and long lists of names count for what they take.
 #[test]
 fn the_room_a_run_is_given_is_what_is_left_of_both_caps() {
-    use mailcraft_model::Address;
-    use mailcraft_model::device_limits::DeviceRoom;
+    use thoxmail_model::Address;
+    use thoxmail_model::device_limits::DeviceRoom;
     let (mut s, account, inbox) = graph_session();
     assert_eq!(crate::cmd::device_limits::room(&s), None, "a computer has none");
     s.run("account.edit", &json!({"id": account, "keepOffline": "all"})).unwrap();
@@ -336,7 +336,7 @@ fn new_inbox_mail_stays_though_mail_that_may_not_leave_fills_the_cap() {
 /// A session at [`NOW`] on a device with `storage` bytes for mail, with an IMAP account keeping a
 /// month, whose Inbox follows the server's; the Inbox too.
 fn imap_session(storage: u64) -> (Session, u64, u64) {
-    use mailcraft_model::{FolderKind, Mailbox};
+    use thoxmail_model::{FolderKind, Mailbox};
     let mut s = Session::at(Mailbox::with_local_account("", ""), NOW, 0);
     let server = json!({"email": "ada@mail.example", "incoming": {"host": "imap.mail.example"}});
     let account = s.run("account.add", &server).unwrap()["id"].as_u64().unwrap();
@@ -350,7 +350,7 @@ fn imap_session(storage: u64) -> (Session, u64, u64) {
 
 /// Message `uid` of that Inbox, received `days_ago`, whole here with a file of `file` bytes.
 fn on_imap(s: &mut Session, (account, folder): (u64, u64), uid: u32, days_ago: i64, file: usize) -> u64 {
-    use mailcraft_model::{Attachment, Body, Message};
+    use thoxmail_model::{Attachment, Body, Message};
     let attachments = vec![Attachment::new("survey.bin", "application/octet-stream", vec![7; file])];
     let body = Body { text: "Hello".into(), html: None };
     let received = NOW - days_ago * DAY;
@@ -381,7 +381,7 @@ fn a_message_too_large_to_download_again_is_never_thinned_nor_dropped() {
 /// #2804: the newest message of an Inbox stays however long its headers are, and only so many do.
 #[test]
 fn the_newest_inbox_message_stays_though_its_headers_are_long() {
-    use mailcraft_model::Address;
+    use thoxmail_model::Address;
     let (mut s, account, inbox) = graph_session();
     s.run("account.edit", &json!({"id": account, "keepOffline": "all"})).unwrap();
     s.run("account.deviceLimits", &json!({"messages": 2000})).unwrap();
@@ -395,7 +395,7 @@ fn the_newest_inbox_message_stays_though_its_headers_are_long() {
         s.mailbox.message_mut(id).unwrap().to = to.clone();
         id
     });
-    assert!(mailcraft_model::device_limits::weight(s.mailbox.message(newest).unwrap()) > mailcraft_model::device_limits::LEAST_NEW);
+    assert!(thoxmail_model::device_limits::weight(s.mailbox.message(newest).unwrap()) > thoxmail_model::device_limits::LEAST_NEW);
     s.run("account.trimDevice", &json!({})).unwrap();
     assert!(s.mailbox.message(newest).is_some());
     assert!(s.mailbox.message(older).is_none(), "the count is spent by the newest");
@@ -406,7 +406,7 @@ fn the_newest_inbox_message_stays_though_its_headers_are_long() {
 #[test]
 fn the_background_never_asks_again_for_what_trimming_would_take_back() {
     use super::imap_fetch::imap_fetch_request;
-    use mailcraft_model::Attachment;
+    use thoxmail_model::Attachment;
     let (mut s, account, inbox) = imap_session(MIN_STORAGE);
     let at = (account, inbox);
     let ids: Vec<u64> = (1..=8).map(|uid| on_imap(&mut s, at, uid, 20 - i64::from(uid), 7 << 20)).collect();
@@ -451,7 +451,7 @@ fn a_microsoft_accounts_background_leaves_what_would_not_stay_too() {
     s.run("account.deviceLimits", &json!({"storage": MIN_STORAGE})).unwrap();
     assert_eq!(asked(&s), [server(&s, new)]);
     // Messages of any size, some larger than the storage: those that fit are asked for all the same.
-    s.mailbox.account_mut(account).unwrap().download_in_full = mailcraft_model::DownloadInFull::Everything;
+    s.mailbox.account_mut(account).unwrap().download_in_full = thoxmail_model::DownloadInFull::Everything;
     s.mailbox.messages.retain(|id, _| [old, new].contains(id));
     assert_eq!(asked(&s), [server(&s, new), server(&s, old)]);
     assert_eq!(super::device_limits::largest_whole(&s), MIN_STORAGE / 2);

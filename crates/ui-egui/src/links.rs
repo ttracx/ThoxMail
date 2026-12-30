@@ -1,18 +1,18 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! A link from somebody else, as it is opened and as its address is copied: without its tracking
-//! codes ([`mailcraft_link::without_tracking_codes`]) while the owner has that on. What is read,
+//! codes ([`thoxmail_link::without_tracking_codes`]) while the owner has that on. What is read,
 //! quoted, sent and saved keeps the link as it was written. Every such place comes through here;
-//! joining a meeting, unsubscribing, updates and MailCraft's own links don't, and [`Rules`] says
+//! joining a meeting, unsubscribing, updates and ThoxMail's own links don't, and [`Rules`] says
 //! which links of a text that is shown are never touched: the owner's own and an invitation's.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use egui::{Key, Modifiers, OpenUrl, Popup, Response};
-use mailcraft_html::{Block, BlockKind};
-use mailcraft_link::{WebLink, without_tracking_codes};
-use mailcraft_model::{Body, Message};
+use thoxmail_html::{Block, BlockKind};
+use thoxmail_link::{WebLink, without_tracking_codes};
+use thoxmail_model::{Body, Message};
 
 use crate::MailApp;
 use crate::reading::Place;
@@ -40,7 +40,7 @@ impl Rules {
     /// The rules for the links of `message`.
     pub fn of(on: bool, message: &Message) -> Rules {
         let untouched = message.attachments.iter().any(|a| a.is_calendar() || a.kept_meeting.is_some());
-        let keep = message.header_values("List-Unsubscribe").take(MAX_HEADERS).flat_map(mailcraft_model::unsubscribe::addresses).collect();
+        let keep = message.header_values("List-Unsubscribe").take(MAX_HEADERS).flat_map(thoxmail_model::unsubscribe::addresses).collect();
         Rules { on, keep, untouched }
     }
 
@@ -102,7 +102,7 @@ pub(crate) fn from_original(app: &MailApp, url: &str) -> Option<String> {
 fn targets(app: &MailApp, message: &Message) -> Arc<HashSet<String>> {
     let on_disk = message.kept.as_deref().map(|k| (k.text, k.html));
     let of = egui::Id::unique((message.id, message.body.html.as_deref(), message.body.text.as_str(), on_disk));
-    let key = egui::Id::unique("mailcraft-original-links");
+    let key = egui::Id::unique("thoxmail-original-links");
     if let Some((was, targets)) = app.ctx.as_ref().and_then(|ctx| ctx.data(|d| d.get_temp::<(egui::Id, Arc<HashSet<String>>)>(key)))
         && was == of
     {
@@ -121,12 +121,12 @@ fn targets(app: &MailApp, message: &Message) -> Arc<HashSet<String>> {
 fn link_targets(body: &Body) -> HashSet<String> {
     let html = body.html.as_deref().unwrap_or("");
     let plain = body.text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
-    let plain = mailcraft_html::parse(&format!("<pre>{plain}</pre>"));
-    let looks = mailcraft_html::media_envs(&mailcraft_html::media_lists(html)).0;
+    let plain = thoxmail_html::parse(&format!("<pre>{plain}</pre>"));
+    let looks = thoxmail_html::media_envs(&thoxmail_html::media_lists(html)).0;
     // A link cut into many spans is one string, shared: taken once, however long it is.
     let mut found: HashMap<*const u8, Arc<str>> = HashMap::new();
-    for mut blocks in looks.iter().map(|env| mailcraft_html::parse_in(html, env).blocks).chain([plain]) {
-        mailcraft_html::link_addresses(&mut blocks);
+    for mut blocks in looks.iter().map(|env| thoxmail_html::parse_in(html, env).blocks).chain([plain]) {
+        thoxmail_html::link_addresses(&mut blocks);
         gather(&blocks, &mut found);
     }
     found.values().filter_map(|to| WebLink::parse(to)).map(WebLink::into_string).collect()

@@ -7,9 +7,9 @@
 use std::sync::mpsc;
 
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use mailcraft_engine::agent::{Access, Class, access};
-use mailcraft_model::{DavCollectionState, Id};
 use serde_json::json;
+use thoxmail_engine::agent::{Access, Class, access};
+use thoxmail_model::{DavCollectionState, Id};
 
 use crate::dav_settings::COMMAND;
 use crate::dialogs::Dialog;
@@ -88,10 +88,10 @@ fn it_is_about_the_kinds_there_are() {
         } else {
             dav.contact_homes.clear();
         }
-        let base = mailcraft_model::Event { title: "Lunch".into(), ..Default::default() };
-        w.state_mut().session.mailbox.event_changes.push(mailcraft_model::remote::EventChange {
+        let base = thoxmail_model::Event { title: "Lunch".into(), ..Default::default() };
+        w.state_mut().session.mailbox.event_changes.push(thoxmail_model::remote::EventChange {
             account: ids[0],
-            kind: mailcraft_model::remote::EventChangeKind::Delete,
+            kind: thoxmail_model::remote::EventChangeKind::Delete,
             remote: format!("{CAL}work/1.ics"),
             base: Some(Box::new(base)),
             ..Default::default()
@@ -267,7 +267,7 @@ fn the_settings_fit_the_smallest_window_and_the_keyboard_reaches_all_of_it() {
     *d.password.text_mut() = "invented".into();
     d.password_typed();
     d.waits = Some(12);
-    d.error = tl!("MailCraft is still removing the old password for this server. Try Save again in a moment.").to_string();
+    d.error = tl!("ThoxMail is still removing the old password for this server. Try Save again in a moment.").to_string();
     w.run_steps(8);
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, MIN_SIZE);
     let dialog = w.ctx.memory(|m| m.area_rect(crate::keys::dialog_layer().id)).unwrap();

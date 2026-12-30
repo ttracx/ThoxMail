@@ -20,8 +20,8 @@
 //! One job at a time per account, on a thread of the host's; its answer is taken in on the
 //! session's thread at the driver's next wake, so the mailbox has one writer. The owner's opens
 //! and searches wait in a small queue ([`QUEUE`]) ahead of the background. A job's Graph token is
-//! Send/Receive's ([`mailcraft_host::sync::SendReceive::mail_access`]), as is an IMAP account's
-//! password or token ([`mailcraft_host::sync::SendReceive::imap_access`]); a token it renewed goes
+//! Send/Receive's ([`thoxmail_host::sync::SendReceive::mail_access`]), as is an IMAP account's
+//! password or token ([`thoxmail_host::sync::SendReceive::imap_access`]); a token it renewed goes
 //! back to Send/Receive, which keeps the newest refresh token as a round does.
 //!
 //! Nothing half: a job that is called off (shutdown, the account removed, the sign-ins forgotten,
@@ -33,16 +33,16 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use mailcraft_engine::cmd::{device_limits, graph_mail, imap_fetch, search_server};
-use mailcraft_engine::sync_driver::SignInFor;
-use mailcraft_engine::{CmdError, Session};
-use mailcraft_host::NetworkState;
-use mailcraft_host::fetch::Renewal;
-use mailcraft_host::imap::Credential;
-use mailcraft_host::sync::Adopted;
-use mailcraft_model::secret::Secret;
-use mailcraft_model::sync::{GraphFetchRequest, GraphFetchResult, GraphSearchRequest, GraphSearchResult, ImapFetchRequest};
-use mailcraft_model::{Account, AccountKind, Id};
+use thoxmail_engine::cmd::{device_limits, graph_mail, imap_fetch, search_server};
+use thoxmail_engine::sync_driver::SignInFor;
+use thoxmail_engine::{CmdError, Session};
+use thoxmail_host::NetworkState;
+use thoxmail_host::fetch::Renewal;
+use thoxmail_host::imap::Credential;
+use thoxmail_host::sync::Adopted;
+use thoxmail_model::secret::Secret;
+use thoxmail_model::sync::{GraphFetchRequest, GraphFetchResult, GraphSearchRequest, GraphSearchResult, ImapFetchRequest};
+use thoxmail_model::{Account, AccountKind, Id};
 
 use crate::CoreError;
 use crate::events::Event;
@@ -176,15 +176,15 @@ pub(crate) fn real_runner() -> FetchRunner {
     Arc::new(|credential, work, cancel| {
         let (answer, renewal) = match (work, credential) {
             (Work::Imap(request), credential) => {
-                mailcraft_host::imap::with_credential(&request.account, credential, &mailcraft_net::oauth::refresh, |signed| {
-                    Answer::Messages(mailcraft_net::fetch_imap(&request, signed.secret(), &cancel))
+                thoxmail_host::imap::with_credential(&request.account, credential, &thoxmail_net::oauth::refresh, |signed| {
+                    Answer::Messages(thoxmail_net::fetch_imap(&request, signed.secret(), &cancel))
                 })
             }
             (Work::Messages(request), Credential::Token(access)) => {
-                mailcraft_host::fetch::with_access(access, |token| Answer::Messages(mailcraft_net::graph::fetch_messages(token, &request, &cancel)))
+                thoxmail_host::fetch::with_access(access, |token| Answer::Messages(thoxmail_net::graph::fetch_messages(token, &request, &cancel)))
             }
             (Work::Search(request), Credential::Token(access)) => {
-                mailcraft_host::fetch::with_access(access, |token| Answer::Search(mailcraft_net::graph::search_messages(token, &request)))
+                thoxmail_host::fetch::with_access(access, |token| Answer::Search(thoxmail_net::graph::search_messages(token, &request)))
             }
             // (Microsoft Graph takes no password: never one to ask it with.)
             (Work::Messages(_) | Work::Search(_), Credential::Password { .. }) => (None, Renewal::default()),
@@ -275,7 +275,7 @@ fn words(text: &'static str) -> &'static str {
 }
 
 /// What a message that couldn't come is said as, to the owner.
-pub(crate) fn failure_words(lang: mailcraft_i18n::Lang, why: FetchFailure) -> String {
+pub(crate) fn failure_words(lang: thoxmail_i18n::Lang, why: FetchFailure) -> String {
     let text = match why {
         FetchFailure::Offline => words("There is no network connection."),
         FetchFailure::SignInNeeded => words("The account has to be signed in again."),
@@ -415,7 +415,7 @@ impl SyncHost {
                 if query.is_empty() || query.len() > MAX_QUERY {
                     return Err(CoreError::BadRequest { reason: "the search is empty or too long".to_string() });
                 }
-                if mailcraft_model::search::Query::parse(&query).for_server().terms.is_empty() {
+                if thoxmail_model::search::Query::parse(&query).for_server().terms.is_empty() {
                     return Err(CoreError::Failed { reason: lang.t(words("Nothing of this search can be asked of the server.")).to_string() });
                 }
                 (query, String::new())
@@ -639,7 +639,7 @@ impl SyncHost {
         let cancel = Arc::new(AtomicBool::new(false));
         let runner = self.fetch_runner.lock().unwrap_or_else(PoisonError::into_inner).clone();
         let flag = cancel.clone();
-        let answer = self.host.run_job("mailcraft-fetch", move |_| runner(access, work, flag), || {});
+        let answer = self.host.run_job("thoxmail-fetch", move |_| runner(access, work, flag), || {});
         inner.fetch.running.insert(account, Job { what, opening: session.openings(), cancel, answer, most, password });
     }
 
@@ -767,10 +767,10 @@ impl SyncHost {
         let (too_large, missing, failed) = (result.too_large.clone(), result.missing.clone(), result.failed.clone());
         let (offline, busy) = (result.offline, result.busy_for.is_some());
         let any = !result.fetched.is_empty();
-        match mailcraft_engine::sync_driver::fetch::apply_fetch(session, result) {
+        match thoxmail_engine::sync_driver::fetch::apply_fetch(session, result) {
             // Mail a rule shows an alert for now that it is here whole (#566), or now that its
             // rules had the time to read it: told of as new mail is (#2145).
-            Ok(said) => self.rule_alerted(inner, session, mailcraft_engine::arrivals::alerts_in(&said)),
+            Ok(said) => self.rule_alerted(inner, session, thoxmail_engine::arrivals::alerts_in(&said)),
             Err(e) => log::warn!("fetch: what came couldn't be taken in: {e}"),
         }
         if any {
@@ -822,7 +822,7 @@ impl SyncHost {
         let mut answer = ServerSearchAnswer { offline: result.offline, errors: clipped(&result.errors), ..Default::default() };
         let mut added = Vec::new();
         let mut seen = std::collections::HashSet::new();
-        let mut found: Vec<&mailcraft_model::sync::GraphMessage> = result.messages.iter().take(MOST_ON_A_PAGE).collect();
+        let mut found: Vec<&thoxmail_model::sync::GraphMessage> = result.messages.iter().take(MOST_ON_A_PAGE).collect();
         found.sort_by_key(|m| std::cmp::Reverse(m.received));
         for g in found {
             let id = g.server.id.as_str();

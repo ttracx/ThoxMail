@@ -3,10 +3,10 @@
 //! Insert › Date & Time and Review › Word Count in the message being written (#507), and
 //! Review › Spelling & Grammar with the built-in dictionary (#1797).
 
-use mailcraft_i18n::Lang;
-use mailcraft_model::RichText;
-use mailcraft_time::{Date, DateTime};
 use serde_json::{Value, json};
+use thoxmail_i18n::Lang;
+use thoxmail_model::RichText;
+use thoxmail_time::{Date, DateTime};
 
 use super::writing_tools::{DATE_TIME_FORMATS, count, date_time_choices, date_time_text};
 use crate::{Session, sample};
@@ -255,7 +255,7 @@ fn spelling_accepts_only_the_built_in_language() {
         let r = run(&mut s, "review.spelling", json!({"language": lang}));
         assert_eq!(r["language"], "en-US", "{lang}");
         assert_eq!(r["dictionary"], "built-in");
-        assert_eq!(r["version"], mailcraft_spell::EN_US_VERSION);
+        assert_eq!(r["version"], thoxmail_spell::EN_US_VERSION);
         assert_eq!(words_of(&r), ["teh"]);
     }
     for lang in [json!("fr-FR"), json!("en"), json!("en-GB"), json!(""), json!(1), json!(true)] {
@@ -352,11 +352,11 @@ fn a_link_a_url_and_an_email_are_not_reported() {
 
 #[test]
 fn more_than_256_typos_is_a_partial_report() {
-    let mut s = writing(&"teh ".repeat(mailcraft_spell::MAX_ISSUES + 1));
+    let mut s = writing(&"teh ".repeat(thoxmail_spell::MAX_ISSUES + 1));
     let r = run(&mut s, "review.spelling", json!({}));
     assert_eq!(r["partial"], true);
     let issues = r["issues"].as_array().unwrap();
-    assert_eq!(issues.len(), mailcraft_spell::MAX_ISSUES);
+    assert_eq!(issues.len(), thoxmail_spell::MAX_ISSUES);
     assert!(issues.iter().all(|issue| issue["word"] == "teh" && issue["suggestions"].as_array().unwrap().len() <= 6));
 }
 

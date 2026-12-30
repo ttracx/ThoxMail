@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The organisation's whole address list (#1393): the Offline Address Book an Exchange server
 //! publishes for the mail programs of its people ([MS-OXWOAB] for where it is and how it is
-//! listed, [MS-OXOAB] for the file, read by `mailcraft-oab`).
+//! listed, [MS-OXOAB] for the file, read by `thoxmail-oab`).
 //!
 //! Three requests, each a read, each to the account's own server and nowhere else:
 //!
@@ -12,7 +12,7 @@
 //!    itself when the answer names no address of its own ([`oab_url_here`]).
 //! 2. `oab.xml` there, the table of contents ([MS-OXWOAB] 2.2.4.1): for the first address list,
 //!    the name of its full file of version 4 (`Full`, `ver="32"`), its sequence number and size.
-//! 3. That file, at most [`MAX_FILE`] bytes, unpacked and read by `mailcraft_oab` within its caps.
+//! 3. That file, at most [`MAX_FILE`] bytes, unpacked and read by `thoxmail_oab` within its caps.
 //!
 //! Of each entry only what a person is reached by and told apart by is kept, as for a look-up
 //! ([`crate::resolve`]): the name, the SMTP address, the kind of recipient, company, department,
@@ -24,8 +24,8 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use mailcraft_model::sync::{DirectoryKind, DirectoryPerson, EwsAddressList, MAX_ADDRESS_LIST, MAX_PERSON_CERTIFICATES};
-use mailcraft_oab::{Limits, Record, tag};
+use thoxmail_model::sync::{DirectoryKind, DirectoryPerson, EwsAddressList, MAX_ADDRESS_LIST, MAX_PERSON_CERTIFICATES};
+use thoxmail_oab::{Limits, Record, tag};
 
 use crate::autodiscover::{ANSWER_SCHEMA, REQUEST_SCHEMA, RESPONSE_SCHEMA};
 use crate::error::{Error, MAX_BACK_OFF_MS};
@@ -44,7 +44,7 @@ pub const MAX_FILE: usize = RESPONSE_LIMIT;
 pub const MAX_UNPACKED: usize = 256 * 1024 * 1024;
 /// The most bytes of the values kept while the file is read (the names, addresses, numbers and
 /// certificates, before the certificates are cut down to [`MAX_CERTIFICATE_BYTES`]), each value
-/// counting [`mailcraft_oab::VALUE_SLOT`] more for what it costs in memory beside its bytes.
+/// counting [`thoxmail_oab::VALUE_SLOT`] more for what it costs in memory beside its bytes.
 pub const MAX_KEPT_BYTES: usize = 128 * 1024 * 1024;
 /// The most values kept while the file is read: what the people of [`MAX_ADDRESS_LIST`] need
 /// (a name, an address, a few numbers, a handful of other addresses and certificates each, 32 on
@@ -217,12 +217,12 @@ fn certificates(record: &Record) -> Vec<Arc<Vec<u8>>> {
     let mut kept: Vec<Vec<u8>> = Vec::new();
     for id in [tag::ADDRESS_BOOK_X509_CERTIFICATE, tag::USER_X509_CERTIFICATE] {
         for blob in record.binaries(id).into_iter().take(MAX_PERSON_CERTIFICATES) {
-            let found = match mailcraft_smime::import::certificate_info(blob) {
+            let found = match thoxmail_smime::import::certificate_info(blob) {
                 Some(_) => vec![blob.to_vec()],
-                None => mailcraft_smime::import::carried_certificates(blob),
+                None => thoxmail_smime::import::carried_certificates(blob),
             };
             for der in found {
-                let own = mailcraft_smime::import::certificate_info(&der).is_some_and(|info| !info.authority);
+                let own = thoxmail_smime::import::certificate_info(&der).is_some_and(|info| !info.authority);
                 if own && !kept.contains(&der) && kept.len() < MAX_PERSON_CERTIFICATES {
                     kept.push(der);
                 }
@@ -257,7 +257,7 @@ fn wanted(property: u32) -> bool {
 /// [`MAX_ADDRESS_LIST`], or one whose values pass [`MAX_VALUES`] or [`MAX_KEPT_BYTES`], is
 /// cut where it reaches the cap: the people of the file before that are kept, and `more` says
 /// there are others.
-pub fn address_list(file: &[u8], owner: &str) -> Result<EwsAddressList, mailcraft_oab::Error> {
+pub fn address_list(file: &[u8], owner: &str) -> Result<EwsAddressList, thoxmail_oab::Error> {
     address_list_within(file, owner, MAX_ADDRESS_LIST, MAX_VALUES, MAX_KEPT_BYTES)
 }
 
@@ -270,7 +270,7 @@ fn smtp_proxies(record: &Record) -> impl Iterator<Item = &str> {
 /// What the entry of the account whose address is `owner` says its mailbox takes mail at besides
 /// that address: the SMTP address and SMTP proxy addresses of the first mailbox entry (a
 /// person's, or one whose kind isn't said) that has `owner` among them, cleaned
-/// ([`mailcraft_model::organisation::clean_server_addresses`]). `None` when no entry has it: a
+/// ([`thoxmail_model::organisation::clean_server_addresses`]). `None` when no entry has it: a
 /// list, a public folder or a contact outside the organisation is never the account's.
 pub fn own_addresses(records: &[Record], owner: &str) -> Option<Vec<String>> {
     let owner = owner.trim();
@@ -283,7 +283,7 @@ pub fn own_addresses(records: &[Record], owner: &str) -> Option<Vec<String>> {
     })?;
     // (Its own SMTP address too: found by an alias, its main address is another the mailbox takes
     // mail at, whether or not its proxy addresses list it.)
-    Some(mailcraft_model::organisation::clean_server_addresses(owner, own.text(tag::SMTP_ADDRESS).into_iter().chain(smtp_proxies(own))))
+    Some(thoxmail_model::organisation::clean_server_addresses(owner, own.text(tag::SMTP_ADDRESS).into_iter().chain(smtp_proxies(own))))
 }
 
 /// [`address_list`] with its caps given.
@@ -293,9 +293,9 @@ pub(crate) fn address_list_within(
     first: usize,
     values: usize,
     kept_bytes: usize,
-) -> Result<EwsAddressList, mailcraft_oab::Error> {
+) -> Result<EwsAddressList, thoxmail_oab::Error> {
     let limits = Limits { max_output: MAX_UNPACKED, max_values: values, max_kept_bytes: kept_bytes, keep_first: Some(first), ..Limits::default() };
-    let details = mailcraft_oab::read_details_keeping(&mailcraft_oab::decompress(file, &limits)?, &limits, wanted)?;
+    let details = thoxmail_oab::read_details_keeping(&thoxmail_oab::decompress(file, &limits)?, &limits, wanted)?;
     let mut people: Vec<DirectoryPerson> = details.records.iter().filter_map(person).collect();
     let own_addresses = own_addresses(&details.records, owner);
     // (No more than `first` entries are read, so the people are never more than that.)
@@ -313,7 +313,7 @@ pub(crate) fn address_list_within(
         }
     }
     people.sort_by_cached_key(|p| (p.name.to_lowercase(), p.email.to_lowercase()));
-    let name = details.name().map(|n| mailcraft_model::sync::one_line(n, 256)).unwrap_or_default();
+    let name = details.name().map(|n| thoxmail_model::sync::one_line(n, 256)).unwrap_or_default();
     Ok(EwsAddressList { name, sequence: details.sequence().unwrap_or(0), people: people.into_iter().map(Arc::new).collect(), more, own_addresses })
 }
 
@@ -330,7 +330,7 @@ pub enum OabError {
     /// The file is larger than [`MAX_FILE`].
     TooLarge,
     /// The file can't be read.
-    File(mailcraft_oab::Error),
+    File(thoxmail_oab::Error),
     /// `cancel` was set: nobody waits for the list any more.
     Cancelled,
 }

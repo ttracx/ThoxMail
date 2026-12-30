@@ -3,24 +3,24 @@
 //! Digital signatures made at send (#30 R16, R16a, R19, R23).
 //!
 //! An account names the key it signs with and whether it always signs
-//! ([`mailcraft_model::signing::AccountSigning`], `account.setSigning`, the window's only: an agent
+//! ([`thoxmail_model::signing::AccountSigning`], `account.setSigning`, the window's only: an agent
 //! never chooses a key). A message being written follows that setting until the owner (or an
 //! agent, R23) turns Sign on or off for it (`compose.sign`); an open message follows a change of
 //! the setting meanwhile, because what it will be is worked out from both at Send and not before
 //! ([`will_sign`]). At Send the message waiting in the Outbox is given the key it goes signed
-//! with ([`mailcraft_model::Message::sign_with`]), or, when it goes unsigned with Sign left to
-//! the account's setting, marked so ([`mailcraft_model::Message::unsigned_at_send`], #2168): a
+//! with ([`thoxmail_model::Message::sign_with`]), or, when it goes unsigned with Sign left to
+//! the account's setting, marked so ([`thoxmail_model::Message::unsigned_at_send`], #2168): a
 //! change of the setting after Send changes neither. The host signs it on its way out and nothing
 //! sends it unsigned. A message that couldn't be signed is held in the Outbox with why
 //! ([`hold_unsigned`]), never sent in the clear.
 //!
-//! The engine holds no key and makes no signature: those are the host's (`apps/mailcraft`), which
+//! The engine holds no key and makes no signature: those are the host's (`apps/thoxmail`), which
 //! the browser build has none of.
 
-use mailcraft_model::digital_signature::SignatureFormat;
-use mailcraft_model::signing::{SigningKey, Unsigned};
-use mailcraft_model::{Account, AccountKind, FolderKind, Id, Mailbox};
 use serde_json::{Value, json};
+use thoxmail_model::digital_signature::SignatureFormat;
+use thoxmail_model::signing::{SigningKey, Unsigned};
+use thoxmail_model::{Account, AccountKind, FolderKind, Id, Mailbox};
 
 use super::{bad, fail, needs_compose};
 use crate::{CmdError, CmdResult, CommandSpec, Compose, Session, p};
@@ -134,7 +134,7 @@ fn set_signing(s: &mut Session, v: &Value) -> CmdResult {
 /// Hold in the Outbox of `account` the messages its host couldn't Digitally sign, each with why:
 /// none of them went, and none goes again by itself (Send Again sends it). Whether anything
 /// changed; a line for the owner for each.
-pub fn hold_unsigned(mb: &mut Mailbox, account: Id, unsigned: &[Unsigned], lang: mailcraft_i18n::Lang, said: &mut Vec<String>) -> bool {
+pub fn hold_unsigned(mb: &mut Mailbox, account: Id, unsigned: &[Unsigned], lang: thoxmail_i18n::Lang, said: &mut Vec<String>) -> bool {
     let outbox = mb.folder_of_kind(account, FolderKind::Outbox);
     let mut changed = false;
     for u in unsigned {
@@ -163,9 +163,9 @@ pub fn hold_unsigned(mb: &mut Mailbox, account: Id, unsigned: &[Unsigned], lang:
         if m.held.is_empty() {
             m.set_held(
                 if u.encrypting {
-                    mailcraft_i18n::fmt(lang.t("It couldn't be Encrypted: {why}. It wasn't sent; Send Again tries again."), &[("why", &why)])
+                    thoxmail_i18n::fmt(lang.t("It couldn't be Encrypted: {why}. It wasn't sent; Send Again tries again."), &[("why", &why)])
                 } else {
-                    mailcraft_i18n::fmt(lang.t("It couldn't be Digitally signed: {why}. It wasn't sent; Send Again tries again."), &[("why", &why)])
+                    thoxmail_i18n::fmt(lang.t("It couldn't be Digitally signed: {why}. It wasn't sent; Send Again tries again."), &[("why", &why)])
                 },
                 false,
             );
@@ -177,7 +177,7 @@ pub fn hold_unsigned(mb: &mut Mailbox, account: Id, unsigned: &[Unsigned], lang:
         } else {
             lang.t("'{subject}' couldn't be Digitally signed, so it wasn't sent: {why}. It is held in the Outbox.")
         };
-        said.push(mailcraft_i18n::fmt(template, &[("subject", &subject), ("why", &why)]));
+        said.push(thoxmail_i18n::fmt(template, &[("subject", &subject), ("why", &why)]));
     }
     changed
 }
@@ -186,7 +186,7 @@ pub fn hold_unsigned(mb: &mut Mailbox, account: Id, unsigned: &[Unsigned], lang:
 /// account always signs and it wasn't sent with Sign off, or it was sent with Sign on: whatever
 /// queued it (Send, a meeting's answer, Send Again, #704), it isn't sent unsigned while it is to
 /// be signed. What Send decided stays (#2168): one it gave a key stays to be signed, and one it
-/// queued unsigned ([`mailcraft_model::Message::unsigned_at_send`]) isn't signed because the
+/// queued unsigned ([`thoxmail_model::Message::unsigned_at_send`]) isn't signed because the
 /// account's Always was turned on since; only a message with no such record (a meeting's answer,
 /// one moved into the Outbox, one queued by a build before #2168) follows the account's setting
 /// as it is when it goes. When the account has no key that can be used (none chosen, or one that
@@ -198,13 +198,13 @@ pub fn hold_unsigned(mb: &mut Mailbox, account: Id, unsigned: &[Unsigned], lang:
 /// A message with Sign on from an account that can't sign (a JMAP account's, moved into its
 /// Outbox from another account) carries [`no_usable_key`]'s too: its run refuses it, held with
 /// why, rather than sending it unsigned.
-pub fn decided(mb: &Mailbox, m: mailcraft_model::Message, now: i64) -> mailcraft_model::Message {
+pub fn decided(mb: &Mailbox, m: thoxmail_model::Message, now: i64) -> thoxmail_model::Message {
     // (And, once it is known whom it goes to, what it is Encrypted to.)
     super::encrypting::decided(mb, signing_decided(mb, m), now)
 }
 
 /// [`decided`]'s signing half alone: the key `m` goes signed with.
-fn signing_decided(mb: &Mailbox, mut m: mailcraft_model::Message) -> mailcraft_model::Message {
+fn signing_decided(mb: &Mailbox, mut m: thoxmail_model::Message) -> thoxmail_model::Message {
     // Sign as the owner set it, else as Send decided it (#2168), else the account's Always as it
     // is now. (Sign on in a file that also says unsigned at Send stays on: never unsigned in
     // doubt.)

@@ -5,9 +5,9 @@
 //! chat history, saved searches and folders shared from other mailboxes; a folder of mail inside
 //! one of them is still listed, under the nearest folder of mail above it.
 
-use mailcraft_model::FolderKind;
-use mailcraft_model::sync::{GraphFolder, MAX_LISTED_FOLDERS};
 use serde_json::{Value, json};
+use thoxmail_model::FolderKind;
+use thoxmail_model::sync::{GraphFolder, MAX_LISTED_FOLDERS};
 
 use crate::error::Error;
 use crate::http::{HttpRequest, HttpResponse, Secret};
@@ -130,7 +130,7 @@ fn walk(folder: &Value, parent: &str, depth: usize, out: &mut Listing) {
             counted: total.is_some(),
             well_known: own,
             // (As it is kept, cleaned as every server's folder name is, #454.)
-            name_cleaned: json::raw(folder.get("name")).is_none_or(|raw| mailcraft_model::listed_folder_name(&raw).as_deref() != Some(raw.as_str())),
+            name_cleaned: json::raw(folder.get("name")).is_none_or(|raw| thoxmail_model::listed_folder_name(&raw).as_deref() != Some(raw.as_str())),
         });
         id
     };

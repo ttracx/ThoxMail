@@ -10,7 +10,7 @@
 //! marks alone becomes what it says now. A path (`C:\reports`) stays, and nothing is guessed. An
 //! event whose document isn't kept is asked for again; a contact without its card is anyway
 //! ([`super::dav_contacts`]). Of a subscribed calendar nothing is kept: its file is asked for once
-//! more, whatever its server says of it having changed ([`mailcraft_ical::READER`]).
+//! more, whatever its server says of it having changed ([`thoxmail_ical::READER`]).
 //!
 //! **No change of the owner's.** The mailbox's items are put right in place: nothing is noted for a
 //! server. Where a change waits to be sent, the server's copy it was made on is put right with it, so
@@ -20,9 +20,9 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
-use mailcraft_model::contact_sync::{ContactChange, ContactChangeKind, ContactField};
-use mailcraft_model::remote::{EventChange, EventChangeKind};
-use mailcraft_model::{Contact, DavChange, Event, Id, Mailbox, Origin, PostalAddress, origin_of};
+use thoxmail_model::contact_sync::{ContactChange, ContactChangeKind, ContactField};
+use thoxmail_model::remote::{EventChange, EventChangeKind};
+use thoxmail_model::{Contact, DavChange, Event, Id, Mailbox, Origin, PostalAddress, origin_of};
 
 use super::dav_sync::{keyed, raw, resource_of, tidy};
 use crate::Session;
@@ -144,7 +144,7 @@ fn put_sent(card: &mut Contact, right: &[ContactField], was: &Contact, now: &Con
 fn contacts(s: &mut Session) -> usize {
     let Some(file) = s.path.clone() else { return 0 };
     let ours = |mailbox: &Mailbox, o: &Origin| {
-        origin_of(&o.id).is_some() && mailbox.account(o.account).is_some_and(mailcraft_model::Account::contacts_in_dav)
+        origin_of(&o.id).is_some() && mailbox.account(o.account).is_some_and(thoxmail_model::Account::contacts_in_dav)
     };
     let noted: HashMap<Id, &ContactChange> = s.mailbox.contact_changes.iter().map(|n| (n.contact, n)).collect();
     // The server's copy of each: the one a waiting change was made on, else the contact.
@@ -228,7 +228,7 @@ fn put_event(e: &mut Event, was: &Event, now: &Event, sent: bool) -> bool {
 /// The events of the document kept for `href`, by the names they are kept under.
 fn document(s: &Session, file: &Path, account: Id, href: &str) -> Option<HashMap<String, Event>> {
     let raw = raw::read(file, account, href, "")?;
-    let mut events = keyed(href, mailcraft_ical::parse(&raw, &super::remote::offset_of(s)).events);
+    let mut events = keyed(href, thoxmail_ical::parse(&raw, &super::remote::offset_of(s)).events);
     events.iter_mut().for_each(|(_, e)| tidy(e));
     Some(events.into_iter().collect())
 }

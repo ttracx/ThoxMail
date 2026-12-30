@@ -4,14 +4,14 @@
 //! answers without reading every message (R6.2).
 //!
 //! ```text
-//! mailbox.mailcraft           the mailbox (store.rs)
-//! mailbox.mailcraft.blobs/    its content
-//! mailbox.mailcraft.words     this: for each message, the words of its subject, the names and
+//! mailbox.thoxmail           the mailbox (store.rs)
+//! mailbox.thoxmail.blobs/    its content
+//! mailbox.thoxmail.words     this: for each message, the words of its subject, the names and
 //!                             addresses it is from, to and copied to, its text and the names of
 //!                             its attachments, each with the parts of the message it is in
 //! ```
 //!
-//! - **What a word is** is the search box's ([`mailcraft_model::words`]): letters and digits,
+//! - **What a word is** is the search box's ([`thoxmail_model::words`]): letters and digits,
 //!   case and accents folded. A search word finds the words that start with it, in the parts of
 //!   the message its keyword names (`from:`) or in any of them.
 //! - **Derived data.** Everything in it can be worked out again from the mailbox, so it is never
@@ -25,7 +25,7 @@
 //!   the slots failed inserts used up (as `SLOTS` records).
 //!   When what was taken out outweighs what is left, an account is removed, or mail is found
 //!   gone that went while the file was closed (removed where no index is kept, as by
-//!   `mailcraft-cli`), the file is written again whole without it ([`Index::compact`]), to a
+//!   `thoxmail-cli`), the file is written again whole without it ([`Index::compact`]), to a
 //!   temporary file renamed over. A
 //!   record cut short at the end (the program stopped while writing) is left out, and so is
 //!   everything after it; any other damage makes the whole file go.
@@ -43,9 +43,9 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Weak};
 
-use mailcraft_model::chunk_follower::{ChangedChunk, ChunkFollower};
-use mailcraft_model::shown::ShownBudget;
-use mailcraft_model::{Id, Mailbox, Message, words};
+use thoxmail_model::chunk_follower::{ChangedChunk, ChunkFollower};
+use thoxmail_model::shown::ShownBudget;
+use thoxmail_model::{Id, Mailbox, Message, words};
 
 /// The format of the file: another number is another version, thrown away and built again.
 pub const VERSION: u32 = 2;
@@ -228,7 +228,7 @@ pub fn body_on_disk(m: &Message) -> bool {
 /// ([`Message::shown_text`]), its text and HTML read with `read` from where they are kept when they
 /// aren't in memory (a text that can't be read is taken to be empty, and so is the body when its
 /// HTML can't be: never its text part instead, which the pane may not show).
-pub fn body_text(m: &Message, read: &dyn Fn(&mailcraft_model::ContentRef) -> Option<Vec<u8>>) -> String {
+pub fn body_text(m: &Message, read: &dyn Fn(&thoxmail_model::ContentRef) -> Option<Vec<u8>>) -> String {
     let (text, html) = match kept_parts(m, read) {
         Some(parts) => parts,
         None => return String::new(),
@@ -242,9 +242,9 @@ pub fn body_text(m: &Message, read: &dyn Fn(&mailcraft_model::ContentRef) -> Opt
 /// kept on disk by its size for each look it is worked out in, and by its size once when its shown
 /// text is remembered; a read that fails is charged the size of what it was to read, once.
 /// `None`: it doesn't fit (nothing was read from disk), or the time is up.
-pub fn body_text_within(m: &Message, read: &dyn Fn(&mailcraft_model::ContentRef) -> Option<Vec<u8>>, budget: &mut ShownBudget<'_>) -> Option<String> {
+pub fn body_text_within(m: &Message, read: &dyn Fn(&thoxmail_model::ContentRef) -> Option<Vec<u8>>, budget: &mut ShownBudget<'_>) -> Option<String> {
     let kept = m.kept.as_deref();
-    let capped = |len: u64| len.min(mailcraft_html::MAX_INPUT_WITH_PICTURES as u64);
+    let capped = |len: u64| len.min(thoxmail_html::MAX_INPUT_WITH_PICTURES as u64);
     let text_len = kept.and_then(|k| k.text).filter(|_| text_kept(m)).map_or(0, |r| r.len);
     let html_len = kept.and_then(|k| k.html).filter(|_| html_kept(m)).map_or(0, |r| capped(r.len));
     let html_in_memory = if html_kept(m) { 0 } else { m.body.html.as_deref().map_or(0, |h| capped(h.len() as u64)) };
@@ -267,9 +267,9 @@ pub fn body_text_within(m: &Message, read: &dyn Fn(&mailcraft_model::ContentRef)
 
 /// The text and HTML of `m`'s body, read with `read` from where they are kept when they aren't in
 /// memory; `None` when its HTML can't be read.
-fn kept_parts(m: &Message, read: &dyn Fn(&mailcraft_model::ContentRef) -> Option<Vec<u8>>) -> Option<(String, Option<String>)> {
+fn kept_parts(m: &Message, read: &dyn Fn(&thoxmail_model::ContentRef) -> Option<Vec<u8>>) -> Option<(String, Option<String>)> {
     let kept = m.kept.as_deref();
-    let bring = |r: mailcraft_model::ContentRef| read(&r).map(|b| crate::store::text_of_bytes(&b));
+    let bring = |r: thoxmail_model::ContentRef| read(&r).map(|b| crate::store::text_of_bytes(&b));
     let text = match kept.and_then(|k| k.text).filter(|_| text_kept(m)) {
         Some(r) => bring(r).unwrap_or_default(),
         None => m.body.text.clone(),
@@ -1363,7 +1363,7 @@ fn append(file: &Path, len: u64, bytes: &[u8]) -> std::io::Result<u64> {
 pub const READ_NOW_MOST: usize = 2_000;
 
 /// Most HTML of bodies whose shown text isn't remembered read into the index itself at once
-/// (bytes, each look counting once, `mailcraft_model::shown::ShownBudget`): a sender can make one
+/// (bytes, each look counting once, `thoxmail_model::shown::ShownBudget`): a sender can make one
 /// body cost a third of a second to read, and a search waits on these. The rest is read in the
 /// background, and searched meanwhile as without an index (within the search's own budget).
 pub const READ_NOW_WORK: u64 = 16 << 20;
@@ -1387,7 +1387,7 @@ pub struct Words {
     /// words off the disk at once.
     accounts: Vec<Id>,
     /// Brought in step since its file was read: mail gone before that (removed where no index
-    /// is kept, as by `mailcraft-cli`) takes its words off the disk at the first step (#325).
+    /// is kept, as by `thoxmail-cli`) takes its words off the disk at the first step (#325).
     stepped: bool,
     /// Messages the last [`Words::in_step`] left out of the index (for the background to read).
     left: usize,
@@ -1701,7 +1701,7 @@ impl Words {
 /// mail, of which nothing is kept on this computer (#1818, #1834 review). A search finds that mail
 /// in memory, as it finds any message the index hasn't got.
 pub fn on_disk(mb: &Mailbox, m: &Message) -> bool {
-    !mb.account(m.account).is_some_and(mailcraft_model::Account::is_archive)
+    !mb.account(m.account).is_some_and(thoxmail_model::Account::is_archive)
 }
 
 impl Drop for Words {

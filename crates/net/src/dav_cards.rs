@@ -11,11 +11,11 @@
 //! because the card is another by now, the card is read back, as what the server has is what the
 //! next change is made on.
 
-use mailcraft_dav::http::HttpResponse;
-use mailcraft_dav::request::Kind;
-use mailcraft_dav::status::{self, Verdict};
-use mailcraft_model::dav_down::{MAX_READ, MAX_WRITES};
-use mailcraft_model::{DavChange, DavProblem, DavWrite, DavWriteKind, DavWriteResult, DavWritten};
+use thoxmail_dav::http::HttpResponse;
+use thoxmail_dav::request::Kind;
+use thoxmail_dav::status::{self, Verdict};
+use thoxmail_model::dav_down::{MAX_READ, MAX_WRITES};
+use thoxmail_model::{DavChange, DavProblem, DavWrite, DavWriteKind, DavWriteResult, DavWritten};
 
 use super::{Fail, Run, text_of};
 
@@ -133,8 +133,8 @@ impl Run<'_> {
             Verdict::Done if response.body().len() <= MAX_READ => {
                 let etag = etag_of(&response);
                 // (A character a fold cut in two is put back together first, as in a read: RFC 6350
-                // §3.2. Only where a `.vcf` file's is: [`mailcraft_vcard::mended`].)
-                let whole = mailcraft_vcard::mended(response.body());
+                // §3.2. Only where a `.vcf` file's is: [`thoxmail_vcard::mended`].)
+                let whole = thoxmail_vcard::mended(response.body());
                 // (One too large as text is said without it: a card that can't be read.)
                 let raw = text_of(&whole);
                 // (The run's bytes are the same as a read's: what is left is for the next one.)

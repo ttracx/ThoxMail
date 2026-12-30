@@ -4,8 +4,8 @@
 //! smaller, in the reading pane, and Ctrl with the wheel over it steps it.
 
 use egui::vec2;
-use mailcraft_engine::Session;
 use serde_json::json;
+use thoxmail_engine::Session;
 
 use super::kept;
 use crate::{MailApp, Services};
@@ -16,7 +16,7 @@ const NOW: i64 = 1_791_993_600;
 type Window = egui_kittest::Harness<'static, MailApp>;
 
 fn window() -> Window {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     let mut harness = crate::testing::TestWindow::new(1280.0, 900.0).frame_time(1.0 / 60.0).show(app);

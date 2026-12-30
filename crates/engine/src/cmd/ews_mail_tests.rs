@@ -1,15 +1,15 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! An Exchange server account (#252, E6), as the engine works out what a host should read and
-//! takes in what it brings back, with results made by hand. (Against `mailcraft-ews`'s stand-in:
-//! `apps/mailcraft/src/ews_mail_flow.rs`.)
+//! takes in what it brings back, with results made by hand. (Against `thoxmail-ews`'s stand-in:
+//! `apps/thoxmail/src/ews_mail_flow.rs`.)
 
-use mailcraft_model::sync::{
+use serde_json::json;
+use thoxmail_model::sync::{
     EwsFolderDeltas, EwsMessagePage, GraphFetched, GraphFolder, GraphMessage, MessageChange, MessageChangeDone, MessageOutcome, ReadState,
     ServerMessage,
 };
-use mailcraft_model::{Address, FlagStatus, Message};
-use serde_json::json;
+use thoxmail_model::{Address, FlagStatus, Message};
 
 use super::*;
 
@@ -346,7 +346,7 @@ fn an_account_keeps_no_more_sync_state_in_all_than_is_taken_in() {
         let id = s.mailbox.folder_by_server(account, &format!("X{n}")).unwrap();
         // (Each state is within its own size; together they are past the account's.)
         if let Some(server) = s.mailbox.folder_mut(id).unwrap().server.as_mut() {
-            server.sync_state = "s".repeat(mailcraft_model::sync::MAX_EWS_STATE);
+            server.sync_state = "s".repeat(thoxmail_model::sync::MAX_EWS_STATE);
         }
     }
     let before = s.mailbox.clone();
@@ -546,8 +546,8 @@ fn kept(sizes: &[usize], hierarchy: &str) -> (Session, Id) {
 
 #[test]
 fn an_account_keeps_exactly_the_most_sync_state_and_not_a_byte_more() {
-    let one = mailcraft_model::sync::MAX_EWS_STATE;
-    let cap = mailcraft_model::sync::MAX_EWS_STATE_BYTES;
+    let one = thoxmail_model::sync::MAX_EWS_STATE;
+    let cap = thoxmail_model::sync::MAX_EWS_STATE_BYTES;
     assert_eq!(cap, 32 * one);
     // 32 MiB exactly (32 folders at 1 MiB): a piece is taken in; 32 MiB and a byte (a 33rd folder
     // with a state of one byte): it is refused.
@@ -563,7 +563,7 @@ fn an_account_keeps_exactly_the_most_sync_state_and_not_a_byte_more() {
 
 #[test]
 fn the_new_states_of_a_result_are_counted_with_the_ones_kept() {
-    let one = mailcraft_model::sync::MAX_EWS_STATE;
+    let one = thoxmail_model::sync::MAX_EWS_STATE;
     // 31 folders at 1 MiB, one at 1 MiB less 10 bytes: 10 bytes under the most.
     let mut sizes = vec![one; 31];
     sizes.push(one - 10);
@@ -592,7 +592,7 @@ fn the_new_states_of_a_result_are_counted_with_the_ones_kept() {
 
 #[test]
 fn the_folder_lists_state_is_counted_too() {
-    let one = mailcraft_model::sync::MAX_EWS_STATE;
+    let one = thoxmail_model::sync::MAX_EWS_STATE;
     // 31 folders at 1 MiB and one at 1 MiB - 1, and a folder list at "H" (a byte): the most exactly.
     let mut sizes = vec![one; 31];
     sizes.push(one - 1);
@@ -786,8 +786,8 @@ fn listed(s: &mut Session, account: Id, afresh: bool, more: &[(&str, &str)], del
 
 /// The account's folders beside the Inbox and Sent Items, each with the one it is in, by the server's ids.
 fn places(s: &Session, account: Id) -> Vec<(String, String)> {
-    let id = |f: &mailcraft_model::Folder| f.server.as_ref().map(|server| server.id.clone());
-    let of = |f: &mailcraft_model::Folder| (id(f).unwrap(), f.parent.and_then(|p| id(s.mailbox.folder(p).unwrap())).unwrap_or_default());
+    let id = |f: &thoxmail_model::Folder| f.server.as_ref().map(|server| server.id.clone());
+    let of = |f: &thoxmail_model::Folder| (id(f).unwrap(), f.parent.and_then(|p| id(s.mailbox.folder(p).unwrap())).unwrap_or_default());
     let mut all: Vec<_> = s.mailbox.folders.iter().filter(|f| f.account == account && id(f).is_some()).map(of).collect();
     all.retain(|(id, _)| id != "F1" && id != "F2");
     all.sort();
@@ -797,7 +797,7 @@ fn places(s: &Session, account: Id) -> Vec<(String, String)> {
 /// A folder here that a list read afresh leaves out, but names as the place of another, is on the server: it
 /// stays, with its mail, and so do the folders it lies in (CodeRabbit on #3241). It went, and a move of the one
 /// in it to the top of the mailbox went up. What is left out and named by none goes, and so does what the list
-/// says is deleted. (That a run says which it names: `hierarchy_tests.rs` in `mailcraft-ews`.)
+/// says is deleted. (That a run says which it names: `hierarchy_tests.rs` in `thoxmail-ews`.)
 #[test]
 fn a_folder_that_a_list_read_afresh_names_but_leaves_out_stays() {
     type Case<'a> = (&'a str, &'a [(&'a str, &'a str)], &'a [&'a str], &'a [&'a str], &'a [(&'a str, &'a str)], bool);
@@ -826,7 +826,7 @@ fn a_folder_that_a_list_read_afresh_names_but_leaves_out_stays() {
 
 /// Where a list brings a folder again, as moved while it was read, the last holds. The first did: one moved out
 /// of a folder that was then deleted wasn't where it is on the server. One said to be deleted too stays: a delta
-/// may say that it was made again. (In a read afresh the run settles which: `hierarchy_tests.rs` in `mailcraft-ews`.)
+/// may say that it was made again. (In a read afresh the run settles which: `hierarchy_tests.rs` in `thoxmail-ews`.)
 /// And a folder whose place a delta says is deleted, without a word of the folder itself, is at the top here. No
 /// move goes up for any.
 #[test]
@@ -1130,9 +1130,9 @@ fn a_saved_file_holds_nothing_of_the_archive() {
     assert!(!written.contains("Taxes 2019") && !written.contains("AH-1"));
     assert!(written.contains("archiveOf"));
     // Nor does a copy saved elsewhere (Save As, a backup), #1818 review.
-    let dir = std::env::temp_dir().join(format!("mailcraft-archive-copy-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("thoxmail-archive-copy-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("copy.mailcraft");
+    let path = dir.join("copy.thoxmail");
     crate::store::save_single(&path, &s.mailbox).unwrap();
     // (Read as written: opening it would take the archive's folders away by itself.)
     let bytes = std::fs::read(&path).unwrap();
@@ -1182,11 +1182,11 @@ fn an_archive_said_to_be_in_exchange_online_goes() {
     assert!(!s.mailbox.account(account).unwrap().ews.as_ref().unwrap().cloud_archive);
     // Once it has gone up, the edit is taken and the archive goes.
     let changes = ews_mail_request(&s, archive, false).unwrap().changes;
-    let done: Vec<mailcraft_model::sync::FolderChangeDone> = changes
+    let done: Vec<thoxmail_model::sync::FolderChangeDone> = changes
         .into_iter()
-        .map(|change| mailcraft_model::sync::FolderChangeDone {
+        .map(|change| thoxmail_model::sync::FolderChangeDone {
             change,
-            outcome: mailcraft_model::sync::ChangeOutcome::Done { folder: folder("A1", "", "2020", FolderKind::Custom) },
+            outcome: thoxmail_model::sync::ChangeOutcome::Done { folder: folder("A1", "", "2020", FolderKind::Custom) },
         })
         .collect();
     apply_ews_mail(&mut s, EwsMailResult { changes: done, ..piece(archive) }).unwrap();
@@ -1215,11 +1215,11 @@ fn a_refused_change_is_said_but_is_no_failed_read() {
     s.run("folder.rename", &json!({"id": year, "name": "2020"})).unwrap();
     let changes = ews_mail_request(&s, archive, false).unwrap().changes;
     assert!(!changes.is_empty());
-    let refused: Vec<mailcraft_model::sync::FolderChangeDone> = changes
+    let refused: Vec<thoxmail_model::sync::FolderChangeDone> = changes
         .into_iter()
-        .map(|change| mailcraft_model::sync::FolderChangeDone {
+        .map(|change| thoxmail_model::sync::FolderChangeDone {
             change,
-            outcome: mailcraft_model::sync::ChangeOutcome::Refused { why: "a name that is taken".into() },
+            outcome: thoxmail_model::sync::ChangeOutcome::Refused { why: "a name that is taken".into() },
         })
         .collect();
     let said = apply_ews_mail(&mut s, EwsMailResult { changes: refused, ..piece(archive) }).unwrap();
@@ -1376,7 +1376,7 @@ fn a_todo_keeps_its_message_moved_into_the_archive() {
     let inbox_id = s.mailbox.folder(inbox).unwrap().server.as_ref().unwrap().id.clone();
     read(&mut s, account, page(&inbox_id, vec![mail("M1", "Kickoff", 1_700_000_000)], true, true), "S1");
     let m = here(&s, account, "M1").unwrap().id;
-    let task = s.mailbox.add_task(mailcraft_model::Task { title: "Kickoff".into(), message: Some(m), ..Default::default() });
+    let task = s.mailbox.add_task(thoxmail_model::Task { title: "Kickoff".into(), message: Some(m), ..Default::default() });
     probe(&mut s, account, ArchiveSeen::Present).unwrap();
     let archive = s.mailbox.archive_of(account).unwrap().id;
     let deltas = EwsFolderDeltas { changed: vec![folder("A1", "", "2019", FolderKind::Custom)], afresh: true, ..Default::default() };
@@ -1437,7 +1437,7 @@ fn a_todo_waiting_for_its_archived_message_isnt_taken_by_another_accounts_copy()
     let inbox_id = s.mailbox.folder(inbox).unwrap().server.as_ref().unwrap().id.clone();
     read(&mut s, account, page(&inbox_id, vec![mail("M1", "Kickoff", 1_700_000_000)], true, true), "S1");
     let m = here(&s, account, "M1").unwrap().id;
-    let task = s.mailbox.add_task(mailcraft_model::Task { title: "Kickoff".into(), message: Some(m), ..Default::default() });
+    let task = s.mailbox.add_task(thoxmail_model::Task { title: "Kickoff".into(), message: Some(m), ..Default::default() });
     probe(&mut s, account, ArchiveSeen::Present).unwrap();
     let archive = s.mailbox.archive_of(account).unwrap().id;
     let deltas = EwsFolderDeltas { changed: vec![folder("A1", "", "2019", FolderKind::Custom)], afresh: true, ..Default::default() };
@@ -1622,7 +1622,7 @@ fn mail_in_the_archive_is_answered_from_its_owner() {
     // Here whole, as its first opening brings it.
     let held = s.mailbox.message_mut(m).unwrap();
     held.unfetched = false;
-    held.body = mailcraft_model::Body { text: "The figures.".into(), html: None };
+    held.body = thoxmail_model::Body { text: "The figures.".into(), html: None };
     for command in ["mail.reply", "mail.replyAll", "mail.forward", "mail.forwardAsAttachment"] {
         s.run(command, &json!({"id": m})).unwrap();
         let c = s.compose.as_ref().unwrap();

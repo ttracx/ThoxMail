@@ -140,7 +140,7 @@ fn archive_mail_is_no_new_mail() {
     assert!(mb.counts_as_new_mail(owner) && !mb.counts_as_new_mail(archive));
 }
 
-/// An archive is written with a kind of its own, so that a MailCraft without archives keeps it
+/// An archive is written with a kind of its own, so that a ThoxMail without archives keeps it
 /// whole as an account of a kind it doesn't know, rather than reading it as a second Exchange
 /// server account and giving it folders; read back here, it is the archive it was.
 #[test]
@@ -152,7 +152,7 @@ fn an_archive_is_written_as_a_kind_of_its_own_and_read_back_as_it_was() {
     let kind_of = |id: Id| accounts.iter().find(|a| a["id"] == serde_json::json!(id)).unwrap()["kind"].clone();
     assert_eq!(kind_of(archive), "exchangeArchive");
     assert_eq!(kind_of(owner), "exchange", "its owner is written as it always was");
-    // A kind a MailCraft without archives doesn't know: kept whole there.
+    // A kind a ThoxMail without archives doesn't know: kept whole there.
     assert_eq!(serde_json::from_value::<AccountKind>(serde_json::json!("exchangeArchive")).unwrap(), AccountKind::Unknown);
     let mut read: Mailbox = serde_json::from_value(written).unwrap();
     assert!(read.repair().is_empty(), "{:?}", read.repair());
@@ -369,7 +369,7 @@ fn the_owners_rules_run_over_the_archives_mail_only_when_the_owner_runs_them() {
     assert!(mb.message(id).unwrap().read);
 }
 
-/// #2276: a rule an older MailCraft made for an online archive was in no list the Rules window
+/// #2276: a rule an older ThoxMail made for an online archive was in no list the Rules window
 /// shows and ran on no new mail: opened again, it is its owner's. One of the archive whose owner
 /// is gone goes with the archive, as an account's rules go with it.
 #[test]

@@ -8,10 +8,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use mailcraft_engine::Session;
-use mailcraft_host::SecretError;
-use mailcraft_model::{DavDownload, DavProblem, Id};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_host::SecretError;
+use thoxmail_model::{DavDownload, DavProblem, Id};
 
 use crate::{DavDone, DavJob, MailApp, SecretStore, Services};
 
@@ -54,14 +54,14 @@ type Sent = Arc<Mutex<Vec<HashMap<String, String>>>>;
 /// A window with one account whose calendar server has a password of its own (or shares the
 /// mail one), a store, and a host that notes the passwords each job was given.
 fn app(store: &Arc<Store>, separate: bool) -> (MailApp, Id, Sent) {
-    let session = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let session = Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0);
     let services = Services { secrets: Some(store.clone()), ..Services::default() };
     let mut a = MailApp::new(session, services);
     a.autosave = false;
     a.session.dav_enabled = true;
     let id = a.execute("account.add", json!({"email": "ada@example.org", "incoming": {"host": "imap.example.org"}})).unwrap()["id"].as_u64().unwrap();
     a.execute("account.davSet", json!({"id": id, "calendarHomes": [format!("{HOME}/cal/ada/")], "separatePassword": separate})).unwrap();
-    mailcraft_engine::cmd::dav_account::answer_sending(&mut a.session, id, Some(true), Some(true)).unwrap();
+    thoxmail_engine::cmd::dav_account::answer_sending(&mut a.session, id, Some(true), Some(true)).unwrap();
     let sent: Sent = Arc::default();
     let seen = sent.clone();
     a.services.dav = Some(Box::new(move |job: DavJob| {
@@ -469,7 +469,7 @@ fn no_name_is_read_for_an_account_that_may_have_no_calendar_server() {
     let store = Arc::new(Store::default());
     let (mut a, id, _) = app(&store, true);
     store.set(&key(&a, id), "own").unwrap();
-    a.session.mailbox.account_mut(id).unwrap().kind = mailcraft_model::AccountKind::Microsoft;
+    a.session.mailbox.account_mut(id).unwrap().kind = thoxmail_model::AccountKind::Microsoft;
     assert!(a.session.mailbox.account(id).unwrap().dav.is_some());
     assert!(!a.dav_secrets_first(), "no read starts");
     assert_eq!(store.asked.load(Ordering::SeqCst), 0);
@@ -483,7 +483,7 @@ fn a_contacts_servers_password_is_looked_up_only_when_it_is_read() {
     let store = Arc::new(Store::default());
     let (mut a, id, _) = app(&store, true);
     let book = "https://cards.example.org/ada/";
-    a.session.mailbox.account_mut(id).unwrap().kind = mailcraft_model::AccountKind::Exchange;
+    a.session.mailbox.account_mut(id).unwrap().kind = thoxmail_model::AccountKind::Exchange;
     a.execute("account.davSet", json!({"id": id, "calendarHomes": [], "contactHomes": [book], "separatePassword": true})).unwrap();
     assert!(!a.dav_secrets_first(), "no read starts");
     a.execute("account.davSet", json!({"id": id, "calendarHomes": [format!("{HOME}/cal/ada/")], "contactHomes": [book], "separatePassword": true}))
@@ -495,7 +495,7 @@ fn a_contacts_servers_password_is_looked_up_only_when_it_is_read() {
     let before = store.asked.load(Ordering::SeqCst);
     until_read(&mut a);
     assert_eq!(store.asked.load(Ordering::SeqCst) - before, 1, "the calendar server's alone");
-    a.session.mailbox.account_mut(id).unwrap().kind = mailcraft_model::AccountKind::Imap;
+    a.session.mailbox.account_mut(id).unwrap().kind = thoxmail_model::AccountKind::Imap;
     until_read(&mut a);
     assert_eq!(store.asked.load(Ordering::SeqCst) - before, 2, "and the contacts server's, once it is read");
 }

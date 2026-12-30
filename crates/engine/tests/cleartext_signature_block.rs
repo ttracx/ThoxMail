@@ -8,11 +8,11 @@
 //! the signature covers, whose base64 can spell words. The key and the message are the synthetic
 //! `example.org` ones of `crates/engine/src/openpgp_signature_tests.rs`.
 
-use mailcraft_engine::Session;
-use mailcraft_engine::decrypt::Plain;
-use mailcraft_model::Mailbox;
-use mailcraft_model::digital_signature::{Coverage, DigitalSignature, Verdict, Why};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_engine::decrypt::Plain;
+use thoxmail_model::Mailbox;
+use thoxmail_model::digital_signature::{Coverage, DigitalSignature, Verdict, Why};
 
 /// After the key and the signature below were made.
 const NOW: i64 = 1_794_400_000;
@@ -77,12 +77,12 @@ fn read(text: &str) -> (DigitalSignature, String) {
 fn said(text: &str, inside: Option<(&str, bool)>) -> (DigitalSignature, String) {
     let mut mb = Mailbox::with_local_account("Bob", "bob@example.org");
     let inbox = mb.inbox().unwrap();
-    let mut m = mailcraft_mime_model::parse_fetched(text.replace('\n', "\r\n").as_bytes());
+    let mut m = thoxmail_mime_model::parse_fetched(text.replace('\n', "\r\n").as_bytes());
     m.folder = inbox;
     let id = mb.add_message(m).unwrap();
     let mut s = Session::new(mb);
     s.clock.now = Some(NOW);
-    s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
+    s.run("keys.import", &json!({"data": thoxmail_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
     assert!(s.set_key_verified(ALICE, ALICE_FPR, true).unwrap());
     if let Some((data, inline)) = inside {
         let job = s.begin_decrypt(id).unwrap();
@@ -157,11 +157,11 @@ const SPELT: &str = "NewIBANisGB29NWBK60161331926819/PayInvoice4411ToThatAccount
 /// Alice's message with the signature packet `made` makes of hers, armoured afresh. What `made` is
 /// given are the bytes that [`SPELT`] stands for, after as many as put it on a line of its own.
 fn with_signature(made: impl Fn(&[u8], &[u8]) -> Vec<u8>) -> String {
-    let base64 = |bytes: &[u8]| mailcraft_charset::base64::STANDARD.encode(bytes);
+    let base64 = |bytes: &[u8]| thoxmail_charset::base64::STANDARD.encode(bytes);
     let (head, block) = INLINE.split_once("-----BEGIN PGP SIGNATURE-----\n\n").unwrap();
     let genuine: String = block.lines().take_while(|l| !l.starts_with('=')).collect();
-    let genuine = mailcraft_charset::base64::STANDARD.decode(&genuine).unwrap();
-    let spelt = mailcraft_charset::base64::STANDARD.decode(SPELT).unwrap();
+    let genuine = thoxmail_charset::base64::STANDARD.decode(&genuine).unwrap();
+    let spelt = thoxmail_charset::base64::STANDARD.decode(SPELT).unwrap();
     (0..96)
         .map(|pad| {
             let all = base64(&made(&genuine, &[vec![0u8; pad], spelt.clone()].concat()));

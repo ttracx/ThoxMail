@@ -14,15 +14,15 @@
 
 use std::cell::Cell;
 
-use mailcraft_engine::Session;
-use mailcraft_engine::sync_driver::CalendarPlan;
-use mailcraft_model::remote::{CalendarAsk, EventChangeKind, EventFields, EventOp, EventResult, EventTime, EventsUpload, OpenedWhy, opened_id};
-use mailcraft_model::sync::Tokens;
-use mailcraft_model::{Account, AccountKind, Id, OAuth, OpenedCalendar, Rights};
-use mailcraft_net::NetError;
-use mailcraft_net::graph::standin::{Access, StandIn, TOKEN};
-use mailcraft_net::oauth::{Endpoints, GraphTokens};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_engine::sync_driver::CalendarPlan;
+use thoxmail_model::remote::{CalendarAsk, EventChangeKind, EventFields, EventOp, EventResult, EventTime, EventsUpload, OpenedWhy, opened_id};
+use thoxmail_model::sync::Tokens;
+use thoxmail_model::{Account, AccountKind, Id, OAuth, OpenedCalendar, Rights};
+use thoxmail_net::NetError;
+use thoxmail_net::graph::standin::{Access, StandIn, TOKEN};
+use thoxmail_net::oauth::{Endpoints, GraphTokens};
 
 use super::groups::RenewGroups;
 use crate::calendar_job::{CalendarAuth, CalendarJobs, CalendarPolled, take_answer};
@@ -32,13 +32,8 @@ const OWNER: &str = "ada@example.org";
 const TEAM: &str = "team@example.org";
 
 fn granted() -> Result<GraphTokens, NetError> {
-    let tokens = Tokens {
-        access: TOKEN.into(),
-        refresh: "ref-2".into(),
-        expires_at: mailcraft_time::now() + 3_600,
-        email: OWNER.into(),
-        ..Default::default()
-    };
+    let tokens =
+        Tokens { access: TOKEN.into(), refresh: "ref-2".into(), expires_at: thoxmail_time::now() + 3_600, email: OWNER.into(), ..Default::default() };
     Ok(GraphTokens { tokens, extras_missing: false, covers_favorites: false })
 }
 
@@ -54,7 +49,7 @@ fn stand_in() -> StandIn {
 
 fn request(opened: Vec<OpenedCalendar>, directory: bool, asks: Vec<CalendarAsk>) -> GraphRequest {
     let account = Account { id: 4, kind: AccountKind::Microsoft, email: OWNER.into(), opened_calendars: opened, ..Default::default() };
-    let now = mailcraft_time::now();
+    let now = thoxmail_time::now();
     GraphRequest {
         account,
         oauth: OAuth { client_id: "app".into(), ..Default::default() },
@@ -85,7 +80,7 @@ fn asked_at(server: &StandIn, start: &str) -> usize {
     server.state().requests.iter().filter(|asked| asked.path.get(1..).is_some_and(|rest| rest.join("/").starts_with(start))).count()
 }
 
-fn group_calendar(result: &GraphResult) -> Option<mailcraft_model::remote::RemoteCalendar> {
+fn group_calendar(result: &GraphResult) -> Option<thoxmail_model::remote::RemoteCalendar> {
     result.calendars.as_ref()?.calendars.iter().find(|calendar| calendar.id == opened_id(TEAM)).cloned()
 }
 
@@ -94,7 +89,7 @@ fn a_groups_address_opened_for_the_first_time_is_read_at_the_group_with_its_own_
     let server = stand_in();
     let _route = server.route();
     let id = server.state().add_group(TEAM, "Team", true);
-    server.state().add_group_event(TEAM, "Sam: Off", mailcraft_time::now() + 3_600);
+    server.state().add_group_event(TEAM, "Sam: Off", thoxmail_time::now() + 3_600);
     let groups_asked = Cell::new(0);
     let renew_groups = |_: &OAuth, _: &str, write: bool| {
         groups_asked.set(groups_asked.get() + 1);
@@ -134,7 +129,7 @@ fn a_known_group_is_read_at_the_group_and_never_at_its_address() {
     let server = stand_in();
     let _route = server.route();
     let id = server.state().add_group(TEAM, "Team", true);
-    server.state().add_group_event(TEAM, "Sam: Off", mailcraft_time::now() + 3_600);
+    server.state().add_group_event(TEAM, "Sam: Off", thoxmail_time::now() + 3_600);
     // (A job that isn't the list's: the ticked group's calendar is asked for by the mailbox.)
     let asks = vec![CalendarAsk { calendar: opened_id(TEAM), series: Vec::new() }];
     let people_asked = Cell::new(0);
@@ -213,9 +208,9 @@ fn the_groups_renewed_refresh_token_goes_back_without_their_access_token() {
 fn an_address_found_to_be_a_groups_is_not_said_to_have_no_calendar_when_it_was_never_looked_up() {
     let mut request = request(Vec::new(), true, Vec::new());
     let ask = super::groups::GroupsAsk::take(&mut request, "UTC");
-    let refused = vec![mailcraft_model::remote::OpenedRefusal { address: TEAM.into(), why: OpenedWhy::IsGroup }];
+    let refused = vec![thoxmail_model::remote::OpenedRefusal { address: TEAM.into(), why: OpenedWhy::IsGroup }];
     let mut out = GraphResult {
-        calendars: Some(mailcraft_model::remote::CalendarsDownload { refused, ..Default::default() }),
+        calendars: Some(thoxmail_model::remote::CalendarsDownload { refused, ..Default::default() }),
         token_refused: true,
         ..Default::default()
     };
@@ -230,11 +225,11 @@ fn an_opened_groups_calendar_comes_down_before_the_accounts_own_when_they_fill_t
     let server = stand_in();
     let _route = server.route();
     let id = server.state().add_group(TEAM, "Team", true);
-    server.state().add_group_event(TEAM, "Sam: Off", mailcraft_time::now() + 3_600);
+    server.state().add_group_event(TEAM, "Sam: Off", thoxmail_time::now() + 3_600);
     // As many calendars of the account's own as may come down in one job, each with an event.
     for n in 0..20 {
         let calendar = server.state().add_calendar(&format!("Rota {n}"), true, false);
-        server.state().add_event(&calendar, "Shift", mailcraft_time::now() + 7_200);
+        server.state().add_event(&calendar, "Shift", thoxmail_time::now() + 7_200);
     }
     let result = graph_in_with(request(vec![opened(TEAM, &id)], true, Vec::new()), "UTC", &|_, _| granted(), &|_, _, _| granted());
     assert!(result.more_events.iter().any(|download| download.calendar == opened_id(TEAM) && !download.events.is_empty()));
@@ -252,7 +247,7 @@ fn an_opened_groups_calendar_comes_down_before_the_accounts_own_when_they_fill_t
 
 /// A change of the group's calendar, made here: an appointment an hour from now.
 fn new_event(title: &str) -> EventOp {
-    let start = mailcraft_time::now() + 3_600;
+    let start = thoxmail_time::now() + 3_600;
     EventOp {
         kind: EventChangeKind::Create,
         event: 9,
@@ -296,7 +291,7 @@ fn results(result: &GraphResult) -> Vec<EventResult> {
 /// (milliseconds) as a window does. What the job answered.
 fn run_job(s: &mut Session, account: Id, renew_groups: RenewGroups<'_>, at: f64) -> GraphResult {
     let now = s.now();
-    let changes = mailcraft_engine::cmd::remote::event_upload(s, account).ok().filter(|upload| !upload.ops.is_empty());
+    let changes = thoxmail_engine::cmd::remote::event_upload(s, account).ok().filter(|upload| !upload.ops.is_empty());
     let plan = CalendarPlan {
         account,
         push: changes.is_some(),
@@ -336,10 +331,10 @@ fn changes_wait(meanwhile: impl FnOnce(&StandIn), renew_groups: RenewGroups<'_>)
     let server = stand_in();
     let _route = server.route();
     let id = server.state().add_group(TEAM, "Team", true);
-    let now = mailcraft_time::now();
+    let now = thoxmail_time::now();
     server.state().add_group_event(TEAM, "Rota", now + 3_600);
     server.state().add_group_event(TEAM, "Drill", now + 7_200);
-    let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), now, 0);
+    let mut s = Session::at(thoxmail_model::Mailbox::with_local_account("", ""), now, 0);
     let added = s.run("account.add", &json!({"email": OWNER, "kind": "microsoft", "tenant": "organizations"})).unwrap();
     let account = added["id"].as_u64().unwrap();
     s.run("calendar.openShared", &json!({"address": TEAM})).unwrap();
@@ -374,7 +369,7 @@ fn changes_wait(meanwhile: impl FnOnce(&StandIn), renew_groups: RenewGroups<'_>)
 /// rights, to be sent when it may be changed again.
 fn held_for_rights(s: &Session, account: Id, team: Id) {
     assert!(s.mailbox.calendar(team).is_some_and(|c| !c.can_edit()), "read only for now");
-    assert_eq!(mailcraft_engine::cmd::remote::held_for_rights(&s.mailbox, account), [(team, "Team".to_string(), 3)]);
+    assert_eq!(thoxmail_engine::cmd::remote::held_for_rights(&s.mailbox, account), [(team, "Team".to_string(), 3)]);
 }
 
 #[test]
@@ -465,7 +460,7 @@ fn a_step_of_the_sign_in_the_organisation_asks_for_leaves_a_groups_changes_waiti
     // The token that may change groups is asked of the token endpoint, which wants a second
     // factor first; the one that reads them is had.
     let renew_groups = |oauth: &OAuth, refresh: &str, write: bool| match write {
-        true => mailcraft_net::oauth::refresh_graph_group_calendars_at(&endpoints, oauth, refresh, true),
+        true => thoxmail_net::oauth::refresh_graph_group_calendars_at(&endpoints, oauth, refresh, true),
         false => granted(),
     };
     let (s, account, team, result) = changes_wait(|_| {}, &renew_groups);
@@ -546,10 +541,10 @@ fn a_dismissal_beside_a_groups_change_goes_to_the_owners_own_event() {
     let _route = server.route();
     let id = server.state().add_group(TEAM, "Team", true);
     let main = server.state().main_calendar();
-    let own = server.state().add_event(&main, "Dentist", mailcraft_time::now() + 3_600);
+    let own = server.state().add_event(&main, "Dentist", thoxmail_time::now() + 3_600);
     let mut ask = with_changes(GraphRequest { calendar: None, ..request(vec![opened(TEAM, &id)], false, Vec::new()) }, vec![new_event("Rota")]);
     let dismissal =
-        mailcraft_model::remote_reminders::ReminderAction { account: 4, remote: own.clone(), at: mailcraft_time::now(), ..Default::default() };
+        thoxmail_model::remote_reminders::ReminderAction { account: 4, remote: own.clone(), at: thoxmail_time::now(), ..Default::default() };
     ask.changes.as_mut().unwrap().reminders.push(dismissal);
     let result = graph_in_with(ask, "UTC", &|_, _| granted(), &|_, _, _| granted());
     let uploaded = result.uploaded.as_ref().expect("both were answered");
@@ -570,12 +565,12 @@ fn paused_at_a_reminder(directory: bool, answer: &dyn Fn() -> Result<GraphTokens
     let _route = server.route();
     let id = server.state().add_group(TEAM, "Team", true);
     let main = server.state().main_calendar();
-    let own = server.state().add_event(&main, "Dentist", mailcraft_time::now() + 3_600);
+    let own = server.state().add_event(&main, "Dentist", thoxmail_time::now() + 3_600);
     server.state().fail_next.push(("POST /v1.0/me/events/*/dismissReminder".into(), 429, "TooManyRequests".into()));
     let ask = request(vec![opened(TEAM, &id)], directory, Vec::new());
     let mut ask = with_changes(GraphRequest { calendar: ask.calendar.filter(|_| directory), ..ask }, vec![new_event("Rota")]);
     let dismissal =
-        mailcraft_model::remote_reminders::ReminderAction { account: 4, remote: own.clone(), at: mailcraft_time::now(), ..Default::default() };
+        thoxmail_model::remote_reminders::ReminderAction { account: 4, remote: own.clone(), at: thoxmail_time::now(), ..Default::default() };
     ask.changes.as_mut().unwrap().reminders.push(dismissal);
     let renewals = std::cell::RefCell::new(Vec::new());
     let renew_groups = |_: &OAuth, _: &str, write: bool| {
@@ -586,7 +581,7 @@ fn paused_at_a_reminder(directory: bool, answer: &dyn Fn() -> Result<GraphTokens
     let uploaded = result.uploaded.as_ref().expect("the reminder was answered");
     assert_eq!(uploaded.reminders.iter().map(|o| o.result).collect::<Vec<_>>(), [EventResult::Failed], "{:?}", uploaded.reminders);
     assert!(uploaded.paused && uploaded.outcomes.is_empty(), "the group's change waits, unanswered: {:?}", uploaded.outcomes);
-    let sent = |a: &&mailcraft_net::graph::standin::Asked| a.method != "GET" && a.path.join("/").contains(&format!("groups/{id}"));
+    let sent = |a: &&thoxmail_net::graph::standin::Asked| a.method != "GET" && a.path.join("/").contains(&format!("groups/{id}"));
     assert_eq!(server.state().requests.iter().filter(sent).count(), 0, "nothing of it went up");
     let members = asked_at(&server, "me/checkMemberGroups");
     (result, renewals.into_inner(), members)
@@ -698,7 +693,7 @@ fn an_answer_queued_for_a_groups_calendar_is_refused_and_never_sent() {
         kind: EventChangeKind::Respond,
         event: 7,
         remote: "e-planning".into(),
-        response: mailcraft_model::Response::Accepted,
+        response: thoxmail_model::Response::Accepted,
         calendar: opened_id(TEAM),
         ..Default::default()
     };

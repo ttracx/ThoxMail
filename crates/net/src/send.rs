@@ -5,14 +5,14 @@
 use std::borrow::Cow;
 use std::sync::atomic::AtomicBool;
 
-use mailcraft_mime_model::WriteOptions;
-use mailcraft_model::{Account, Message, Security, Server};
-use mailcraft_proto::ProtoError;
-use mailcraft_proto::smtp::Smtp;
+use thoxmail_mime_model::WriteOptions;
+use thoxmail_model::{Account, Message, Security, Server};
+use thoxmail_proto::ProtoError;
+use thoxmail_proto::smtp::Smtp;
 
 use crate::transport::{self, Patience, Service, Stream};
 use crate::{NetError, not_signed_in};
-use mailcraft_i18n::{Arg, Text, said};
+use thoxmail_i18n::{Arg, Text, said};
 
 /// What the client calls itself in EHLO on a connection that isn't encrypted yet, and when the
 /// account's address gives no name to use: an address literal that says nothing about the owner
@@ -35,11 +35,11 @@ impl Envelope {
     /// addresses (#797), else the account's own; and To + Cc + Bcc, each address once.
     pub(crate) fn of(account: &Account, message: &Message) -> Result<Envelope, NetError> {
         // A message to be Digitally signed that isn't goes nowhere (#30 R19).
-        if mailcraft_mime_model::signature_missing(message) {
+        if thoxmail_mime_model::signature_missing(message) {
             return Err(NetError::Config(said!("it was to be Digitally signed and wasn't, so it wasn't sent")));
         }
         // And one to be Encrypted that isn't goes nowhere either (#30 part 7).
-        if mailcraft_mime_model::encryption_missing(message) {
+        if thoxmail_mime_model::encryption_missing(message) {
             return Err(NetError::Config(said!("it was to be Encrypted and wasn't, so it wasn't sent")));
         }
         // Before the account's own trouble: what is wrong with the message is wrong whoever sends it.
@@ -80,7 +80,7 @@ impl Envelope {
 }
 
 /// Why `message` can't go however often it is tried: a recipient, on any line, that isn't an
-/// address MailCraft can give an SMTP server, or nobody to send it to. Only changing the message
+/// address ThoxMail can give an SMTP server, or nobody to send it to. Only changing the message
 /// puts that right, so a run holds it in the Outbox (#1686).
 pub(crate) fn unsendable(message: &Message) -> Option<Text> {
     // (A message to Bcc recipients alone has no message but theirs: nobody is left for this one,
@@ -190,9 +190,7 @@ pub(crate) fn open_smtp_noting<'a>(
             return Err(NetError::Config(said!("Type the outgoing server's password")));
         }
         if !offered.auth_plain && !offered.auth_login {
-            return Err(NetError::Config(said!(
-                "This account signs in to its outgoing server, but the server offers no sign-in MailCraft supports."
-            )));
+            return Err(NetError::Config(said!("This account signs in to its outgoing server, but the server offers no sign-in ThoxMail supports.")));
         }
     }
     let signed_in = sign_in_smtp(&mut smtp, account, server, user, secret, &offered);
@@ -208,12 +206,12 @@ fn sign_in_smtp(
     server: &Server,
     user: &str,
     secret: &str,
-    offered: &mailcraft_proto::smtp::Extensions,
+    offered: &thoxmail_proto::smtp::Extensions,
 ) -> Result<(), NetError> {
-    if let Some(oauth) = account.oauth.as_ref().filter(|o| o.provider == mailcraft_model::OAuthProvider::Custom) {
+    if let Some(oauth) = account.oauth.as_ref().filter(|o| o.provider == thoxmail_model::OAuthProvider::Custom) {
         // An own identity provider's token, the way the server and the settings say.
         match crate::sync::token_mechanism(oauth.mechanism, offered.auth_oauthbearer, offered.auth_xoauth2)? {
-            mailcraft_model::SaslChoice::XOAuth2 => smtp.auth_xoauth2(user, secret)?,
+            thoxmail_model::SaslChoice::XOAuth2 => smtp.auth_xoauth2(user, secret)?,
             _ => smtp.auth_oauthbearer(user, server.host.trim(), server.port, secret)?,
         }
     } else if account.oauth.is_some() {
@@ -234,7 +232,7 @@ pub(crate) fn greet<S: std::io::Read + std::io::Write>(
     smtp: &mut Smtp<S>,
     name: &str,
     refused: &mut Option<&'static str>,
-) -> Result<mailcraft_proto::smtp::Extensions, ProtoError> {
+) -> Result<thoxmail_proto::smtp::Extensions, ProtoError> {
     let greeted = smtp.hello(name);
     // Noted before any second try: it is the first refusal that is told.
     *refused = smtp.refused_command();
@@ -270,7 +268,7 @@ pub(crate) fn client_name(account: &Account) -> String {
 
 /// The message as it goes out: one that was never dated is dated now.
 pub(crate) fn dated(message: &Message) -> Cow<'_, Message> {
-    if message.date == 0 { Cow::Owned(Message { date: mailcraft_time::now(), ..message.clone() }) } else { Cow::Borrowed(message) }
+    if message.date == 0 { Cow::Owned(Message { date: thoxmail_time::now(), ..message.clone() }) } else { Cow::Borrowed(message) }
 }
 
 /// What a relay that was told "no sign-in" says when it turns out to want one ([`asks_for_sign_in`]:
@@ -363,8 +361,8 @@ pub(crate) fn asks_for_sign_in(said: &str) -> bool {
 pub(crate) fn deliver(smtp: &mut Smtp<Stream<'_>>, envelope: &Envelope, message: &Message) -> Result<bool, NetError> {
     let message = dated(message);
     // Bcc recipients are in the envelope only.
-    let options = WriteOptions { include_bcc: false, offset_minutes: mailcraft_time::local_offset_minutes(message.date) };
-    let bytes = mailcraft_mime_model::write_to_send(&message, &options);
+    let options = WriteOptions { include_bcc: false, offset_minutes: thoxmail_time::local_offset_minutes(message.date) };
+    let bytes = thoxmail_mime_model::write_to_send(&message, &options);
     let recipients: Vec<&str> = envelope.recipients.iter().map(String::as_str).collect();
     Ok(smtp.send_with(&envelope.from, &recipients, &bytes, message.delivery_receipt)?)
 }
@@ -388,7 +386,7 @@ pub(crate) fn deliver_all(
     let envelope = Envelope::of(account, message)?;
     *receipt = false;
     for (address, copy) in message.blind_messages(false) {
-        if mailcraft_mime_model::body_not_encrypted(&copy) {
+        if thoxmail_mime_model::body_not_encrypted(&copy) {
             return Err(NetError::Config(said!("it was to be Encrypted and wasn't, so it wasn't sent")));
         }
         *receipt = deliver(smtp, &envelope.to_one(&address)?, &copy)?;
@@ -423,7 +421,7 @@ pub fn send(account: &Account, secret: &str, message: &Message) -> Result<(), Ne
 
 #[cfg(test)]
 mod tests {
-    use mailcraft_model::Address;
+    use thoxmail_model::Address;
 
     use super::*;
 

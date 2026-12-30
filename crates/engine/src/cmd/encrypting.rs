@@ -8,9 +8,9 @@
 //! (`compose.encrypt`); what it will be is worked out from both at Send and not before
 //! ([`will_encrypt`]), so an open message follows a change of the setting meanwhile.
 //!
-//! Encrypting needs only Public keys, which are the mailbox's own ([`mailcraft_model::public_keys`]):
+//! Encrypting needs only Public keys, which are the mailbox's own ([`thoxmail_model::public_keys`]):
 //! at Send the message waiting in the Outbox is given what it is encrypted to
-//! ([`mailcraft_model::Message::encrypt_with`]), a key for each recipient and the owner's own
+//! ([`thoxmail_model::Message::encrypt_with`]), a key for each recipient and the owner's own
 //! (R17); the host encrypts it on its way out and nothing sends it in the clear. A recipient with
 //! no key, when Encrypt was asked for, stops the send and is named (R18): the window then offers
 //! Send unencrypted, Remove and Cancel. Sending unencrypted is the owner's choice alone: an agent
@@ -18,16 +18,16 @@
 //! on this computer ([`Message::local_only`], R20).
 //!
 //! The engine holds no private key and makes no encryption: that is the host's
-//! (`apps/mailcraft`), which the browser build has none of.
+//! (`apps/thoxmail`), which the browser build has none of.
 
 use std::collections::HashSet;
 
-use mailcraft_model::digital_signature::SignatureFormat;
-use mailcraft_model::encrypting::{EncryptTo, Encryption, MAX_ENCRYPT_TO};
-use mailcraft_model::public_keys::PublicKey;
-use mailcraft_model::signing::SigningKey;
-use mailcraft_model::{Account, Address, Mailbox, Message, format_list};
 use serde_json::{Value, json};
+use thoxmail_model::digital_signature::SignatureFormat;
+use thoxmail_model::encrypting::{EncryptTo, Encryption, MAX_ENCRYPT_TO};
+use thoxmail_model::public_keys::PublicKey;
+use thoxmail_model::signing::SigningKey;
+use thoxmail_model::{Account, Address, Mailbox, Message, format_list};
 
 use super::{bad, fail, needs_compose};
 use crate::{CmdResult, CommandSpec, Compose, Session, p};
@@ -165,7 +165,7 @@ pub fn plan_with(
     let keys = recipients.len().saturating_add(usize::from(!recipients.contains(&own)));
     let over = if keys > MAX_ENCRYPT_TO {
         Some(TOO_MANY)
-    } else if blind.len() > mailcraft_model::encrypting::MAX_BLIND {
+    } else if blind.len() > thoxmail_model::encrypting::MAX_BLIND {
         Some(TOO_MANY_BLIND)
     } else {
         None
@@ -321,8 +321,8 @@ fn pick<'a>(mb: &'a Mailbox, address: &str, format: SignatureFormat, now: i64) -
 /// the window keeps its preview for the second, `crate::encryption` in the interface).
 fn usable(k: &PublicKey, now: i64) -> bool {
     match k.format {
-        SignatureFormat::Smime => mailcraft_smime::can_encrypt_to(&k.data, now).is_ok(),
-        SignatureFormat::OpenPgp => mailcraft_openpgp::can_encrypt_to(&k.data, u64::try_from(now).unwrap_or(0)).is_ok(),
+        SignatureFormat::Smime => thoxmail_smime::can_encrypt_to(&k.data, now).is_ok(),
+        SignatureFormat::OpenPgp => thoxmail_openpgp::can_encrypt_to(&k.data, u64::try_from(now).unwrap_or(0)).is_ok(),
     }
 }
 
@@ -413,7 +413,7 @@ pub fn was_encrypted(m: &Message) -> bool {
         return true;
     }
     match m.original_bytes() {
-        Some(bytes) => mailcraft_mime::is_encrypted(bytes),
+        Some(bytes) => thoxmail_mime::is_encrypted(bytes),
         // (Without its bytes: what an Encrypted message reads as, no text of its own and the
         // Encrypted part. A file of that name sent with a message that says something isn't one.)
         None => {
@@ -430,7 +430,7 @@ pub fn was_encrypted(m: &Message) -> bool {
 /// Encrypted, its bytes here): what it holds where its text was is a note, so it is never sent
 /// (#30 part 7). Judged by its own bytes, never by the name of a file it carries.
 pub fn kept_encrypted(m: &Message) -> bool {
-    m.sealed_draft || m.original_bytes().is_some_and(mailcraft_mime::is_encrypted)
+    m.sealed_draft || m.original_bytes().is_some_and(thoxmail_mime::is_encrypted)
 }
 
 /// What the host does so that a draft that is to be Encrypted is kept Encrypted (#30 part 7): a
@@ -444,17 +444,17 @@ pub trait Sealer: Send + Sync {
 }
 
 /// Why a draft kept Encrypted can't be opened to edit yet.
-pub const SEALED_DRAFT: &str = "this draft is kept Encrypted to your own key, and opening a draft kept Encrypted to edit isn't possible in this version of MailCraft yet: what you wrote is safe here, and it can still be deleted";
+pub const SEALED_DRAFT: &str = "this draft is kept Encrypted to your own key, and opening a draft kept Encrypted to edit isn't possible in this version of ThoxMail yet: what you wrote is safe here, and it can still be deleted";
 
 /// Keep the draft `m` Encrypted (#30 part 7): what it holds of the owner's text and files becomes an
 /// Encrypted message to the owner's own key ([`Message::original`]), the body it keeps is a note, and
-/// it can't be opened to edit until MailCraft decrypts ([`Message::sealed_draft`]). Why not when
+/// it can't be opened to edit until ThoxMail decrypts ([`Message::sealed_draft`]). Why not when
 /// it can't be sealed; the draft is then left as it is (and stays on this computer).
 pub(crate) fn seal_draft(s: &Session, m: &mut Message) -> Result<(), String> {
     let sealer = s.sealer.clone().ok_or_else(|| "this program can't encrypt a draft here".to_string())?;
     let account = s.mailbox.account(m.account).ok_or_else(|| "the account is gone".to_string())?;
-    let entity = mailcraft_mime_model::signable(m);
-    if entity.len() > mailcraft_smime::MAX_ENCRYPTED_BYTES {
+    let entity = thoxmail_mime_model::signable(m);
+    if entity.len() > thoxmail_smime::MAX_ENCRYPTED_BYTES {
         return Err("the draft is too large to keep Encrypted".into());
     }
     let address = account.email.trim().to_lowercase();
@@ -464,8 +464,8 @@ pub(crate) fn seal_draft(s: &Session, m: &mut Message) -> Result<(), String> {
     for format in [first, second] {
         match sealer.seal(format, &address, &entity, s.now()) {
             Ok(body) => {
-                m.original = Some(mailcraft_model::Original::new(body).ok_or_else(|| "the draft is too large to keep Encrypted".to_string())?);
-                m.body = mailcraft_model::Body { text: s.interface_language.t("This draft is kept Encrypted.").to_string(), html: None };
+                m.original = Some(thoxmail_model::Original::new(body).ok_or_else(|| "the draft is too large to keep Encrypted".to_string())?);
+                m.body = thoxmail_model::Body { text: s.interface_language.t("This draft is kept Encrypted.").to_string(), html: None };
                 m.attachments.clear();
                 m.hidden_text.clear();
                 m.kept = None;
@@ -498,7 +498,7 @@ pub fn keeps_draft_here(s: &Session, c: &Compose) -> bool {
 /// encrypted to): whatever queued it (Send, a meeting's answer, Send Again). A message the owner
 /// asked to be Encrypted ([`Message::encrypt`], which Send sets when it will be) that can't be now
 /// is left without, and every path that sends refuses it
-/// ([`mailcraft_mime_model::encryption_missing`]): it is held, never sent in the clear. One the account's
+/// ([`thoxmail_mime_model::encryption_missing`]): it is held, never sent in the clear. One the account's
 /// Encrypt when every recipient has a key governs goes as it is when it can't be.
 pub fn decided(mb: &Mailbox, mut m: Message, now: i64) -> Message {
     if let Some(account) = mb.account(m.account) {

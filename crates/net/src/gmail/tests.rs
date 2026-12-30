@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Moving messages between Gmail's categories through Gmail's API (#911), against the stand-in.
 
-use mailcraft_model::GmailCategory;
 use serde_json::{Value, json};
+use thoxmail_model::GmailCategory;
 
 use super::standin::{StandIn, TOKEN};
 use super::*;
@@ -132,8 +132,8 @@ fn a_403_about_speed_is_busy_and_any_other_is_lasting() {
         ("userRateLimitExceeded", "", "busy", "busy"),
         ("quotaExceeded", "", "busy", "busy"),
         ("", "RATE_LIMIT_EXCEEDED", "busy", "busy"),
-        ("accessNotConfigured", "", "forbidden", "Gmail's API isn't switched on for MailCraft's sign-in"),
-        ("", "SERVICE_DISABLED", "forbidden", "Gmail's API isn't switched on for MailCraft's sign-in"),
+        ("accessNotConfigured", "", "forbidden", "Gmail's API isn't switched on for ThoxMail's sign-in"),
+        ("", "SERVICE_DISABLED", "forbidden", "Gmail's API isn't switched on for ThoxMail's sign-in"),
         ("insufficientPermissions", "", "forbidden", "this Google sign-in lacks permission for Gmail; sign in again"),
         ("", "ACCESS_TOKEN_SCOPE_INSUFFICIENT", "forbidden", "this Google sign-in lacks permission for Gmail; sign in again"),
         ("forbidden", "", "forbidden", "this account may not move mail between Gmail's categories"),
@@ -206,8 +206,8 @@ fn a_google_token_goes_to_gmails_api_and_nowhere_else() {
 
 #[test]
 fn the_imap_and_smtp_check_is_not_widened_for_the_api() {
-    let account = mailcraft_model::Account {
-        oauth: Some(mailcraft_model::OAuth { provider: mailcraft_model::OAuthProvider::Google, ..Default::default() }),
+    let account = thoxmail_model::Account {
+        oauth: Some(thoxmail_model::OAuth { provider: thoxmail_model::OAuthProvider::Google, ..Default::default() }),
         ..Default::default()
     };
     assert!(crate::google_destination(&account, "gmail.googleapis.com", "imap.gmail.com").is_err());

@@ -5,8 +5,8 @@
 //! picture standing where the line is drawn. Driven in a window without a window.
 
 use egui::{Event, Key, Modifiers, Pos2, Rect, Shape, vec2};
-use mailcraft_model::rich::{Align, OBJECT, Selection};
 use serde_json::json;
+use thoxmail_model::rich::{Align, OBJECT, Selection};
 
 use super::editor::{self, Which};
 use super::picture_tests::{PictureBoard, writing_with};
@@ -15,7 +15,7 @@ use super::tests::{Window, app, key, key_with, plain, sel, signature_page, type_
 /// The screens the geometry is checked on: one pixel to the point, and 125%.
 const SCALES: [f32; 2] = [1.0, 1.25];
 
-/// A new message, with the keyboard in its body and nothing in it, drawn in MailCraft's own fonts
+/// A new message, with the keyboard in its body and nothing in it, drawn in ThoxMail's own fonts
 /// only, so that the geometry checked is the same on every system.
 fn writing() -> Window {
     writing_at(1.0)
@@ -229,7 +229,7 @@ fn a_picture_alone_in_a_centred_paragraph_is_drawn_centred_and_selected_where_it
 }
 
 /// A new message on a screen of `ppp` pixels to the point, with the keyboard in its body and
-/// `board` for its clipboard, drawn in MailCraft's own fonts only: they have no glyph for the
+/// `board` for its clipboard, drawn in ThoxMail's own fonts only: they have no glyph for the
 /// character a picture stands as, so it is drawn as the box that stands for a missing one, as wide
 /// as on a system whose font has one (Noto Sans, Arial).
 fn writing_with_at(board: &PictureBoard, ppp: f32) -> Window {
@@ -566,7 +566,7 @@ fn a_messages_picture_is_sized_by_a_corner_that_stays_under_the_pointer_wherever
             "{align:?}: the corner is at the {side}: {corner:?} on {frame:?}"
         );
         // Where the window says it is, for a script or an agent, is where it is drawn.
-        let id = u64::from(mailcraft_model::pictures::FIRST_ID);
+        let id = u64::from(thoxmail_model::pictures::FIRST_ID);
         let name = if side == "left" { "pictureCornerBottomLeft" } else { "pictureCorner" };
         let listed = h.state().hit.rect(name, id).expect("the corner is listed");
         assert!(near(listed.center().x, corner.center().x) && near(listed.center().y, corner.center().y), "{align:?}: {listed:?} {corner:?}");

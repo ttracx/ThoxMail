@@ -3,17 +3,17 @@
 //! Time zones: the zone the calendar is shown in (and a second one beside it), the zones an
 //! event has of its own, and the list of zones to choose from.
 //!
-//! How times are kept is in `mailcraft_model::zoned`. In short: an event's `start` and `end` are
+//! How times are kept is in `thoxmail_model::zoned`. In short: an event's `start` and `end` are
 //! wall-clock times by the clock of the zone the calendar is shown in ([`Session::zone`]), which
 //! the mailbox names; [`Session::settle_zone`] rewrites them when that zone changes. An event may
 //! name a zone of its own for its start and for its end (`startZone`, `endZone` of
 //! `calendar.new` and `calendar.edit`): it is still shown by the calendar's clock, says where it
 //! is at home, and when it repeats, repeats by its own clock.
 
-use mailcraft_model::Event;
-use mailcraft_model::zoned::{instant_at, own_zones};
-use mailcraft_time::{DateTime, Timestamp, Zone};
 use serde_json::{Value, json};
+use thoxmail_model::Event;
+use thoxmail_model::zoned::{instant_at, own_zones};
+use thoxmail_time::{DateTime, Timestamp, Zone};
 
 use super::{bad, fail, remote};
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};
@@ -123,7 +123,7 @@ pub fn event_zones_json(s: &Session, event: &Event) -> Value {
     let here = remote::offset_of(s);
     json!({
         "startZone": event.zone().map(Zone::id), "endZone": event.zone_of_end().map(Zone::id),
-        "ownTime": mailcraft_model::zoned::own_time_label(event, &here, s.prefs.twelve_hour),
+        "ownTime": thoxmail_model::zoned::own_time_label(event, &here, s.prefs.twelve_hour),
     })
 }
 
@@ -270,8 +270,8 @@ impl Times {
 
 #[cfg(test)]
 mod tests {
-    use mailcraft_model::{Freq, Mailbox, Recurrence};
-    use mailcraft_time::Date;
+    use thoxmail_model::{Freq, Mailbox, Recurrence};
+    use thoxmail_time::Date;
 
     use super::*;
 

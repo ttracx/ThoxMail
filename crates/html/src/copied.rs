@@ -20,7 +20,7 @@ pub enum CopiedCells {
 /// What the clipboard's reader writes before a table it has put back around one copied cell, so
 /// that the cell is read with all its table says of it (what is hidden stays out) and only then
 /// taken out of it.
-pub const COPIED_CELL_MARK: &str = "<meta name=\"mailcraft-copied\" content=\"cell\">";
+pub const COPIED_CELL_MARK: &str = "<meta name=\"thoxmail-copied\" content=\"cell\">";
 
 /// How the style sheet begins that LibreOffice Calc and Apache OpenOffice Calc write with cells
 /// (Writer, which names the same generator, begins another way).
@@ -61,7 +61,7 @@ fn has_mark(tag: &Tag<'_>) -> bool {
     let says = |name: &str, value: &str| tag.raw_attr(name).is_some_and(|v| v.trim().eq_ignore_ascii_case(value));
     let sheets = |name: &str| name.get(..12).is_some_and(|start| start.eq_ignore_ascii_case("data-sheets-"));
     (tag.name == "meta" && says("name", "ProgId") && says("content", "Excel.Sheet"))
-        || (tag.name == "meta" && says("name", "mailcraft-copied") && says("content", "cell"))
+        || (tag.name == "meta" && says("name", "thoxmail-copied") && says("content", "cell"))
         || (tag.name == "td" && (tag.has("sdval") || tag.has("sdnum")))
         || tag.attributes().any(|(name, _)| sheets(name))
 }

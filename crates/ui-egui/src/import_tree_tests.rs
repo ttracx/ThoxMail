@@ -10,9 +10,9 @@ use std::sync::{Arc, Mutex};
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use mailcraft_engine::Session;
-use mailcraft_engine::import_tree::{Parsed, Progress, load_entries};
 use serde_json::{Value, json};
+use thoxmail_engine::Session;
+use thoxmail_engine::import_tree::{Parsed, Progress, load_entries};
 
 use crate::import_tree::TreeJob;
 use crate::{MailApp, Services};
@@ -62,7 +62,7 @@ fn window() -> (Harness<'static, MailApp>, Jobs) {
         })),
         ..Default::default()
     };
-    let app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), services);
+    let app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), services);
     let mut h = crate::testing::TestWindow::new(1280.0, 900.0).show(app);
     h.run_steps(4);
     (h, jobs)
@@ -179,7 +179,7 @@ fn an_answer_after_the_mailbox_was_swapped_is_dropped() {
     jobs.lock().unwrap()[0].2.send(Ok(parsed(true))).unwrap();
     h.run_steps(4);
     click(&mut h, "Import");
-    let other = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0).mailbox;
+    let other = Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0).mailbox;
     h.state_mut().session.replace_mailbox(other, None);
     let after_swap = fingerprint(&h);
     jobs.lock().unwrap()[1].2.send(Ok(parsed(false))).unwrap();
@@ -306,10 +306,10 @@ fn mail_with_no_room_for_the_bytes_it_came_as_is_said_in_the_window() {
     for (mail, says_left) in [(signed.clone(), false), (format!("{signed}{sealed}"), true)] {
         let (mut h, jobs) = window();
         let mailbox = &mut h.state_mut().session.mailbox;
-        let len = mailcraft_model::MAX_ORIGINALS - mailbox.messages.originals_size();
-        let original = Some(mailcraft_model::Original { data: Arc::default(), kept: Some(mailcraft_model::ContentRef { sha256: [7; 32], len }) });
+        let len = thoxmail_model::MAX_ORIGINALS - mailbox.messages.originals_size();
+        let original = Some(thoxmail_model::Original { data: Arc::default(), kept: Some(thoxmail_model::ContentRef { sha256: [7; 32], len }) });
         let folder = mailbox.inbox().unwrap();
-        mailbox.add_message(mailcraft_model::Message { folder, original, ..Default::default() }).unwrap();
+        mailbox.add_message(thoxmail_model::Message { folder, original, ..Default::default() }).unwrap();
         let entries = [json!({"path": "M/Inbox", "data": b64(&mail)})];
         // Before the yes, too.
         open(&mut h);

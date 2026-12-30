@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Messages dragged out of the window: when the pointer leaves it with the button still down, the
 //! messages being dragged are written as `.eml` files in a folder of the drag's own, for the
-//! program to hand to the system's drag (`apps/mailcraft/src/drag_out.rs`), which puts them
+//! program to hand to the system's drag (`apps/thoxmail/src/drag_out.rs`), which puts them
 //! wherever they are let go: the desktop, a folder in Explorer, a chat program or a terminal.
 //!
 //! Explorer copies a file while it is let go, but a chat program or a terminal often reads it only
@@ -12,8 +12,8 @@
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use mailcraft_model::Id;
 use serde_json::json;
+use thoxmail_model::Id;
 
 use crate::MailApp;
 use crate::mail_view::MessageDrag;
@@ -39,7 +39,7 @@ const MOST: usize = 20;
 const EXIT_MARGIN: f32 = 24.0;
 
 /// The start of every drag-out folder's name, in the system's temporary folder.
-const PREFIX: &str = "mailcraft-drag-";
+const PREFIX: &str = "thoxmail-drag-";
 
 /// A drag-out folder this old is a leftover of a run that ended without taking it away (a crash):
 /// a running copy's files stay for [`KEEP`] only, so nothing in one this old is still needed.
@@ -71,8 +71,8 @@ fn sweep_others() {
     let ours = folder();
     for entry in entries.flatten() {
         let name = entry.file_name();
-        // `mailcraft-drag` alone is the folder of the first builds, which every copy shared.
-        if !name.to_string_lossy().starts_with(PREFIX) && name != "mailcraft-drag" {
+        // `thoxmail-drag` alone is the folder of the first builds, which every copy shared.
+        if !name.to_string_lossy().starts_with(PREFIX) && name != "thoxmail-drag" {
             continue;
         }
         if entry.path() == ours {
@@ -204,7 +204,7 @@ impl MailApp {
             let Some(message) = self.session.mailbox.message(*id) else { continue };
             // Written at once from what is kept here, never after the server's copy: a message of an
             // Exchange, Microsoft or JMAP account keeps no bytes it came as, and the drag can't wait.
-            let name = mailcraft_engine::cmd::file::eml_name(message);
+            let name = thoxmail_engine::cmd::file::eml_name(message);
             // A folder for each, so that two messages with one subject keep both names.
             let dir = folder.join(n.to_string());
             if std::fs::create_dir_all(&dir).is_err() {

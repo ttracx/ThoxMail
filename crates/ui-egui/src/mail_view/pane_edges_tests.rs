@@ -3,8 +3,8 @@
 //! #2041: the pane at the window's left has one width in every module, and the dots of the
 //! accounts' colours stand in one column at its right.
 
-use mailcraft_engine::Session;
 use serde_json::json;
+use thoxmail_engine::Session;
 
 use super::*;
 use crate::people_view::testing;
@@ -14,7 +14,7 @@ type Window = egui_kittest::Harness<'static, MailApp>;
 
 /// The sample mailbox with a second account, both with a colour, in a window of its own.
 fn window() -> (Window, Id, Id) {
-    let mut s = Session::at(mailcraft_engine::sample::mailbox(testing::now(), 0), testing::now(), 0);
+    let mut s = Session::at(thoxmail_engine::sample::mailbox(testing::now(), 0), testing::now(), 0);
     let first = s.mailbox.accounts[0].id;
     let second = s.run("account.add", &json!({"email": "me@second.example"})).unwrap()["id"].as_u64().unwrap();
     s.run("account.edit", &json!({"id": first, "color": "#2F6FD0"})).unwrap();

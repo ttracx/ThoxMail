@@ -3,8 +3,8 @@
 //! An account that signs in with an own identity provider, end to end against the fake IMAP and
 //! SMTP servers on loopback: which way its token is given, and where it may go.
 
-use mailcraft_model::sync::{FolderState, SyncRequest};
-use mailcraft_model::{Account, AccountKind, Address, FolderKind, Message, OAuth, OAuthProvider, SaslChoice, Security, Server};
+use thoxmail_model::sync::{FolderState, SyncRequest};
+use thoxmail_model::{Account, AccountKind, Address, FolderKind, Message, OAuth, OAuthProvider, SaslChoice, Security, Server};
 
 use crate::fake::{Fake, FakeImap, FakeMailbox, FakeSmtp, ImapWorld, SmtpWorld, oauthbearer_parts};
 use crate::{NetError, send, sync, test_account};
@@ -38,7 +38,7 @@ fn account(imap: &FakeImap, smtp: &FakeSmtp, mechanism: SaslChoice) -> Account {
         outgoing: server(smtp.port),
         oauth: Some(OAuth {
             provider: OAuthProvider::Custom,
-            client_id: "mailcraft".into(),
+            client_id: "thoxmail".into(),
             authorize: "https://id.example.org/auth".into(),
             token: "https://id.example.org/token".into(),
             mechanism,
@@ -103,7 +103,7 @@ fn a_mechanism_the_server_doesnt_offer_is_an_error_and_the_token_never_goes() {
         }
         let a = account(&imap, &smtp, choice);
         let error = test_account(&a, TOKEN).unwrap_err();
-        assert!(matches!(error, NetError::Proto(mailcraft_proto::ProtoError::Unsent(_))), "{choice:?}: {error:?}");
+        assert!(matches!(error, NetError::Proto(thoxmail_proto::ProtoError::Unsent(_))), "{choice:?}: {error:?}");
         assert!(!error.is_refused_sign_in(), "no server turned it down: {choice:?}");
         assert!(!imap.world().log.iter().any(|l| l.contains("AUTHENTICATE")), "{choice:?}: {:?}", imap.world().log);
         let error = send(&a, TOKEN, &hello()).unwrap_err();

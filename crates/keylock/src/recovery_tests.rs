@@ -9,7 +9,7 @@ use crate::Error;
 use crate::recovery::{DummyVerifiers, MAX_DUMMIES, SIGNATURE_LEN, VERIFIER_LEN, Verifier, VerifierKey, derive, seeds};
 
 const SEED: [u8; 32] = [0x42; 32];
-const CHALLENGE: &[u8] = b"MailCraft recovery: kit@example.org at mail.example.org, 2026-12-01T00:00:00Z, nonce 0123456789abcdef";
+const CHALLENGE: &[u8] = b"ThoxMail recovery: kit@example.org at mail.example.org, 2026-12-01T00:00:00Z, nonce 0123456789abcdef";
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()

@@ -5,8 +5,8 @@
 
 use std::sync::atomic::AtomicBool;
 
-use mailcraft_model::FolderKind;
-use mailcraft_model::sync::{EwsFetchRequest, EwsFolderState, EwsMailRequest, EwsMailResult, EwsScope};
+use thoxmail_model::FolderKind;
+use thoxmail_model::sync::{EwsFetchRequest, EwsFolderState, EwsMailRequest, EwsMailResult, EwsScope};
 
 use crate::standin::{AUTHORIZATION, Hostile, StandIn, block_on};
 use crate::*;
@@ -315,7 +315,7 @@ fn a_run_from_the_states_it_gave_brings_the_changes_alone() {
 }
 
 /// The server's Outbox is left out of the folder list while it holds nothing, so that the account
-/// shows one Outbox, MailCraft's own (#747); with mail in it, it is listed and read like any other.
+/// shows one Outbox, ThoxMail's own (#747); with mail in it, it is listed and read like any other.
 #[test]
 fn the_servers_outbox_is_left_out_while_it_holds_nothing() {
     let standin = StandIn::new();
@@ -426,7 +426,7 @@ fn meeting_messages_come_with_their_times_sender_and_size() {
         for m in listed {
             let what = format!("{server}: {}", m.subject);
             assert!(m.received > 0 && m.sent > 0, "{what}: dated");
-            assert_eq!((m.from.email.as_str(), m.server.importance), ("zoe@example.org", mailcraft_model::Importance::High), "{what}");
+            assert_eq!((m.from.email.as_str(), m.server.importance), ("zoe@example.org", thoxmail_model::Importance::High), "{what}");
             assert!(m.server.size > 0 && m.message_id.ends_with("@example.org"), "{what}");
         }
         assert!(last(&pieces).whole && last(&pieces).errors.is_empty(), "{server}");

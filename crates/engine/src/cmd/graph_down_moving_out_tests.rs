@@ -3,9 +3,9 @@
 //! What a page asks of the messages being moved out of its account ([`MovingOut`]), against the
 //! walk through every message of the mailbox that it stands for.
 
-use mailcraft_model::messages::CHUNK;
-use mailcraft_model::sync::MovingOut as Out;
 use proptest::prelude::*;
+use thoxmail_model::messages::CHUNK;
+use thoxmail_model::sync::MovingOut as Out;
 
 use super::*;
 

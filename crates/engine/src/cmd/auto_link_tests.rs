@@ -3,8 +3,8 @@
 //! Links as you type through `compose.type`: only the keyboard's word (`autoLink`) asks for
 //! them, only in an HTML message, and Undo leaves the address as text.
 
-use mailcraft_time::{Date, DateTime};
 use serde_json::{Value, json};
+use thoxmail_time::{Date, DateTime};
 
 use crate::{Session, sample};
 

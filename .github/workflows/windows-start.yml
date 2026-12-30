@@ -12,7 +12,7 @@ on:
     - cron: '17 5 * * 3'
   pull_request:
     paths:
-      - 'apps/mailcraft/src/graphics*.rs'
+      - 'apps/thoxmail/src/graphics*.rs'
       - 'Cargo.lock'
       - 'packaging/ci/window-start.ps1'
       - '.github/workflows/windows-start.yml'
@@ -54,14 +54,14 @@ jobs:
           CARGO_PROFILE_RELEASE_LTO: 'off'
           CARGO_PROFILE_RELEASE_OPT_LEVEL: '1'
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '256'
-        run: cargo build --release --locked -p mailcraft --target ${{ matrix.target }}
+        run: cargo build --release --locked -p thoxmail --target ${{ matrix.target }}
       - name: Start it
         shell: pwsh
-        run: ./packaging/ci/window-start.ps1 -Exe target/${{ matrix.target }}/release/mailcraft.exe -Expect window
+        run: ./packaging/ci/window-start.ps1 -Exe target/${{ matrix.target }}/release/thoxmail.exe -Expect window
       # OpenGL alone, which the runner doesn't have: no graphics system works.
       - name: Start it where nothing can draw
         if: always()
         shell: pwsh
         env:
           WGPU_BACKEND: gl
-        run: ./packaging/ci/window-start.ps1 -Exe target/${{ matrix.target }}/release/mailcraft.exe -Expect refused -Port 7994
+        run: ./packaging/ci/window-start.ps1 -Exe target/${{ matrix.target }}/release/thoxmail.exe -Expect refused -Port 7994

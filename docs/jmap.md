@@ -2,10 +2,10 @@
 
 > **Last reviewed:** 2026-10-28 · **Last updated:** 2026-12-13 · **Change:** minor
 
-A JMAP account is one whose server speaks JMAP (RFC 8620 and RFC 8621) over HTTPS. MailCraft reads
+A JMAP account is one whose server speaks JMAP (RFC 8620 and RFC 8621) over HTTPS. ThoxMail reads
 such an account in the desktop app and in the browser build, takes what you change in its mail up
 to its server, and sends mail through it. The command line has no way to reach a JMAP server yet:
-`mailcraft-cli sync` refuses it.
+`thoxmail-cli sync` refuses it.
 
 ## What works
 
@@ -19,7 +19,7 @@ to its server, and sends mail through it. The command line has no way to reach a
   its attachments, and in the background for the Inbox's forty newest (one larger than 10 MB waits
   until it is opened).
 - **A server that stores every message encrypted** (#1520) says so in its session, with the
-  capability `urn:mailcraft:params:jmap:encrypted-bodies` and the list of the properties it serves
+  capability `urn:thoxmail:params:jmap:encrypted-bodies` and the list of the properties it serves
   of a message (`emailProperties`). It is asked for those alone: who a message is from and to, its
   subject, dates, size and marks. (A list that can't be used, or one without the id, the blob, the
   mailboxes, the marks, the size or the arrival date, stands for `id`, `blobId`, `threadId`,
@@ -79,9 +79,9 @@ to its server, and sends mail through it. The command line has no way to reach a
     or a forward's original go the way the original's do, whichever account you write from. A picture kept on this
     computer from before, for whatever account, is shown without asking anyone. In the browser build the
     window decodes the bytes itself, so no `blob:` address is made.
-    **MailCraft learns that a server does this from a Send/Receive that reaches it**, and goes by the last one:
+    **ThoxMail learns that a server does this from a Send/Receive that reaches it**, and goes by the last one:
     until the first one that says so (an account just added, a server that begins to do it, a mailbox file from
-    before MailCraft knew of it), the pictures you ask for in that account are downloaded directly, as in
+    before ThoxMail knew of it), the pictures you ask for in that account are downloaded directly, as in
     any JMAP account, and their senders' servers see your internet address. Asking every JMAP server before each
     picture would leave an ordinary account without pictures whenever it isn't signed in. What was learnt stays through an
     undo and a redo, and a server that can't be reached changes nothing. An account whose session address you change
@@ -199,7 +199,7 @@ to its server, and sends mail through it. The command line has no way to reach a
   server's rights say so) can only be read here. The first run reads them whole, the next only what
   changed since, and whole again when the server can't say. A contact you make, change or delete in
   one of them goes up with the next run: only the fields you changed are written, each worked out
-  from the card as the server has it then, so what the card holds and MailCraft doesn't show (instant
+  from the card as the server has it then, so what the card holds and ThoxMail doesn't show (instant
   messaging addresses, a title in a name, an entry's preference) stays. The order you give its numbers
   and addresses is kept on the card too, as each entry's preference where the card doesn't read in that
   order by itself (#3041); an order another device gave it stays unless you changed it here too. A change
@@ -260,14 +260,14 @@ next Send/Receive you start asks for it again.
 There is no JMAP page in Add Account yet. An account comes into the desktop app from a mailbox file
 (below), and into the browser build in one of two ways:
 
-- **The page names it.** A site that serves MailCraft can name the accounts of its users before
-  MailCraft starts. Those it holds the credential for are never asked for one (see
-  [For a site that serves MailCraft](#for-a-site-that-serves-mailcraft)).
+- **The page names it.** A site that serves ThoxMail can name the accounts of its users before
+  ThoxMail starts. Those it holds the credential for are never asked for one (see
+  [For a site that serves ThoxMail](#for-a-site-that-serves-thoxmail)).
 - **A mailbox file brings it.** Make one with the command line, then open it with File › Open
   (in the browser build it takes the place of the mailbox kept there) and confirm its servers:
 
   ```text
-  mailcraft-cli run --cmd 'account.add={"email": "you@example.org", "kind": "jmap", "jmap": {"session": "https://mail.example.org/jmap/session"}}' --save jmap.mailcraft
+  thoxmail-cli run --cmd 'account.add={"email": "you@example.org", "kind": "jmap", "jmap": {"session": "https://mail.example.org/jmap/session"}}' --save jmap.thoxmail
   ```
 
   `"bearer": true` beside `"session"` when the server takes an access token rather than the
@@ -302,12 +302,12 @@ In the browser build, the browser asks the server from the page's own address, s
 For push, the event source (`eventSourceUrl`) is asked for with a `GET` from the page, like the
 session:
 
-- the address must be on the session's own origin (scheme, name and port), or MailCraft doesn't
+- the address must be on the session's own origin (scheme, name and port), or ThoxMail doesn't
   listen; its query is the session's template filled in with
   `types=Mailbox,EmailDelivery,AddressBook,ContactCard` (the commas percent-encoded, as RFC 6570
   has it), `closeafter=no` and `ping=60`;
 - the credential goes in the `Authorization` field, never in the address (the browser's own
-  `EventSource` can't send that field, so MailCraft reads the stream with `fetch`): the preflight
+  `EventSource` can't send that field, so ThoxMail reads the stream with `fetch`): the preflight
   of that `GET` has `Authorization` and `Accept` (`text/event-stream`) to allow, which the list
   above already does;
 - the answer is `200` with `Content-Type: text/event-stream` and `Access-Control-Allow-Origin`, and
@@ -317,18 +317,18 @@ session:
 - `Last-Event-ID` is not sent (a Send/Receive after each reopening reads what was missed), so it
   needn't be allowed.
 
-MailCraft sends no cookies (`credentials: "omit"`), keeps nothing in the browser's HTTP cache and
+ThoxMail sends no cookies (`credentials: "omit"`), keeps nothing in the browser's HTTP cache and
 sends no `Referer`. Every address the session names (the API, downloads, uploads) must be on the
-same origin as the session address (scheme, name and port): MailCraft sends the credential nowhere
+same origin as the session address (scheme, name and port): ThoxMail sends the credential nowhere
 else.
 
-## For a site that serves MailCraft
+## For a site that serves ThoxMail
 
 A page that serves the browser build can name JMAP accounts, and hold their credential itself, with
-an object it sets before MailCraft starts:
+an object it sets before ThoxMail starts:
 
 ```js
-window.mailcraftJmap = {
+window.thoxmailJmap = {
   accounts: [
     { email: "ada@example.org", session: "https://mail.example.org/jmap/session", bearer: true, name: "Work" },
   ],
@@ -340,10 +340,10 @@ window.mailcraftJmap = {
 
 - The accounts are added to the mailbox when it has none at that address. With accounts named, a
   first visit starts from an empty mailbox rather than the sample.
-- With `secret`, MailCraft never asks the owner for the credential of one of those accounts, at the
+- With `secret`, ThoxMail never asks the owner for the credential of one of those accounts, at the
   server the page named (an account the owner points at another server is the owner's to sign in
   to); each Send/Receive and each download asks the page for it, and a run the server turns it
-  down for asks once more before it ends, so that the page can hand over a renewed one. MailCraft
+  down for asks once more before it ends, so that the page can hand over a renewed one. ThoxMail
   keeps none of it beyond the job. When the server still turns it down, no Send/Receive starts by
   itself for that account until the owner asks for one.
 - Without `secret`, the owner types the credential as for any JMAP account.
@@ -354,20 +354,20 @@ The command line's tests have the JMAP server they test against, in the process,
 this computer, for the desktop app or a browser:
 
 ```text
-cargo test -p mailcraft-cli --test jmap_loopback -- --ignored --nocapture
+cargo test -p thoxmail-cli --test jmap_loopback -- --ignored --nocapture
 ```
 
 It serves `http://127.0.0.1:8780/jmap/session` with a few mailboxes and messages, lets in the bearer
 token `standin-token`, and answers a page from any origin. Name the account for the browser build
-in a script at the top of the `<head>` of `apps/mailcraft-web/index.html` (for the try only):
+in a script at the top of the `<head>` of `apps/thoxmail-web/index.html` (for the try only):
 
 ```html
 <script>
-  window.mailcraftJmap = { accounts: [{ email: "ada@example.org", session: "http://127.0.0.1:8780/jmap/session", bearer: true }] };
+  window.thoxmailJmap = { accounts: [{ email: "ada@example.org", session: "http://127.0.0.1:8780/jmap/session", bearer: true }] };
 </script>
 ```
 
-then serve it (`trunk serve` in `apps/mailcraft-web`) and open it: Send/Receive asks for the token.
+then serve it (`trunk serve` in `apps/thoxmail-web`) and open it: Send/Receive asks for the token.
 The stand-in names an event source too, but it has no clock and no connection to keep: its stream
 says what changed since the last one and ends there, so the page opens it again after a wait, as it
 does for a stream that dropped.
@@ -378,27 +378,27 @@ File › Open, and give the token when Send/Receive asks.
 
 ## How it is built
 
-- `crates/jmap` (`mailcraft-jmap`): the JMAP client, with no sockets and no browser APIs; it builds
+- `crates/jmap` (`thoxmail-jmap`): the JMAP client, with no sockets and no browser APIs; it builds
   each request and judges each answer, and holds every answer to sizes. The in-process server
   (`standin`) is behind the `stand-in` feature, for tests.
 - The engine works out what a run reads (`sync.jmapRequest`) and takes in what it brought
-  (`sync.applyJmap`), contacts and calendars among it (`mailcraft_jmap::mail::contacts`,
-  `mailcraft_jmap::mail::calendars`), and the same for messages fetched whole, only for the account and from the
+  (`sync.applyJmap`), contacts and calendars among it (`thoxmail_jmap::mail::contacts`,
+  `thoxmail_jmap::mail::calendars`), and the same for messages fetched whole, only for the account and from the
   server it was asked for; it never reaches a server ([control-protocol.md](control-protocol.md)).
 - The window hands a run to its host (`Services::jmap`, `Services::jmap_fetch`) with the
   credential, and takes the pieces in as they come.
-- The desktop app is that host (`apps/mailcraft/src/jmap_runner.rs`), over `mailcraft_net::https`,
+- The desktop app is that host (`apps/thoxmail/src/jmap_runner.rs`), over `thoxmail_net::https`,
   each job on a thread of its own, the changes, the upload and the submission of mail that goes
   out included; Stop is heard before each request.
-- The browser build is that host too (`apps/mailcraft-web/src/jmap.rs`), over `fetch`
-  (`apps/mailcraft-web/src/fetch.rs`).
-- Push: `mailcraft_jmap::push` holds what a watch decides (the request, the event stream read by an
+- The browser build is that host too (`apps/thoxmail-web/src/jmap.rs`), over `fetch`
+  (`apps/thoxmail-web/src/fetch.rs`).
+- Push: `thoxmail_jmap::push` holds what a watch decides (the request, the event stream read by an
   I/O-free parser of its format, what a StateChange and a ping say, when to open it again) and runs
   over a host that does the I/O; the window starts and stops watches by the IDLE watch's rules
   (`Services::jmap_push`, `crates/ui-egui/src/idle_watch.rs`); the browser build is a host
-  (`apps/mailcraft-web/src/push.rs`), reading the stream with `fetch` a chunk at a time, and the
-  desktop app is another (`apps/mailcraft/src/jmap_push.rs`), one thread an account, reading it with
-  `mailcraft_net::https::listen`: the head of the answer held to a deadline, the body read a chunk at
+  (`apps/thoxmail-web/src/push.rs`), reading the stream with `fetch` a chunk at a time, and the
+  desktop app is another (`apps/thoxmail/src/jmap_push.rs`), one thread an account, reading it with
+  `thoxmail_net::https::listen`: the head of the answer held to a deadline, the body read a chunk at
   a time with no limit but its silences, and stopped from outside.
 
 ## Revision history

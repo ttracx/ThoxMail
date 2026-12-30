@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! **Device limits** (MB3.16): what a device that can't hold a whole mailbox (a phone) keeps of
-//! it ([`mailcraft_model::DeviceLimits`]). A computer has none and nothing here changes it.
+//! it ([`thoxmail_model::DeviceLimits`]). A computer has none and nothing here changes it.
 //!
 //! - `account.deviceLimits` reads them, sets them (a device that had none starts with a phone's
 //!   defaults), or takes them away.
@@ -18,13 +18,13 @@
 
 use std::collections::{HashMap, HashSet};
 
-use mailcraft_model::device_limits::{
+use serde_json::{Value, json};
+use thoxmail_model::device_limits::{
     BYTES_BROUGHT, DeviceRoom, LEAST_NEW, MAX_MESSAGES, MAX_STORAGE, MIN_MESSAGES, MIN_STORAGE, ROOM_FOR_NEW, header_bytes, weight,
 };
-use mailcraft_model::sync::MessageChange;
-use mailcraft_model::{AccountKind, FolderKind, Id, Message, OfflineWindow, Queued};
-use mailcraft_time::Timestamp;
-use serde_json::{Value, json};
+use thoxmail_model::sync::MessageChange;
+use thoxmail_model::{AccountKind, FolderKind, Id, Message, OfflineWindow, Queued};
+use thoxmail_time::Timestamp;
 
 use super::bad;
 use super::offline::{content_bytes, thin_these, too_large_to_fetch_again};
@@ -91,7 +91,7 @@ fn device_limits(s: &mut Session, v: &Value) -> CmdResult {
     let before = s.mailbox.device_limits;
     // (A device with no limits yet starts from the phone's: a zero record would be moved to them
     // again at the next open, undoing what is set here.)
-    let mut l = before.unwrap_or_else(|| mailcraft_model::DeviceLimits::phone(None));
+    let mut l = before.unwrap_or_else(|| thoxmail_model::DeviceLimits::phone(None));
     if let Some(n) = storage {
         l.storage = n;
     }
@@ -169,7 +169,7 @@ fn waiting_to_go(s: &Session) -> HashSet<Id> {
     let on_imap: HashSet<Id> = s.mailbox.accounts.iter().filter(|a| a.kind == AccountKind::Imap).map(|a| a.id).collect();
     let only_here = |m: &Message| {
         let kept = m.pinned || m.snooze.is_some() || m.follow_up.is_some();
-        kept || (on_imap.contains(&m.account) && (mailcraft_model::keywords::only_here(m, |_| true) || m.flag_due.is_some()))
+        kept || (on_imap.contains(&m.account) && (thoxmail_model::keywords::only_here(m, |_| true) || m.flag_due.is_some()))
     };
     ids.extend(s.mailbox.messages.values().filter(|m| only_here(m)).map(|m| m.id));
     for q in &s.mailbox.queued {
@@ -351,7 +351,7 @@ fn leave_device(s: &mut Session, ids: &HashSet<Id>) -> usize {
         return 0;
     }
     #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
-    let mut refs: Vec<mailcraft_model::ContentRef> = Vec::new();
+    let mut refs: Vec<thoxmail_model::ContentRef> = Vec::new();
     #[cfg(not(target_arch = "wasm32"))]
     if s.path.is_some() {
         for id in ids {

@@ -16,8 +16,8 @@
 
 use std::collections::{BTreeMap, HashSet};
 
-use mailcraft_engine::Session;
-use mailcraft_engine::arrivals::Arrival;
+use thoxmail_engine::Session;
+use thoxmail_engine::arrivals::Arrival;
 
 use crate::sync::{NAME_CHARS, SUBJECT_CHARS};
 use crate::{Event, NoticeGroup, NotificationRecord, NotificationTopic, NotifiedMessage};
@@ -125,8 +125,8 @@ impl Notices {
                     if let Some(h) = group.held.iter_mut().find(|h| h.id == a.message) {
                         h.posted = true;
                     }
-                    let sender = mailcraft_names::shown(&a.sender, NAME_CHARS);
-                    let subject = mailcraft_names::shown(&a.subject, SUBJECT_CHARS);
+                    let sender = thoxmail_names::shown(&a.sender, NAME_CHARS);
+                    let subject = thoxmail_names::shown(&a.subject, SUBJECT_CHARS);
                     events.push(Event::Notification {
                         notification: NotificationRecord {
                             key: a.message,
@@ -239,8 +239,8 @@ fn summary(session: &Session, account: u64, group: &Group, only_new_mail: bool, 
     } else {
         let name = session.mailbox.account(account).map(|a| if a.name.is_empty() { a.email.clone() } else { a.name.clone() }).unwrap_or_default();
         let count = group.count();
-        let body = mailcraft_i18n::fmt(lang.tn(count, "{n} new message", "{n} new messages"), &[("n", &count.to_string())]);
-        (mailcraft_names::shown(&name, NAME_CHARS), body)
+        let body = thoxmail_i18n::fmt(lang.tn(count, "{n} new message", "{n} new messages"), &[("n", &count.to_string())]);
+        (thoxmail_names::shown(&name, NAME_CHARS), body)
     };
     Event::Notification {
         notification: NotificationRecord {

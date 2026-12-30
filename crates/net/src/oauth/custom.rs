@@ -6,7 +6,7 @@
 //! The same protected sign-in as Microsoft's and Google's (authorization code with PKCE `S256`,
 //! a random `state`, the system browser, a loopback redirect: RFC 6749, 7636, 8252), at the
 //! addresses the account's settings name ([`OAuth::effective`]). The client is the one the
-//! owner (or their administrator) registered there for MailCraft: a public client, or one with a
+//! owner (or their administrator) registered there for ThoxMail: a public client, or one with a
 //! client secret, which the host hands in from the system's credential store and which goes to
 //! the token and revocation addresses alone (RFC 8252 §8.5 says what such a secret is worth).
 //! A client with a secret proves who it is in the `Authorization` header (`client_secret_basic`,
@@ -24,8 +24,8 @@
 //! fixed words; the text it adds for people is never shown (it could say anything, or repeat a
 //! secret).
 
-use mailcraft_i18n::said;
-use mailcraft_model::ClientAuth;
+use thoxmail_i18n::said;
+use thoxmail_model::ClientAuth;
 
 use super::*;
 
@@ -45,7 +45,7 @@ fn refused(code: &str) -> NetError {
 }
 
 /// The client id and the addresses a sign-in uses, when the settings are ready for one.
-fn registration(oauth: &OAuth, client_secret: &str) -> Result<mailcraft_model::OAuthDefaults, NetError> {
+fn registration(oauth: &OAuth, client_secret: &str) -> Result<thoxmail_model::OAuthDefaults, NetError> {
     if oauth.provider != OAuthProvider::Custom {
         return Err(NetError::Config(said!("this account doesn't sign in with your own identity provider")));
     }
@@ -115,7 +115,7 @@ pub(super) fn sign_in_custom_refused(
 /// with a secret, the `Authorization` header to send (`client_secret_basic`: the id and secret
 /// each form-encoded, joined by a colon, in base64), or the two in the form (`client_secret_post`);
 /// without one, its id in the form. The id is never sent both ways (a provider may refuse that).
-fn client_authentication<'a>(used: &'a mailcraft_model::OAuthDefaults, client_secret: &'a str, fields: &mut Vec<(&str, &'a str)>) -> Option<String> {
+fn client_authentication<'a>(used: &'a thoxmail_model::OAuthDefaults, client_secret: &'a str, fields: &mut Vec<(&str, &'a str)>) -> Option<String> {
     if client_secret.is_empty() {
         fields.push(("client_id", used.client_id.as_str()));
         return None;
@@ -123,7 +123,7 @@ fn client_authentication<'a>(used: &'a mailcraft_model::OAuthDefaults, client_se
     match used.client_auth {
         ClientAuth::Basic => {
             let pair = format!("{}:{}", http::encode(&used.client_id), http::encode(client_secret));
-            Some(format!("Basic {}", mailcraft_charset::base64::STANDARD.encode(pair.as_bytes())))
+            Some(format!("Basic {}", thoxmail_charset::base64::STANDARD.encode(pair.as_bytes())))
         }
         ClientAuth::Post => {
             fields.push(("client_id", used.client_id.as_str()));
@@ -179,7 +179,7 @@ pub(super) fn judge_issued(request: &[u8], state: &str, issuer: &str, required: 
 
 /// The address of the identity provider's sign-in page, with everything it needs to send the
 /// owner back here. Nothing of the owner's but the address they sign in as (`login_hint`).
-fn page(used: &mailcraft_model::OAuthDefaults, redirect_uri: &str, state: &str, challenge: &str, login_hint: &str) -> String {
+fn page(used: &thoxmail_model::OAuthDefaults, redirect_uri: &str, state: &str, challenge: &str, login_hint: &str) -> String {
     let mut fields = vec![
         ("client_id", used.client_id.as_str()),
         ("response_type", "code"),
@@ -198,7 +198,7 @@ fn page(used: &mailcraft_model::OAuthDefaults, redirect_uri: &str, state: &str, 
 }
 
 /// An address of an own identity provider, as one is spoken to: `https://` only. The settings may
-/// name an `http://` address on this computer ([`mailcraft_model::oauth::endpoint`]), but nothing
+/// name an `http://` address on this computer ([`thoxmail_model::oauth::endpoint`]), but nothing
 /// is sent to one outside a test: a sign-in is never sent unencrypted, not even to this computer
 /// (#1844 review).
 pub(super) fn provider_url(text: &str) -> Result<Url, NetError> {
@@ -256,7 +256,7 @@ pub fn revoke_custom(oauth: &OAuth, client_secret: &str, refresh_token: &str) ->
     if used.revoke.is_empty() || refresh_token.is_empty() || !usable(refresh_token) {
         return Ok(());
     }
-    mailcraft_model::oauth::endpoint(&used.revoke).map_err(|why| NetError::Config(said!("the revocation address {why}", why)))?;
+    thoxmail_model::oauth::endpoint(&used.revoke).map_err(|why| NetError::Config(said!("the revocation address {why}", why)))?;
     let endpoint = provider_url(&used.revoke)?;
     let mut fields = vec![("token", refresh_token), ("token_type_hint", "refresh_token")];
     let authorization = client_authentication(&used, client_secret, &mut fields);
@@ -278,7 +278,7 @@ pub fn revoke_custom(oauth: &OAuth, client_secret: &str, refresh_token: &str) ->
 
 /// Who an identity token that comes with the tokens has to be from and for: the issuer the
 /// settings name, and the client id registered there ([`super::vouched`]).
-fn expected(used: &mailcraft_model::OAuthDefaults) -> Expected<'_> {
+fn expected(used: &thoxmail_model::OAuthDefaults) -> Expected<'_> {
     Expected { provider: OAuthProvider::Custom, client_id: &used.client_id, issuer: &used.issuer }
 }
 
@@ -303,5 +303,5 @@ fn trade_custom(
     if answer.status >= 500 {
         return Err(NetError::Proto(ProtoError::Rejected(said!("your identity provider answered with status {status}", status = answer.status))));
     }
-    tokens_from(&answer, earlier_refresh, expected, mailcraft_time::now(), secrets).map_err(|refused| refused.error)
+    tokens_from(&answer, earlier_refresh, expected, thoxmail_time::now(), secrets).map_err(|refused| refused.error)
 }

@@ -4,8 +4,8 @@
 //! that isn't one is refused rather than quietly marking the folder in view, and the answer names
 //! the folder it marked.
 
-use mailcraft_model::{FolderKind, Id, Message};
 use serde_json::json;
+use thoxmail_model::{FolderKind, Id, Message};
 
 use crate::{Session, sample};
 

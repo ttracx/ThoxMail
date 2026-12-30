@@ -5,8 +5,8 @@
 //! no server has whole stays unavailable. A file of another length is gone (it can't be the
 //! content); one there at its length but damaged isn't taken for gone.
 
-use mailcraft_model::AccountKind;
-use mailcraft_model::sync::ServerMessage;
+use thoxmail_model::AccountKind;
+use thoxmail_model::sync::ServerMessage;
 
 use super::*;
 
@@ -161,7 +161,7 @@ fn a_draft_whose_text_is_gone_is_fetched_again_and_only_lost_changes_are_told() 
             for id in [text, file] {
                 let m = mb.message_mut(id).unwrap();
                 m.draft = true;
-                m.server_draft = Some(mailcraft_model::sync::ServerDraft { marker: format!("mark-{id}"), pending, saves: 1, ..Default::default() });
+                m.server_draft = Some(thoxmail_model::sync::ServerDraft { marker: format!("mark-{id}"), pending, saves: 1, ..Default::default() });
             }
             let tmp = Temp::new("lost-draft");
             let path = tmp.file();
@@ -199,8 +199,8 @@ fn a_draft_whose_text_is_gone_is_fetched_again_and_only_lost_changes_are_told() 
 /// server is asked for the text, and what was changed goes up as it would have.
 #[test]
 fn a_changed_draft_whose_text_is_gone_keeps_its_subject_its_recipients_and_its_files() {
-    use mailcraft_model::Address;
-    use mailcraft_model::sync::{DraftState, ServerDraft};
+    use thoxmail_model::Address;
+    use thoxmail_model::sync::{DraftState, ServerDraft};
     for kind in [AccountKind::Microsoft, AccountKind::Exchange] {
         for later in [false, true] {
             let mut mb = on_server(4, kind);
@@ -268,7 +268,7 @@ fn changed_draft(path: &Path, kind: AccountKind) -> Id {
     let id = *mb.messages.keys().next().unwrap();
     let m = mb.message_mut(id).unwrap();
     (m.draft, m.body.text, m.body.html, m.attachments) = (true, long_text(78), None, Vec::new());
-    m.server_draft = Some(mailcraft_model::sync::ServerDraft { marker: "mark".into(), pending: true, saves: 2, ..Default::default() });
+    m.server_draft = Some(thoxmail_model::sync::ServerDraft { marker: "mark".into(), pending: true, saves: 2, ..Default::default() });
     save(path, &mb).unwrap();
     clear_cache();
     id
@@ -286,7 +286,7 @@ fn is_its_owners(s: &Session, id: Id, why: &str) {
 /// answer comes: what its owner wrote stays, and so does the file.
 #[test]
 fn a_draft_whose_text_is_back_before_the_servers_comes_keeps_it() {
-    use mailcraft_model::sync::{GraphFetchResult, GraphFetched};
+    use thoxmail_model::sync::{GraphFetchResult, GraphFetched};
     for kind in [AccountKind::Microsoft, AccountKind::Exchange] {
         for later in [false, true] {
             let why = format!("{kind:?}, later: {later}");
@@ -361,8 +361,8 @@ fn a_draft_whose_text_is_back_when_the_mailbox_is_opened_keeps_it() {
 /// here, where its replies go (#2835) included.
 #[test]
 fn a_listing_changes_nothing_of_a_changed_draft_that_waits_for_its_text() {
-    use mailcraft_model::Address;
-    use mailcraft_model::sync::{GraphMessage, MessagePage, ServerDraft};
+    use thoxmail_model::Address;
+    use thoxmail_model::sync::{GraphMessage, MessagePage, ServerDraft};
     let mut mb = on_server(4, AccountKind::Exchange);
     let id = *mb.messages.keys().next().unwrap();
     let m = mb.message_mut(id).unwrap();
@@ -372,7 +372,7 @@ fn a_listing_changes_nothing_of_a_changed_draft_that_waits_for_its_text() {
     let server = m.server.as_mut().unwrap();
     server.change_key = "1".into();
     let (server, folder, account) = (server.clone(), m.folder, m.account);
-    mb.folder_mut(folder).unwrap().server = Some(mailcraft_model::ServerFolder { id: "F".into(), ..Default::default() });
+    mb.folder_mut(folder).unwrap().server = Some(thoxmail_model::ServerFolder { id: "F".into(), ..Default::default() });
     let theirs = Some(vec![Address::new("Ed", "ed@example.org")]);
     let there = GraphMessage { server, subject: "Theirs".into(), draft: Some(true), reply_to: theirs, ..Default::default() };
     let page = MessagePage { folder: "F".into(), messages: vec![there], ..Default::default() };
@@ -391,7 +391,7 @@ fn a_draft_kept_beside_its_servers_version_waits_for_no_text() {
     let id = *mb.messages.keys().next().unwrap();
     let m = mb.message_mut(id).unwrap();
     (m.draft, m.unfetched) = (true, true);
-    m.server_draft = Some(mailcraft_model::sync::ServerDraft { pending: true, earlier: true, ..Default::default() });
+    m.server_draft = Some(thoxmail_model::sync::ServerDraft { pending: true, earlier: true, ..Default::default() });
     crate::cmd::graph_drafts::keep_twice(&mut mb, id, None);
     let m = mb.message(id).unwrap();
     let sd = m.server_draft.as_ref().unwrap();
@@ -465,7 +465,7 @@ fn signed_bytes() -> Vec<u8> {
 fn signed_both_gone(path: &Path, kind: AccountKind) -> Id {
     let mut mb = on_server(4, kind);
     let inbox = mb.inbox().unwrap();
-    let mut m = mailcraft_mime_model::parse_fetched(&signed_bytes());
+    let mut m = thoxmail_mime_model::parse_fetched(&signed_bytes());
     assert!(m.has_original() && m.body.text.len() > INLINE_MAX);
     m.folder = inbox;
     if kind == AccountKind::Imap {
@@ -584,7 +584,7 @@ fn a_copy_of_the_mailbox_is_written_without_what_is_missing_and_says_how_much() 
     lose(&path, &mb, text, file);
     let mut s = session_at(&path);
     let (before, kept) = (s.mailbox.clone(), files(&tmp.0));
-    let copy = tmp.0.join("copy.mailcraft");
+    let copy = tmp.0.join("copy.thoxmail");
     let r = s.run("file.saveAs", &json!({"path": copy})).unwrap();
     assert_eq!((r["copy"].as_bool(), r["unavailable"].as_u64()), (Some(true), Some(2)));
 
@@ -612,7 +612,7 @@ fn a_draft_its_server_has_is_downloaded_again_in_a_copy() {
         for id in [text, file] {
             let m = mb.message_mut(id).unwrap();
             m.draft = true;
-            m.server_draft = Some(mailcraft_model::sync::ServerDraft { marker: format!("mark-{id}"), saves: 1, ..Default::default() });
+            m.server_draft = Some(thoxmail_model::sync::ServerDraft { marker: format!("mark-{id}"), saves: 1, ..Default::default() });
         }
         let tmp = Temp::new("copy-draft");
         let path = tmp.file();
@@ -620,7 +620,7 @@ fn a_draft_its_server_has_is_downloaded_again_in_a_copy() {
         clear_cache();
         let mut s = session_at(&path);
         lose(&path, &mb, text, file);
-        let copy = tmp.0.join("copy.mailcraft");
+        let copy = tmp.0.join("copy.thoxmail");
         s.run("file.saveAs", &json!({"path": copy})).unwrap();
         let read = crate::io::read_mailbox(&fs::read(&copy).unwrap()).unwrap();
         for id in [text, file] {
@@ -640,7 +640,7 @@ fn a_copy_that_is_not_whole_never_replaces_a_file() {
     save(&path, &mb).unwrap();
     clear_cache();
     let mut s = session_at(&path);
-    let copy = tmp.0.join("copy.mailcraft");
+    let copy = tmp.0.join("copy.thoxmail");
     // Whole, it does.
     for _ in 0..2 {
         s.run("file.saveAs", &json!({"path": copy})).unwrap();
@@ -650,9 +650,9 @@ fn a_copy_that_is_not_whole_never_replaces_a_file() {
     clear_cache();
     let there = files(&tmp.0);
     let e = s.run("file.saveAs", &json!({"path": copy})).unwrap_err().to_string();
-    assert!(e.contains("“copy.mailcraft” is already there"), "{e}");
+    assert!(e.contains("“copy.thoxmail” is already there"), "{e}");
     assert!(fs::read(&copy).unwrap() == good && files(&tmp.0) == there, "nothing is changed, and nothing left behind");
-    let r = s.run("file.saveAs", &json!({"path": tmp.0.join("another.mailcraft")})).unwrap();
+    let r = s.run("file.saveAs", &json!({"path": tmp.0.join("another.thoxmail")})).unwrap();
     assert_eq!(r["unavailable"].as_u64(), Some(2));
 }
 
@@ -664,7 +664,7 @@ fn a_whole_copy_of_the_mailbox_says_nothing_is_missing() {
     save(&path, &mb).unwrap();
     clear_cache();
     let mut s = session_at(&path);
-    let copy = tmp.0.join("copy.mailcraft");
+    let copy = tmp.0.join("copy.thoxmail");
     let r = s.run("file.saveAs", &json!({"path": copy})).unwrap();
     assert_eq!(r["unavailable"].as_u64(), Some(0));
     assert!(crate::io::read_mailbox(&fs::read(&copy).unwrap()).unwrap() == mb);
@@ -685,7 +685,7 @@ fn a_text_that_failed_before_is_read_again_for_a_copy_and_counted_when_it_fails_
     fs::rename(&blob, &aside).unwrap();
     assert!(s.load_where(text, |_| false).is_err());
     assert!(s.mailbox.message(text).unwrap().kept.as_ref().unwrap().failed);
-    let copy = tmp.0.join("copy.mailcraft");
+    let copy = tmp.0.join("copy.thoxmail");
     let r = s.run("file.saveAs", &json!({"path": copy})).unwrap();
     assert_eq!(r["unavailable"].as_u64(), Some(1));
     // Back again, the copy has it.
@@ -705,7 +705,7 @@ fn what_a_server_still_has_is_downloaded_again_in_a_copy() {
     clear_cache();
     let mut s = session_at(&path);
     lose(&path, &mb, text, file);
-    let copy = tmp.0.join("copy.mailcraft");
+    let copy = tmp.0.join("copy.thoxmail");
     let r = s.run("file.saveAs", &json!({"path": copy})).unwrap();
     assert_eq!(r["unavailable"].as_u64(), Some(2));
     let read = crate::io::read_mailbox(&fs::read(&copy).unwrap()).unwrap();
@@ -728,7 +728,7 @@ fn a_message_too_large_to_download_is_nothing_a_copy_is_without() {
     save(&path, &mb).unwrap();
     clear_cache();
     let mut s = session_at(&path);
-    let copy = tmp.0.join("copy.mailcraft");
+    let copy = tmp.0.join("copy.thoxmail");
     let r = s.run("file.saveAs", &json!({"path": copy})).unwrap();
     assert_eq!((r["unavailable"].as_u64(), r["held"].as_u64()), (Some(0), Some(0)));
     let read = crate::io::read_mailbox(&fs::read(&copy).unwrap()).unwrap();

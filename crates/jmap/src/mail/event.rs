@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! A calendar event as JMAP for Calendars keeps it (a JSCalendar Event, RFC 8984, with the properties
-//! draft-ietf-jmap-calendars-35 §5 adds) read as MailCraft's [`RemoteEvent`], and a calendar
+//! draft-ietf-jmap-calendars-35 §5 adds) read as ThoxMail's [`RemoteEvent`], and a calendar
 //! (draft §4) as a [`RemoteCalendar`]. Read only: nothing here writes an event.
 //!
 //! - **Times.** `start` is a local date-time in the event's `timeZone` (an IANA name); an event with no
@@ -30,10 +30,10 @@
 //! Everything is hostile: a value of the wrong type is as good as none, numbers are bounded, nothing is
 //! indexed; the run cuts every string to size as soon as an event is read ([`RemoteEvent::tidy`]).
 
-use mailcraft_model::remote::{RemoteCalendar, RemoteEvent, RemoteEventKind};
-use mailcraft_model::{Address, Attendee, CalendarOwner, Response, Rgb, Rights, ShowAs};
-use mailcraft_time::{Date, DateTime, Timestamp, Zone};
 use serde_json::{Map, Value};
+use thoxmail_model::remote::{RemoteCalendar, RemoteEvent, RemoteEventKind};
+use thoxmail_model::{Address, Attendee, CalendarOwner, Response, Rgb, Rights, ShowAs};
+use thoxmail_time::{Date, DateTime, Timestamp, Zone};
 
 /// The properties of an event that are read: the organizer's address as draft-35 names it
 /// (`organizerCalendarAddress`) and as older servers did (`replyTo`); for an occurrence, when the
@@ -151,7 +151,7 @@ pub(super) fn is_in(event: &Value, id: &str) -> bool {
     event.get("calendarIds").and_then(Value::as_object).and_then(|ids| ids.get(id)) == Some(&Value::Bool(true))
 }
 
-/// The event `value` as MailCraft takes it, under the id `id` (what the run calls it); `None` for one
+/// The event `value` as ThoxMail takes it, under the id `id` (what the run calls it); `None` for one
 /// whose start can't be read.
 pub(super) fn read(value: &Value, id: &str, reading: &Reading<'_>) -> Option<RemoteEvent> {
     let text = |name: &str| value.get(name).and_then(Value::as_str).unwrap_or("").to_string();

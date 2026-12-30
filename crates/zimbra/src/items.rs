@@ -9,9 +9,9 @@
 //! in milliseconds), `s` (its size), `su`, `fr` (the preview), `mid` (its `Message-ID`) and `e`
 //! (the people: `f` from, `t` to, `c` cc).
 
-use mailcraft_model::sync::{GraphMessage, ServerMessage};
-use mailcraft_model::{Address, FlagStatus, Importance};
 use serde_json::{Value, json};
+use thoxmail_model::sync::{GraphMessage, ServerMessage};
+use thoxmail_model::{Address, FlagStatus, Importance};
 
 use crate::error::Error;
 use crate::http::{HttpRequest, HttpResponse, Secret};

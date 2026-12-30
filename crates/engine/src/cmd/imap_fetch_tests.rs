@@ -3,9 +3,9 @@
 //! Mail to keep offline for IMAP accounts (#653): older mail goes back to its headers and
 //! preview, is fetched whole again by its UID, and is never moved or copied as what is here of it.
 
-use mailcraft_model::sync::{GraphFetchResult, GraphFetched, ImapFetchKey};
-use mailcraft_model::{Body, FolderKind, Id, KeepOffline, MAX_IMAP_MESSAGE, Mailbox, Message};
 use serde_json::json;
+use thoxmail_model::sync::{GraphFetchResult, GraphFetched, ImapFetchKey};
+use thoxmail_model::{Body, FolderKind, Id, KeepOffline, MAX_IMAP_MESSAGE, Mailbox, Message};
 
 use crate::Session;
 
@@ -173,7 +173,7 @@ fn a_preview_only_imap_message_is_neither_moved_nor_copied_out_of_its_account() 
 /// sent again from it, and is left out of what a Send/Receive sends.
 #[test]
 fn a_preview_is_not_sent_as_the_message() {
-    use mailcraft_model::MOVED_INTO_OUTBOX;
+    use thoxmail_model::MOVED_INTO_OUTBOX;
     let (mut s, account, ids) = aged("1m", &[1, 400]);
     s.run("account.thinOffline", &json!({})).unwrap();
     let (recent, old) = (ids[0], ids[1]);
@@ -225,7 +225,7 @@ fn imap_accounts_from_before_keep_all_their_mail_when_the_mailbox_opens() {
 
 #[test]
 fn mail_that_came_as_its_start_is_kept_as_its_headers_and_preview() {
-    use mailcraft_model::sync::{FolderDelta, SyncResult};
+    use thoxmail_model::sync::{FolderDelta, SyncResult};
     let (mut s, account, _) = aged("1m", &[]);
     // What a synchronisation asks for: the window, by when mail arrived.
     let asked = super::account::sync_request(&s, account).unwrap();
@@ -245,7 +245,7 @@ fn mail_that_came_as_its_start_is_kept_as_its_headers_and_preview() {
     let m = s.mailbox.messages.values().find(|m| m.subject == "Old").unwrap();
     assert!(m.unfetched && m.has_attachments());
     assert!(
-        m.body.text.starts_with("The start of a long letter.") && m.body.text.chars().count() <= mailcraft_model::PREVIEW_CHARS + 1,
+        m.body.text.starts_with("The start of a long letter.") && m.body.text.chars().count() <= thoxmail_model::PREVIEW_CHARS + 1,
         "{}",
         m.body.text.len()
     );
@@ -257,7 +257,7 @@ fn mail_that_came_as_its_start_is_kept_as_its_headers_and_preview() {
 
 #[test]
 fn mail_of_a_mailbox_the_server_no_longer_lists_keeps_its_text() {
-    use mailcraft_model::sync::{ListedFolder, SyncResult};
+    use thoxmail_model::sync::{ListedFolder, SyncResult};
     let (mut s, account, ids) = aged("1m", &[400]);
     let inbox = s.mailbox.folder_of_kind(account, FolderKind::Inbox).unwrap();
     // A mailbox another program deletes or renames on the server.
@@ -292,7 +292,7 @@ fn mail_of_a_mailbox_the_server_no_longer_lists_keeps_its_text() {
 
 #[test]
 fn a_rule_that_cant_move_a_preview_out_of_its_account_says_so_once() {
-    use mailcraft_model::sync::{FolderDelta, SyncResult};
+    use thoxmail_model::sync::{FolderDelta, SyncResult};
     let (mut s, account, _) = aged("1m", &[]);
     let local = s.run("account.add", &json!({"email": "here@mail.example"})).unwrap()["id"].as_u64().unwrap();
     let local_inbox = s.mailbox.folder_of_kind(local, FolderKind::Inbox).unwrap();
@@ -404,7 +404,7 @@ fn a_message_too_large_to_download_again_is_not_thinned() {
     let (mut s, account, ids) = aged("1m", &[400, 400]);
     let (large, small) = (ids[0], ids[1]);
     let m = s.mailbox.message_mut(large).unwrap();
-    m.attachments.push(mailcraft_model::Attachment::new("survey.bin", "application/octet-stream", vec![7; 20 << 20]));
+    m.attachments.push(thoxmail_model::Attachment::new("survey.bin", "application/octet-stream", vec![7; 20 << 20]));
     let size = s.run("account.offlineSize", &json!({"account": account, "keepOffline": "1m"})).unwrap();
     assert_eq!(size["messages"], 1, "{size}");
     s.run("account.thinOffline", &json!({"account": account})).unwrap();
@@ -473,7 +473,7 @@ fn an_imap_message_marked_too_large_can_still_be_fetched() {
 fn an_imap_message_too_large_is_not_forwarded_as_its_note() {
     let (mut s, _, ids) = aged("all", &[1]);
     let m = s.mailbox.message_mut(ids[0]).unwrap();
-    m.body.text = format!("{} it is 61 MB on the server.", mailcraft_model::NOT_DOWNLOADED_NOTE);
+    m.body.text = format!("{} it is 61 MB on the server.", thoxmail_model::NOT_DOWNLOADED_NOTE);
     m.not_downloaded = 61 << 20;
     s.run("mail.reply", &json!({"id": ids[0]})).unwrap();
     let why = s.run("mail.forward", &json!({"id": ids[0]})).unwrap_err().to_string();

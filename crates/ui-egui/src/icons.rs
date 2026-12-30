@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! MailCraft's icon set, drawn in code (original artwork; no external icon assets).
+//! ThoxMail's icon set, drawn in code (original artwork; no external icon assets).
 //!
 //! Icons are designed on a 20×20 grid in one stroke: ink (`c`), an accent (`a`) on the one part
 //! that is the action or the changed state, and a few theme colours for state marks.
@@ -463,11 +463,11 @@ impl Pen<'_> {
 
 /// The drawing on a message row's flag button: what the message has, so that one that isn't flagged
 /// never looks as if it were.
-pub(crate) fn row_flag(flag: mailcraft_model::FlagStatus) -> &'static str {
+pub(crate) fn row_flag(flag: thoxmail_model::FlagStatus) -> &'static str {
     match flag {
-        mailcraft_model::FlagStatus::Flagged => "flag",
-        mailcraft_model::FlagStatus::Complete => "complete",
-        mailcraft_model::FlagStatus::None => "flagOff",
+        thoxmail_model::FlagStatus::Flagged => "flag",
+        thoxmail_model::FlagStatus::Complete => "complete",
+        thoxmail_model::FlagStatus::None => "flagOff",
     }
 }
 

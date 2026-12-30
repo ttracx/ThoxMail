@@ -4,8 +4,8 @@
 //! calendars and contacts travel in (`.eml`, `.mbox`, `.ics`, `.vcf`). How a mailbox is kept on
 //! disk while it is worked on is `crate::store`.
 
-use mailcraft_model::{AccountKind, FolderKind, Id, Mailbox};
 use serde_json::{Value, json};
+use thoxmail_model::{AccountKind, FolderKind, Id, Mailbox};
 
 use crate::cmd::{bad, fail};
 use crate::{CmdError, Session};
@@ -26,34 +26,34 @@ pub const MAX_FILE: u64 = 512 << 20;
 pub const MAX_MAILBOX_JSON: u64 = if cfg!(test) { 16 << 20 } else { 4 << 30 };
 
 /// The mailbox file's extension.
-pub const MAILBOX_EXT: &str = "mailcraft";
+pub const MAILBOX_EXT: &str = "thoxmail";
 
 /// How a mailbox file in format 3 begins: the form a desktop program keeps it in, a log of
 /// records beside a folder of content (`crate::store`). One self-contained file is JSON.
-pub const INDEX_MAGIC: &[u8; 16] = b"MailCraft index\n";
+pub const INDEX_MAGIC: &[u8; 16] = b"ThoxMail index\n";
 
 /// How the file of a mailbox its owner chose to have encrypted begins (`crate::store::seal`): with
-/// [`FAMILY`], so that a MailCraft from before it says a newer one wrote it and leaves it alone.
-pub const SEALED_MAGIC: &[u8; 16] = b"MailCraft sealed";
+/// [`FAMILY`], so that a ThoxMail from before it says a newer one wrote it and leaves it alone.
+pub const SEALED_MAGIC: &[u8; 16] = b"ThoxMail sealed";
 
 /// How every mailbox file that isn't JSON begins, whatever its form: format 3's
-/// [`INDEX_MAGIC`], and whatever a newer MailCraft writes. A file that begins so but isn't a form
+/// [`INDEX_MAGIC`], and whatever a newer ThoxMail writes. A file that begins so but isn't a form
 /// this program reads was written by a newer one, and is said to be.
-pub const FAMILY: &[u8] = b"MailCraft ";
+pub const FAMILY: &[u8] = b"ThoxMail ";
 
-/// What the owner is told about a mailbox file of a form a newer MailCraft writes.
-pub const NEWER: &str = "this mailbox was written by a newer MailCraft";
+/// What the owner is told about a mailbox file of a form a newer ThoxMail writes.
+pub const NEWER: &str = "this mailbox was written by a newer ThoxMail";
 
 /// The message for an encrypted mailbox file where there is no key to open it with (the browser,
 /// a phone, the bytes of the file alone).
-const SEALED: &str = "this mailbox is encrypted, and opens only in MailCraft on the computer that has its key, or with its recovery key there";
+const SEALED: &str = "this mailbox is encrypted, and opens only in ThoxMail on the computer that has its key, or with its recovery key there";
 
 /// The message for a mailbox file that keeps its content in a folder beside it, read without it.
 const KEPT_BESIDE: &str = "this mailbox file keeps its messages' content in a folder beside it; open it where it is kept, or save it as one file first (File › Open & Export › Save Mailbox As)";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Format {
-    /// A MailCraft mailbox (`.mailcraft`: one JSON file, or a log of records with a content folder
+    /// A ThoxMail mailbox (`.thoxmail`: one JSON file, or a log of records with a content folder
     /// beside it, `crate::store`).
     Mailbox,
     /// One Internet message.
@@ -69,7 +69,7 @@ pub enum Format {
 impl Format {
     pub fn from_extension(name: &str) -> Option<Format> {
         match name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).as_deref() {
-            Some("mailcraft" | "json") => Some(Format::Mailbox),
+            Some("thoxmail" | "json") => Some(Format::Mailbox),
             Some("eml" | "msg822") => Some(Format::Eml),
             Some("mbox" | "mbx") => Some(Format::Mbox),
             Some("ics" | "ical" | "ifb" | "vcs") => Some(Format::Ics),
@@ -130,12 +130,12 @@ pub fn read_mailbox(bytes: &[u8]) -> Result<Mailbox, String> {
     // (Within the budget a mailbox file is opened with: what parsing builds is charged while it is
     // built, and a file that would cost more memory than it may is refused before it does.)
     let budget = mailbox_budget();
-    let mut mb: Mailbox = mailcraft_model::load_limit::read_json(bytes, &budget)
-        .map_err(|e| if let Some(why) = budget.spent() { why.to_string() } else { format!("this isn't a MailCraft mailbox ({e})") })?;
+    let mut mb: Mailbox = thoxmail_model::load_limit::read_json(bytes, &budget)
+        .map_err(|e| if let Some(why) = budget.spent() { why.to_string() } else { format!("this isn't a ThoxMail mailbox ({e})") })?;
     match mb.version {
         0 | 1 => {}
         2 => return Err(KEPT_BESIDE.into()),
-        newer => return Err(format!("this mailbox was written by a newer MailCraft (format {newer})")),
+        newer => return Err(format!("this mailbox was written by a newer ThoxMail (format {newer})")),
     }
     for line in mb.repair() {
         log::warn!("mailbox repaired: {line}");
@@ -146,14 +146,14 @@ pub fn read_mailbox(bytes: &[u8]) -> Result<Mailbox, String> {
 /// The budget [`read_mailbox`] reads within: a desktop program's, the one any mailbox file opens
 /// with (`store::open_budget`); in the browser, which can't measure its memory and keeps the
 /// mailbox in its own storage, [`WEB_ITEMS`] items and [`WEB_BYTES`] of parsed values.
-fn mailbox_budget() -> std::sync::Arc<mailcraft_model::load_limit::Budget> {
+fn mailbox_budget() -> std::sync::Arc<thoxmail_model::load_limit::Budget> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         crate::store::open_budget()
     }
     #[cfg(target_arch = "wasm32")]
     {
-        mailcraft_model::load_limit::Budget::new(WEB_ITEMS, WEB_BYTES)
+        thoxmail_model::load_limit::Budget::new(WEB_ITEMS, WEB_BYTES)
     }
 }
 
@@ -313,7 +313,7 @@ pub trait ContentSource: Send + Sync {
     }
 }
 
-pub use mailcraft_model::ContentRef;
+pub use thoxmail_model::ContentRef;
 
 /// How writing one state of a mailbox went ([`BackgroundSave::reports`]).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -384,7 +384,7 @@ pub fn read_regular_file(path: &std::path::Path) -> Result<Vec<u8>, ReadError> {
 
 /// The header a message opened from a file (#505) keeps the SHA-256 of that file in, so that the
 /// same file opened again finds it. One that came in the file itself is dropped.
-pub const OPENED_FROM: &str = mailcraft_mime::OPENED_FILE_HEADER;
+pub const OPENED_FROM: &str = thoxmail_mime::OPENED_FILE_HEADER;
 
 /// The SHA-256 of a file, in hex (none in the browser, which opens no files from the system).
 pub(crate) fn file_sha256(bytes: &[u8]) -> Option<String> {
@@ -400,7 +400,7 @@ pub(crate) fn file_sha256(bytes: &[u8]) -> Option<String> {
     }
 }
 
-/// A message file the system asked MailCraft to open (a double click, a later start; #505):
+/// A message file the system asked ThoxMail to open (a double click, a later start; #505):
 /// brought into the local folder Imported (never a server's folder, Drafts, the Outbox, Sent,
 /// Junk or Deleted Items), as a received message that is read, never a draft. Opened again, the
 /// same message (by its Message-ID in that folder, else by the file's SHA-256) is the one there,
@@ -415,7 +415,7 @@ pub fn import_opened(s: &mut Session, name: &str, bytes: &[u8]) -> Result<Value,
     // The same Message-ID (none for both, too), and, when the copy there keeps the SHA-256 of the
     // file it came from, the same file; a copy without one (imported before) by its Message-ID
     // alone, when there is one.
-    let same = |x: &mailcraft_model::Message| {
+    let same = |x: &thoxmail_model::Message| {
         let stored = x.header(OPENED_FROM);
         x.message_id == m.message_id
             && match stored {
@@ -449,11 +449,11 @@ pub fn import_opened(s: &mut Session, name: &str, bytes: &[u8]) -> Result<Value,
 /// file it (a received, read message, never a draft, with no number, folder or server of its own,
 /// and no hash of its own claimed), and nothing is added to the mailbox. Parsed as every message
 /// is; the caller caps the size of `bytes`.
-pub fn parse_unfiled(name: &str, bytes: &[u8]) -> Result<mailcraft_model::Message, CmdError> {
+pub fn parse_unfiled(name: &str, bytes: &[u8]) -> Result<thoxmail_model::Message, CmdError> {
     if Format::detect(name, bytes) != Some(Format::Eml) {
         return Err(failed!("{name}: not a message file", name));
     }
-    let mut m = mailcraft_mime_model::parse_fetched(bytes);
+    let mut m = thoxmail_mime_model::parse_fetched(bytes);
     m.remove_header(OPENED_FROM);
     // No server of the owner's read it: its hops may all be the file's giver's (#2059).
     m.hops_kept = false;
@@ -482,7 +482,7 @@ fn show_opened(s: &mut Session, id: Id) {
 pub fn count_messages(name: &str, bytes: &[u8]) -> Option<usize> {
     match Format::detect(name, bytes)? {
         Format::Eml => Some(1),
-        Format::Mbox => Some(mailcraft_mime_model::count_mbox(bytes).min(MAX_IMPORT_MESSAGES)),
+        Format::Mbox => Some(thoxmail_mime_model::count_mbox(bytes).min(MAX_IMPORT_MESSAGES)),
         _ => None,
     }
 }
@@ -496,7 +496,7 @@ fn kind_name(kind: AccountKind) -> &'static str {
         AccountKind::Jmap => "a JMAP account",
         AccountKind::Exchange => "an Exchange server account",
         AccountKind::Zimbra => "a Zimbra account",
-        AccountKind::Unknown => "an account of a newer MailCraft",
+        AccountKind::Unknown => "an account of a newer ThoxMail",
     }
 }
 
@@ -518,7 +518,7 @@ fn kind_word(kind: AccountKind) -> &'static str {
 /// outright is refused. `mail`: the file holds mail (for a calendar or contacts file only the
 /// folder is checked). Mail meant for a folder of an account a server keeps then lands on this
 /// computer ([`lands_in`]).
-pub fn mail_aimed_at(mb: &mailcraft_model::Mailbox, view_folder: Id, folder: Option<Id>, mail: bool) -> Result<Id, CmdError> {
+pub fn mail_aimed_at(mb: &thoxmail_model::Mailbox, view_folder: Id, folder: Option<Id>, mail: bool) -> Result<Id, CmdError> {
     let explicit = folder.is_some();
     let folder = match folder {
         Some(f) => mb.folder(f).map(|f| f.id).ok_or_else(|| failed!("no folder with id {id}", id = f))?,
@@ -553,7 +553,7 @@ pub enum Lands {
 /// Where mail meant for `aimed` ([`mail_aimed_at`]) lands (#1401): there, for a folder of this
 /// computer's; for a folder of an account a server keeps, this computer's Drafts when it was
 /// meant for Drafts and there is one, else the Imported folder.
-pub fn lands_in(mb: &mailcraft_model::Mailbox, aimed: Id) -> Lands {
+pub fn lands_in(mb: &thoxmail_model::Mailbox, aimed: Id) -> Lands {
     let Some(f) = mb.folder(aimed) else { return Lands::Folder(aimed) };
     if mb.account(f.account).is_none_or(|a| a.kind == AccountKind::Local) {
         return Lands::Folder(aimed);
@@ -568,12 +568,12 @@ pub fn lands_in(mb: &mailcraft_model::Mailbox, aimed: Id) -> Lands {
 /// Bring a file's contents into the mailbox: messages go to `folder` (default: the folder in
 /// view, or the Inbox), events to a calendar on this computer (#1050), contacts and to-dos to their lists.
 pub fn import(s: &mut Session, name: &str, bytes: &[u8], folder: Option<Id>) -> Result<Value, CmdError> {
-    let format = Format::detect(name, bytes).ok_or_else(|| failed!("{name}: not a message, calendar or contact file MailCraft reads", name))?;
+    let format = Format::detect(name, bytes).ok_or_else(|| failed!("{name}: not a message, calendar or contact file ThoxMail reads", name))?;
     let folder = mail_aimed_at(&s.mailbox, s.view.folder, folder, matches!(format, Format::Eml | Format::Mbox))?;
     match format {
         Format::Mailbox => Err(bad(format!("{name} is a whole mailbox; open it with File › Open"))),
         Format::Eml | Format::Mbox => {
-            use mailcraft_mime_model::{MboxItem, MboxReader};
+            use thoxmail_mime_model::{MboxItem, MboxReader};
             let one = (format == Format::Eml).then(|| read_message(bytes));
             let many = if one.is_some() { &[] } else { bytes };
             // (Bytes in memory give no error, and no message is over a cap of all of them.)
@@ -586,10 +586,10 @@ pub fn import(s: &mut Session, name: &str, bytes: &[u8], folder: Option<Id>) -> 
         }
         Format::Ics => {
             // (A character a fold cut in two is put back together first: RFC 5545 §3.1.)
-            let whole = mailcraft_charset::fold::mended(bytes);
+            let whole = thoxmail_charset::fold::mended(bytes);
             let text = String::from_utf8_lossy(&whole);
             // (Times in a zone become the times of the zone the calendar is shown in.)
-            let file = mailcraft_ical::parse(&text, &crate::cmd::remote::offset_of(s));
+            let file = thoxmail_ical::parse(&text, &crate::cmd::remote::offset_of(s));
             if file.events.is_empty() && file.tasks.is_empty() {
                 return Err(failed!("{name} has no events or tasks", name));
             }
@@ -598,8 +598,8 @@ pub fn import(s: &mut Session, name: &str, bytes: &[u8], folder: Option<Id>) -> 
             file.events.iter().for_each(|event| short.add(event));
             let (mut events, mut tasks, mut updated) = (Vec::new(), Vec::new(), 0);
             // Match local unsubscribed events by (UID, normalized organizer), matching `same_organizer`.
-            let organizer_key = |event: &mailcraft_model::Event| event.organizer.as_ref().map_or("", |who| who.email.trim()).to_ascii_lowercase();
-            let mut own_uids: std::collections::HashMap<(String, String), (mailcraft_model::Id, mailcraft_model::Id)> =
+            let organizer_key = |event: &thoxmail_model::Event| event.organizer.as_ref().map_or("", |who| who.email.trim()).to_ascii_lowercase();
+            let mut own_uids: std::collections::HashMap<(String, String), (thoxmail_model::Id, thoxmail_model::Id)> =
                 std::collections::HashMap::new();
             for x in s.mailbox.events.values() {
                 // (Not a copy of a calendar on the web: the next refresh would take the import away.)
@@ -667,7 +667,7 @@ pub fn import(s: &mut Session, name: &str, bytes: &[u8], folder: Option<Id>) -> 
             )
         }
         Format::Vcf => {
-            let contacts = mailcraft_vcard::parse_bytes(bytes);
+            let contacts = thoxmail_vcard::parse_bytes(bytes);
             if contacts.is_empty() {
                 return Err(failed!("{name} has no contacts", name));
             }
@@ -705,7 +705,7 @@ pub(crate) fn looked_in(mb: &Mailbox, aimed: Id) -> Vec<Id> {
         Lands::Folder(f) => Some(f),
         Lands::Imported => mb.accounts.iter().find(|a| a.kind == AccountKind::Local).and_then(|local| {
             let is_it =
-                |f: &&mailcraft_model::Folder| f.account == local.id && f.parent.is_none() && f.name.eq_ignore_ascii_case(mailcraft_model::IMPORTED);
+                |f: &&thoxmail_model::Folder| f.account == local.id && f.parent.is_none() && f.name.eq_ignore_ascii_case(thoxmail_model::IMPORTED);
             mb.folders.iter().find(is_it).map(|f| f.id)
         }),
     };
@@ -736,7 +736,7 @@ pub(crate) fn import_read(s: &mut Session, read: crate::import_mbox::Read) -> Re
             return Err(changed());
         }
     }
-    let comes_in = |m: &mailcraft_model::Message| written.iter().for_each(|written| written.comes_in(m));
+    let comes_in = |m: &thoxmail_model::Message| written.iter().for_each(|written| written.comes_in(m));
     let done = put_mail(s, &name, Format::Mbox, folder, messages.into_iter().zip(sealed), NotIn { already, too_large, not_read }, comes_in)?;
     // (There was room for it all when the reading started.)
     if crate::store::items_of(&s.mailbox) > crate::store::max_json_items() {
@@ -749,7 +749,7 @@ pub(crate) fn import_read(s: &mut Session, read: crate::import_mbox::Read) -> Re
 }
 
 /// What a message read from a file loses with the bytes it came as, when there is no room to keep
-/// them (`mailcraft_model::MAX_ORIGINAL`, `MAX_ORIGINALS`).
+/// them (`thoxmail_model::MAX_ORIGINAL`, `MAX_ORIGINALS`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Sealed {
     /// Nothing: it is neither signed nor Encrypted.
@@ -762,15 +762,15 @@ pub(crate) enum Sealed {
 }
 
 /// The message `bytes` of an mbox or message file that is imported, and what it needs those for.
-pub(crate) fn read_message(bytes: &[u8]) -> (mailcraft_model::Message, Sealed) {
-    let mut m = mailcraft_mime_model::parse_fetched(bytes);
+pub(crate) fn read_message(bytes: &[u8]) -> (thoxmail_model::Message, Sealed) {
+    let mut m = thoxmail_mime_model::parse_fetched(bytes);
     from_a_file(&mut m);
     // (A protected one keeps its bytes, unless they are too many in CRLF lines: at most twice these.)
-    let sealed = if !m.has_original() && bytes.len() <= mailcraft_model::MAX_ORIGINAL / 2 {
+    let sealed = if !m.has_original() && bytes.len() <= thoxmail_model::MAX_ORIGINAL / 2 {
         Sealed::No
     } else if crate::decrypt::kind_of(bytes).is_some() {
         Sealed::Encrypted
-    } else if mailcraft_mime::is_protected(bytes) {
+    } else if thoxmail_mime::is_protected(bytes) {
         Sealed::Signed
     } else {
         Sealed::No
@@ -781,7 +781,7 @@ pub(crate) fn read_message(bytes: &[u8]) -> (mailcraft_model::Message, Sealed) {
 /// Whether `m` may come in: not when it would be an Encrypted message without its bytes. One that
 /// comes in without the check of its signature is counted in `unchecked`, and lets go of its bytes
 /// here, before what it names on disk is taken as the mailbox's.
-pub(crate) fn has_room(mb: &mut Mailbox, m: &mut std::sync::Arc<mailcraft_model::Message>, sealed: Sealed, unchecked: &mut usize) -> bool {
+pub(crate) fn has_room(mb: &mut Mailbox, m: &mut std::sync::Arc<thoxmail_model::Message>, sealed: Sealed, unchecked: &mut usize) -> bool {
     let kept = sealed == Sealed::No || m.original.as_ref().is_some_and(|o| mb.room_for_original(o.size()));
     if !kept && sealed == Sealed::Signed {
         *unchecked += 1;
@@ -791,7 +791,7 @@ pub(crate) fn has_room(mb: &mut Mailbox, m: &mut std::sync::Arc<mailcraft_model:
 }
 
 /// Take off `m`, read from an mbox or message file that is imported, what a file may not say of it.
-fn from_a_file(m: &mut mailcraft_model::Message) {
+fn from_a_file(m: &mut thoxmail_model::Message) {
     // No server of the owner's read it: its hops may all be the file's giver's (#2059).
     m.hops_kept = false;
     m.results_ends_kept = false;
@@ -807,9 +807,9 @@ fn put_mail(
     name: &str,
     format: Format,
     aimed: Id,
-    messages: impl Iterator<Item = (std::sync::Arc<mailcraft_model::Message>, Sealed)>,
+    messages: impl Iterator<Item = (std::sync::Arc<thoxmail_model::Message>, Sealed)>,
     not_in: NotIn,
-    comes_in: impl Fn(&mailcraft_model::Message),
+    comes_in: impl Fn(&thoxmail_model::Message),
 ) -> Result<Value, CmdError> {
     let now = s.now();
     let NotIn { mut already, too_large, mut not_read } = not_in;

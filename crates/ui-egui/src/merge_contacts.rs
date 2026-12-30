@@ -10,9 +10,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use egui::{RichText, Ui, vec2};
-use mailcraft_engine::cmd::people_merge::{self, Group, LISTS, Pick};
-use mailcraft_model::{Contact, Id};
 use serde_json::{Value, json};
+use thoxmail_engine::cmd::people_merge::{self, Group, LISTS, Pick};
+use thoxmail_model::{Contact, Id};
 
 use crate::MailApp;
 use crate::dialogs::button_row;

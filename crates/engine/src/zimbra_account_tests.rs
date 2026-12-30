@@ -3,8 +3,8 @@
 //! Zimbra accounts, the skeleton (Z1): what the commands refuse with the switch off and on, and a
 //! mailbox that holds one opening.
 
-use mailcraft_model::{AccountKind, FolderKind, Message};
 use serde_json::{Value, json};
+use thoxmail_model::{AccountKind, FolderKind, Message};
 
 use crate::Session;
 use crate::cmd::zimbra_mail::{NOT_BUILT, SENDING_NOT_BUILT, SWITCHED_OFF};
@@ -47,7 +47,7 @@ fn command_parameters_cannot_enable_zimbra_or_change_its_downloaded_mail() {
     s.zimbra = false;
     let before = serde_json::to_value(&s.mailbox).unwrap();
     for command in ["sync.zimbraRequest", "sync.applyZimbra", "sync.zimbraFetchRequest", "sync.applyZimbraFetch"] {
-        let params = json!({"account":account,"result":{},"zimbra":true,"enabled":true,"MAILCRAFT_ZIMBRA":"1"});
+        let params = json!({"account":account,"result":{},"zimbra":true,"enabled":true,"THOXMAIL_ZIMBRA":"1"});
         assert!(said(s.run(command, &params)).contains(SWITCHED_OFF), "{command}");
         assert!(!s.zimbra);
         assert_eq!(serde_json::to_value(&s.mailbox).unwrap(), before, "{command}");
@@ -181,7 +181,7 @@ fn a_mailbox_with_a_zimbra_account_opens_with_the_switch_off() {
     s.mailbox.add_message(Message { folder: inbox, subject: "Kept from the server".into(), date: 10, ..Default::default() }).unwrap();
     let json = serde_json::to_string(&s.mailbox).unwrap();
     assert!(json.contains("\"zimbra\"") && !json.contains("password"));
-    let mb: mailcraft_model::Mailbox = serde_json::from_str(&json).unwrap();
+    let mb: thoxmail_model::Mailbox = serde_json::from_str(&json).unwrap();
     let opened = Session::new(mb);
     assert!(!opened.zimbra);
     let a = opened.mailbox.account(id).unwrap();
@@ -194,7 +194,7 @@ fn a_bad_saved_fingerprint_does_not_release_a_listed_mailbox_from_its_server() {
     let mut s = switched_on();
     let id = s.run("account.add", &zimbra("ada@example.org")).unwrap()["id"].as_u64().unwrap();
     let inbox = s.mailbox.folder_of_kind(id, FolderKind::Inbox).unwrap();
-    s.mailbox.folder_mut(inbox).unwrap().server = Some(mailcraft_model::ServerFolder { id: "2".into(), ..Default::default() });
+    s.mailbox.folder_mut(inbox).unwrap().server = Some(thoxmail_model::ServerFolder { id: "2".into(), ..Default::default() });
     let server = s.mailbox.account_mut(id).unwrap().zimbra.as_mut().unwrap();
     server.trusted = "invalid".into();
     server.token = "42".into();
@@ -214,7 +214,7 @@ fn a_listed_mailbox_without_a_usable_saved_server_is_not_pointed_at_one() {
         let mut s = switched_on();
         let id = s.run("account.add", &zimbra("ada@example.org")).unwrap()["id"].as_u64().unwrap();
         let inbox = s.mailbox.folder_of_kind(id, FolderKind::Inbox).unwrap();
-        s.mailbox.folder_mut(inbox).unwrap().server = Some(mailcraft_model::ServerFolder { id: "2".into(), ..Default::default() });
+        s.mailbox.folder_mut(inbox).unwrap().server = Some(thoxmail_model::ServerFolder { id: "2".into(), ..Default::default() });
         match unusable {
             None => s.mailbox.account_mut(id).unwrap().zimbra = None,
             Some(url) => s.mailbox.account_mut(id).unwrap().zimbra.as_mut().unwrap().url = url.into(),
@@ -237,7 +237,7 @@ fn a_listed_mailbox_keeps_its_server_written_in_another_case() {
         .as_u64()
         .unwrap();
     let inbox = s.mailbox.folder_of_kind(id, FolderKind::Inbox).unwrap();
-    s.mailbox.folder_mut(inbox).unwrap().server = Some(mailcraft_model::ServerFolder { id: "2".into(), ..Default::default() });
+    s.mailbox.folder_mut(inbox).unwrap().server = Some(thoxmail_model::ServerFolder { id: "2".into(), ..Default::default() });
     s.mailbox.account_mut(id).unwrap().zimbra.as_mut().unwrap().token = "42".into();
     // The same server, as a settings form may send it back: nothing of the mailbox's changes.
     for same in ["HTTPS://ZIMBRA.EXAMPLE.ORG/zimbra", "https://Zimbra.Example.org/zimbra/"] {
@@ -278,7 +278,7 @@ fn permitted_mailbox_changes_clear_both_zimbra_checkpoints() {
         let id = s.run("account.add", &zimbra("ada@example.org")).unwrap()["id"].as_u64().unwrap();
         let server = s.mailbox.account_mut(id).unwrap().zimbra.as_mut().unwrap();
         server.token = "42".into();
-        server.resume.push(mailcraft_model::sync::ZimbraResume { folder: "2".into(), cursor: "301".into(), sort: 1 });
+        server.resume.push(thoxmail_model::sync::ZimbraResume { folder: "2".into(), cursor: "301".into(), sort: 1 });
         let mut edit = patch;
         edit["id"] = json!(id);
         s.run("account.edit", &edit).unwrap();
@@ -299,7 +299,7 @@ fn display_trust_and_equivalent_identity_edits_keep_zimbra_checkpoints() {
     ] {
         let mut s = switched_on();
         let id = s.run("account.add", &zimbra("ada@example.org")).unwrap()["id"].as_u64().unwrap();
-        let resume = mailcraft_model::sync::ZimbraResume { folder: "2".into(), cursor: "301".into(), sort: 1 };
+        let resume = thoxmail_model::sync::ZimbraResume { folder: "2".into(), cursor: "301".into(), sort: 1 };
         let server = s.mailbox.account_mut(id).unwrap().zimbra.as_mut().unwrap();
         server.token = "42".into();
         server.resume.push(resume.clone());
@@ -334,7 +334,7 @@ fn an_unfetched_zimbra_message_cannot_be_copied_without_its_server_identity() {
             account: id,
             folder: inbox,
             unfetched: true,
-            server: Some(mailcraft_model::sync::ServerMessage { id: "301".into(), folder: "2".into(), ..Default::default() }),
+            server: Some(thoxmail_model::sync::ServerMessage { id: "301".into(), folder: "2".into(), ..Default::default() }),
             ..Default::default()
         })
         .unwrap();

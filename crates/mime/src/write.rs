@@ -25,17 +25,17 @@ const OWN_FIELDS: [&str; 17] = [
     "keywords",
     "status",
     "x-status",
-    "x-mailcraft-flag",
+    "x-thoxmail-flag",
     "mime-version",
 ];
 
-/// Whether a kept header (`lower`, in lower case) is a note of MailCraft's own that stays in
+/// Whether a kept header (`lower`, in lower case) is a note of ThoxMail's own that stays in
 /// the mailbox: what was answered to a meeting (with this mailbox's mark), the file a message was
-/// opened from. Neither goes into a file, a server's copy or what is sent. `X-MailCraft-Flag` is
-/// written from the message's flag, and `X-MailCraft-Not-Downloaded` travels: it tells another
+/// opened from. Neither goes into a file, a server's copy or what is sent. `X-ThoxMail-Flag` is
+/// written from the message's flag, and `X-ThoxMail-Not-Downloaded` travels: it tells another
 /// program that what it has is only the header of a message too large to download.
 fn private(lower: &str) -> bool {
-    lower.starts_with("x-mailcraft-") && lower != "x-mailcraft-not-downloaded"
+    lower.starts_with("x-thoxmail-") && lower != "x-thoxmail-not-downloaded"
 }
 
 /// Longest physical line a body may have without a transfer encoding (RFC 5322 §2.1.1).
@@ -117,7 +117,7 @@ pub fn writes_original(message: &Message) -> bool {
 /// The header fields [`write()`] writes from the message, before `MIME-Version` and the content
 /// fields.
 fn write_header(out: &mut Vec<u8>, message: &Message, opts: &WriteOptions) {
-    write_field(out, "Date", &mailcraft_time::format_rfc5322(message.date, opts.offset_minutes));
+    write_field(out, "Date", &thoxmail_time::format_rfc5322(message.date, opts.offset_minutes));
     addresses(out, "From", std::slice::from_ref(&message.from));
     addresses(out, "To", &message.to);
     addresses(out, "Cc", &message.cc);
@@ -167,7 +167,7 @@ fn write_header(out: &mut Vec<u8>, message: &Message, opts: &WriteOptions) {
     }
     if message.flag == FlagStatus::Complete {
         // `X-Status` has no letter for a finished follow-up.
-        write_field(out, "X-MailCraft-Flag", "complete");
+        write_field(out, "X-ThoxMail-Flag", "complete");
     }
     for (name, value) in &message.headers {
         let lower = name.to_ascii_lowercase();
@@ -639,7 +639,7 @@ mod tests {
         let out = text(&m);
         assert!(out.contains("\r\nImportance: high\r\nX-Priority: 1\r\nKeywords: Work, =?UTF-8?B?Q2Fmw6k=?=, =?UTF-8?B?YSwgYg==?=\r\nStatus: RO\r\nX-Status: AF\r\n"), "{out}");
         let out = text(&Message { importance: Importance::Low, flag: FlagStatus::Complete, ..Message::default() });
-        assert!(out.contains("\r\nImportance: low\r\nX-Priority: 5\r\nX-MailCraft-Flag: complete\r\n"), "{out}");
+        assert!(out.contains("\r\nImportance: low\r\nX-Priority: 5\r\nX-ThoxMail-Flag: complete\r\n"), "{out}");
         assert!(!out.contains("Status:"));
     }
 

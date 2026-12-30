@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Ending every sign-in a Microsoft account has: `POST /me/revokeSignInSessions` (Microsoft Graph
 //! v1.0). Microsoft has nothing that ends one program's sign-in alone, so this is asked only on the
-//! owner's own yes, once the account is removed from MailCraft (G1): the refresh tokens of every
+//! owner's own yes, once the account is removed from ThoxMail (G1): the refresh tokens of every
 //! program, this one's too, and the browsers' sessions stop working, after a few minutes. Work and
 //! school accounts only; Microsoft offers it to no personal account.
 

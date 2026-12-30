@@ -137,7 +137,7 @@ proptest! {
         let html = pieces.concat();
         let (asked, pictures) = asked(&html);
         prop_assert_eq!(&pictures, &(1..=u32::try_from(asked.len()).unwrap()).collect::<Vec<_>>(), "{}", html);
-        prop_assert_eq!(asked.len(), mailcraft_html::quotable(&html).matches("<img").count(), "{}", html);
+        prop_assert_eq!(asked.len(), thoxmail_html::quotable(&html).matches("<img").count(), "{}", html);
     }
 }
 

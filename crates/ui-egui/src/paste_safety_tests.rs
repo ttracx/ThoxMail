@@ -31,11 +31,11 @@
 
 use std::sync::Arc;
 
-use mailcraft_engine::Session;
-use mailcraft_engine::cmd::calendar::{Mail, mail_of};
-use mailcraft_engine::cmd::remote::keeper;
-use mailcraft_model::{Address, Attendee, Mailbox, Origin};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_engine::cmd::calendar::{Mail, mail_of};
+use thoxmail_engine::cmd::remote::keeper;
+use thoxmail_model::{Address, Attendee, Mailbox, Origin};
 
 use super::super::{CLIP_ID, Clip, Slot, load_slot};
 use super::*;
@@ -111,7 +111,7 @@ fn ui_calendar_paste_of_a_cut_that_must_tell_people_is_refused_before_it_moves_a
     // means: an invented account on `example.org` (recorded only; no server is reached), and the
     // model's own `origin`, `organizer` and `attendees` fields. `mail_of` is then the real
     // notification predicate, not a count this test invents.
-    let mut session = Session::at(mailcraft_engine::sample::mailbox(now(), 0), now(), 0);
+    let mut session = Session::at(thoxmail_engine::sample::mailbox(now(), 0), now(), 0);
     let added = session
         .run("account.add", &json!({ "email": "zoe@example.org", "name": "Zoe", "incoming": { "host": "imap.example.org" } }))
         .expect("an account is added");

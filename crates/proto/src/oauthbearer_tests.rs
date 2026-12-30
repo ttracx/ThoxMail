@@ -102,7 +102,7 @@ fn imap_refused_without_reasons_or_with_a_server_that_keeps_asking() {
     let mut imap = Imap::resume(&mut s);
     assert_eq!(
         imap.authenticate_oauthbearer("alice", "mail.example.org", 993, TOKEN),
-        Err(ProtoError::Auth(mailcraft_i18n::Text::verbatim_answer("AUTHENTICATE failed.", "NO", Some("AUTHENTICATE"))))
+        Err(ProtoError::Auth(thoxmail_i18n::Text::verbatim_answer("AUTHENTICATE failed.", "NO", Some("AUTHENTICATE"))))
     );
     assert!(imap.sasl_failure().is_none());
     // Reasons that can't be read are no reasons; a third question ends the exchange.

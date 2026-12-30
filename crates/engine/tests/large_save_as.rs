@@ -5,9 +5,9 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, Weak};
 
-use mailcraft_engine::{Session, io::ContentSource};
-use mailcraft_model::{Attachment, ContentRef, Mailbox, Message};
 use serde_json::json;
+use thoxmail_engine::{Session, io::ContentSource};
+use thoxmail_model::{Attachment, ContentRef, Mailbox, Message};
 
 struct Temp(PathBuf);
 
@@ -15,7 +15,7 @@ impl Temp {
     fn new() -> Self {
         // Use a fresh directory; never remove a previous run's files to make room.
         for attempt in 0..100 {
-            let dir = std::env::temp_dir().join(format!("mailcraft-large-save-as-{}-{attempt}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("thoxmail-large-save-as-{}-{attempt}", std::process::id()));
             match std::fs::create_dir(&dir) {
                 Ok(()) => return Self(dir),
                 Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
@@ -28,7 +28,7 @@ impl Temp {
 
 impl Drop for Temp {
     fn drop(&mut self) {
-        let _ = std::fs::remove_file(self.0.join("copy.mailcraft"));
+        let _ = std::fs::remove_file(self.0.join("copy.thoxmail"));
         let _ = std::fs::remove_dir(&self.0);
     }
 }
@@ -53,8 +53,8 @@ impl ContentSource for Content {
 #[test]
 fn forty_thousand_messages_are_exported_without_retaining_their_content() {
     let dir = Temp::new();
-    let target = dir.0.join("copy.mailcraft");
-    let source = dir.0.join("source.mailcraft");
+    let target = dir.0.join("copy.thoxmail");
+    let source = dir.0.join("source.thoxmail");
     let mut mb = Mailbox::with_local_account("Synthetic", "synthetic@example.org");
     let folder = mb.inbox().unwrap();
     for i in 0..40_000 {
@@ -78,7 +78,7 @@ fn forty_thousand_messages_are_exported_without_retaining_their_content() {
     assert_eq!(result.unwrap()["copy"], true);
     assert_eq!(s.path.as_ref(), Some(&source));
     assert!(s.mailbox.messages.values().all(|m| m.attachments[0].data.is_empty()));
-    let back = mailcraft_engine::io::open_path(&target).unwrap();
+    let back = thoxmail_engine::io::open_path(&target).unwrap();
     assert_eq!(back.messages.len(), 40_000);
     for (i, m) in back.messages.values().enumerate() {
         assert_eq!(m.subject, format!("Synthetic {i}"));

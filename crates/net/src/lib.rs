@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! MailCraft's network side, for the desktop app and the CLI.
+//! ThoxMail's network side, for the desktop app and the CLI.
 //!
-//! Sockets and TLS under the protocol clients of `mailcraft-proto`: [`test_account`] checks a
+//! Sockets and TLS under the protocol clients of `thoxmail-proto`: [`test_account`] checks a
 //! sign-in, [`send`] sends one message through SMTP, and [`sync`] synchronises with the account's
 //! servers both ways: it sends the Outbox, pushes the flag changes, moves and deletions made
 //! here to IMAP, and downloads new mail, flag changes and removals from there. [`oauth`]
@@ -109,11 +109,11 @@ pub use native::*;
 /// servers copied from a mailbox file or chosen by a plugin/agent. Loopback is only permitted
 /// inside this crate's synthetic protocol tests.
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn google_destination(account: &mailcraft_model::Account, host: &str, expected: &str) -> Result<(), NetError> {
-    if account.oauth.as_ref().is_some_and(|oauth| oauth.provider == mailcraft_model::OAuthProvider::Google) {
+pub(crate) fn google_destination(account: &thoxmail_model::Account, host: &str, expected: &str) -> Result<(), NetError> {
+    if account.oauth.as_ref().is_some_and(|oauth| oauth.provider == thoxmail_model::OAuthProvider::Google) {
         let name = host.trim().trim_end_matches('.');
         if !(name.eq_ignore_ascii_case(expected) || (cfg!(test) && name.eq_ignore_ascii_case("127.0.0.1"))) {
-            return Err(NetError::Config(mailcraft_i18n::said!(
+            return Err(NetError::Config(thoxmail_i18n::said!(
                 "Google OAuth access tokens may only be sent to Google's Gmail IMAP and SMTP servers"
             )));
         }
@@ -123,8 +123,8 @@ pub(crate) fn google_destination(account: &mailcraft_model::Account, host: &str,
 
 #[cfg(not(target_arch = "wasm32"))]
 mod native {
-    use mailcraft_i18n::{Arg, Text, said};
-    use mailcraft_model::Account;
+    use thoxmail_i18n::{Arg, Text, said};
+    use thoxmail_model::Account;
 
     pub use crate::anchors::system_trust_anchors;
     #[doc(hidden)]
@@ -144,7 +144,7 @@ mod native {
     /// Whether this build can talk to mail servers.
     pub const AVAILABLE: bool = true;
 
-    /// What went wrong. The reasons that are MailCraft's own words are texts the window says in
+    /// What went wrong. The reasons that are ThoxMail's own words are texts the window says in
     /// its language ([`Text`], made with `said!`); what a server or the system said is kept as it
     /// said it. The English ([`Display`](std::fmt::Display)) is what the CLI, MCP and the log read
     /// (#872).
@@ -158,10 +158,10 @@ mod native {
             host: String,
             reason: Text,
         },
-        Proto(mailcraft_proto::ProtoError),
+        Proto(thoxmail_proto::ProtoError),
         Config(Text),
         /// The server refused a command of the account check ([`test_account`]): the protocol and
-        /// the command's fixed name, never its arguments, and why, as [`mailcraft_proto::ProtoError::Rejected`]
+        /// the command's fixed name, never its arguments, and why, as [`thoxmail_proto::ProtoError::Rejected`]
         /// holds it.
         Refused {
             protocol: &'static str,
@@ -192,11 +192,11 @@ mod native {
         Certificate(Box<CertificateProblem>),
         /// A shared mailbox Microsoft won't open for the owner of the token (#70), by Graph's own
         /// code: asking again by itself changes nothing.
-        SharedRefused(mailcraft_model::sync::SharedRefusal),
+        SharedRefused(thoxmail_model::sync::SharedRefusal),
     }
 
-    impl From<mailcraft_proto::ProtoError> for NetError {
-        fn from(e: mailcraft_proto::ProtoError) -> NetError {
+    impl From<thoxmail_proto::ProtoError> for NetError {
+        fn from(e: thoxmail_proto::ProtoError) -> NetError {
             NetError::Proto(e)
         }
     }
@@ -239,7 +239,7 @@ mod native {
         /// The same error with every one of `secrets` blanked out at once ([`blank_all`]): one that
         /// overlaps another leaves no part of either behind (#2426).
         pub(crate) fn without_all(self, secrets: &[&str]) -> NetError {
-            use mailcraft_proto::ProtoError as P;
+            use thoxmail_proto::ProtoError as P;
             let clean = |text: String| blank_all(&text, secrets);
             let blank = |text: Text| text.map_plain(&|said: String| blank_all(&said, secrets));
             match self {
@@ -278,7 +278,7 @@ mod native {
         /// wouldn't mend it (#1556 review). Nor is one that didn't say the password is wrong
         /// ([`Self::unclear_sign_in`]).
         pub fn is_refused_sign_in(&self) -> bool {
-            matches!(self, NetError::Proto(mailcraft_proto::ProtoError::Auth(_)))
+            matches!(self, NetError::Proto(thoxmail_proto::ProtoError::Auth(_)))
         }
 
         /// Whether a sign-in with a password came to nothing without the server saying that the
@@ -286,14 +286,14 @@ mod native {
         /// owner is asked for it: not when the server named another reason.
         pub fn unclear_sign_in(&self) -> Option<bool> {
             match self {
-                NetError::Proto(mailcraft_proto::ProtoError::NotSignedIn(_)) => Some(true),
-                NetError::Proto(mailcraft_proto::ProtoError::SignInBusy(_)) => Some(false),
+                NetError::Proto(thoxmail_proto::ProtoError::NotSignedIn(_)) => Some(true),
+                NetError::Proto(thoxmail_proto::ProtoError::SignInBusy(_)) => Some(false),
                 _ => None,
             }
         }
 
         /// Whether the mail server refused a token because it doesn't cover mail
-        /// ([`mailcraft_proto::ProtoError::is_scope_missing`]): a renewed token won't either, so
+        /// ([`thoxmail_proto::ProtoError::is_scope_missing`]): a renewed token won't either, so
         /// it isn't renewed for it; the owner signs in again (#1844 review).
         pub fn is_scope_missing(&self) -> bool {
             matches!(self, NetError::Proto(e) if e.is_scope_missing())
@@ -304,24 +304,24 @@ mod native {
         /// `AUTHENTICATIONFAILED` code. Known by what the protocol reader saw (that code, that
         /// `BYE`), never by the words of an error, which may repeat ours (a recipient's address).
         pub fn is_spent_token(&self) -> bool {
-            matches!(self, NetError::Proto(mailcraft_proto::ProtoError::SignInEnded(_)))
+            matches!(self, NetError::Proto(thoxmail_proto::ProtoError::SignInEnded(_)))
         }
 
         /// A Google refresh grant was explicitly revoked or expired; a transient failure
         /// or a denied browser consent must never make us erase an otherwise usable token.
         pub fn is_revoked_google_refresh(&self) -> bool {
-            matches!(self, NetError::Proto(mailcraft_proto::ProtoError::Auth(reason)) if reason.to_string() == crate::oauth::GOOGLE_REFRESH_REVOKED)
+            matches!(self, NetError::Proto(thoxmail_proto::ProtoError::Auth(reason)) if reason.to_string() == crate::oauth::GOOGLE_REFRESH_REVOKED)
         }
 
         /// Whether the other side couldn't be reached or stopped answering, as against an answer
         /// that says no: trying again later is what there is to do.
         pub fn is_unreachable(&self) -> bool {
-            matches!(self, NetError::Connect { .. } | NetError::Tls { .. } | NetError::Proto(mailcraft_proto::ProtoError::Io(_)))
+            matches!(self, NetError::Connect { .. } | NetError::Tls { .. } | NetError::Proto(thoxmail_proto::ProtoError::Io(_)))
         }
 
         /// Whether the connection the error came from can't be used any more.
         pub(crate) fn is_fatal(&self) -> bool {
-            use mailcraft_proto::ProtoError as P;
+            use thoxmail_proto::ProtoError as P;
             !matches!(
                 self,
                 NetError::Proto(P::Rejected(_) | P::Auth(_) | P::Unsent(_) | P::NotSignedIn(_) | P::SignInBusy(_))
@@ -331,7 +331,7 @@ mod native {
         }
 
         /// The error with the `command` the server refused named in it. A plain
-        /// [`ProtoError::Rejected`](mailcraft_proto::ProtoError::Rejected) (a command refused before
+        /// [`ProtoError::Rejected`](thoxmail_proto::ProtoError::Rejected) (a command refused before
         /// the sign-in) becomes [`NetError::Refused`]. A sign-in command the server refused has
         /// already been turned into [`ProtoError::NotSignedIn`] or [`ProtoError::SignInBusy`] (the
         /// password was on the wire): its kind is kept, so the password gate and what is forgotten
@@ -339,7 +339,7 @@ mod native {
         /// "sign-in failed: the server refused the IMAP command LOGIN: …". Anything else, a wrong
         /// password ([`ProtoError::Auth`]) included, is left as it was.
         fn naming(self, protocol: &'static str, command: Option<&'static str>) -> NetError {
-            use mailcraft_proto::ProtoError as P;
+            use thoxmail_proto::ProtoError as P;
             match (self, command) {
                 (NetError::Proto(P::Rejected(reason)), Some(command)) => NetError::Refused { protocol, command, reason },
                 (NetError::Proto(P::NotSignedIn(reason)), Some(command)) => NetError::Proto(P::NotSignedIn(refused_said(protocol, command, reason))),
@@ -423,7 +423,7 @@ mod native {
     ) -> Result<(), NetError> {
         let patience = crate::transport::Patience::default();
         let stopped = || match cancel.load(std::sync::atomic::Ordering::Relaxed) {
-            true => Err(NetError::Proto(mailcraft_proto::ProtoError::Io(crate::transport::STOPPED.into()))),
+            true => Err(NetError::Proto(thoxmail_proto::ProtoError::Io(crate::transport::STOPPED.into()))),
             false => Ok(()),
         };
         if account.incoming.is_none() && account.outgoing.is_none() {

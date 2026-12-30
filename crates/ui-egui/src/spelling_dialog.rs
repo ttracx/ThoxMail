@@ -27,8 +27,8 @@
 use std::ops::Range;
 
 use egui::{Align2, Pos2, Rect, Ui, Vec2, pos2, vec2};
-use mailcraft_model::rich::Paragraph;
 use serde_json::json;
+use thoxmail_model::rich::Paragraph;
 
 use crate::MailApp;
 use crate::dialogs::button_row;
@@ -564,12 +564,12 @@ impl SpellingDialog {
     }
 }
 
-fn plain_report(app: &MailApp, locale: &str, text: &str) -> mailcraft_engine::spelling::Report {
+fn plain_report(app: &MailApp, locale: &str, text: &str) -> thoxmail_engine::spelling::Report {
     let Some(host) = app.services.spelling.as_deref() else {
-        return mailcraft_engine::spelling::Report { issues: Vec::new(), available: false, partial: false };
+        return thoxmail_engine::spelling::Report { issues: Vec::new(), available: false, partial: false };
     };
     let filter = spelling::filter_of(app);
-    mailcraft_engine::spelling::check_plain(host, locale, text, &filter)
+    thoxmail_engine::spelling::check_plain(host, locale, text, &filter)
 }
 
 fn suggest(app: &MailApp, locale: &str, span: Range<usize>, word: &str, origin: usize) -> Vec<String> {

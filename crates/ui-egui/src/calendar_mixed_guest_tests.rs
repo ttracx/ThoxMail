@@ -35,10 +35,10 @@
 //! question itself and are pressed through the existing helper.
 
 use egui::{Modifiers, PointerButton};
-use mailcraft_engine::cmd::calendar::{Mail, mail_of};
-use mailcraft_model::Event;
-use mailcraft_model::remote::EventChangeKind;
 use serde_json::{Value, json};
+use thoxmail_engine::cmd::calendar::{Mail, mail_of};
+use thoxmail_model::Event;
+use thoxmail_model::remote::EventChangeKind;
 
 use super::super::{chord, click, drawn, selected};
 use super::*;

@@ -10,9 +10,9 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
-use mailcraft_model::sync::{GraphMailRequest, GraphMailResult, SendOutcome, SendUp};
-use mailcraft_model::{Address, Body, Message};
 use serde_json::json;
+use thoxmail_model::sync::{GraphMailRequest, GraphMailResult, SendOutcome, SendUp};
+use thoxmail_model::{Address, Body, Message};
 
 use super::whole_run;
 use crate::graph::pace::{Gate, Retry};
@@ -348,7 +348,7 @@ fn the_outbox_send_keeps_the_zone_it_was_asked_for() {
     let server = StandIn::start().unwrap();
     let mut message = going(true);
     message.id = 9;
-    let local = mailcraft_time::local_offset_minutes(message.date);
+    let local = thoxmail_time::local_offset_minutes(message.date);
     let offset = if local == 330 { -330 } else { 330 };
     let options = crate::graph::SendOptions { offset_minutes: Some(offset) };
     crate::graph::send_recording_at(&server.url(), TOKEN, &message, &options, &mut Vec::new()).unwrap();
@@ -358,8 +358,8 @@ fn the_outbox_send_keeps_the_zone_it_was_asked_for() {
         .iter()
         .find(|asked| asked.method == "POST" && asked.header("content-type").starts_with("text/plain"))
         .expect("the draft was made from the MIME");
-    let sent = mailcraft_charset::base64::STANDARD.decode(post.body.trim()).unwrap();
-    let want = mailcraft_mime_model::write_to_send(&message, &mailcraft_mime_model::WriteOptions { include_bcc: true, offset_minutes: offset });
+    let sent = thoxmail_charset::base64::STANDARD.decode(post.body.trim()).unwrap();
+    let want = thoxmail_mime_model::write_to_send(&message, &thoxmail_mime_model::WriteOptions { include_bcc: true, offset_minutes: offset });
     assert_eq!(sent, want);
     assert_eq!(state.sent.iter().map(|s| s.how.as_str()).collect::<Vec<_>>(), ["send"]);
 }

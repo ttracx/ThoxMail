@@ -5,10 +5,10 @@
 //! whose key the store hasn't got with its recovery key.
 //!
 //! A key is kept under `mailbox-key:<id>`, the id being the random one in the mailbox file's header
-//! ([`mailcraft_engine::store::seal`]), written as its recovery key is, so that what is read back is
+//! ([`thoxmail_engine::store::seal`]), written as its recovery key is, so that what is read back is
 //! checked. **It is stored and read back before anything is converted**: with no credential store
 //! that works, encryption isn't turned on. A key stays in the store after encryption is turned off
-//! (a backup of the encrypted mailbox may be all there is of it one day); removing MailCraft's data
+//! (a backup of the encrypted mailbox may be all there is of it one day); removing ThoxMail's data
 //! from the computer takes it out.
 //!
 //! Every job may wait for the owner to unlock the store and for the disk: on a background thread
@@ -17,15 +17,15 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use mailcraft_engine::store::convert::{self, Agreed, ConvertProgress, Converted, Lost, Refused};
-use mailcraft_engine::store::seal::{LOCKED, MailboxId, MailboxKey, MailboxKeys};
-use mailcraft_engine::store::{self};
+use thoxmail_engine::store::convert::{self, Agreed, ConvertProgress, Converted, Lost, Refused};
+use thoxmail_engine::store::seal::{LOCKED, MailboxId, MailboxKey, MailboxKeys};
+use thoxmail_engine::store::{self};
 use zeroize::Zeroizing;
 
 use crate::secrets::{SecretStore, StoreState, StoreTrouble};
 
 /// Why encryption isn't turned on where there is no credential store that works.
-pub const NO_STORE: &str = "The system's credential store couldn't keep the key and give it back, so the mailbox wasn't encrypted: without it MailCraft couldn't open the mailbox at the next start.";
+pub const NO_STORE: &str = "The system's credential store couldn't keep the key and give it back, so the mailbox wasn't encrypted: without it ThoxMail couldn't open the mailbox at the next start.";
 /// What the owner is told when the key they ask to see isn't there.
 pub const NOT_KEPT: &str = "The key isn't in the system's credential store. The recovery key you wrote down is the only copy.";
 
@@ -86,7 +86,7 @@ impl Prepared {
     pub fn asked_group(&self) -> usize {
         let sum = self.id.hex().bytes().fold(0usize, |sum, b| sum.wrapping_add(usize::from(b)));
         // (Not the first: it is what a glance takes in.)
-        sum.checked_rem(mailcraft_engine::store::seal::RECOVERY_GROUPS.saturating_sub(1)).unwrap_or(0).saturating_add(2)
+        sum.checked_rem(thoxmail_engine::store::seal::RECOVERY_GROUPS.saturating_sub(1)).unwrap_or(0).saturating_add(2)
     }
 }
 

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! MailCraft's reader of TNEF streams: the `winmail.dat` (`application/ms-tnef`) that Outlook and
+//! ThoxMail's reader of TNEF streams: the `winmail.dat` (`application/ms-tnef`) that Outlook and
 //! Exchange attach to mail in place of the files the sender attached. Written from Microsoft's
 //! published specification, [MS-OXTNEF], with property ids from [MS-OXPROPS] and [MS-OXCMSG],
 //! and nothing else.
@@ -132,7 +132,7 @@ impl Default for Limits {
     }
 }
 
-/// What a TNEF stream holds that MailCraft keeps.
+/// What a TNEF stream holds that ThoxMail keeps.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Tnef {
     /// The files attached to the message, in the stream's order.
@@ -362,7 +362,7 @@ pub fn read(bytes: &[u8], limits: &Limits) -> Result<Tnef, Error> {
                     }
                 }
             }
-            // The rest says nothing MailCraft keeps of a message that comes as MIME: its sender,
+            // The rest says nothing ThoxMail keeps of a message that comes as MIME: its sender,
             // subject and dates are the MIME header's (2.1.3.5.2).
             _ => {}
         }
@@ -370,11 +370,8 @@ pub fn read(bytes: &[u8], limits: &Limits) -> Result<Tnef, Error> {
 
     // The code page of 8-bit strings (2.3.3.2): attOemCodepage, else PidTagInternetCodepage,
     // else the most common one.
-    let label = oem_codepage
-        .map(i64::from)
-        .or_else(|| message.int(pid::INTERNET_CODEPAGE))
-        .and_then(mailcraft_pst::code_page_label)
-        .unwrap_or("windows-1252");
+    let label =
+        oem_codepage.map(i64::from).or_else(|| message.int(pid::INTERNET_CODEPAGE)).and_then(thoxmail_pst::code_page_label).unwrap_or("windows-1252");
 
     let mut files = Vec::new();
     for p in pending {
@@ -475,7 +472,7 @@ fn file(p: Pending<'_>, label: &str, limits: &Limits, left_out: &mut Vec<LeftOut
         .props
         .text(pid::ATTACH_LONG_FILENAME, label)
         .or_else(|| p.props.text(pid::ATTACH_FILENAME, label))
-        .or_else(|| p.title.map(|t| mailcraft_charset::decode(t, label)))
+        .or_else(|| p.title.map(|t| thoxmail_charset::decode(t, label)))
         .or_else(|| p.props.text(pid::DISPLAY_NAME, label))
         .map(|n| clean(&n, limits.max_name))
         .filter(|n| !n.is_empty());
@@ -491,19 +488,19 @@ fn file(p: Pending<'_>, label: &str, limits: &Limits, left_out: &mut Vec<LeftOut
 /// The message's plain text: PidTagBody, else `attBody`, else the text of its compressed rich
 /// text; and whether it was cut at [`Limits::max_body`].
 fn body(message: &Props<'_>, body_attr: Option<&[u8]>, label: &str, limits: &Limits) -> (Option<String>, bool) {
-    let plain = message.text(pid::BODY, label).or_else(|| body_attr.map(|b| mailcraft_charset::decode(b, label))).map(|t| (t, false));
+    let plain = message.text(pid::BODY, label).or_else(|| body_attr.map(|b| thoxmail_charset::decode(b, label))).map(|t| (t, false));
     let mut too_big = false;
     let found = plain.or_else(|| {
         let Some(Value::Binary(rtf)) = message.get(pid::RTF_COMPRESSED) else { return None };
-        let rtf = match mailcraft_pst::decompress_rtf(rtf, limits.max_body) {
+        let rtf = match thoxmail_pst::decompress_rtf(rtf, limits.max_body) {
             Ok(rtf) => rtf,
-            Err(mailcraft_pst::Error::Cap(_)) => {
+            Err(thoxmail_pst::Error::Cap(_)) => {
                 too_big = true;
                 return None;
             }
             Err(_) => return None,
         };
-        mailcraft_pst::rtf_text(&rtf, limits.max_body).ok()
+        thoxmail_pst::rtf_text(&rtf, limits.max_body).ok()
     });
     let Some((text, rtf_cut)) = found else { return (None, too_big) };
     let text: String = text.chars().filter(|c| *c != '\0').collect();

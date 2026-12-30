@@ -6,9 +6,9 @@
 //! that categorizes, with a category of a Microsoft account's list gives that category, as the
 //! list has it, and asks nothing of the server.
 
-use mailcraft_model::remote::CategoriesDownload;
-use mailcraft_model::{Calendar, Category, Contact, Event, FolderKind, Id, Mailbox, Message, Origin, Rgb, Task};
 use serde_json::json;
+use thoxmail_model::remote::CategoriesDownload;
+use thoxmail_model::{Calendar, Category, Contact, Event, FolderKind, Id, Mailbox, Message, Origin, Rgb, Task};
 
 use crate::Session;
 
@@ -82,7 +82,7 @@ fn a_rule_that_categorizes_gives_the_servers_spelling() {
         .iter()
         .flat_map(|r| &r.actions)
         .filter_map(|action| match action {
-            mailcraft_model::Action::Categorize(name) => Some(name.clone()),
+            thoxmail_model::Action::Categorize(name) => Some(name.clone()),
             _ => None,
         })
         .collect();

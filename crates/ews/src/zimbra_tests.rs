@@ -7,8 +7,8 @@
 
 use std::sync::atomic::AtomicBool;
 
-use mailcraft_model::FlagStatus;
-use mailcraft_model::sync::{ChangeOutcome, EwsFolderState, EwsMailRequest, EwsMailResult, FolderChange, GraphFolder, Shown};
+use thoxmail_model::FlagStatus;
+use thoxmail_model::sync::{ChangeOutcome, EwsFolderState, EwsMailRequest, EwsMailResult, FolderChange, GraphFolder, Shown};
 
 use crate::standin::{AUTHORIZATION, Hostile, StandIn, block_on};
 use crate::*;

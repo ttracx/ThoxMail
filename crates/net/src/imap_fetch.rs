@@ -18,9 +18,9 @@
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use mailcraft_i18n::{Lang, said};
-use mailcraft_model::sync::{GraphFetchResult, GraphFetched, ImapFetchKey, ImapFetchRequest, SignInNo};
-use mailcraft_proto::imap::uid_sets;
+use thoxmail_i18n::{Lang, said};
+use thoxmail_model::sync::{GraphFetchResult, GraphFetched, ImapFetchKey, ImapFetchRequest, SignInNo};
+use thoxmail_proto::imap::uid_sets;
 
 use crate::sync::{MAX_MESSAGE, PASSWORD_RETRY_DELAY, because, open_imap_twice, shown};
 use crate::transport::Patience;
@@ -186,9 +186,9 @@ mod tests;
 /// asked for and has not (gone). An error when the server wouldn't say them, or the connection
 /// broke while it did.
 fn sizes(
-    imap: &mut mailcraft_proto::imap::Imap<crate::transport::Stream<'_>>,
+    imap: &mut thoxmail_proto::imap::Imap<crate::transport::Stream<'_>>,
     uids: &[u32],
-) -> Result<BTreeMap<u32, Option<u64>>, mailcraft_proto::ProtoError> {
+) -> Result<BTreeMap<u32, Option<u64>>, thoxmail_proto::ProtoError> {
     let mut out = BTreeMap::new();
     for (set, named) in uid_sets(uids) {
         let sizes = imap.uid_fetch_sizes(&set)?;

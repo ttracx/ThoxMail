@@ -26,7 +26,7 @@ fn a_saved_search_shows_how_much_of_what_it_finds_is_unread() {
     let mut w = window();
     let id = save(&mut w, "the");
     let fav = w.state().session.mailbox.search_favorites[0].clone();
-    let n = mailcraft_engine::list::saved_search_unread(&w.state().session, &fav).unwrap().found().unwrap();
+    let n = thoxmail_engine::list::saved_search_unread(&w.state().session, &fav).unwrap().found().unwrap();
     assert!(n > 0);
     let pill = w.state().hit.rect("searchFavoriteCount", id).expect("the count beside the name");
     let row = w.state().hit.rect("searchFavorite", id).unwrap();
@@ -67,7 +67,7 @@ fn several_saved_searches_are_counted_one_a_frame_and_all_shown() {
     let favs = w.state().session.mailbox.search_favorites.clone();
     assert_eq!(favs.len(), 3);
     for fav in favs {
-        let n = mailcraft_engine::list::saved_search_unread(&w.state().session, &fav).and_then(|n| n.found()).unwrap_or(0);
+        let n = thoxmail_engine::list::saved_search_unread(&w.state().session, &fav).and_then(|n| n.found()).unwrap_or(0);
         assert_eq!(w.state().hit.rect("searchFavoriteCount", fav.id).is_some(), n > 0, "{}", fav.query);
     }
 }
@@ -76,13 +76,13 @@ fn several_saved_searches_are_counted_one_a_frame_and_all_shown() {
 /// a new offset changes neither the mailbox nor the day.
 #[test]
 fn another_zone_on_the_same_day_counts_again() {
-    use mailcraft_time::{Date, DateTime};
+    use thoxmail_time::{Date, DateTime};
     let mut w = window();
     let noon = DateTime::new(Date::new(2026, 10, 26).unwrap(), 12, 0, 0).unwrap().civil_seconds();
     let s = &mut w.state_mut().session;
     let account = s.mailbox.accounts[0].id;
-    let folder = s.mailbox.folder_of_kind(account, mailcraft_model::FolderKind::Inbox).unwrap();
-    let m = mailcraft_model::Message { account, folder, subject: "zymurgy".into(), date: noon, received: noon, ..Default::default() };
+    let folder = s.mailbox.folder_of_kind(account, thoxmail_model::FolderKind::Inbox).unwrap();
+    let m = thoxmail_model::Message { account, folder, subject: "zymurgy".into(), date: noon, received: noon, ..Default::default() };
     s.mailbox.add_message(m).unwrap();
     // No calendar items: nothing is moved to the new zone's clock, so the mailbox stays as it is.
     s.mailbox.events.clear();
@@ -110,7 +110,7 @@ fn a_count_left_undecided_by_a_body_on_disk_shows_no_number() {
     let s = &mut w.state_mut().session;
     let folder = s.view.folder;
     // Two unread messages whose bodies alone hold the word: one stays in memory, one goes to disk.
-    let mut m = mailcraft_model::Message { folder, subject: "Plain subject".into(), ..Default::default() };
+    let mut m = thoxmail_model::Message { folder, subject: "Plain subject".into(), ..Default::default() };
     m.body.text = "Only the body says quillwort.".into();
     s.mailbox.add_message(m.clone()).unwrap();
     let msg = s.mailbox.add_message(m).unwrap();
@@ -119,15 +119,15 @@ fn a_count_left_undecided_by_a_body_on_disk_shows_no_number() {
     let s = &mut w.state_mut().session;
     let m = std::sync::Arc::make_mut(s.mailbox.messages.get_mut(&msg).unwrap());
     let text = std::mem::take(&mut m.body.text);
-    let r = mailcraft_model::ContentRef { sha256: [7; 32], len: text.len() as u64 };
-    m.kept = Some(Box::new(mailcraft_model::KeptBody { text: Some(r), ..Default::default() }));
+    let r = thoxmail_model::ContentRef { sha256: [7; 32], len: text.len() as u64 };
+    m.kept = Some(Box::new(thoxmail_model::KeptBody { text: Some(r), ..Default::default() }));
     // Marking another message read changes the mailbox, so the search is counted again.
     let other = s.mailbox.messages.values().find(|m| !m.read && m.id != msg).map(|m| m.id).unwrap();
     w.state_mut().execute("mail.markRead", json!({"ids": [other]})).unwrap();
     w.run_steps(4);
     let fav = w.state().session.mailbox.search_favorites[0].clone();
-    let n = mailcraft_engine::list::saved_search_unread(&w.state().session, &fav);
-    assert_eq!(n, Some(mailcraft_engine::list::SavedSearchUnread::Undecided), "the one on disk leaves it undecided");
+    let n = thoxmail_engine::list::saved_search_unread(&w.state().session, &fav);
+    assert_eq!(n, Some(thoxmail_engine::list::SavedSearchUnread::Undecided), "the one on disk leaves it undecided");
     assert!(w.state().hit.rect("searchFavoriteCount", id).is_none(), "no 1 while the list may show 2");
     w.get_by_label("Saved");
 }

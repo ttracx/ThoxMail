@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! A message checked for its OpenPGP Digital signature (its parts found by `mailcraft-mime`), its
+//! A message checked for its OpenPGP Digital signature (its parts found by `thoxmail-mime`), its
 //! Public keys read, and the same bytes read as key material (public and secret) and as an
 //! `Autocrypt:` header value.
 #![no_main]
 
 use std::sync::LazyLock;
 
-use mailcraft_openpgp::{KeyRing, PublicKey};
+use thoxmail_openpgp::{KeyRing, PublicKey};
 
 /// RFC 9580 Appendix A.3: the sample version 6 certificate, for signatures to be looked up in.
 const CERT: &str = "-----BEGIN PGP PUBLIC KEY BLOCK-----
@@ -28,9 +28,9 @@ static KEYS: LazyLock<KeyRing> = LazyLock::new(|| PublicKey::parse(CERT.as_bytes
 
 libfuzzer_sys::fuzz_target!(|data: &[u8]| {
     // As the engine checks a message: over the parts, or the text, the reader that shows it finds.
-    match mailcraft_mime::signed_parts(data) {
+    match thoxmail_mime::signed_parts(data) {
         Some(parts) => {
-            let _ = mailcraft_openpgp::verify_detached(
+            let _ = thoxmail_openpgp::verify_detached(
                 &parts.content,
                 &parts.signature,
                 "someone@example.org",
@@ -41,25 +41,25 @@ libfuzzer_sys::fuzz_target!(|data: &[u8]| {
             );
         }
         None => {
-            if let Some(text) = mailcraft_mime::signed_text(data) {
-                let _ = mailcraft_openpgp::verify_cleartext(&text.text, "someone@example.org", &KEYS, 4_102_444_800, text.whole, |_, _| true);
+            if let Some(text) = thoxmail_mime::signed_text(data) {
+                let _ = thoxmail_openpgp::verify_cleartext(&text.text, "someone@example.org", &KEYS, 4_102_444_800, text.whole, |_, _| true);
             }
         }
     }
     // And the bytes themselves as the halves, and as a text.
-    let _ = mailcraft_openpgp::verify_detached(data, data, "someone@example.org", &KEYS, 4_102_444_800, true, |_, _| true);
-    let _ = mailcraft_openpgp::verify_cleartext(data, "someone@example.org", &KEYS, 4_102_444_800, true, |_, _| true);
-    let _ = mailcraft_openpgp::keys_in_message(data);
+    let _ = thoxmail_openpgp::verify_detached(data, data, "someone@example.org", &KEYS, 4_102_444_800, true, |_, _| true);
+    let _ = thoxmail_openpgp::verify_cleartext(data, "someone@example.org", &KEYS, 4_102_444_800, true, |_, _| true);
+    let _ = thoxmail_openpgp::keys_in_message(data);
     let _ = PublicKey::parse(data);
-    let _ = mailcraft_openpgp::parse_autocrypt(&String::from_utf8_lossy(data));
-    let _ = mailcraft_openpgp::secret::read(data);
-    let _ = mailcraft_openpgp::secret::holds_secret(data);
+    let _ = thoxmail_openpgp::parse_autocrypt(&String::from_utf8_lossy(data));
+    let _ = thoxmail_openpgp::secret::read(data);
+    let _ = thoxmail_openpgp::secret::holds_secret(data);
     // The keys `gpg --export` brought, read for signing (#30 part 5).
-    let _ = mailcraft_openpgp::signing_keys(data, 1_790_000_000);
+    let _ = thoxmail_openpgp::signing_keys(data, 1_790_000_000);
     // Public keys read for encrypting to (#30 part 7), and a message encrypted to them.
-    let _ = mailcraft_openpgp::can_encrypt_to(data, 1_790_000_000);
-    let _ = mailcraft_openpgp::encryption_certificates(data, 1_790_000_000);
-    let _ = mailcraft_openpgp::encrypt(b"Hello\r\n", &[data.to_vec()], 1_790_000_000, &mut |buf: &mut [u8]| {
+    let _ = thoxmail_openpgp::can_encrypt_to(data, 1_790_000_000);
+    let _ = thoxmail_openpgp::encryption_certificates(data, 1_790_000_000);
+    let _ = thoxmail_openpgp::encrypt(b"Hello\r\n", &[data.to_vec()], 1_790_000_000, &mut |buf: &mut [u8]| {
         buf.fill(7);
         true
     });

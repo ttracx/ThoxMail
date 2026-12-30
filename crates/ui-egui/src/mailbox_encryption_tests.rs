@@ -9,9 +9,9 @@ use std::path::Path;
 use std::sync::Mutex;
 
 use egui_kittest::kittest::Queryable as _;
-use mailcraft_engine::store;
-use mailcraft_host::{SecretError, SecretStore, mailbox_keys};
-use mailcraft_model::{Mailbox, Message};
+use thoxmail_engine::store;
+use thoxmail_host::{SecretError, SecretStore, mailbox_keys};
+use thoxmail_model::{Mailbox, Message};
 
 use super::*;
 use crate::people_view::testing::{self, Window};
@@ -50,10 +50,10 @@ fn mailbox(subject: &str) -> Mailbox {
 /// The window on a mailbox kept in a file of its own, File › Info in front, with a host that
 /// works at once.
 fn window(name: &str) -> (Temp, PathBuf, Arc<Store>, Window) {
-    let dir = std::env::temp_dir().join(format!("mailcraft-ui-encryption-{}-{name}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("thoxmail-ui-encryption-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("mailbox.mailcraft");
+    let file = dir.join("mailbox.thoxmail");
     store::save(&file, &mailbox("Hello")).unwrap();
     let keys = Arc::new(Store::default());
     let mut w = testing::window_on(store::open(&file).unwrap().mailbox, "view.mail");
@@ -135,9 +135,9 @@ fn the_owner_turns_it_on_with_the_recovery_key_in_hand_and_off_again() {
 fn another_mailbox_opened_meanwhile_is_neither_converted_nor_loses_its_copies() {
     for pages in [&[][..], &["Continue"], &["Continue", "I have kept it"]] {
         let (t, file, keys, mut w) = window(&format!("moved-{}", pages.len()));
-        let other = t.0.join("other.mailcraft");
+        let other = t.0.join("other.thoxmail");
         store::save(&other, &mailbox("Another")).unwrap();
-        let copy = t.0.join("other.mailcraft.format1");
+        let copy = t.0.join("other.thoxmail.format1");
         std::fs::copy(&other, &copy).unwrap();
         press(&mut w, "Encrypt This Mailbox…");
         for page in pages {
@@ -157,10 +157,10 @@ fn another_mailbox_opened_meanwhile_is_neither_converted_nor_loses_its_copies() 
 #[test]
 fn turning_it_off_is_called_off_too_when_another_mailbox_is_opened() {
     let (t, _file, _keys, mut w) = window("moved-off");
-    let other = t.0.join("other.mailcraft");
+    let other = t.0.join("other.thoxmail");
     let recovery = encrypted(&other);
     mailbox_keys::unlock(&other, &recovery, None).unwrap();
-    w.state_mut().mailbox_encryption.of = Some((t.0.join("mailbox.mailcraft"), w.state().session.openings()));
+    w.state_mut().mailbox_encryption.of = Some((t.0.join("mailbox.thoxmail"), w.state().session.openings()));
     w.state_mut().mailbox_encryption.step = Some(Step::TurnOff);
     w.state_mut().run("file.open", json!({"path": other.to_string_lossy()})).unwrap();
     w.run_steps(4);
@@ -196,7 +196,7 @@ fn nobody_but_the_owner_turns_it_on_or_off_or_sees_the_key() {
         w.state_mut().touch_control();
         assert!(w.state_mut().run(id, json!({})).is_err(), "{id}");
         w.state_mut().control_epoch = None;
-        assert_eq!(mailcraft_engine::agent::access(id), Some(mailcraft_engine::agent::Access::Never), "{id}");
+        assert_eq!(thoxmail_engine::agent::access(id), Some(thoxmail_engine::agent::Access::Never), "{id}");
         assert_eq!(step(&w), Value::Null);
     }
     // Buttons pressed by input the control channel injected go nowhere.
@@ -268,7 +268,7 @@ fn encrypted(path: &Path) -> Zeroizing<String> {
 #[test]
 fn opening_another_encrypted_mailbox_asks_for_its_recovery_key() {
     let (t, file, keys, mut w) = window("open");
-    let other = t.0.join("other.mailcraft");
+    let other = t.0.join("other.thoxmail");
     let recovery = encrypted(&other);
     let before = std::fs::read(&other).unwrap();
     w.state_mut().services.read_ahead = Some(Box::new(|path, progress| {
@@ -302,7 +302,7 @@ fn opening_another_encrypted_mailbox_asks_for_its_recovery_key() {
 #[test]
 fn a_file_in_an_encrypted_mailboxs_place_is_asked_about() {
     let (t, file, _keys, mut w) = window("plain-here");
-    let other = t.0.join("other.mailcraft");
+    let other = t.0.join("other.thoxmail");
     // (Large enough to keep content beside its file.)
     let mut mb = mailbox("Old");
     let folder = mb.inbox().unwrap();
@@ -313,8 +313,8 @@ fn a_file_in_an_encrypted_mailboxs_place_is_asked_about() {
     let key = store::seal::MailboxKey::random().unwrap();
     store::convert::encrypt(&other, store::seal::MailboxId::random().unwrap(), &key, &Default::default(), &Default::default()).unwrap();
     store::lock_again(&other).unwrap();
-    store::save(&t.0.join("new.mailcraft"), &mailbox("New")).unwrap();
-    std::fs::copy(t.0.join("new.mailcraft"), &other).unwrap();
+    store::save(&t.0.join("new.thoxmail"), &mailbox("New")).unwrap();
+    std::fs::copy(t.0.join("new.thoxmail"), &other).unwrap();
     w.state_mut().services.read_ahead = Some(Box::new(|path, progress| {
         let (tx, rx) = std::sync::mpsc::channel();
         tx.send(store::open_ahead(&path, &progress)).unwrap();
@@ -384,7 +384,7 @@ fn enter_goes_on_and_escape_calls_it_off() {
     assert_eq!(keys.0.lock().unwrap().values().next(), Some(&*recovery), "Enter opened it");
 }
 
-/// Each page fits the window, in both looks (written as pictures with `MAILCRAFT_SHOTS_DIR`).
+/// Each page fits the window, in both looks (written as pictures with `THOXMAIL_SHOTS_DIR`).
 #[test]
 fn the_pages_fit_in_both_looks() {
     for theme in ["light", "dark"] {
@@ -396,7 +396,7 @@ fn the_pages_fit_in_both_looks() {
         let mut look = |w: &mut Window, button: &str| {
             let (screen, at) = (w.ctx.content_rect(), w.get_by_label(button).rect());
             assert!(screen.contains_rect(at), "{theme} {button}: {at:?}");
-            if let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") {
+            if let Ok(dir) = std::env::var("THOXMAIL_SHOTS_DIR") {
                 w.render().unwrap().save(Path::new(&dir).join(format!("encryption-{theme}-{page}.png"))).unwrap();
             }
             page += 1;
@@ -414,7 +414,7 @@ fn the_pages_fit_in_both_looks() {
         w.run_steps(4);
         look(&mut w, "It Is Gone for Good");
         press(&mut w, "Cancel");
-        let copies: Vec<PathBuf> = ["mailbox.mailcraft.damaged-17", "mailbox (backup 2026-10-16).mailcraft"].map(PathBuf::from).into();
+        let copies: Vec<PathBuf> = ["mailbox.thoxmail.damaged-17", "mailbox (backup 2026-10-16).thoxmail"].map(PathBuf::from).into();
         let unsure = vec![PathBuf::from("archive import report 2026-10-16T09-00-00Z.txt")];
         w.state_mut().mailbox_encryption.step = Some(Step::TurnOn { leaning: copies.iter().take(1).cloned().collect(), copies, unsure });
         w.run_steps(4);
@@ -426,15 +426,15 @@ fn the_pages_fit_in_both_looks() {
         let known = Known {
             encrypted: true,
             left_alone: true,
-            left: vec!["/home/you/.config/mailcraft/mailbox.mailcraft.blobs".into()],
-            in_the_clear: vec!["/home/you/.config/mailcraft/mailbox.mailcraft.format1".into()],
-            aside: vec!["/home/you/.config/mailcraft/mailbox.mailcraft.sealed.aside-1766480000".into()],
+            left: vec!["/home/you/.config/thoxmail/mailbox.thoxmail.blobs".into()],
+            in_the_clear: vec!["/home/you/.config/thoxmail/mailbox.thoxmail.format1".into()],
+            aside: vec!["/home/you/.config/thoxmail/mailbox.thoxmail.sealed.aside-1766480000".into()],
             until: None,
         };
         w.state_mut().mailbox_encryption.known = Some((file.clone(), w.state().session.openings(), known));
         w.run_steps(4);
         look(&mut w, "Show Recovery Key…");
-        let files = ["mailbox.mailcraft.blobs", "mailbox.mailcraft.converting"].map(PathBuf::from).to_vec();
+        let files = ["mailbox.thoxmail.blobs", "mailbox.thoxmail.converting"].map(PathBuf::from).to_vec();
         for fit in [true, false] {
             w.state_mut().mailbox_encryption.of = Some((file.clone(), w.state().session.openings()));
             w.state_mut().mailbox_encryption.step = Some(Step::Left { files: files.clone(), fit });
@@ -467,10 +467,10 @@ fn missing_mail_is_asked_about_and_nothing_is_changed_until_the_owner_goes_on() 
     let folder = mb.inbox().unwrap();
     for n in 0..3 {
         let html = Some(format!("<p>{n}</p>").repeat(400));
-        mb.add_message(Message { folder, body: mailcraft_model::Body { html, ..Default::default() }, ..Default::default() }).unwrap();
+        mb.add_message(Message { folder, body: thoxmail_model::Body { html, ..Default::default() }, ..Default::default() }).unwrap();
     }
     store::save(&file, &mb).unwrap();
-    let content = t.0.join("mailbox.mailcraft.blobs");
+    let content = t.0.join("mailbox.thoxmail.blobs");
     let all: Vec<PathBuf> = std::fs::read_dir(&content)
         .unwrap()
         .flatten()
@@ -499,13 +499,13 @@ fn missing_mail_is_asked_about_and_nothing_is_changed_until_the_owner_goes_on() 
 /// A saver that is busy for as long as it is told to be, and that nobody may wait for.
 struct Busy(Arc<std::sync::atomic::AtomicBool>);
 
-impl mailcraft_engine::io::BackgroundSave for Busy {
+impl thoxmail_engine::io::BackgroundSave for Busy {
     fn follow(&self, _: &Path) {}
     fn submit(&self, _: &Path, _: &Mailbox, _: u64) {}
-    fn reports(&self) -> Vec<mailcraft_engine::io::SaveReport> {
+    fn reports(&self) -> Vec<thoxmail_engine::io::SaveReport> {
         Vec::new()
     }
-    fn progress(&self) -> Option<mailcraft_engine::io::SaveProgress> {
+    fn progress(&self) -> Option<thoxmail_engine::io::SaveProgress> {
         self.0.load(std::sync::atomic::Ordering::Relaxed).then(Default::default)
     }
     fn flush(&self) {
@@ -552,9 +552,9 @@ fn content_that_looks_away_is_asked_about_twice() {
     let mut mb = mailbox("Hello");
     let folder = mb.inbox().unwrap();
     let html = Some("<p>long</p>".repeat(400));
-    mb.add_message(mailcraft_model::Message { folder, body: mailcraft_model::Body { html, ..Default::default() }, ..Default::default() }).unwrap();
+    mb.add_message(thoxmail_model::Message { folder, body: thoxmail_model::Body { html, ..Default::default() }, ..Default::default() }).unwrap();
     store::save(&file, &mb).unwrap();
-    std::fs::remove_dir_all(file.with_file_name("mailbox.mailcraft.blobs")).unwrap();
+    std::fs::remove_dir_all(file.with_file_name("mailbox.thoxmail.blobs")).unwrap();
     encrypted_away(&mut w);
     assert_eq!(step(&w), "away");
     press(&mut w, "It Is Gone for Good");
@@ -582,10 +582,10 @@ fn encrypted_away(w: &mut Window) {
 #[test]
 fn what_a_change_left_is_the_owners_to_see_to() {
     let (_t, file, _keys, mut w) = window("left");
-    let folder = file.with_file_name("mailbox.mailcraft.sealed");
+    let folder = file.with_file_name("mailbox.thoxmail.sealed");
     std::fs::create_dir_all(folder.join("ab")).unwrap();
     std::fs::write(folder.join("ab").join("ab".repeat(32)), "mail").unwrap();
-    std::fs::write(file.with_file_name("mailbox.mailcraft.converting"), "sealed\nrun 1\n").unwrap();
+    std::fs::write(file.with_file_name("mailbox.thoxmail.converting"), "sealed\nrun 1\n").unwrap();
     w.state_mut().mailbox_encryption = State::default();
     w.run_steps(4);
     assert!(w.state().status_msg.as_ref().is_some_and(|(said, _)| said.contains("File › Info")));
@@ -606,7 +606,7 @@ fn what_a_change_left_is_the_owners_to_see_to() {
     let folder_of = file.parent().unwrap().to_string_lossy().into_owned();
     match &w.state().mailbox_encryption.step {
         Some(Step::Said(lines)) => {
-            assert!(lines.iter().any(|l| l.starts_with("mailbox.mailcraft.sealed.aside-")) && !lines.iter().any(|l| l.contains(&folder_of)))
+            assert!(lines.iter().any(|l| l.starts_with("mailbox.thoxmail.sealed.aside-")) && !lines.iter().any(|l| l.contains(&folder_of)))
         }
         _ => panic!("another page"),
     }
@@ -614,11 +614,11 @@ fn what_a_change_left_is_the_owners_to_see_to() {
     // It is told of from then on, with how to put it back.
     press(&mut w, "Close");
     let listed = said(&w);
-    assert!(listed.contains("mailbox.mailcraft.sealed.aside-") && listed.contains("give the folder its old name again"));
+    assert!(listed.contains("mailbox.thoxmail.sealed.aside-") && listed.contains("give the folder its old name again"));
     // Which of several, once there is one that fits the mailbox as it is kept now.
     let which = "in a folder with “.blobs.aside-” in its name";
     assert!(!listed.contains(which));
-    std::fs::create_dir_all(file.with_file_name("mailbox.mailcraft.blobs.aside-1766480000")).unwrap();
+    std::fs::create_dir_all(file.with_file_name("mailbox.thoxmail.blobs.aside-1766480000")).unwrap();
     w.state_mut().mailbox_encryption = State::default();
     w.run_steps(4);
     assert!(said(&w).contains(which));
@@ -666,7 +666,7 @@ fn an_error_of_a_change_names_no_folder() {
         convert(w.state_mut(), Job::Recovery { path: file.clone() }, progress, true);
         w.run_steps(4);
         let Some(Step::Said(lines)) = &w.state().mailbox_encryption.step else { panic!("another page") };
-        assert_eq!(lines.last().unwrap(), "mailbox.mailcraft: the disk is full");
+        assert_eq!(lines.last().unwrap(), "mailbox.thoxmail: the disk is full");
         assert_eq!(lines.iter().any(|l| l.contains("wasn't changed")), !changed, "only what is so is said");
         press(&mut w, "Close");
     }

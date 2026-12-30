@@ -9,11 +9,11 @@
 
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 
-use mailcraft_engine::cmd::search_server;
-use mailcraft_host::fetch::{Access, Renewal};
-use mailcraft_model::sync::{GraphSearchRequest, GraphSearchResult};
-use mailcraft_model::{Account, AccountKind, Id};
 use serde_json::json;
+use thoxmail_engine::cmd::search_server;
+use thoxmail_host::fetch::{Access, Renewal};
+use thoxmail_model::sync::{GraphSearchRequest, GraphSearchResult};
+use thoxmail_model::{Account, AccountKind, Id};
 
 use crate::MailApp;
 
@@ -103,7 +103,7 @@ impl MailApp {
         let owner = self.session.mailbox.owner_of(account).unwrap_or(a);
         self.graph_tokens
             .get(&account)
-            .filter(|t| t.fresh(mailcraft_time::now()) && !t.someone_else(&owner.email, owner.login()) && mail_scope(&t.granted_scope, a.is_shared()))
+            .filter(|t| t.fresh(thoxmail_time::now()) && !t.someone_else(&owner.email, owner.login()) && mail_scope(&t.granted_scope, a.is_shared()))
             .map(|t| t.access.to_string())
     }
 
@@ -116,7 +116,7 @@ impl MailApp {
             return None;
         }
         let kept = self.tokens.get(&account).or(self.graph_tokens.get(&account)).map(|t| t.refresh.as_str());
-        let refresh = mailcraft_engine::sync_driver::refresh_token(kept, self.remembered("refresh", account).map(|r| r.to_string()));
+        let refresh = thoxmail_engine::sync_driver::refresh_token(kept, self.remembered("refresh", account).map(|r| r.to_string()));
         (!refresh.is_empty()).then_some(refresh)
     }
 
@@ -198,7 +198,7 @@ impl MailApp {
             .into());
         };
         if tokens.someone_else(&job.account.email, job.account.login())
-            || !tokens.fresh(mailcraft_time::now())
+            || !tokens.fresh(thoxmail_time::now())
             || !mail_scope(&tokens.granted_scope, false)
         {
             return Err(tl!("Microsoft did not return valid mail authorization for this account").to_string());
@@ -395,10 +395,10 @@ mod tests {
     use std::sync::mpsc;
     use std::sync::{Arc, Mutex};
 
-    use mailcraft_engine::Session;
-    use mailcraft_model::sync::{FolderListing, GraphFetchResult, GraphFolder, GraphMailResult, GraphMessage, ServerMessage, Tokens};
-    use mailcraft_model::{FolderKind, Id};
     use serde_json::json;
+    use thoxmail_engine::Session;
+    use thoxmail_model::sync::{FolderListing, GraphFetchResult, GraphFolder, GraphMailResult, GraphMessage, ServerMessage, Tokens};
+    use thoxmail_model::{FolderKind, Id};
 
     use super::*;
     use crate::Services;
@@ -410,7 +410,7 @@ mod tests {
     const NOW: i64 = 1_790_000_000;
 
     fn token() -> Tokens {
-        Tokens { access: "stand-in".into(), refresh: "r".into(), expires_at: mailcraft_time::now() + 3_600, ..Default::default() }
+        Tokens { access: "stand-in".into(), refresh: "r".into(), expires_at: thoxmail_time::now() + 3_600, ..Default::default() }
     }
 
     /// A window with a Microsoft account whose Inbox and Archive are listed, a host that keeps
@@ -428,7 +428,7 @@ mod tests {
             listing: Some(FolderListing { folders, complete: true }),
             ..Default::default()
         };
-        mailcraft_engine::cmd::graph_mail::apply_graph_mail(&mut app.session, listing).unwrap();
+        thoxmail_engine::cmd::graph_mail::apply_graph_mail(&mut app.session, listing).unwrap();
         if signed_in {
             app.seed_graph_token(account, token());
         }
@@ -512,12 +512,12 @@ mod tests {
 
     /// The section On the server, with its rows' folders under the time and one row selected, in
     /// light and dark at 100 % and 200 %, as PNG files to look at:
-    /// `MAILCRAFT_SHOTS_DIR=<dir> cargo test -p mailcraft-ui-egui shots_of_server_results -- --ignored`
+    /// `THOXMAIL_SHOTS_DIR=<dir> cargo test -p thoxmail-ui-egui shots_of_server_results -- --ignored`
     #[test]
     #[ignore = "writes screenshots, for looking at them"]
     fn shots_of_server_results() {
-        let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") else {
-            eprintln!("set MAILCRAFT_SHOTS_DIR to the directory to write to");
+        let Ok(dir) = std::env::var("THOXMAIL_SHOTS_DIR") else {
+            eprintln!("set THOXMAIL_SHOTS_DIR to the directory to write to");
             return;
         };
         for theme in ["light", "dark"] {

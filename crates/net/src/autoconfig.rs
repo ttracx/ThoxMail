@@ -18,9 +18,9 @@
 
 use std::time::Duration;
 
-use mailcraft_model::{Security, Server};
 use quick_xml::Reader;
 use quick_xml::events::{BytesRef, BytesStart, Event};
+use thoxmail_model::{Security, Server};
 
 use crate::NetError;
 use crate::dns::domain_name;
@@ -291,7 +291,7 @@ fn issuer_address(issuer: &str) -> String {
             None => return String::new(),
         }
     };
-    let usable = address.starts_with("https://") && !address.contains(['?', '#']) && mailcraft_model::oauth::endpoint(&address).is_ok();
+    let usable = address.starts_with("https://") && !address.contains(['?', '#']) && thoxmail_model::oauth::endpoint(&address).is_ok();
     if usable { address } else { String::new() }
 }
 

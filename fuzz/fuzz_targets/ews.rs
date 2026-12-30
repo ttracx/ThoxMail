@@ -11,14 +11,14 @@
 
 #![no_main]
 
-use mailcraft_ews::events::{GetEvents, StreamScan, Subscribe, Subscription};
-use mailcraft_ews::{
+use thoxmail_ews::events::{GetEvents, StreamScan, Subscribe, Subscription};
+use thoxmail_ews::{
     DistinguishedFolder, GetFolder, GetItemMime, GetUserOofSettings, HttpResponse, Reply, ResolveNames, SetUserOofSettings, Shape,
     SyncFolderHierarchy, SyncFolderItems,
 };
 
 libfuzzer_sys::fuzz_target!(|data: &[u8]| {
-    let _ = mailcraft_ews::xml::parse(data);
+    let _ = thoxmail_ews::xml::parse(data);
     let (head, tail) = data.split_at(data.len() / 2);
     let mut scan = StreamScan::new();
     let _ = (scan.push(head), scan.push(tail));

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The halves of a Digitally signed message (#30), for its Digital signature to be checked
-//! (`mailcraft-smime`, and OpenPGP's checker): of `multipart/signed` (RFC 1847 §2.1), the signed
+//! (`thoxmail-smime`, and OpenPGP's checker): of `multipart/signed` (RFC 1847 §2.1), the signed
 //! part exactly as it came, MIME header and all, and the signature part's bytes; of S/MIME's
 //! `application/pkcs7-mime` (RFC 8551 §3.2), the CMS it carries. Read from the bytes the message
 //! came as ([`crate::Message::original`]); nothing here checks anything.
@@ -77,7 +77,7 @@ pub struct SignedText {
 /// `attachment` or gives a file name), never inside any other multipart
 /// (`multipart/alternative`'s other versions are shown instead as often), and never a text in a
 /// character set whose bytes aren't the lines it shows (UTF-16, ISO-2022-JP:
-/// [`mailcraft_charset::keeps_ascii`]). `None` for any other message, and for one that is
+/// [`thoxmail_charset::keeps_ascii`]). `None` for any other message, and for one that is
 /// `multipart/signed` ([`signed_parts`]). Whether the text holds a signature is not looked at.
 /// Never fails.
 pub fn signed_text(bytes: &[u8]) -> Option<SignedText> {
@@ -93,7 +93,7 @@ pub fn signed_text(bytes: &[u8]) -> Option<SignedText> {
         let media_type = Some(content_type.value.as_str()).filter(|t| crate::parse::is_media_type(t)).unwrap_or("text/plain");
         match media_type {
             "text/plain" => {
-                if !mailcraft_charset::keeps_ascii(content_type.get("charset").unwrap_or("")) {
+                if !thoxmail_charset::keeps_ascii(content_type.get("charset").unwrap_or("")) {
                     return None;
                 }
                 return Some(SignedText { text: decoded(&headers, body), part: part.to_vec(), whole: depth == 0 });

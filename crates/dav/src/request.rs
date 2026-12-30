@@ -356,7 +356,7 @@ impl Endpoint {
     /// entity-tag `etag` (`If-Match`); a wildcard or a list is refused.
     pub fn put_change(&self, kind: Kind, collection: &str, resource: &str, etag: &str, body: &str) -> Result<HttpRequest, RequestError> {
         let url = self.inside(collection, resource)?;
-        if !mailcraft_model::dav_down::valid_entity_tag(etag) {
+        if !thoxmail_model::dav_down::valid_entity_tag(etag) {
             return Err(RequestError::Invalid);
         }
         self.put(kind, &url, body, ("If-Match", etag))
@@ -366,7 +366,7 @@ impl Endpoint {
     /// entity-tag `etag` (`If-Match`); a wildcard or a list is refused.
     pub fn delete(&self, collection: &str, resource: &str, etag: &str) -> Result<HttpRequest, RequestError> {
         let url = self.inside(collection, resource)?;
-        if !mailcraft_model::dav_down::valid_entity_tag(etag) {
+        if !thoxmail_model::dav_down::valid_entity_tag(etag) {
             return Err(RequestError::Invalid);
         }
         self.build(Method::Delete, &url, &[("If-Match", etag)], Vec::new())

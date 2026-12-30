@@ -5,7 +5,7 @@
 //! egui 0.37 shapes each run of text in one font in the direction of its first letter, so in an
 //! Arabic or Hebrew run a number or a Latin word comes out mirrored: 2026 as 6202, `2,800` as
 //! `008,2`, a name `كشف 2026.pdf` as `fdp.6202 كشف`. Until the toolkit orders the runs of a line
-//! itself (emilk/egui#8822, `mailcraft_html::ltr_runs`), such a part is handed to it already
+//! itself (emilk/egui#8822, `thoxmail_html::ltr_runs`), such a part is handed to it already
 //! turned round (and its brackets swapped, which the shaper swaps back), so that the shaper's
 //! turn puts it the right way again. Which parts come out mirrored depends on the fonts (one that
 //! has both the Arabic letters and the digits shapes them in one run; with a font for each, the
@@ -101,10 +101,10 @@ impl Written {
 /// `job` as it is to be handed to egui, the numbers and Latin words egui would draw mirrored turned
 /// round, and the text as it was written when that differs (for a copy).
 pub fn job(fonts: &mut FontsView<'_>, job: LayoutJob) -> (LayoutJob, Option<Written>) {
-    if !mailcraft_html::has_right_to_left(&job.text) {
+    if !thoxmail_html::has_right_to_left(&job.text) {
         return (job, None);
     }
-    let runs = mailcraft_html::ltr_runs(&job.text);
+    let runs = thoxmail_html::ltr_runs(&job.text);
     if runs.is_empty() {
         return (job, None);
     }
@@ -213,7 +213,7 @@ impl Section {
             let mut utf8 = [0u8; 4];
             self.from_the_right = lines
                 .iter()
-                .map(|line| line.chars().find(|c| c.is_alphabetic()).is_some_and(|c| mailcraft_html::has_right_to_left(c.encode_utf8(&mut utf8))))
+                .map(|line| line.chars().find(|c| c.is_alphabetic()).is_some_and(|c| thoxmail_html::has_right_to_left(c.encode_utf8(&mut utf8))))
                 .collect();
         }
         self.from_the_right.get(self.line).copied().unwrap_or(false)
@@ -268,7 +268,7 @@ fn drawn_words(row: &str) -> HashSet<String> {
     let mut words = HashSet::new();
     let chunks = row.split(|c: char| {
         let mut utf8 = [0u8; 4];
-        c.is_whitespace() || mailcraft_html::has_right_to_left(c.encode_utf8(&mut utf8))
+        c.is_whitespace() || thoxmail_html::has_right_to_left(c.encode_utf8(&mut utf8))
     });
     for chunk in chunks.filter(|chunk| !chunk.is_empty()) {
         add_trimmed(&mut words, chunk);
@@ -330,7 +330,7 @@ pub fn text(fonts: &mut FontsView<'_>, text: &str, font: egui::FontId) -> (Strin
 /// A digit or a letter that reads from the left: next to a number or a Latin word, it is part of it.
 fn joins(c: char) -> bool {
     let mut utf8 = [0u8; 4];
-    c.is_alphanumeric() && !mailcraft_html::has_right_to_left(c.encode_utf8(&mut utf8))
+    c.is_alphanumeric() && !thoxmail_html::has_right_to_left(c.encode_utf8(&mut utf8))
 }
 
 /// A combining mark: it goes with the letter before it.

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Closing MailCraft while a Send/Receive is under way.
+//! Closing ThoxMail while a Send/Receive is under way.
 //!
 //! What a run does on the server is only known here once its answer is taken in: where a message
 //! that was moved is now, that one was sent. A program that goes away before that finds the
@@ -11,14 +11,14 @@
 
 use std::time::Duration;
 
-use mailcraft_model::Id;
 use serde_json::json;
+use thoxmail_model::Id;
 
 use crate::{MailApp, MailRun};
 
 /// How long closing waits, at most, for a run that is telling the server something to get to a safe
 /// place: a server that takes longer over one command, or has stopped answering, doesn't keep
-/// MailCraft open, and the next run finds out what became of it, as it always has.
+/// ThoxMail open, and the next run finds out what became of it, as it always has.
 pub(crate) const RUN_WAIT: Duration = if cfg!(test) { Duration::from_secs(2) } else { Duration::from_secs(10) };
 
 /// How often it is looked at meanwhile.
@@ -43,7 +43,7 @@ impl MailApp {
         } else {
             return;
         }
-        let started = mailcraft_time::Stopwatch::start();
+        let started = thoxmail_time::Stopwatch::start();
         loop {
             self.poll_graph();
             self.poll_sync();

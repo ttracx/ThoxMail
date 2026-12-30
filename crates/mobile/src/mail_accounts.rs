@@ -6,10 +6,10 @@
 //! it ([`Core::enter_password`]).
 //!
 //! - Where the servers are is the engine's `account.preset`, as in the desktop's Add Account: the
-//!   providers it knows, else what the domain's own records say (`mailcraft_net::discover`, which
+//!   providers it knows, else what the domain's own records say (`thoxmail_net::discover`, which
 //!   sends the domain and nothing else of the address), else the usual names.
 //! - The password comes in as an argument, is held as a [`Secret`] and goes to the two servers and
-//!   to Send/Receive ([`mailcraft_host::sync::SendReceive::adopt_password`], which keeps it in the
+//!   to Send/Receive ([`thoxmail_host::sync::SendReceive::adopt_password`], which keeps it in the
 //!   platform's credential store). It is in no answer, error, event or log line.
 //! - Nothing is kept of a set-up that didn't come to its end: the account is added, and the
 //!   password kept, in one job on the session's thread after both servers said yes. Dropping the
@@ -19,15 +19,15 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use mailcraft_engine::Session;
-use mailcraft_engine::cmd::account::preset_request;
-use mailcraft_host::sync::PasswordKept;
-use mailcraft_i18n::Lang;
-use mailcraft_model::provider::Discovered;
-use mailcraft_model::secret::Secret;
-use mailcraft_model::sync::SignInNo;
-use mailcraft_model::{Account, AccountKind};
 use serde_json::{Value, json};
+use thoxmail_engine::Session;
+use thoxmail_engine::cmd::account::preset_request;
+use thoxmail_host::sync::PasswordKept;
+use thoxmail_i18n::Lang;
+use thoxmail_model::provider::Discovered;
+use thoxmail_model::secret::Secret;
+use thoxmail_model::sync::SignInNo;
+use thoxmail_model::{Account, AccountKind};
 
 use crate::queue::{Queue, Shed, Weight};
 use crate::{Core, CoreError};
@@ -63,7 +63,7 @@ pub struct MailSetup {
     pub username: String,
     pub incoming: MailServer,
     pub outgoing: MailServer,
-    /// The provider's name when it is one MailCraft knows; empty otherwise.
+    /// The provider's name when it is one ThoxMail knows; empty otherwise.
     pub service: String,
     /// The servers are the provider's own, or were found in the domain's records; false for a
     /// guess at the usual names.
@@ -167,7 +167,7 @@ fn failed(lang: Lang, text: &str) -> MailAccountOutcome {
 /// What is known of `domain`'s servers from its own records. Only the domain goes out.
 #[cfg(not(any(test, feature = "e2e")))]
 fn discover(domain: &str) -> Option<Discovered> {
-    mailcraft_net::discover(domain).ok()
+    thoxmail_net::discover(domain).ok()
 }
 
 /// The end-to-end run's: the fake servers.
@@ -239,7 +239,7 @@ pub(crate) fn with_password(a: &Account) -> bool {
 /// Whether what the servers said of a password shown to them as `before` signs in is about `now` too.
 pub(crate) fn checked_as(before: &Account, now: &Account) -> bool {
     let outgoing = |a: &Account| (a.outgoing_username.clone(), a.outgoing_own_sign_in, a.outgoing_without_sign_in);
-    mailcraft_host::job_sign_in::same_sign_in_identity(before, now) && outgoing(before) == outgoing(now)
+    thoxmail_host::job_sign_in::same_sign_in_identity(before, now) && outgoing(before) == outgoing(now)
 }
 
 /// (No address is nobody's, though the phone's own folders are an account without one.)
@@ -275,14 +275,14 @@ impl Core {
         // (The outgoing server has to take the password as well: one that offers no sign-in hasn't. Not
         // asked of one that takes mail without, nor of one with a password of its own, which this isn't.)
         let shown = !account.outgoing_own_sign_in && !account.outgoing_without_sign_in;
-        let job = move || match mailcraft_net::test_account_until(&account, &password, shown.then_some(&*password), &asked.0.cancelled) {
+        let job = move || match thoxmail_net::test_account_until(&account, &password, shown.then_some(&*password), &asked.0.cancelled) {
             Ok(()) => Checked::Good,
             Err(e) if e.is_refused_sign_in() => Checked::Refused(e.said().in_lang(lang)),
             Err(e) if e.unclear_sign_in().is_some() => Checked::Unclear(e.said().in_lang(lang)),
             Err(e) => Checked::Failed(e.said().in_lang(lang)),
         };
         // (A panic in the job is an answer, not a wait that never ends.)
-        let spawned = std::thread::Builder::new().name("mailcraft-check".to_string()).spawn(move || {
+        let spawned = std::thread::Builder::new().name("thoxmail-check".to_string()).spawn(move || {
             let stopped = || Checked::Failed(lang.t(words("The check of the mail servers stopped unexpectedly.")).to_string());
             job_reply.push(std::panic::catch_unwind(std::panic::AssertUnwindSafe(job)).unwrap_or_else(|_| stopped()));
         });
@@ -296,7 +296,7 @@ impl Core {
 
 #[uniffi::export]
 impl Core {
-    /// Where `email`'s mail servers are and how its owner signs in. A provider MailCraft knows by
+    /// Where `email`'s mail servers are and how its owner signs in. A provider ThoxMail knows by
     /// the address needs no look-up; for any other the domain's records are asked for (the domain
     /// alone goes out, never the address): call it when the owner presses Continue, not before.
     pub async fn find_mail_servers(&self, email: String) -> Result<MailLookup, CoreError> {
@@ -319,7 +319,7 @@ impl Core {
             let reply = Queue::<Found>::new();
             let job_reply = reply.clone();
             let job = move || Found(discover(&domain));
-            let spawned = std::thread::Builder::new().name("mailcraft-discover".to_string()).spawn(move || {
+            let spawned = std::thread::Builder::new().name("thoxmail-discover".to_string()).spawn(move || {
                 job_reply.push(std::panic::catch_unwind(std::panic::AssertUnwindSafe(job)).unwrap_or(Found(None)));
             });
             // (Nothing found, or nobody reached: the usual names, for the owner to put right.)

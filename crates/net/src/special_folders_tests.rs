@@ -5,7 +5,7 @@
 //! never a second set made beside them.
 
 use super::*;
-use mailcraft_model::sync::ImapPlace;
+use thoxmail_model::sync::ImapPlace;
 
 /// The local Sent and Junk folders of [`local_folders`] (Deleted is [`DELETED`]).
 const SENT: Id = 102;
@@ -159,7 +159,7 @@ fn the_jobs_mailbox_stays_with_an_ordinary_folder_whose_mail_it_holds() {
     const MINE: Id = 2_000;
     folders.push(FolderState { id: MINE, ..Default::default() });
     let mut copy = message(1, "", "Kept");
-    copy.body = [b"X-MailCraft-Place: m4rk-3r\r\n".as_slice(), &copy.body].concat();
+    copy.body = [b"X-ThoxMail-Place: m4rk-3r\r\n".as_slice(), &copy.body].concat();
     imap.world().mailboxes.push(mailbox("Spam", "\\HasNoChildren \\Junk", 36, vec![copy]));
     let place = ImapPlace {
         message: Message { id: 4_242, subject: "Kept".into(), ..Default::default() },

@@ -13,8 +13,8 @@
 //! or the owner's. Allowed, all of it goes on at once; refused, each says why; File › Info's line
 //! for keeping in step with Outlook has a part for it, with Ask again.
 
-use mailcraft_model::Id;
 use serde_json::json;
+use thoxmail_model::Id;
 
 use crate::MailApp;
 use crate::server_sync::Perm;
@@ -61,7 +61,7 @@ impl MailApp {
             }
         }
         if self.opened_waiting_for(owner) {
-            self.opened_not_allowed(owner, tl!("MailCraft isn't allowed to read other people's calendars yet.").to_string());
+            self.opened_not_allowed(owner, tl!("ThoxMail isn't allowed to read other people's calendars yet.").to_string());
         }
     }
 
@@ -164,7 +164,7 @@ impl MailApp {
     /// them waited.
     pub(crate) fn shared_sync_not_given(&mut self, owner: Id, read: Option<Id>) -> Option<String> {
         let waited = read.is_some() || !self.shared_of(owner).is_empty() || self.opened_waiting_for(owner);
-        let said = tl!("Your organisation doesn't let MailCraft read shared mailboxes and the calendars shared with you").to_string();
+        let said = tl!("Your organisation doesn't let ThoxMail read shared mailboxes and the calendars shared with you").to_string();
         self.shared_sync_refused(owner, &said, "organisation");
         waited.then_some(said)
     }

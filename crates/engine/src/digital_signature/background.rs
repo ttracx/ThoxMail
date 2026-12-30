@@ -16,9 +16,9 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use mailcraft_model::digital_signature::{DigitalSignature, SignatureFormat, Verdict, Why};
-use mailcraft_model::public_keys::PublicKey;
-use mailcraft_model::{Id, Mailbox};
+use thoxmail_model::digital_signature::{DigitalSignature, SignatureFormat, Verdict, Why};
+use thoxmail_model::public_keys::PublicKey;
+use thoxmail_model::{Id, Mailbox};
 
 use super::{Basis, Found, basis, looks_smime_signed};
 use crate::Session;
@@ -38,7 +38,7 @@ pub struct SignatureJob {
     clock: Clock,
     path: Option<PathBuf>,
     source: Option<Arc<dyn crate::io::ContentSource>>,
-    anchors: Arc<mailcraft_smime::Anchors>,
+    anchors: Arc<thoxmail_smime::Anchors>,
     anchors_read: Option<bool>,
     gnupg: HashSet<(String, String)>,
 }

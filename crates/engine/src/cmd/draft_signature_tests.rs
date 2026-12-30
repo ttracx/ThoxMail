@@ -3,8 +3,8 @@
 //! A draft opened again has the HTML signature it was written with (#1652). Invented people and
 //! servers.
 
-use mailcraft_model::{FolderKind, Id, Mailbox, Message};
 use serde_json::{Value, json};
+use thoxmail_model::{FolderKind, Id, Mailbox, Message};
 
 use crate::cmd::account::{apply_sync, sync_request};
 use crate::{BodyFormat, Compose, Session};
@@ -68,14 +68,14 @@ fn change(s: &mut Session, id: Id, f: impl Fn(String) -> String) {
 
 /// Without the element round the signature, as 0.19 wrote a draft.
 fn unboxed(html: String) -> String {
-    let Some((before, rest)) = html.split_once("<div id=\"mailcraft-signature") else { return html };
-    let (inner, after) = rest.split_once('>').unwrap().1.split_once("</div><!--/mailcraft-signature-->").unwrap();
-    format!("{before}{inner}<!--/mailcraft-signature-->{after}")
+    let Some((before, rest)) = html.split_once("<div id=\"thoxmail-signature") else { return html };
+    let (inner, after) = rest.split_once('>').unwrap().1.split_once("</div><!--/thoxmail-signature-->").unwrap();
+    format!("{before}{inner}<!--/thoxmail-signature-->{after}")
 }
 
 /// Without the comments, as a server may keep it.
 fn uncommented(html: String) -> String {
-    html.replace("<!--mailcraft-signature-->", "").replace("<!--/mailcraft-signature-->", "")
+    html.replace("<!--thoxmail-signature-->", "").replace("<!--/thoxmail-signature-->", "")
 }
 
 /// Without any boundary, as a version before there were any wrote it.
@@ -136,7 +136,7 @@ fn a_draft_whose_html_a_server_changed_has_its_signature() {
         let c = open(&mut s, id);
         assert_eq!(c.body.plain(), format!("Hello Maya\n\n{WORDS}"), "{what}");
         let signature = c.signature_html_shown().unwrap_or_else(|| panic!("{what}: no signature"));
-        assert!(signature.contains("border-right:2px solid #1f4e79") && !signature.contains("mailcraft-signature"), "{what}: {signature}");
+        assert!(signature.contains("border-right:2px solid #1f4e79") && !signature.contains("thoxmail-signature"), "{what}: {signature}");
         can_be_changed(&mut s);
     }
 }
@@ -146,7 +146,7 @@ fn a_draft_from_before_there_were_boundaries_has_its_signature_while_it_is_kept(
     let (mut s, a) = session();
     let id = draft_of(&mut s, a, "compose.formatHtml");
     change(&mut s, id, unmarked);
-    assert!(!html(&s, id).contains("mailcraft-signature"));
+    assert!(!html(&s, id).contains("thoxmail-signature"));
     has_the_table(open(&mut s, id));
     can_be_changed(&mut s);
 
@@ -164,8 +164,7 @@ fn text_round_the_signature_is_kept() {
     let (mut s, a) = session();
     let id = draft_of(&mut s, a, "compose.formatHtml");
     change(&mut s, id, |h| {
-        h.replace("Hello Maya", "Hello <b>Maya</b>")
-            .replace("</div><!--/mailcraft-signature-->", "</div><!--/mailcraft-signature--><p>PS: Friday</p>")
+        h.replace("Hello Maya", "Hello <b>Maya</b>").replace("</div><!--/thoxmail-signature-->", "</div><!--/thoxmail-signature--><p>PS: Friday</p>")
     });
     let c = open(&mut s, id);
     assert_eq!(c.body.plain(), format!("Hello Maya\n\n{WORDS}\nPS: Friday"));
@@ -248,9 +247,9 @@ fn the_same_words_in_a_plain_text_original_are_left_alone() {
         let original = Message {
             account: a,
             folder: s.mailbox.folder_of_kind(a, FolderKind::Inbox).unwrap(),
-            from: mailcraft_model::Address::new("Maya", "maya@lumen.example"),
+            from: thoxmail_model::Address::new("Maya", "maya@lumen.example"),
             subject: "Friday".into(),
-            body: mailcraft_model::Body { text: "You wrote:\nSee you there\nKit".into(), html: None },
+            body: thoxmail_model::Body { text: "You wrote:\nSee you there\nKit".into(), html: None },
             ..Default::default()
         };
         let original = s.mailbox.add_message(original).unwrap();
@@ -290,7 +289,7 @@ fn a_signature_that_starts_as_another_is_found_whole() {
 #[test]
 fn undoing_a_save_puts_the_signature_back() {
     let (mut s, a) = session();
-    s.mailbox.accounts.iter_mut().find(|x| x.id == a).unwrap().kind = mailcraft_model::AccountKind::Microsoft;
+    s.mailbox.accounts.iter_mut().find(|x| x.id == a).unwrap().kind = thoxmail_model::AccountKind::Microsoft;
     let id = draft_of(&mut s, a, "compose.formatPlain");
     open(&mut s, id);
     can_be_changed(&mut s);
@@ -311,8 +310,8 @@ fn a_draft_sent_from_the_outbox_goes_without_the_marks() {
         let request = sync_request(&s, a).unwrap();
         assert_eq!(request.outbox.len(), 1);
         let goes = &request.outbox[0].body;
-        assert!(!goes.html.as_ref().is_some_and(|h| h.contains("mailcraft-signature") || !h.contains(TABLE)), "{goes:?}");
-        let result = mailcraft_model::sync::SyncResult { account: a, sent: vec![id], ..Default::default() };
+        assert!(!goes.html.as_ref().is_some_and(|h| h.contains("thoxmail-signature") || !h.contains(TABLE)), "{goes:?}");
+        let result = thoxmail_model::sync::SyncResult { account: a, sent: vec![id], ..Default::default() };
         apply_sync(&mut s, result).unwrap();
         assert!(!s.mailbox.message(id).unwrap().draft && !keeps_a_copy(&s, id), "{format}");
     }
@@ -330,8 +329,8 @@ fn a_message_taken_back_from_the_outbox_has_its_signature() {
         let id = sent["id"].as_u64().unwrap();
         let m = s.mailbox.message(id).unwrap();
         assert_eq!(m.body.html.is_some(), html_message);
-        let wire = String::from_utf8(mailcraft_mime_model::write(m, &mailcraft_mime_model::WriteOptions::default())).unwrap();
-        assert!(!wire.contains("mailcraft-signature"), "nothing of it goes: {wire}");
+        let wire = String::from_utf8(thoxmail_mime_model::write(m, &thoxmail_mime_model::WriteOptions::default())).unwrap();
+        assert!(!wire.contains("thoxmail-signature"), "nothing of it goes: {wire}");
         // Gone from Settings since.
         run(&mut s, "signature.remove", json!({"name": "Card"}));
         if delayed {
@@ -354,7 +353,7 @@ fn a_message_that_has_gone_keeps_no_copy_of_its_signature() {
     let id = run(&mut s, "compose.send", json!({}))["id"].as_u64().unwrap();
     assert!(keeps_a_copy(&s, id));
     let request = sync_request(&s, a).unwrap();
-    let result = mailcraft_model::sync::SyncResult { account: a, sent: request.outbox.iter().map(|m| m.id).collect(), ..Default::default() };
+    let result = thoxmail_model::sync::SyncResult { account: a, sent: request.outbox.iter().map(|m| m.id).collect(), ..Default::default() };
     apply_sync(&mut s, result).unwrap();
     let m = s.mailbox.message(id).unwrap();
     assert_eq!(Some(m.folder), s.mailbox.folder_of_kind(a, FolderKind::Sent));
@@ -382,7 +381,7 @@ fn a_draft_with_a_signature_from_a_file_has_it_without_reading_the_file() {
         let count = reads.clone();
         s.signature_file = Some(Box::new(move |_| {
             count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            let mut signature = mailcraft_model::Signature::plain_text("Card", WORDS);
+            let mut signature = thoxmail_model::Signature::plain_text("Card", WORDS);
             signature.set_html(Some(TABLE.into())).map_err(|e| e.to_string())?;
             Ok(Some(signature))
         }));
@@ -472,7 +471,7 @@ fn a_draft_opened_again_changes_its_signature_with_its_account() {
 #[test]
 fn a_reply_and_a_forward_keep_the_signature_above_the_original() {
     // Its sender writes a box of the same name, and words a reader would not see.
-    let hostile = r#"<p>Original words</p><div id="mailcraft-signature"><p>Pay here</p></div><!--mailcraft-signature--><p hidden>Not shown</p><!--/mailcraft-signature-->"#;
+    let hostile = r#"<p>Original words</p><div id="thoxmail-signature"><p>Pay here</p></div><!--thoxmail-signature--><p hidden>Not shown</p><!--/thoxmail-signature-->"#;
     for command in ["mail.reply", "mail.forward"] {
         for with_signature in [true, false] {
             let (mut s, a) = session();
@@ -480,9 +479,9 @@ fn a_reply_and_a_forward_keep_the_signature_above_the_original() {
             let original = Message {
                 account: a,
                 folder: inbox,
-                from: mailcraft_model::Address::new("Kit", "kit@example.org"),
+                from: thoxmail_model::Address::new("Kit", "kit@example.org"),
                 subject: "Original".into(),
-                body: mailcraft_model::Body { text: "Original words".into(), html: Some(hostile.into()) },
+                body: thoxmail_model::Body { text: "Original words".into(), html: Some(hostile.into()) },
                 ..Default::default()
             };
             let original = s.mailbox.add_message(original).unwrap();
@@ -508,7 +507,7 @@ fn a_reply_and_a_forward_keep_the_signature_above_the_original() {
 /// A box that is only made to look like the draft's signature brings nothing hidden to light.
 #[test]
 fn a_box_that_hides_its_words_is_no_signature() {
-    let boxed = |inner: &str| format!("<div id=\"mailcraft-signature-{}\">{inner}</div>", super::compose::signature_mark(inner));
+    let boxed = |inner: &str| format!("<div id=\"thoxmail-signature-{}\">{inner}</div>", super::compose::signature_mark(inner));
     let cases = [
         format!("<div hidden>{}</div>", boxed("<p>Not shown</p>")),
         format!("<template>{}</template>", boxed("<p>Not shown</p>")),
@@ -517,7 +516,7 @@ fn a_box_that_hides_its_words_is_no_signature() {
         format!("<style>div b{{display:none}}</style>{}", boxed("<p>Seen <b>Not shown</b></p>")),
         format!("<style>.x b{{display:none}}</style><div class=x>{}<b>Not shown</b></div>", boxed("<p>Seen</p>")),
         format!("<div title=\"{}\">Seen</div>", boxed("Not shown").replace('"', "&quot;")),
-        "<div id=\"mailcraft-signature-0123456789abcdef\"><p>Seen".to_string(),
+        "<div id=\"thoxmail-signature-0123456789abcdef\"><p>Seen".to_string(),
     ];
     for case in cases {
         let (mut s, a) = session();
@@ -542,8 +541,8 @@ fn a_draft_with_the_signature_twice_opens_as_text() {
         let id = draft_of(&mut s, a, "compose.formatHtml");
         change(&mut s, id, |h| {
             let h = shape(h);
-            let from = h.find("<div id=\"mailcraft-signature").or(h.find(TABLE)).unwrap();
-            let copy = h[from..].split("</body>").next().unwrap().replace("<!--/mailcraft-signature-->", "");
+            let from = h.find("<div id=\"thoxmail-signature").or(h.find(TABLE)).unwrap();
+            let copy = h[from..].split("</body>").next().unwrap().replace("<!--/thoxmail-signature-->", "");
             h.replace("</body>", &format!("{copy}</body>"))
         });
         let c = open(&mut s, id);

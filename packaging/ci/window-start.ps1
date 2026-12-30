@@ -3,10 +3,10 @@
 # Starts the built Windows program on the sample mailbox and says how its start ended, on a computer
 # that may have only Windows' software graphics (a CI runner):
 #
-#   packaging/ci/window-start.ps1 -Exe target/i686-pc-windows-msvc/release/mailcraft.exe -Expect window
+#   packaging/ci/window-start.ps1 -Exe target/i686-pc-windows-msvc/release/thoxmail.exe -Expect window
 #
 #   window   the window opens, draws (it answers `ui.screenshot`) and stays open
-#   refused  no graphics system works: MailCraft says so in a message, and exits with code 1 once
+#   refused  no graphics system works: ThoxMail says so in a message, and exits with code 1 once
 #            that is closed
 #
 # A panic, or any other end, fails. For a throwaway computer: it opens windows and presses Enter.
@@ -20,13 +20,13 @@ $ErrorActionPreference = 'Stop'
 $Exe = (Resolve-Path $Exe).Path
 $said = Join-Path ([IO.Path]::GetTempPath()) "window-start-$PID-$Port.txt"
 $shot = Join-Path ([IO.Path]::GetTempPath()) "window-start-$PID-$Port.png"
-$env:MAILCRAFT_NO_PREFS = '1' # (Everything it logs goes to standard error, and it keeps nothing.)
+$env:THOXMAIL_NO_PREFS = '1' # (Everything it logs goes to standard error, and it keeps nothing.)
 
 function Get-Said { if (Test-Path $said) { @(Get-Content $said) } else { @() } }
 
 # One request to the window's control port: its answer, or nothing while there is none.
 function Send-Request([string] $method, [hashtable] $params) {
-  $key = Join-Path $env:APPDATA "MailCraft\control-key.local-$Port"
+  $key = Join-Path $env:APPDATA "ThoxMail\control-key.local-$Port"
   if (-not (Test-Path $key)) { return $null }
   $client = [Net.Sockets.TcpClient]::new()
   try {

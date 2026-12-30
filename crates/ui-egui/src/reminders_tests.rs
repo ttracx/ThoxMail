@@ -3,7 +3,7 @@
 //! The Reminders window in a window of the system, while the main window has no passes (#771).
 
 use egui::{RawInput, ViewportCommand, pos2, vec2};
-use mailcraft_engine::Session;
+use thoxmail_engine::Session;
 
 use super::*;
 
@@ -11,7 +11,7 @@ use super::*;
 const NOW: i64 = 1_791_993_600;
 
 fn app() -> MailApp {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), crate::Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), crate::Services::default());
     app.autosave = false;
     app
 }
@@ -180,9 +180,9 @@ fn a_message_opened_after_a_reminder_opens_without_asking_about_the_series() {
 
 #[test]
 fn a_dismissed_server_reminder_stays_dismissed_when_a_read_gives_it_a_new_id_here() {
-    use mailcraft_model::{Event, Origin};
-    use mailcraft_time::DateTime;
-    let s = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    use thoxmail_model::{Event, Origin};
+    use thoxmail_time::DateTime;
+    let s = Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0);
     let start = DateTime::from_timestamp(NOW, 0);
     let event = Event {
         title: "Exchange reminder".into(),
@@ -214,7 +214,7 @@ fn a_dismissed_server_reminder_stays_dismissed_when_a_read_gives_it_a_new_id_her
 }
 
 /// The sample's events taken out, and `events` put in: their ids here.
-fn only(app: &mut MailApp, events: Vec<mailcraft_model::Event>) -> Vec<u64> {
+fn only(app: &mut MailApp, events: Vec<thoxmail_model::Event>) -> Vec<u64> {
     let old: Vec<u64> = app.session.mailbox.events.keys().copied().collect();
     for id in old {
         app.session.mailbox.remove_event(id).unwrap();
@@ -222,16 +222,16 @@ fn only(app: &mut MailApp, events: Vec<mailcraft_model::Event>) -> Vec<u64> {
     events.into_iter().map(|e| app.session.mailbox.add_event(e).unwrap()).collect()
 }
 
-fn invitation(uid: &str, origin: &str) -> mailcraft_model::Event {
-    use mailcraft_time::DateTime;
+fn invitation(uid: &str, origin: &str) -> thoxmail_model::Event {
+    use thoxmail_time::DateTime;
     let start = DateTime::from_timestamp(NOW, 0);
-    mailcraft_model::Event {
+    thoxmail_model::Event {
         title: "Invited meeting".into(),
         start,
         end: start.add_minutes(30),
         reminder_minutes: Some(15),
         uid: uid.into(),
-        origin: mailcraft_model::Origin { account: if origin.is_empty() { 0 } else { 1 }, id: origin.into(), ..Default::default() },
+        origin: thoxmail_model::Origin { account: if origin.is_empty() { 0 } else { 1 }, id: origin.into(), ..Default::default() },
         ..Default::default()
     }
 }
@@ -242,7 +242,7 @@ fn a_dismissed_reminder_stays_dismissed_when_its_event_moves_to_another_calendar
     let mut app = app();
     let ids = only(&mut app, vec![invitation("meeting-uid", "remote-1")]);
     let id = ids[0];
-    let start = mailcraft_time::DateTime::from_timestamp(NOW, 0).iso();
+    let start = thoxmail_time::DateTime::from_timestamp(NOW, 0).iso();
     refresh(&mut app);
     assert_eq!(dismiss(&mut app, Some((id, &start))), 1);
     assert!(app.reminders.showing.is_empty());
@@ -258,7 +258,7 @@ fn a_dismissed_reminder_stays_dismissed_when_its_event_moves_to_another_calendar
 fn local_invitations_sharing_a_uid_are_dismissed_one_by_one() {
     let mut app = app();
     let ids = only(&mut app, vec![invitation("same-uid", ""), invitation("same-uid", "")]);
-    let start = mailcraft_time::DateTime::from_timestamp(NOW, 0).iso();
+    let start = thoxmail_time::DateTime::from_timestamp(NOW, 0).iso();
     refresh(&mut app);
     assert_eq!(app.reminders.showing.len(), 2);
     assert_eq!(dismiss(&mut app, Some((ids[0], &start))), 1);
@@ -282,8 +282,8 @@ fn drawn(shapes: &[egui::Shape], start: &str, out: &mut Vec<egui::Rect>) {
 #[test]
 fn a_long_title_keeps_clear_of_how_long_ago() {
     let _language = crate::i18n::RestoreLanguage::hold();
-    let day = mailcraft_time::Date::new(2026, 12, 17).unwrap();
-    let start = mailcraft_time::DateTime::new(day, 2, 0, 0).unwrap();
+    let day = thoxmail_time::Date::new(2026, 12, 17).unwrap();
+    let start = thoxmail_time::DateTime::new(day, 2, 0, 0).unwrap();
     let title = "Medicine Department Morning Report Meeting with a longer name still";
     let reminder =
         Reminder { event: 1, start, end: start, all_day: false, title: title.into(), location: "Conference Room 4th Floor".into(), minutes: -120 };
@@ -314,8 +314,8 @@ fn a_long_title_keeps_clear_of_how_long_ago() {
 #[test]
 fn nothing_runs_under_join_in_any_language() {
     let _language = crate::i18n::RestoreLanguage::hold();
-    let day = mailcraft_time::Date::new(2026, 12, 17).unwrap();
-    let start = mailcraft_time::DateTime::new(day, 2, 0, 0).unwrap();
+    let day = thoxmail_time::Date::new(2026, 12, 17).unwrap();
+    let start = thoxmail_time::DateTime::new(day, 2, 0, 0).unwrap();
     for lang in crate::i18n::Lang::ALL {
         crate::i18n::set_current(lang);
         let reminder = Reminder { event: 1, start, end: start, all_day: false, title: "Call".into(), location: "Room".into(), minutes: -119 };
@@ -386,7 +386,7 @@ fn a_meeting_is_joined_and_dismissed_from_its_card() {
 
 #[test]
 fn a_card_names_the_days_about_today() {
-    let day = |d: u8| mailcraft_time::Date::new(2026, 10, d).unwrap();
+    let day = |d: u8| thoxmail_time::Date::new(2026, 10, d).unwrap();
     let said: Vec<String> = [12, 13, 14, 15, 16].iter().map(|d| day_label(day(*d), Some(day(14)))).collect();
     assert_eq!(said, ["Oct 12", "Yesterday", "Today", "Tomorrow", "Oct 16"]);
 }
@@ -396,7 +396,7 @@ fn a_card_names_the_days_about_today() {
 #[test]
 fn a_minimized_window_follows_the_time_zone() {
     let mut app = app();
-    let zone = |name: &str| mailcraft_time::Zone::named(name);
+    let zone = |name: &str| thoxmail_time::Zone::named(name);
     (app.session.clock.offset, app.session.clock.zone) = (None, zone("America/Chicago"));
     app.session.settle_zone();
     let made = app.execute("calendar.new", json!({"title": "Lunch", "start": "2026-10-13T12:00", "end": "2026-10-13T13:00"})).unwrap();

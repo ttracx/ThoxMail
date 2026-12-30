@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Rules kept on a Microsoft account's server (#566): which rules go there, what is told to the
 //! server, what it made of it, and its rules merged. The server's side is written out by hand, as
-//! `mailcraft-net` brings it.
+//! `thoxmail-net` brings it.
 
-use mailcraft_model::remote_rules::{RemoteRule, RuleOp, RuleOpKind, RuleOutcome, RuleResult, RulesDownload, RulesUploaded};
-use mailcraft_model::{Action, Address, Condition, FolderKind, Id, Keep, Message, Rule, ServerFolder};
 use serde_json::{Value, json};
+use thoxmail_model::remote_rules::{RemoteRule, RuleOp, RuleOpKind, RuleOutcome, RuleResult, RulesDownload, RulesUploaded};
+use thoxmail_model::{Action, Address, Condition, FolderKind, Id, Keep, Message, Rule, ServerFolder};
 
 use super::rules_remote::{apply_rule_changes, apply_rules, mark_sent, merge_rules, not_sent, rule_upload};
 use crate::Session;
@@ -22,7 +22,7 @@ fn session() -> (Session, Id, Id, Id) {
     let account = added["id"].as_u64().unwrap();
     let here = s.run("account.add", &json!({"email": "me@example.org"})).unwrap();
     let local = here["id"].as_u64().unwrap();
-    assert_eq!(s.mailbox.account(local).unwrap().kind, mailcraft_model::AccountKind::Local);
+    assert_eq!(s.mailbox.account(local).unwrap().kind, thoxmail_model::AccountKind::Local);
     let inbox = s.mailbox.folder_of_kind(account, FolderKind::Inbox).unwrap();
     s.mailbox.folder_mut(inbox).unwrap().server = Some(ServerFolder { id: "in".into(), name: "Inbox".into(), ..Default::default() });
     let made = run(&mut s, "folder.new", json!({"name": "Newsletters", "parent": inbox}));
@@ -81,11 +81,11 @@ fn all_taken(s: &mut Session, account: Id) -> Value {
 }
 
 /// What a host says of `op`: `result`, with the rule as it went given back, as
-/// `mailcraft-net` gives it.
+/// `thoxmail-net` gives it.
 fn told(op: &RuleOp, id: String, result: &str) -> RuleOutcome {
     serde_json::from_value(json!({
         "kind": op.kind, "rule": op.rule, "id": id, "result": result,
-        // As mailcraft-net says it: a change's switch and place as it sent them; a creation's as
+        // As thoxmail-net says it: a change's switch and place as it sent them; a creation's as
         // the rule it made has them.
         "enabled": if op.kind == RuleOpKind::Create { op.body.as_ref().map(|b| b.enabled) } else { op.enabled },
         "sequence": if op.kind == RuleOpKind::Create { op.body.as_ref().map(|b| b.sequence) } else { op.sequence },
@@ -175,7 +175,7 @@ fn a_rule_of_the_server_that_stops_the_rest_stops_this_computers_too() {
     assert_eq!(rule(&s, flag).keep, Keep::Here);
     let m = arriving(&mut s, account, "billing@example.org", "Invoice 12");
     assert!(s.mailbox.apply_rules(m, &s.rule_clock()).is_empty());
-    assert_eq!(s.mailbox.message(m).unwrap().flag, mailcraft_model::FlagStatus::None);
+    assert_eq!(s.mailbox.message(m).unwrap().flag, thoxmail_model::FlagStatus::None);
     let other = arriving(&mut s, account, "billing@example.org", "Receipt");
     assert!(s.mailbox.apply_rules(other, &s.rule_clock()).is_empty());
 }
@@ -327,10 +327,10 @@ fn run_rules_now_for_every_account_leaves_an_accounts_own_rules_alone() {
     add(&mut s, account, "Mine", json!([{"type": "subjectContains", "value": "Weekly"}]), json!([{"type": "markRead"}]));
     let every = json!({"folder": inbox, "everyAccount": true});
     assert_eq!(run(&mut s, "rules.run", every)["matched"], 1);
-    let flagged = |s: &Session| s.mailbox.message(m).unwrap().flag == mailcraft_model::FlagStatus::Flagged;
+    let flagged = |s: &Session| s.mailbox.message(m).unwrap().flag == thoxmail_model::FlagStatus::Flagged;
     assert!(flagged(&s), "the rule for every account ran");
     assert!(!s.mailbox.message(m).unwrap().read, "the account's own rule ran under All accounts");
-    s.mailbox.message_mut(m).unwrap().flag = mailcraft_model::FlagStatus::None;
+    s.mailbox.message_mut(m).unwrap().flag = thoxmail_model::FlagStatus::None;
     assert_eq!(run(&mut s, "rules.run", json!({"folder": inbox}))["matched"], 1);
     assert!(flagged(&s) && s.mailbox.message(m).unwrap().read, "both run over the account's mail");
     for wrong in [json!({"folder": inbox, "id": 900, "everyAccount": true}), json!({"folder": inbox, "everyAccount": "yes"})] {
@@ -857,11 +857,11 @@ fn moving_a_rule_past_a_server_rule_that_deletes_asks_as_moving_that_one() {
     assert!(said(p, "down").contains("; it deletes mail on its server") && !said(p, "down").contains("place"), "{}", said(p, "down"));
 }
 
-/// A server rule with parts MailCraft can't show is asked about as if it deleted mail: moving it,
+/// A server rule with parts ThoxMail can't show is asked about as if it deleted mail: moving it,
 /// or a rule past it, is asked as a deletion, and the question says it has such parts, not that it
 /// deletes (#786).
 #[test]
-fn moving_past_a_server_rule_mailcraft_cant_show_whole_says_so() {
+fn moving_past_a_server_rule_thoxmail_cant_show_whole_says_so() {
     use crate::agent::{Access, Class, classify, describe};
     let (mut s, account, _, _) = session();
     let forward = RemoteRule { unknown: vec!["forwardTo".into()], ..remote("f", "Forward to Bo", 2) };
@@ -870,10 +870,10 @@ fn moving_past_a_server_rule_mailcraft_cant_show_whole_says_so() {
     let params = |id: Id, direction: &str| json!({"id": id, "direction": direction});
     assert_eq!(classify(&s, "rules.move", &params(invoices, "down")), Access::Owner(Class::Delete));
     let passing = describe(&s, "rules.move", &params(invoices, "down"));
-    let hidden = "; the rule \u{201c}Forward to Bo\u{201d}, which runs on its server with parts MailCraft can't show, changes places with it";
+    let hidden = "; the rule \u{201c}Forward to Bo\u{201d}, which runs on its server with parts ThoxMail can't show, changes places with it";
     assert!(passing.contains(hidden) && !passing.contains("deletes mail"), "{passing}");
     let moved = describe(&s, "rules.move", &params(forward, "up"));
-    assert!(moved.contains("; it runs on its server with parts MailCraft can't show") && !moved.contains("deletes mail"), "{moved}");
+    assert!(moved.contains("; it runs on its server with parts ThoxMail can't show") && !moved.contains("deletes mail"), "{moved}");
 }
 
 #[test]
@@ -900,13 +900,13 @@ fn a_switch_the_server_wasnt_told_of_yet_doesnt_decide_whether_later_rules_run()
     run(&mut s, "rules.enable", json!({"id": id, "value": false}));
     let m = arriving(&mut s, account, "billing@example.org", "Invoice 12");
     assert!(s.mailbox.apply_rules(m, &s.rule_clock()).is_empty());
-    assert_eq!(s.mailbox.message(m).unwrap().flag, mailcraft_model::FlagStatus::None);
+    assert_eq!(s.mailbox.message(m).unwrap().flag, thoxmail_model::FlagStatus::None);
     // Told, and on here again, still off there: the server didn't, and they run.
     all_taken(&mut s, account);
     run(&mut s, "rules.enable", json!({"id": id, "value": true}));
     let m = arriving(&mut s, account, "billing@example.org", "Invoice 13");
     assert_eq!(s.mailbox.apply_rules(m, &s.rule_clock()), ["Flag"]);
-    assert_eq!(s.mailbox.message(m).unwrap().flag, mailcraft_model::FlagStatus::Flagged);
+    assert_eq!(s.mailbox.message(m).unwrap().flag, thoxmail_model::FlagStatus::Flagged);
 }
 
 #[test]
@@ -1122,7 +1122,7 @@ fn a_lost_answer_doesnt_make_a_rule_twice_and_a_rule_deleted_while_made_is_delet
     let (mut s, account, _, news) = session();
     let id = news_rule(&mut s, account, news);
     // Its creation goes out (the window marks it as the job starts) and no answer comes: the
-    // connection dropped, or MailCraft was closed. It isn't sent again until the server's rules
+    // connection dropped, or ThoxMail was closed. It isn't sent again until the server's rules
     // have been read whole, a download that isn't whole changing nothing of that.
     let upload = rule_upload(&s.mailbox, account).unwrap();
     mark_sent(&mut s, &upload);
@@ -1182,7 +1182,7 @@ fn what_is_for_another_account_or_hostile_changes_nothing_it_shouldnt() {
     let merged = merge_rules(&mut s.mailbox, &download(account, hostile)).unwrap();
     assert_eq!((merged.added, merged.skipped), (2, 3));
     let long = s.mailbox.rules.iter().find(|r| r.name.starts_with('n')).unwrap();
-    assert!(long.name.chars().count() <= mailcraft_model::MAX_NAME);
+    assert!(long.name.chars().count() <= thoxmail_model::MAX_NAME);
     assert_eq!(long.conditions.len(), 1);
     assert!(matches!(&long.conditions[0], Condition::SubjectContains(t) if t.iter().all(|w| w.chars().count() <= 200)));
     assert!(long.actions.is_empty());
@@ -1196,7 +1196,7 @@ fn what_is_for_another_account_or_hostile_changes_nothing_it_shouldnt() {
     merge_rules(&mut s.mailbox, &RulesDownload { complete: false, ..download(account, vec![unnamed]) }).unwrap();
     assert!(!s.mailbox.rules.iter().find(|r| r.name == "Unnamed").unwrap().known());
     // And so is an action no server's rule takes, which would act here at Run Rules Now.
-    for (n, action) in [Action::FlagFor(mailcraft_model::FlagDue::Today), Action::ClearFlag, Action::ClearCategories].into_iter().enumerate() {
+    for (n, action) in [Action::FlagFor(thoxmail_model::FlagDue::Today), Action::ClearFlag, Action::ClearCategories].into_iter().enumerate() {
         let mut odd = remote(&format!("r{}", 10 + n), &format!("Odd {n}"), 10 + n as i32);
         odd.actions = vec![Action::MarkRead, action.clone()];
         merge_rules(&mut s.mailbox, &RulesDownload { complete: false, ..download(account, vec![odd]) }).unwrap();
@@ -1334,7 +1334,7 @@ fn a_rule_that_looks_for_a_name_stays_on_this_computer_and_reads_names() {
 
 #[test]
 fn always_move_messages_from_a_sender_of_a_shared_mailbox_makes_no_rule() {
-    use mailcraft_model::sync::{FolderListing, GraphFolder, GraphMailResult};
+    use thoxmail_model::sync::{FolderListing, GraphFolder, GraphMailResult};
     let (mut s, account, _, news) = session();
     let shared = run(&mut s, "account.addSharedMailbox", json!({"address": "team@example.org"}))["id"].as_u64().unwrap();
     let folder = |id: &str, name: &str, kind| GraphFolder { id: id.into(), name: name.into(), kind, ..Default::default() };
@@ -1508,7 +1508,7 @@ fn account_edit_accepts_goa_list_markers_without_changing_the_link() {
 #[test]
 fn the_server_keeps_the_new_parts_it_can_and_says_why_not_for_the_rest() {
     use super::rules::{NotOnServer, server_cannot};
-    use mailcraft_model::{FlagDue, Importance, Sensitivity, time::Date};
+    use thoxmail_model::{FlagDue, Importance, Sensitivity, time::Date};
     let (mut s, account, local, news) = session();
     let here = s.mailbox.folder_of_kind(local, FolderKind::Inbox).unwrap();
     let inbox = s.mailbox.folder_of_kind(account, FolderKind::Inbox).unwrap();
@@ -1821,7 +1821,7 @@ fn an_agents_undo_that_brings_back_a_rule_filing_onto_another_server_is_asked_as
         // The rule is back, and the next mail of this computer goes onto the Microsoft server.
         let m = arriving(&mut s, local, "news@example.org", "Weekly");
         s.mailbox.apply_rules(m, &s.rule_clock());
-        let up = s.mailbox.queued.iter().filter(|q| matches!(q, mailcraft_model::Queued::PlaceMessage { account: a, .. } if *a == account)).count();
+        let up = s.mailbox.queued.iter().filter(|q| matches!(q, thoxmail_model::Queued::PlaceMessage { account: a, .. } if *a == account)).count();
         assert_eq!(up, 1, "{kind}: on its way onto the server");
         found.push(format!("{kind}: {undo:?}, said: {said}"));
     }
@@ -2082,7 +2082,7 @@ fn an_undos_send_question_names_the_meeting_change_beside_a_rule_onto_another_se
     let keep = add(&mut s, local, "Keep", json!([{"type": "toMe"}]), json!([{"type": "markRead"}]));
     run(&mut s, "rules.remove", json!({"id": keep}));
     // The step was taken while a meeting update waited to go; it has gone since.
-    let change = mailcraft_model::remote::EventChange { account: 1, event: 4_242, send: true, token: "t".into(), ..Default::default() };
+    let change = thoxmail_model::remote::EventChange { account: 1, event: 4_242, send: true, token: "t".into(), ..Default::default() };
     s.history.last_mut().unwrap().mailbox.event_changes.push(change);
     assert_eq!(classify(&s, "edit.undo", &json!({})), Access::Owner(Class::Send));
     let said = describe(&s, "edit.undo", &json!({}));
@@ -2533,7 +2533,7 @@ fn run_rules_nows_yes_doesnt_follow_a_time_zone_changed_meanwhile() {
     use crate::agent::bind::Shown;
     use crate::agent::{Class, Verdict, answered, check};
     let (mut s, account, _, _) = session();
-    s.clock.zone = Some(mailcraft_time::Zone::named("Europe/London").unwrap());
+    s.clock.zone = Some(thoxmail_time::Zone::named("Europe/London").unwrap());
     run(&mut s, "view.timeZone", json!({"zone": "Europe/London"}));
     let elsewhere = elsewhere(&mut s);
     run(
@@ -2736,7 +2736,7 @@ fn an_address_change_read_by_a_rule_before_one_onto_another_server_is_asked_as_a
 fn a_zone_change_read_by_a_rule_before_one_onto_another_server_is_asked_as_a_send() {
     use crate::agent::{Access, Class, Verdict, check, classify};
     let (mut s, account, _, _) = session();
-    s.clock.zone = Some(mailcraft_time::Zone::named("Europe/London").unwrap());
+    s.clock.zone = Some(thoxmail_time::Zone::named("Europe/London").unwrap());
     run(&mut s, "view.timeZone", json!({"zone": "Europe/London"}));
     let elsewhere = elsewhere(&mut s);
     run(
@@ -2793,7 +2793,7 @@ fn an_undo_while_run_rules_now_is_asked_doesnt_ride_the_yes() {
         "rules.add",
         json!({"name": "Big files", "account": local, "conditions": [{"type": "hasAttachment"}], "actions": [{"type": "moveTo", "value": news}]}),
     );
-    let file = mailcraft_model::Attachment {
+    let file = thoxmail_model::Attachment {
         name: "a.pdf".into(),
         mime: "application/pdf".into(),
         data: std::sync::Arc::new(vec![1, 2, 3]),
@@ -3403,7 +3403,7 @@ fn a_rename_in_capitals_alone_goes_to_the_server() {
     assert!(!rule(&s, id).changed_here());
 }
 
-/// #1177 third review: a rule that gained a part MailCraft doesn't know (in Outlook on the web)
+/// #1177 third review: a rule that gained a part ThoxMail doesn't know (in Outlook on the web)
 /// while it was renamed here is the server's: the rename can't go, is let go of and said, and
 /// nothing is left waiting that could never be sent.
 #[test]
@@ -3473,7 +3473,7 @@ fn a_move_whose_folder_the_server_cant_be_told_of_isnt_taken_off_the_servers_rul
     r.name = "To the news".into();
     let upload = rule_upload(&s.mailbox, account).unwrap();
     assert_eq!(upload.ops.len(), 1);
-    assert_eq!(upload.ops[0].parts, [mailcraft_model::RulePart::Name]);
+    assert_eq!(upload.ops[0].parts, [thoxmail_model::RulePart::Name]);
     // Only the stop flag: nothing goes.
     s.mailbox.rules.iter_mut().find(|r| r.id == id).unwrap().name = "To news".into();
     assert!(rule_upload(&s.mailbox, account).unwrap().ops.is_empty());

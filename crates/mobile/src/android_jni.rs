@@ -13,8 +13,8 @@ use jni::{EnvUnowned, jni_mangle};
 
 use crate::android;
 
-/// `work.mailcraft.android.Bridge.initVerifier(context: Context)`.
-#[jni_mangle("work.mailcraft.android.Bridge")]
+/// `ai.thox.thoxmail.android.Bridge.initVerifier(context: Context)`.
+#[jni_mangle("ai.thox.thoxmail.android.Bridge")]
 pub fn init_verifier<'local>(mut env: EnvUnowned<'local>, _bridge: JObject<'local>, context: JObject<'local>) {
     let done = env.with_env(|env| -> jni::errors::Result<()> {
         rustls_platform_verifier::android::init_with_env(env, context)?;

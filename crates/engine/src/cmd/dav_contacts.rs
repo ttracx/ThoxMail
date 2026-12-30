@@ -24,16 +24,16 @@
 
 use std::collections::{HashMap, HashSet};
 
-use mailcraft_model::contact_sync::{ContactChange, ContactChangeKind, FolderOwner, MAX_CONTACT_FOLDERS, RemoteContactFolder};
-use mailcraft_model::dav_down::{MAX_ACCOUNT_RESOURCES, MAX_ACCOUNT_TEXT, MAX_CHANGES, MAX_KNOWN, MAX_READ, MAX_RESOURCES};
-use mailcraft_model::remote::{ContactsDownload, MAX_KEY, RemoteContact};
-use mailcraft_model::sync::JmapContactPlace;
-use mailcraft_model::{
+use serde_json::{Value, json};
+use thoxmail_model::contact_sync::{ContactChange, ContactChangeKind, FolderOwner, MAX_CONTACT_FOLDERS, RemoteContactFolder};
+use thoxmail_model::dav_down::{MAX_ACCOUNT_RESOURCES, MAX_ACCOUNT_TEXT, MAX_CHANGES, MAX_KNOWN, MAX_READ, MAX_RESOURCES};
+use thoxmail_model::remote::{ContactsDownload, MAX_KEY, RemoteContact};
+use thoxmail_model::sync::JmapContactPlace;
+use thoxmail_model::{
     Account, Contact, DavAsk, DavAskCollection, DavChange, DavCollectionState, DavDownload, DavKnown, DavListing, DavProblem, DavRead, DavReadState,
     DavServer, Id, Mailbox, origin_of,
 };
-use mailcraft_vcard::ServerCard;
-use serde_json::{Value, json};
+use thoxmail_vcard::ServerCard;
 
 use super::contacts_remote::{drop_gone_folders, merge_contacts};
 use super::dav_sync::{Seen, Took, settings_of, within};
@@ -119,7 +119,7 @@ fn keep_books(mailbox: &mut Mailbox, account: Id, mut keep: Vec<String>) -> (boo
 /// put the settings back as a step had them, and leave the address books as they are. None when
 /// another server keeps its contacts (JMAP, an Exchange server).
 pub(super) fn books_here(mailbox: &Mailbox, account: Id) -> Vec<String> {
-    if !mailbox.account(account).is_some_and(mailcraft_model::Account::contacts_in_dav) {
+    if !mailbox.account(account).is_some_and(thoxmail_model::Account::contacts_in_dav) {
         return Vec::new();
     }
     books(mailbox, account).into_keys().map(str::to_string).collect()
@@ -196,7 +196,7 @@ pub(super) fn request(s: &mut Session, v: &Value) -> CmdResult {
     let last = |id: Id| s.dav_contacts.asked.get(&id).copied();
     let changed: HashSet<Id> = super::dav_contacts_up::waiting(s).collect();
     let due = |id: Id| changed.contains(&id) || last(id).is_none_or(|at| now.saturating_sub(at) >= EVERY || at > now);
-    if !s.mailbox.accounts.iter().any(mailcraft_model::Account::contacts_in_dav) {
+    if !s.mailbox.accounts.iter().any(thoxmail_model::Account::contacts_in_dav) {
         return Err(fail("no account has a contacts server"));
     }
     let account = s
@@ -313,7 +313,7 @@ fn ask_of(s: &Session, account: &Account, server: &DavServer) -> DavAsk {
 
 pub(super) fn take_in(s: &mut Session, download: &DavDownload) -> Result<Took, CmdError> {
     let (account, server) = settings_of(s, download)?;
-    if !s.mailbox.account(account).is_some_and(mailcraft_model::Account::contacts_in_dav) {
+    if !s.mailbox.account(account).is_some_and(thoxmail_model::Account::contacts_in_dav) {
         return Err(fail("this account has no contacts server"));
     }
     let mut took = Took::default();
@@ -426,7 +426,7 @@ fn may_write(state: &DavCollectionState, on: bool) -> bool {
 /// nobody (a group), can't be read, or is past a cap.
 pub(super) fn person_of(change: &DavChange) -> Option<(Contact, RemoteContact)> {
     let raw = change.raw.as_deref().filter(|r| r.len() <= MAX_READ && change.etag.len() <= MAX_KEY)?;
-    let ServerCard::Person(c) = mailcraft_vcard::read_card(raw) else { return None };
+    let ServerCard::Person(c) = thoxmail_vcard::read_card(raw) else { return None };
     let mut remote = RemoteContact { id: change.href.clone(), change_key: change.etag.clone(), ..RemoteContact::of(&c) };
     remote.tidy();
     let here = super::remote::contact_from_remote(&remote);
@@ -445,7 +445,7 @@ fn take_listing(s: &mut Session, account: Id, listing: &DavListing, ok_book: &dy
             whole = false;
         } else if listed.iter().all(|l| l.href != book.href) {
             // (No control or format character.)
-            let name = mailcraft_names::incoming(&book.name, mailcraft_model::MAX_NAME).unwrap_or_default();
+            let name = thoxmail_names::incoming(&book.name, thoxmail_model::MAX_NAME).unwrap_or_default();
             listed.push(DavCollectionState {
                 href: book.href.clone(),
                 name: if name.trim().is_empty() { "Contacts".to_string() } else { name.trim().to_string() },

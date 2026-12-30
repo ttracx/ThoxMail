@@ -9,13 +9,13 @@
 
 mod support;
 
-use mailcraft_jmap_types::{
+use serde_json::json;
+use support::round_trip;
+use thoxmail_jmap_types::{
     ChangesRequest, Email, EmailGetRequest, EmailQueryChangesRequest, EmailQueryRequest, Filter, GetRequest, GetResponse, Mailbox,
     MailboxChangesResponse, MailboxFilterCondition, MailboxSetRequest, QueryChangesResponse, QueryResponse, SetRequest, SetResponse, Thread,
     set_error,
 };
-use serde_json::json;
-use support::round_trip;
 
 /// §2.6: all the mailboxes. The RFC asks with `"ids": null`, which is the default (RFC 8620 §3.5) and is
 /// written back as nothing.

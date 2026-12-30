@@ -17,7 +17,7 @@
 //!   It is dropped with the page that shows it.
 //! - **On, in three steps:** what it means and which plain copies go with it; the recovery key,
 //!   made and already in the system's credential store; one group of it typed back. Only then is
-//!   the mailbox converted ([`mailcraft_host::mailbox_keys`]), on the host's thread, with the window
+//!   the mailbox converted ([`thoxmail_host::mailbox_keys`]), on the host's thread, with the window
 //!   showing how far it is and taking nothing else meanwhile.
 //! - **What an interrupted change left is the owner's to see to.** It is listed in File › Info, and
 //!   goes, or is moved aside, when they say so (`ui.encryptionLeftovers`); a start removes nothing.
@@ -32,11 +32,11 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use egui::{Margin, TextEdit, Ui};
-use mailcraft_engine::store::convert::{
+use serde_json::{Value, json};
+use thoxmail_engine::store::convert::{
     ConvertProgress, Converted, Lost, accept_plain, in_sealed_place, leans_on_folder, left_behind, plain_copies, unfinished, unsure_reports,
 };
-use mailcraft_host::mailbox_keys::{Answer, Job, Prepared};
-use serde_json::{Value, json};
+use thoxmail_host::mailbox_keys::{Answer, Job, Prepared};
 use zeroize::Zeroizing;
 
 use crate::MailApp;
@@ -59,18 +59,18 @@ pub(crate) const MAX_TYPED: usize = 200;
 pub(crate) const SAID_ELSEWHERE: [&str; 15] = [
     tl_later!("this mailbox is encrypted, and its key isn't available; enter its recovery key to open it"),
     tl_later!("that isn't the key of this mailbox (or the beginning of its file is damaged)"),
-    tl_later!("that isn't a recovery key as MailCraft writes them: look for a mistyped letter or digit"),
+    tl_later!("that isn't a recovery key as ThoxMail writes them: look for a mistyped letter or digit"),
     tl_later!(
-        "The system's credential store couldn't keep the key and give it back, so the mailbox wasn't encrypted: without it MailCraft couldn't open the mailbox at the next start."
+        "The system's credential store couldn't keep the key and give it back, so the mailbox wasn't encrypted: without it ThoxMail couldn't open the mailbox at the next start."
     ),
     tl_later!("The key isn't in the system's credential store. The recovery key you wrote down is the only copy."),
     tl_later!(
         "a cloud drive put part of the mailbox's content away; nothing was changed: have the drive download the mailbox's folder, and try again"
     ),
     tl_later!(
-        "a cloud drive put away a copy of the mailbox that MailCraft kept beside it; nothing was changed: have the drive download the files beside the mailbox, and try again"
+        "a cloud drive put away a copy of the mailbox that ThoxMail kept beside it; nothing was changed: have the drive download the files beside the mailbox, and try again"
     ),
-    tl_later!("the mailbox is open in another MailCraft: close it there, and try again"),
+    tl_later!("the mailbox is open in another ThoxMail: close it there, and try again"),
     tl_later!(
         "Files written for the change couldn't be removed again, and may hold mail that isn't encrypted. Close what may be using them (a backup, a virus scanner), then remove them in File › Info."
     ),
@@ -84,10 +84,10 @@ pub(crate) const SAID_ELSEWHERE: [&str; 15] = [
         "the files from the earlier change don't fit the mailbox file there is now, and may hold the only copy of some mail; nothing was removed: move them aside instead"
     ),
     tl_later!(
-        "an encrypted mailbox was kept here, but the mailbox file isn't encrypted, or is gone; it may have been replaced, or a change of its encryption may not have finished: open it in MailCraft's window to say what to do"
+        "an encrypted mailbox was kept here, but the mailbox file isn't encrypted, or is gone; it may have been replaced, or a change of its encryption may not have finished: open it in ThoxMail's window to say what to do"
     ),
     tl_later!(
-        "the mailbox file was replaced by another one meanwhile (a cloud drive or a backup may have put an earlier one back), so the files beside it that weren't gone yet were kept. Close MailCraft, make sure that the mailbox file you want is in place, and start again: File › Info lists what is left"
+        "the mailbox file was replaced by another one meanwhile (a cloud drive or a backup may have put an earlier one back), so the files beside it that weren't gone yet were kept. Close ThoxMail, make sure that the mailbox file you want is in place, and start again: File › Info lists what is left"
     ),
     tl_later!(
         "the mailbox file's name has characters that aren't text, so it can't be encrypted; nothing was changed: rename the file and its folders, and try again"
@@ -271,7 +271,7 @@ pub(crate) fn offer_unlock(app: &mut MailApp, path: &std::path::Path) -> bool {
         app.mailbox_encryption.step = Some(Step::PlainHere(path.to_path_buf()));
         return true;
     }
-    if !mailcraft_engine::store::is_locked(path) {
+    if !thoxmail_engine::store::is_locked(path) {
         return false;
     }
     app.mailbox_encryption.of = None;
@@ -301,7 +301,7 @@ fn convert(app: &mut MailApp, job: Job, progress: Arc<ConvertProgress>, on: bool
 
 /// Whether a save is under way. (A sweep of the content folder writes nothing of the mailbox.)
 fn saving(app: &MailApp) -> bool {
-    app.services.saver.as_ref().and_then(|s| s.progress()).is_some_and(|p| p.stage != mailcraft_engine::io::SaveStage::Sweeping)
+    app.services.saver.as_ref().and_then(|s| s.progress()).is_some_and(|p| p.stage != thoxmail_engine::io::SaveStage::Sweeping)
 }
 
 /// Begin the conversion that waits for a save, if it needn't any more.
@@ -401,7 +401,7 @@ pub(crate) fn poll(app: &mut MailApp, ctx: &egui::Context) {
                         .mailbox_encryption
                         .of
                         .as_ref()
-                        .is_some_and(|(path, _)| matches!(mailcraft_engine::store::sealed_id(path), Ok(id) if id.is_some() != on))
+                        .is_some_and(|(path, _)| matches!(thoxmail_engine::store::sealed_id(path), Ok(id) if id.is_some() != on))
                 {
                     lines.insert(0, tl!("The mailbox's encryption wasn't changed.").to_string());
                 }
@@ -419,7 +419,7 @@ fn name_of(file: &std::path::Path) -> String {
 fn converted(app: &mut MailApp, done: &Converted, on: bool) {
     let said = if on { tl!("The mailbox is encrypted on this computer now.") } else { tl!("The mailbox is no longer encrypted on this computer.") };
     // (What it is now, its file says at the next start.)
-    let mut lines = vec![if done.replaced { crate::mailbox_encryption::said(mailcraft_engine::store::convert::REPLACED) } else { said.to_string() }];
+    let mut lines = vec![if done.replaced { crate::mailbox_encryption::said(thoxmail_engine::store::convert::REPLACED) } else { said.to_string() }];
     if done.missing > 0 {
         lines.push(tln!(
             done.missing,
@@ -441,9 +441,9 @@ fn converted(app: &mut MailApp, done: &Converted, on: bool) {
         }
     } else {
         lines.push(if on {
-            tl!("These are still there: they couldn't be removed, hold something that couldn't be read or isn't MailCraft's, or may belong to another mailbox. They may hold mail that isn't encrypted. Remove them yourself once you don't need them:").to_string()
+            tl!("These are still there: they couldn't be removed, hold something that couldn't be read or isn't ThoxMail's, or may belong to another mailbox. They may hold mail that isn't encrypted. Remove them yourself once you don't need them:").to_string()
         } else {
-            tl!("These are still there, because they couldn't be removed or hold something that couldn't be read or isn't MailCraft's. Remove them yourself once you don't need them:").to_string()
+            tl!("These are still there, because they couldn't be removed or hold something that couldn't be read or isn't ThoxMail's. Remove them yourself once you don't need them:").to_string()
         });
         lines.extend(done.left.iter().map(|p| name_of(p)));
     }
@@ -609,12 +609,12 @@ fn page(ui: &mut Ui, t: &Tokens, step: &mut Step, watch: crate::secret_field::Wa
         }
         Step::TurnOn { copies, leaning, unsure } => {
             ui.label(tl!(
-                "The mail, attachments, calendars and contacts MailCraft keeps on this computer are encrypted, with a key kept in the system's credential store. Whoever gets at the disk or a copy of the files can't read them without it."
+                "The mail, attachments, calendars and contacts ThoxMail keeps on this computer are encrypted, with a key kept in the system's credential store. Whoever gets at the disk or a copy of the files can't read them without it."
             ));
             ui.label(tl!(
                 "You get a recovery key to write down. If the credential store loses the key and you have no recovery key, nobody can open the mailbox again: only mail that is still on a server comes back."
             ));
-            dim(ui, tl!("It doesn't protect the mailbox while you are signed in to this computer. Messages you export or save, attachments you open and MailCraft's settings aren't encrypted. An older MailCraft can't open the mailbox. Search builds its index anew at each start.").to_string());
+            dim(ui, tl!("It doesn't protect the mailbox while you are signed in to this computer. Messages you export or save, attachments you open and ThoxMail's settings aren't encrypted. An older ThoxMail can't open the mailbox. Search builds its index anew at each start.").to_string());
             dim(
                 ui,
                 tl!("The files in the clear are removed afterwards. A solid-state drive, a snapshot or a backup may still hold what was in them.")
@@ -775,7 +775,7 @@ pub(crate) const PLAIN_WHY: &str = tl_later!(
     "The mailbox kept here was encrypted, but the mailbox file isn't, or is gone. Its encryption may not have finished changing when the computer stopped or the folder was copied, a cloud drive may not have brought the file here yet, or someone may have replaced it."
 );
 pub(crate) const PLAIN_THEN: &str = tl_later!(
-    "If you use what is there now, the mail MailCraft keeps here from now on isn't encrypted. Encrypted content beside it is left where it is."
+    "If you use what is there now, the mail ThoxMail keeps here from now on isn't encrypted. Encrypted content beside it is left where it is."
 );
 
 /// A recovery key's field: a password's, with the eye.
@@ -903,7 +903,7 @@ pub(crate) fn section(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     }
     if !known.aside.is_empty() {
         ui.label(tl!(
-            "These folders of the mailbox were moved aside. If mail is missing its text or attachments, close MailCraft and give the folder its old name again, without “.aside-” and what follows it. Delete them yourself once nothing is missing:"
+            "These folders of the mailbox were moved aside. If mail is missing its text or attachments, close ThoxMail and give the folder its old name again, without “.aside-” and what follows it. Delete them yourself once nothing is missing:"
         ));
         listed(ui, &known.aside);
         // (Its content folders alone: the other form's fit another mailbox file.)

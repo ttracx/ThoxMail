@@ -5,9 +5,9 @@
 
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
-use mailcraft_model::{DavCalendar, DavChange, DavDownload, DavListing, DavProblem, DavRead, DavReadState, Id};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::{DavCalendar, DavChange, DavDownload, DavListing, DavProblem, DavRead, DavReadState, Id};
 
 use crate::{DavDone, DavJob, MailApp, Services};
 
@@ -19,14 +19,14 @@ const CONTACTS: &str = "https://cards.example.org";
 type Jobs = Arc<Mutex<Vec<bool>>>;
 
 fn app(contacts: &str, problem: DavProblem) -> (MailApp, Id, Jobs) {
-    let session = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let session = Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0);
     let mut a = MailApp::new(session, Services::default());
     a.autosave = false;
     a.session.dav_enabled = true;
     let id = a.execute("account.add", json!({"email": "ada@example.org", "incoming": {"host": "imap.example.org"}})).unwrap()["id"].as_u64().unwrap();
     a.execute("account.davSet", json!({"id": id, "calendarHomes": [format!("{CALENDARS}/ada/")], "contactHomes": [format!("{contacts}/ada/")]}))
         .unwrap();
-    mailcraft_engine::cmd::dav_account::answer_sending(&mut a.session, id, Some(true), Some(true)).unwrap();
+    thoxmail_engine::cmd::dav_account::answer_sending(&mut a.session, id, Some(true), Some(true)).unwrap();
     a.passwords.insert(id, "mail".into());
     let jobs: Jobs = Arc::default();
     let seen = jobs.clone();
@@ -94,7 +94,7 @@ fn a_contacts_server_in_trouble_holds_up_its_own_reads_alone_and_is_said_once() 
     assert!(a.dav.trouble.is_empty() && a.dav.contacts.trouble.contains_key(&id));
     assert_eq!(a.dav_trouble(id), None);
     let account = a.session.mailbox.account(id).unwrap().clone();
-    assert_eq!(crate::dav_settings::status(&a, &account).as_deref(), Some("The server couldn't be reached. MailCraft tries again later."));
+    assert_eq!(crate::dav_settings::status(&a, &account).as_deref(), Some("The server couldn't be reached. ThoxMail tries again later."));
     // New settings are tried at once.
     a.execute("account.davSet", json!({"id": id, "username": "ada"})).unwrap();
     turn(&mut a);
@@ -203,7 +203,7 @@ fn answering(calendars: &[&str], contacts: &[&str], answers: [(DavProblem, &[&st
     let (mut a, id, jobs) = app(CONTACTS, DavProblem::None);
     let homes = |on: &[&str]| on.iter().map(|o| format!("{o}/ada/")).collect::<Vec<_>>();
     a.execute("account.davSet", json!({"id": id, "calendarHomes": homes(calendars), "contactHomes": homes(contacts)})).unwrap();
-    mailcraft_engine::cmd::dav_account::answer_sending(&mut a.session, id, Some(true), Some(true)).unwrap();
+    thoxmail_engine::cmd::dav_account::answer_sending(&mut a.session, id, Some(true), Some(true)).unwrap();
     let answers = answers.map(|(problem, refused)| (problem, refused.iter().map(|o| o.to_string()).collect::<Vec<_>>()));
     let seen = jobs.clone();
     a.services.dav = Some(Box::new(move |job: DavJob| {
@@ -292,7 +292,7 @@ fn every_account_to_pass_over_fits_in_what_the_engine_is_told() {
     let mut ids: Vec<Id> = a.session.mailbox.accounts.iter().map(|a| a.id).collect();
     while ids.len() < 1_000 {
         let id = a.session.mailbox.alloc_id();
-        a.session.mailbox.accounts.push(mailcraft_model::Account { id, ..one.clone() });
+        a.session.mailbox.accounts.push(thoxmail_model::Account { id, ..one.clone() });
         ids.push(id);
     }
     let now = crate::now_ms();
@@ -511,7 +511,7 @@ fn a_changed_contact_goes_up_between_what_still_arrives() {
     let second =
         a.execute("account.add", json!({"email": "bo@example.org", "incoming": {"host": "imap.example.org"}})).unwrap()["id"].as_u64().unwrap();
     a.execute("account.davSet", json!({"id": second, "contactHomes": [format!("{CONTACTS}/bo/")]})).unwrap();
-    mailcraft_engine::cmd::dav_account::answer_sending(&mut a.session, second, None, Some(true)).unwrap();
+    thoxmail_engine::cmd::dav_account::answer_sending(&mut a.session, second, None, Some(true)).unwrap();
     a.passwords.insert(second, "mail".into());
     let asked: Arc<Mutex<Vec<(Id, bool)>>> = Arc::default();
     let seen = asked.clone();
@@ -527,11 +527,11 @@ fn a_changed_contact_goes_up_between_what_still_arrives() {
             ..Default::default()
         };
         for w in &job.ask.writes {
-            download.written.push(mailcraft_model::DavWritten {
+            download.written.push(thoxmail_model::DavWritten {
                 contact: w.contact,
                 kind: w.kind,
                 href: w.href.clone(),
-                result: mailcraft_model::DavWriteResult::NotSent,
+                result: thoxmail_model::DavWriteResult::NotSent,
                 ..Default::default()
             });
         }

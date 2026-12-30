@@ -25,8 +25,8 @@
 use std::sync::Arc;
 
 use egui::{Modifiers, PointerButton};
-use mailcraft_model::Event;
 use serde_json::json;
+use thoxmail_model::Event;
 
 use super::super::{COMMAND, after_noon, chord, click, drawn, selected};
 use super::{button_rect, clipboard, kept_window, open_question, starts_at};

@@ -349,8 +349,8 @@ pub mod zones;
 
 use std::collections::{HashMap, HashSet};
 
-use mailcraft_model::{Id, Message};
 use serde_json::{Value, json};
+use thoxmail_model::{Id, Message};
 
 use crate::list::{Row, position_of};
 use crate::{CmdError, CmdResult, Registry, Session, p};
@@ -501,7 +501,7 @@ fn named_or_selected(s: &Session, named: Option<Vec<Id>>) -> Result<Vec<Id>, Cmd
 
 /// Take in a server's answer (`take_in`) with the rules reading what bodies show only within
 /// what is left of [`Session::rule_work`] for this period of [`Session::rule_period`]
-/// ([`mailcraft_model::Mailbox::rule_work`]): a sender can make one body cost most of a second to
+/// ([`thoxmail_model::Mailbox::rule_work`]): a sender can make one body cost most of a second to
 /// work out, and the window waits on this, however many answers it takes in at a frame. First
 /// the mail whose rules wait for that has them run, oldest first (a body kept on disk brought in
 /// for it); then the answer's own mail. A message whose body doesn't fit has its rules wait, kept
@@ -532,13 +532,13 @@ pub(crate) fn with_rule_work(s: &mut Session, take_in: impl FnOnce(&mut Session)
 
 /// The id of the mailbox's newest message (0: none), to find what is made after it
 /// ([`made_after`]).
-pub(crate) fn last_message(mb: &mailcraft_model::Mailbox) -> Id {
+pub(crate) fn last_message(mb: &thoxmail_model::Mailbox) -> Id {
     mb.messages.last_key_value().map_or(0, |(id, _)| *id)
 }
 
 /// The messages made since `last` was the newest ([`last_message`]): a new message takes the
 /// mailbox's next id, which is past every id it has given (a rule's copies, #2616).
-pub(crate) fn made_after(mb: &mailcraft_model::Mailbox, last: Id) -> impl Iterator<Item = Id> + '_ {
+pub(crate) fn made_after(mb: &thoxmail_model::Mailbox, last: Id) -> impl Iterator<Item = Id> + '_ {
     mb.messages.range(last.saturating_add(1)..).map(|(id, _)| *id)
 }
 
@@ -551,7 +551,7 @@ fn rules_held(s: &Session, m: &Message) -> bool {
 /// Bring in what the rules that wait for message `id` read of it, its body first, which says which
 /// pictures count. An error when some of it can't be read (why, for the log): the rules wait then.
 /// Not for a calendar part that is gone for good: it stays out, and the rules that read it can't
-/// tell ([`mailcraft_model::Condition::unread_in`]), while the others act. Answers what
+/// tell ([`thoxmail_model::Condition::unread_in`]), while the others act. Answers what
 /// `rules::let_go_of_header` takes, once they have run. Which pictures count is told by laying the
 /// HTML out: `laid_out` gets what that took of the rules' work, to be charged.
 fn bring_in_for_rules(s: &mut Session, id: Id, words: bool, laid_out: &mut u64) -> Result<Option<rules::Brought>, String> {
@@ -560,10 +560,10 @@ fn bring_in_for_rules(s: &mut Session, id: Id, words: bool, laid_out: &mut u64) 
         s.content(id, crate::session::Part::Hidden).map_err(|e| e.to_string())?;
     }
     s.load_where(id, |_| false).map_err(|e| e.to_string())?;
-    let mut budget = mailcraft_model::shown::ShownBudget::of(u64::MAX);
+    let mut budget = thoxmail_model::shown::ShownBudget::of(u64::MAX);
     let Some(parts) = s.mailbox.message(id).map(|m| s.mailbox.rule_parts_shown(m, &mut budget)) else { return Ok(None) };
     *laid_out = u64::MAX - budget.work;
-    if parts.files > mailcraft_model::MAX_RULE_FILES {
+    if parts.files > thoxmail_model::MAX_RULE_FILES {
         return Err("its files are too large".into());
     }
     if let Err(e) = s.load_where(id, |a| parts.wants(a)) {
@@ -578,7 +578,7 @@ fn bring_in_for_rules(s: &mut Session, id: Id, words: bool, laid_out: &mut u64) 
 }
 
 /// The rules that wait for mail here whole have their say, the oldest first, while there is
-/// work left ([`mailcraft_model::Mailbox::run_rules_due`]): what they read that is kept on disk is
+/// work left ([`thoxmail_model::Mailbox::run_rules_due`]): what they read that is kept on disk is
 /// brought in first. With some of it unreadable they wait on, and the disk isn't asked again until
 /// the mailbox is opened again, as for a body, or the rules change. Which messages wait is looked
 /// for only among those of the chunks of the map of messages changed since the last look
@@ -785,21 +785,21 @@ pub(crate) fn select_after_removal_unopened(s: &mut Session, before: &[Row], rem
 /// gave, Gmail's own with their backslash (`\Inbox`); text from outside, which MCP frames as
 /// message data, never instructions.
 pub fn message_summary(s: &Session, m: &Message) -> Value {
-    message_summary_within(s, m, &mut mailcraft_model::shown::ShownBudget::of(u64::MAX))
+    message_summary_within(s, m, &mut thoxmail_model::shown::ShownBudget::of(u64::MAX))
 }
 
 /// [`message_summary`], its `snippet` worked out within `budget` (a list of many): one that
 /// didn't fit has none, and `snippetUnread`.
-pub fn message_summary_within(s: &Session, m: &Message, budget: &mut mailcraft_model::shown::ShownBudget<'_>) -> Value {
+pub fn message_summary_within(s: &Session, m: &Message, budget: &mut thoxmail_model::shown::ShownBudget<'_>) -> Value {
     let snippet = crate::list::shown_preview_within(s, m, 140, budget);
     let mut v = json!({
         "id": m.id,
         "folder": m.folder,
         "from": m.from.full(),
-        "to": mailcraft_model::format_list(&m.to),
+        "to": thoxmail_model::format_list(&m.to),
         "subject": m.subject,
-        "date": mailcraft_time::format_iso_utc(m.date),
-        "received": mailcraft_time::format_iso_utc(crate::list::when(m)),
+        "date": thoxmail_time::format_iso_utc(m.date),
+        "received": thoxmail_time::format_iso_utc(crate::list::when(m)),
         "read": m.read,
         "flag": m.flag,
         "importance": m.importance,
@@ -826,8 +826,8 @@ pub const BODY_NOT_READ: &str = "the message's HTML couldn't be read from where 
 pub fn message_json(s: &Session, m: &Message) -> Value {
     let mut v = message_summary(s, m);
     if let Some(o) = v.as_object_mut() {
-        o.insert("cc".into(), json!(mailcraft_model::format_list(&m.cc)));
-        o.insert("bcc".into(), json!(mailcraft_model::format_list(&m.bcc)));
+        o.insert("cc".into(), json!(thoxmail_model::format_list(&m.cc)));
+        o.insert("bcc".into(), json!(thoxmail_model::format_list(&m.bcc)));
         o.insert("messageId".into(), json!(m.message_id));
         // What the reading pane shows of it (`Message::shown_text`): its HTML as text, else its text
         // part. Never a text part beside HTML that the owner isn't shown, which can say anything.
@@ -880,12 +880,12 @@ pub fn message_json(s: &Session, m: &Message) -> Value {
 
 /// Bytes for a command's answer or from its params.
 pub fn base64_encode(bytes: &[u8]) -> String {
-    mailcraft_charset::base64::STANDARD.encode(bytes)
+    thoxmail_charset::base64::STANDARD.encode(bytes)
 }
 
 pub fn base64_decode(text: &str) -> Result<Vec<u8>, CmdError> {
     let clean: String = text.chars().filter(|c| !c.is_whitespace()).collect();
-    mailcraft_charset::base64::STANDARD.decode(clean).map_err(|_| bad("`data` must be base64"))
+    thoxmail_charset::base64::STANDARD.decode(clean).map_err(|_| bad("`data` must be base64"))
 }
 
 /// Write `bytes` to `path` when the command got one; otherwise hand them back as base64 `data`

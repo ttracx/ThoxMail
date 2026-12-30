@@ -18,7 +18,7 @@ fn end_of_text(h: &mut Window) -> f32 {
 }
 
 fn html(h: &Window) -> String {
-    mailcraft_mime_model::rich::to_html(h.state().session.compose.as_ref().unwrap().body.text())
+    thoxmail_mime_model::rich::to_html(h.state().session.compose.as_ref().unwrap().body.text())
 }
 
 #[test]

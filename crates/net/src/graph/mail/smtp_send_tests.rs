@@ -7,8 +7,8 @@
 
 use std::sync::Arc;
 
-use mailcraft_model::sync::{GraphMailRequest, GraphMailResult, SMTP_SENDING_OFF, SendDone, SendOutcome, SendUp};
-use mailcraft_model::{Account, AccountKind, Address, Directory, Message, OAuth, OAuthProvider, Security, Server};
+use thoxmail_model::sync::{GraphMailRequest, GraphMailResult, SMTP_SENDING_OFF, SendDone, SendOutcome, SendUp};
+use thoxmail_model::{Account, AccountKind, Address, Directory, Message, OAuth, OAuthProvider, Security, Server};
 
 use super::{SmtpRoute, whole_run_smtp};
 use crate::fake::{Fake, FakeSmtp, SmtpWorld};
@@ -279,7 +279,7 @@ fn a_work_accounts_outbox_still_goes_through_graph() {
 fn what_cant_go_as_it_is_is_held_and_never_handed_over() {
     let server = StandIn::start().unwrap();
     let smtp = Fake::smtp(world());
-    let key = mailcraft_model::signing::SigningKey::new(mailcraft_model::digital_signature::SignatureFormat::Smime, &"AB".repeat(32), "Ada").unwrap();
+    let key = thoxmail_model::signing::SigningKey::new(thoxmail_model::digital_signature::SignatureFormat::Smime, &"AB".repeat(32), "Ada").unwrap();
     let partial = Message { unfetched: true, ..message(5) };
     let unsigned = Message { sign_with: Some(key), ..message(6) };
     let clear = Message { encrypt: Some(true), encrypt_with: None, ..message(7) };
@@ -289,8 +289,8 @@ fn what_cant_go_as_it_is_is_held_and_never_handed_over() {
         other => panic!("{id}: {other:?}"),
     };
     assert!(why(5).contains("downloaded"));
-    assert_eq!(why(6), mailcraft_mime::NOT_SIGNED);
-    assert_eq!(why(7), mailcraft_mime::NOT_ENCRYPTED);
+    assert_eq!(why(6), thoxmail_mime::NOT_SIGNED);
+    assert_eq!(why(7), thoxmail_mime::NOT_ENCRYPTED);
     assert!(smtp.world().delivered.is_empty(), "nothing handed over");
     assert!(server.state().sent.is_empty());
 }
@@ -299,7 +299,7 @@ fn what_cant_go_as_it_is_is_held_and_never_handed_over() {
 /// goes, and taken away after.
 #[test]
 fn a_server_draft_whose_id_never_came_back_is_found_by_its_marker_and_taken_away() {
-    const MARKER: &str = "mailcraft-draft-t-5-1";
+    const MARKER: &str = "thoxmail-draft-t-5-1";
     let server = StandIn::start().unwrap();
     let drafts = server.state().well_known("drafts");
     let draft = server.state().mailbox.add(&drafts, "Rota", NOW);
@@ -384,7 +384,7 @@ fn a_draft_lookup_that_cant_be_read_leaves_the_message_waiting() {
         let fake = crate::fake::FakeHttp::answering(crate::fake::json_answer("200 OK", answer));
         let graph = crate::graph::Graph::at(&fake.url(""), TOKEN).unwrap();
         let smtp = Fake::smtp(world());
-        let send = SendUp { discard_marker: "mailcraft-draft-t-5-1".into(), ..up(message(5), "") };
+        let send = SendUp { discard_marker: "thoxmail-draft-t-5-1".into(), ..up(message(5), "") };
         let (mut out, mut errors) = (Vec::new(), Vec::new());
         super::smtp_send::sends(&graph, &route(&smtp), &[send], &mut out, &mut errors).unwrap();
         if goes {

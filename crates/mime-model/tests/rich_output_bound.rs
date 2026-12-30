@@ -5,9 +5,9 @@
 //! input, the paragraphs stop at `MAX_PARAGRAPHS`, and written out the text is at most `K` times
 //! the input and a fixed allowance.
 
-use mailcraft_mime_model::rich::{from_html, from_html_with_pictures};
-use mailcraft_model::rich::{LINE_BREAK, MAX_PARAGRAPHS, RichText};
 use proptest::prelude::*;
+use thoxmail_mime_model::rich::{from_html, from_html_with_pictures};
+use thoxmail_model::rich::{LINE_BREAK, MAX_PARAGRAPHS, RichText};
 
 /// The most the text written out may be per byte of input.
 const K: usize = 64;

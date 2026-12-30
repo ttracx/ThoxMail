@@ -22,8 +22,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use mailcraft_model::sync::{JmapChange, JmapChangeDone, JmapMailResult, JmapOutcome};
 use serde_json::{Map, Value};
+use thoxmail_model::sync::{JmapChange, JmapChangeDone, JmapMailResult, JmapOutcome};
 
 use super::{Outcome, Run, Stop, arguments, get, refusal};
 use crate::{HttpExchange, Id, Redactor};

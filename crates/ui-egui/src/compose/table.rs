@@ -9,7 +9,7 @@ use egui::{
     text::{CCursorRange, Galley, LayoutJob},
     vec2,
 };
-use mailcraft_model::rich::{CellAlignment, PastedTable, Style, TableCell};
+use thoxmail_model::rich::{CellAlignment, PastedTable, Style, TableCell};
 
 use crate::raised::Pieces;
 use crate::theme::Tokens;
@@ -40,7 +40,7 @@ fn cell_job(cell: &TableCell, tokens: &Tokens, fonts: &mut crate::fonts::Chooser
         },
         ..Default::default()
     };
-    let background = cell.background.as_deref().and_then(mailcraft_model::rich::safe_color).and_then(|color| Color32::from_hex(&color).ok());
+    let background = cell.background.as_deref().and_then(thoxmail_model::rich::safe_color).and_then(|color| Color32::from_hex(&color).ok());
     let mut format = |style: &Style| {
         let style = style.clone().clean();
         let mut format = super::text_format(&style, false, tokens, fonts);

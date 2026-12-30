@@ -6,7 +6,7 @@
 //! package the others don't name, so a new one is tested without being listed here.
 
 /// The parts that name their packages, chosen so that each takes about as long as the others.
-pub const NAMED: &[(&str, &[&str])] = &[("core", &["mailcraft-engine", "mailcraft-model", "mailcraft-ews"]), ("ui", &["mailcraft-ui-egui"])];
+pub const NAMED: &[(&str, &[&str])] = &[("core", &["thoxmail-engine", "thoxmail-model", "thoxmail-ews"]), ("ui", &["thoxmail-ui-egui"])];
 pub const REST: &str = "rest";
 pub const ALL: &str = "all";
 

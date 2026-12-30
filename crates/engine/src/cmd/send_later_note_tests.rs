@@ -5,7 +5,7 @@
 //! It says what the walk said. With a bench, ignored by `cargo test`:
 //!
 //! ```text
-//! cargo test --release -p mailcraft-engine send_later_note_bench -- --ignored --nocapture
+//! cargo test --release -p thoxmail-engine send_later_note_bench -- --ignored --nocapture
 //! ```
 //!
 //! Measured on 2026-12-18 (32 threads, release build), 212,016 messages, 16 with a Send time, the
@@ -13,8 +13,8 @@
 
 use std::time::Instant;
 
-use mailcraft_model::{FolderKind, Id, Mailbox, Message};
 use serde_json::json;
+use thoxmail_model::{FolderKind, Id, Mailbox, Message};
 
 use super::*;
 

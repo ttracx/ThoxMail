@@ -6,9 +6,9 @@
 #
 # <path> <times>
 
-apps/mailcraft-cli/src/main.rs 2
+apps/thoxmail-cli/src/main.rs 2
 
-apps/mailcraft-web/src/jmap.rs 1
+apps/thoxmail-web/src/jmap.rs 1
 
 crates/engine/src/agent.rs 8
 

@@ -17,7 +17,7 @@
 use std::collections::HashSet;
 
 use egui::{Key, Sense, Ui, pos2, vec2};
-use mailcraft_model::Id;
+use thoxmail_model::Id;
 
 use crate::ribbon::FolderRow;
 use crate::theme::{Tokens, regular};
@@ -264,8 +264,8 @@ impl FolderTree {
     }
 
     fn restart(&mut self) {
-        self.wanted = mailcraft_model::words::fold(&self.query);
-        self.words = mailcraft_model::words::words(&self.query);
+        self.wanted = thoxmail_model::words::fold(&self.query);
+        self.words = thoxmail_model::words::words(&self.query);
         self.hit.iter_mut().for_each(|h| *h = false);
         self.shown.iter_mut().for_each(|h| *h = false);
         self.scanned = 0;

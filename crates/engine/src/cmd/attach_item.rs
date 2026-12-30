@@ -3,15 +3,15 @@
 //! Attach Item and Contact Card: a message from the mailbox, or a contact, attached to the
 //! message being written.
 
-use mailcraft_model::Attachment;
 use serde_json::{Value, json};
+use thoxmail_model::Attachment;
 
 use super::{MAX_ATTACHMENT, MAX_ATTACHMENTS, compose_mut, eml_attachment, numbered};
 use crate::cmd::{bad, fail};
 use crate::{CmdError, CmdResult, Session, p};
 
 /// The `id` a command takes, which it must have (never the selection).
-fn named(v: &Value) -> Result<mailcraft_model::Id, CmdError> {
+fn named(v: &Value) -> Result<thoxmail_model::Id, CmdError> {
     p::only(v, &["id"])?;
     p::id_strict(v, "id")?.ok_or_else(|| bad("`id` (number) is required"))
 }
@@ -24,7 +24,7 @@ pub(super) fn attach_item(s: &mut Session, v: &Value) -> CmdResult {
     // Only its headers and a preview are here (#653): attached, that would go out as the
     // message, without its files. As Reply and Forward refuse it for an IMAP account's message;
     // the window fetches it first (`needs_whole`), a CLI, MCP or agent call gets this refusal.
-    if m.unfetched && s.mailbox.account(m.account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Imap) {
+    if m.unfetched && s.mailbox.account(m.account).is_some_and(|a| a.kind == thoxmail_model::AccountKind::Imap) {
         return Err(failed!(
             "“{subject}” isn't downloaded yet: open it once you're online, then forward it as an attachment",
             subject = super::subject_of(m)

@@ -5,10 +5,10 @@
 //! that one bit, and a due date or a "complete" kept here neither holds the server's word off nor
 //! is sent back against it. (The changes as they go up: `jmap_up_tests.rs`.)
 
-use mailcraft_model::FlagStatus;
-use mailcraft_model::sync::{JmapChange, JmapOutcome};
-use mailcraft_model::time::Timestamp;
 use serde_json::json;
+use thoxmail_model::FlagStatus;
+use thoxmail_model::sync::{JmapChange, JmapOutcome};
+use thoxmail_model::time::Timestamp;
 
 use super::tests::{marks, run, window};
 use super::up_tests::{answered, done, mail, refused, up};

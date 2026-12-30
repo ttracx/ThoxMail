@@ -24,7 +24,7 @@ const LOOK: Duration = Duration::from_millis(500);
 
 /// The lock, in the temporary directory: every checkout that has the same one shares it.
 pub fn path() -> PathBuf {
-    std::env::temp_dir().join("mailcraft-xtask-test.lock")
+    std::env::temp_dir().join("thoxmail-xtask-test.lock")
 }
 
 /// Whether the value of `XTASK_CI_NO_WAIT` turns the waiting off: any but empty and `0`.

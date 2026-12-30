@@ -24,7 +24,7 @@ const MAX_DATA: usize = 64 << 20;
 /// Most numbered names tried for one file before giving up on it.
 const MAX_TRIES: u32 = 1000;
 /// What is said of a message past the reader's limits (#3139), as the window says it.
-pub const CUT: &str = "The message has more parts than MailCraft reads: some files may be missing.";
+pub const CUT: &str = "The message has more parts than ThoxMail reads: some files may be missing.";
 
 /// Reads the bytes of the file with a number, as [`Session::read_attachment`] does.
 pub type Read<'a> = dyn FnMut(usize) -> Result<Arc<Vec<u8>>, CmdError> + 'a;

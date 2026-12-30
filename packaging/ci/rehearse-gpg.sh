@@ -12,7 +12,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 dir="${1:?usage: packaging/ci/rehearse-gpg.sh <folder>}"
-unset MAILCRAFT_GPG_KEY MAILCRAFT_GPG_PUBLIC
+unset THOXMAIL_GPG_KEY THOXMAIL_GPG_PUBLIC
 fail() { echo "::error::$1"; exit 1; }
 
 work="$(mktemp -d)"
@@ -28,11 +28,11 @@ cp "$dir"/*.deb "$dir/SHA256SUMS.txt" "$work/files/"
 for name in key other; do
   mkdir -m 700 "$work/$name"
   gpg --homedir "$work/$name" --batch --quiet --pinentry-mode loopback --passphrase '' \
-    --quick-generate-key "MailCraft rehearsal ($name)" ed25519 sign 1d 2>/dev/null
+    --quick-generate-key "ThoxMail rehearsal ($name)" ed25519 sign 1d 2>/dev/null
   gpg --homedir "$work/$name" --batch --armor --export >"$work/$name.asc"
 done
 key="$(gpg --homedir "$work/key" --batch --pinentry-mode loopback --passphrase '' --armor --export-secret-keys)"
-sign() { MAILCRAFT_GPG_KEY="$key" MAILCRAFT_GPG_PUBLIC="$work/$1.asc" "$root/packaging/sign-gpg.sh" "$2" "$work/files"; }
+sign() { THOXMAIL_GPG_KEY="$key" THOXMAIL_GPG_PUBLIC="$work/$1.asc" "$root/packaging/sign-gpg.sh" "$2" "$work/files"; }
 
 # With another public key in the repository than the secret's, nothing may pass.
 if sign other sums >/dev/null 2>&1; then fail "a signature by another key was taken for good"; fi

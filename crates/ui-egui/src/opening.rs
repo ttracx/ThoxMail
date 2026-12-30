@@ -29,10 +29,10 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::Duration;
 
 use egui::{Rect, Ui, pos2, vec2};
-use mailcraft_engine::io::OpenProgress;
-use mailcraft_engine::{BodyRead, Missing};
-use mailcraft_model::Mailbox;
 use serde_json::{Value, json};
+use thoxmail_engine::io::OpenProgress;
+use thoxmail_engine::{BodyRead, Missing};
+use thoxmail_model::Mailbox;
 use zeroize::Zeroizing;
 
 use crate::theme::{Tokens, regular, semibold};
@@ -41,9 +41,9 @@ use crate::{MailApp, i18n};
 /// What every command and control request is answered while the mailbox opens.
 pub const STILL_OPENING: &str = "the mailbox is still opening";
 
-/// What opening (or saving to) a mailbox file that another MailCraft window has open is refused
+/// What opening (or saving to) a mailbox file that another ThoxMail window has open is refused
 /// with (#517).
-pub const OPEN_ELSEWHERE: &str = "that mailbox is open in another MailCraft window; close it there first";
+pub const OPEN_ELSEWHERE: &str = "that mailbox is open in another ThoxMail window; close it there first";
 
 /// How long opening may take before the opening screen shows (a quick open never shows it).
 pub const SHOW_AFTER_MS: f64 = 300.0;
@@ -90,7 +90,7 @@ pub struct Arrival {
     /// Messages among them with a part surely gone, asked of their server again whole (#3100).
     pub again: usize,
     /// The content folder's files left on disk are still to be looked for: those missing aren't
-    /// in `unavailable` yet (`mailcraft_engine::store::check_parts`, which the host runs once the
+    /// in `unavailable` yet (`thoxmail_engine::store::check_parts`, which the host runs once the
     /// window shows, [`MailApp::check_parts_later`]).
     pub unchecked: bool,
     /// Part of the mailbox file itself was damaged and left out.
@@ -194,7 +194,7 @@ impl MailApp {
     /// settings (`prefs`: the theme, the language and the size of the interface are there from
     /// the first frame) and the system's language (`system_locale`).
     pub fn opening(opening: Opening, prefs: Option<crate::UiState>, system_locale: Option<String>) -> MailApp {
-        let mut app = MailApp::new(mailcraft_engine::Session::new(Mailbox::with_local_account("", "")), crate::Services::default());
+        let mut app = MailApp::new(thoxmail_engine::Session::new(Mailbox::with_local_account("", "")), crate::Services::default());
         app.services.system_locale = system_locale;
         if let Some(prefs) = prefs {
             app.apply_prefs(prefs);
@@ -243,7 +243,7 @@ pub(crate) fn logic(app: &mut MailApp, ctx: &egui::Context) {
 #[derive(Default)]
 pub(crate) struct Later {
     /// The content files to come that are missing, the bodies and attachments already known to
-    /// be, and which opening of the session it is about ([`mailcraft_engine::Session::openings`]).
+    /// be, and which opening of the session it is about ([`thoxmail_engine::Session::openings`]).
     parts: Option<(Receiver<Missing>, Said, u64)>,
     /// The bodies the opening left for later, read in batches, and which opening they are of.
     bodies: Option<(Receiver<Vec<BodyRead>>, u64)>,
@@ -267,20 +267,20 @@ impl MailApp {
     /// the host's look for them (`rx`) is over, `known` of them having been found while opening,
     /// and how many messages are downloaded again for them, `again` of them asked for while
     /// opening (only when `say`); the bodies among them read as unavailable from then on
-    /// ([`mailcraft_engine::Session::mark_unavailable`]). About the mailbox open now: one that
+    /// ([`thoxmail_engine::Session::mark_unavailable`]). About the mailbox open now: one that
     /// takes its place before then hears nothing of it.
     pub fn check_parts_later(&mut self, rx: Receiver<Missing>, known: usize, again: usize, say: bool) {
         self.later.parts = Some((rx, (known, again, say), self.session.openings()));
     }
 
     /// Take in the bodies the opening left on disk as the host reads them (`rx`, in batches),
-    /// a few batches a frame ([`mailcraft_engine::Session::take_bodies`]). About the mailbox open
+    /// a few batches a frame ([`thoxmail_engine::Session::take_bodies`]). About the mailbox open
     /// now, as [`MailApp::check_parts_later`].
     pub fn take_bodies_later(&mut self, rx: Receiver<Vec<BodyRead>>) {
         self.later.bodies = Some((rx, self.session.openings()));
     }
 
-    /// Start the word index of the mailbox's file ([`mailcraft_engine::Session::index_words`])
+    /// Start the word index of the mailbox's file ([`thoxmail_engine::Session::index_words`])
     /// once the window has drawn its first frames with the mailbox.
     pub fn index_words_later(&mut self) {
         self.session.index_words = false;
@@ -375,7 +375,7 @@ pub(crate) fn after(app: &mut MailApp, ctx: &egui::Context) {
         }
         // Every body an opening left for later is in: mail of IMAP accounts kept with U+FFFD in
         // its text alone is looked at now (#650).
-        if done && mailcraft_engine::cmd::imap_again::mark_unreadable(&mut app.session.mailbox) > 0 {
+        if done && thoxmail_engine::cmd::imap_again::mark_unreadable(&mut app.session.mailbox) > 0 {
             app.session.mailbox_changed();
         }
     }
@@ -499,7 +499,7 @@ pub(crate) fn show(app: &mut MailApp, ui: &mut Ui) {
                         Some(PlainHere::Use) if !owner => {}
                         Some(with) => {
                             if matches!(with, PlainHere::Use) {
-                                mailcraft_engine::store::convert::accept_plain(&path);
+                                thoxmail_engine::store::convert::accept_plain(&path);
                             }
                             if let Some(unlock) = &o.unlock {
                                 o.rx = unlock(None);
@@ -583,20 +583,20 @@ fn problem(ui: &mut Ui, t: &Tokens, trouble: Option<&Trouble>, replaceable: bool
             tl!("Your mailbox couldn't be opened"),
             // (The log has the whole path, `launch.rs`.)
             crate::file_names::names_only(tl!(why)),
-            tl!("MailCraft starts with an empty mailbox and leaves the file as it is."),
+            tl!("ThoxMail starts with an empty mailbox and leaves the file as it is."),
         ),
         Some(Trouble::Locked(why)) => {
-            (tl!("Your mailbox is encrypted"), tl!(why).to_string(), tl!("MailCraft starts with an empty mailbox and leaves the file as it is."))
+            (tl!("Your mailbox is encrypted"), tl!(why).to_string(), tl!("ThoxMail starts with an empty mailbox and leaves the file as it is."))
         }
         Some(Trouble::PlainHere(_)) => (
             tl!("Your encrypted mailbox's file isn't here"),
             tl!("An encrypted mailbox was kept here, and the file in its place isn't encrypted, or is gone.").to_string(),
-            tl!("MailCraft starts with an empty mailbox and leaves the file as it is."),
+            tl!("ThoxMail starts with an empty mailbox and leaves the file as it is."),
         ),
         Some(Trouble::Stopped) | None => (
             tl!("Your mailbox couldn't be opened"),
-            tl!("MailCraft stopped reading it before it was done.").to_string(),
-            tl!("MailCraft starts with an empty mailbox and leaves the file as it is."),
+            tl!("ThoxMail stopped reading it before it was done.").to_string(),
+            tl!("ThoxMail starts with an empty mailbox and leaves the file as it is."),
         ),
         Some(Trouble::Damaged) => {
             (tl!("Part of your mailbox is damaged"), crate::damaged_mailbox_notice(), tl!("Everything else in it opens as usual."))
@@ -666,7 +666,7 @@ fn locked(ui: &mut Ui, t: &Tokens, why: &str, typed: &mut (Zeroizing<String>, bo
     }
     ui.add_space(20.0);
     ui.label(
-        egui::RichText::new(tl!("Without it MailCraft starts with an empty mailbox that is kept nowhere, and leaves the encrypted one as it is."))
+        egui::RichText::new(tl!("Without it ThoxMail starts with an empty mailbox that is kept nowhere, and leaves the encrypted one as it is."))
             .font(regular(13.0))
             .color(t.text_dim),
     );
@@ -704,7 +704,7 @@ fn plain_here(ui: &mut Ui, t: &Tokens) -> Option<PlainHere> {
     }
     ui.add_space(20.0);
     ui.label(
-        egui::RichText::new(tl!("Without it MailCraft starts with an empty mailbox that is kept nowhere, and leaves the encrypted one as it is."))
+        egui::RichText::new(tl!("Without it ThoxMail starts with an empty mailbox that is kept nowhere, and leaves the encrypted one as it is."))
             .font(regular(13.0))
             .color(t.text_dim),
     );
@@ -747,8 +747,8 @@ pub fn unkept_text(state: StoredState) -> Option<String> {
         StoredState::Held => Some(stored_held_text()),
         StoredState::Unreadable => Some(tl!("Not kept in this browser: the page couldn't read its storage, so nothing is written there. Reload the page to try again, and keep your work as a file with Open & Export.").to_string()),
         StoredState::Behind => Some(stored_overtaken_text()),
-        StoredState::Waiting => Some(tl!("Not kept in this browser yet: checking whether another MailCraft tab keeps the mailbox stored here. Nothing is saved until that is known; if it takes long, keep your work as a file with Open & Export.").to_string()),
-        StoredState::Elsewhere => Some(tl!("Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab: this one then keeps it (or says if it changed meanwhile). Until then, keep your work as a file with Open & Export.").to_string()),
+        StoredState::Waiting => Some(tl!("Not kept in this browser yet: checking whether another ThoxMail tab keeps the mailbox stored here. Nothing is saved until that is known; if it takes long, keep your work as a file with Open & Export.").to_string()),
+        StoredState::Elsewhere => Some(tl!("Not kept in this browser: another ThoxMail tab keeps the mailbox stored here. Close that tab: this one then keeps it (or says if it changed meanwhile). Until then, keep your work as a file with Open & Export.").to_string()),
     }
 }
 
@@ -865,7 +865,7 @@ pub(crate) fn replace_question(app: &MailApp) -> Option<crate::dialogs::Question
 /// unless the copy was taken, [`crate::Services::stored_swapped`]).
 pub(crate) fn replaces_kept(app: &MailApp, id: &str, params: &Value) -> bool {
     let choosing = id == "file.open" && params.get("path").is_none_or(Value::is_null) && params.get("data").is_none_or(Value::is_null);
-    mailcraft_engine::cmd::compose::REPLACING.contains(&id)
+    thoxmail_engine::cmd::compose::REPLACING.contains(&id)
         && !choosing
         && app.services.replace_stored.is_some()
         && matches!(stored_state(app), Some(StoredState::Kept | StoredState::Elsewhere | StoredState::Waiting))
@@ -877,7 +877,7 @@ pub(crate) fn replaces_kept(app: &MailApp, id: &str, params: &Value) -> bool {
 pub(crate) fn replace_kept_question(app: &MailApp) -> crate::dialogs::Question {
     let text = match stored_state(app) {
         Some(StoredState::Elsewhere | StoredState::Waiting) => tl!(
-            "Another MailCraft tab keeps the mailbox stored in this browser, or that isn't known yet: the other mailbox isn't saved here. Once this tab may, only Replace the Stored Mailbox writes it over the stored one, for good."
+            "Another ThoxMail tab keeps the mailbox stored in this browser, or that isn't known yet: the other mailbox isn't saved here. Once this tab may, only Replace the Stored Mailbox writes it over the stored one, for good."
         ),
         _ => tl!("The mailbox kept in this browser is replaced by the other one as soon as it is saved, for good."),
     };
@@ -937,7 +937,7 @@ pub(crate) fn after_swap(app: &mut MailApp, copy: Option<Vec<u8>>) {
     }
     let Some(persist) = &app.services.persist else { return };
     let rev = app.session.rev();
-    match mailcraft_engine::io::write_mailbox(&app.session.mailbox).and_then(|bytes| persist(&bytes)) {
+    match thoxmail_engine::io::write_mailbox(&app.session.mailbox).and_then(|bytes| persist(&bytes)) {
         Ok(()) => app.saved_rev = rev,
         Err(e) => app.status(crate::i18n::fmt(tl!("Couldn't save the mailbox: {error}"), &[("error", &e)])),
     }
@@ -948,13 +948,13 @@ fn flush_pending(app: &mut MailApp) -> Result<(), String> {
     let rev = app.session.rev();
     let keeps = stored_state(app).is_none_or(|state| state == StoredState::Kept);
     let Some(persist) = app.services.persist.as_ref().filter(|_| keeps && app.autosave && rev != app.saved_rev) else { return Ok(()) };
-    mailcraft_engine::io::write_mailbox(&app.session.mailbox).and_then(|bytes| persist(&bytes))?;
+    thoxmail_engine::io::write_mailbox(&app.session.mailbox).and_then(|bytes| persist(&bytes))?;
     app.saved_rev = rev;
     Ok(())
 }
 
 /// The file name a download of the mailbox kept in the browser is given.
-const STORED_NAME: &str = "stored-mailbox.mailcraft";
+const STORED_NAME: &str = "stored-mailbox.thoxmail";
 
 /// `ui.replaceStoredMailbox`: the mailbox open now, written over the one kept in the browser's
 /// storage ([`crate::Services::replace_stored`]) while the window is held or behind; from then on
@@ -990,7 +990,7 @@ pub(crate) fn replace_stored(app: &mut MailApp, params: &Value) -> Result<Value,
         return Err(nothing_kept_here_text());
     };
     let rev = app.session.rev();
-    mailcraft_engine::io::write_mailbox(&app.session.mailbox).and_then(|bytes| replace(&bytes, copy.as_deref()))?;
+    thoxmail_engine::io::write_mailbox(&app.session.mailbox).and_then(|bytes| replace(&bytes, copy.as_deref()))?;
     app.saved_rev = rev;
     app.unkept_said = None;
     app.status(tl!("The mailbox kept in this browser is now this one."));
@@ -1061,7 +1061,7 @@ pub fn stored_held_text() -> String {
 
 /// Why the browser's storage wasn't written: another tab saved there since (I2).
 pub fn stored_overtaken_text() -> String {
-    tl!("Not kept in this browser: the mailbox stored here isn't the one in this window (another MailCraft tab saved it, or another mailbox was opened here). Reload this page to see the stored one, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info).").to_string()
+    tl!("Not kept in this browser: the mailbox stored here isn't the one in this window (another ThoxMail tab saved it, or another mailbox was opened here). Reload this page to see the stored one, keep this one as a file with Open & Export, or choose Replace the Stored Mailbox (File › Info).").to_string()
 }
 
 /// Why nothing was replaced (the browser shell's `keep.rs`).
@@ -1071,10 +1071,10 @@ pub fn replace_refused_text(state: StoredState) -> String {
             tl!("Nothing is replaced: this browser didn't let the page read its storage. Reload the page to try again.").to_string()
         }
         StoredState::Waiting => {
-            tl!("Nothing is replaced while the page checks whether another MailCraft tab keeps the mailbox stored here. Try again in a moment.")
+            tl!("Nothing is replaced while the page checks whether another ThoxMail tab keeps the mailbox stored here. Try again in a moment.")
                 .to_string()
         }
-        _ => tl!("Nothing is replaced while another MailCraft tab keeps the mailbox stored here. Close that tab first.").to_string(),
+        _ => tl!("Nothing is replaced while another ThoxMail tab keeps the mailbox stored here. Close that tab first.").to_string(),
     }
 }
 
@@ -1103,18 +1103,18 @@ pub fn look_around_text() -> String {
     tl!("A sample or an empty mailbox opened by the page's address never replaces the one kept in this browser.").to_string()
 }
 
-/// MailCraft's logo, the app icon itself, as a texture made once and kept in the context.
+/// ThoxMail's logo, the app icon itself, as a texture made once and kept in the context.
 /// `None` when the picture can't be read (the screen then shows no mark).
 pub(crate) fn logo(ctx: &egui::Context) -> Option<egui::TextureHandle> {
     /// The 256 px icon every build ships (`assets/app-icon`, attributed in `ATTRIBUTION.md`).
-    const PNG: &[u8] = include_bytes!("../../../assets/app-icon/hicolor/256x256/apps/io.github.billsecond.mailcraft.png");
-    let id = egui::Id::unique("mailcraft-opening-logo");
+    const PNG: &[u8] = include_bytes!("../../../assets/app-icon/hicolor/256x256/apps/ai.thox.thoxmail.png");
+    let id = egui::Id::unique("thoxmail-opening-logo");
     if let Some(texture) = ctx.data(|d| d.get_temp::<egui::TextureHandle>(id)) {
         return Some(texture);
     }
     let rgba = image::load_from_memory_with_format(PNG, image::ImageFormat::Png).ok()?.into_rgba8();
     let size = [usize::try_from(rgba.width()).ok()?, usize::try_from(rgba.height()).ok()?];
-    let texture = ctx.load_texture("mailcraft-logo", egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw()), egui::TextureOptions::LINEAR);
+    let texture = ctx.load_texture("thoxmail-logo", egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw()), egui::TextureOptions::LINEAR);
     ctx.data_mut(|d| d.insert_temp(id, texture.clone()));
     Some(texture)
 }
@@ -1139,11 +1139,11 @@ pub(crate) fn reads_ahead(app: &MailApp, params: &Value) -> bool {
     let Some(path) = params.get("path").and_then(Value::as_str) else { return false };
     // Never the mailbox open now, however its path is spelt.
     let path = std::path::Path::new(path);
-    !app.session.path.as_deref().is_some_and(|open| mailcraft_engine::io::same_file(open, path))
+    !app.session.path.as_deref().is_some_and(|open| thoxmail_engine::io::same_file(open, path))
 }
 
 /// The mailbox file `id` with `params` would open or write, when it isn't the one open, has its
-/// lock taken for this window first (#517): `Some(why)` when another MailCraft has it open. The
+/// lock taken for this window first (#517): `Some(why)` when another ThoxMail has it open. The
 /// lock of the one open is let go of by the host once the window no longer has it.
 pub(crate) fn claim_refused(app: &MailApp, id: &str, params: &Value) -> Option<String> {
     let claim = app.services.claim_mailbox.as_ref()?;
@@ -1151,7 +1151,7 @@ pub(crate) fn claim_refused(app: &MailApp, id: &str, params: &Value) -> Option<S
         return None;
     }
     let path = std::path::Path::new(params.get("path").and_then(Value::as_str)?);
-    if app.session.path.as_deref().is_some_and(|open| mailcraft_engine::io::same_file(open, path)) {
+    if app.session.path.as_deref().is_some_and(|open| thoxmail_engine::io::same_file(open, path)) {
         return None;
     }
     (!claim(path)).then(|| OPEN_ELSEWHERE.to_string())
@@ -1181,7 +1181,7 @@ pub(crate) fn cancel_ahead(app: &mut MailApp) -> bool {
     let Some(ahead) = app.reading_ahead.take() else { return false };
     ahead.progress.cancel();
     #[cfg(not(target_arch = "wasm32"))]
-    mailcraft_engine::store::forget_ahead(&ahead.path);
+    thoxmail_engine::store::forget_ahead(&ahead.path);
     true
 }
 
@@ -1192,7 +1192,7 @@ pub(crate) fn forget_unopened(id: &str, params: &Value) {
     if id == "file.open"
         && let Some(path) = params.get("path").and_then(Value::as_str)
     {
-        mailcraft_engine::store::forget_ahead(std::path::Path::new(path));
+        thoxmail_engine::store::forget_ahead(std::path::Path::new(path));
     }
     #[cfg(target_arch = "wasm32")]
     let _ = (id, params);
@@ -1208,7 +1208,7 @@ pub(crate) fn poll_ahead(app: &mut MailApp, ctx: &egui::Context) {
             return;
         }
         Ok(read) => read,
-        Err(TryRecvError::Disconnected) => Err(tl!("MailCraft stopped reading it before it was done.").to_string()),
+        Err(TryRecvError::Disconnected) => Err(tl!("ThoxMail stopped reading it before it was done.").to_string()),
     };
     let Some(ahead) = app.reading_ahead.take() else { return };
     match read {
@@ -1219,7 +1219,7 @@ pub(crate) fn poll_ahead(app: &mut MailApp, ctx: &egui::Context) {
             // Not opened: what was read of it isn't kept for later.
             if r.is_err() {
                 #[cfg(not(target_arch = "wasm32"))]
-                mailcraft_engine::store::forget_ahead(&ahead.path);
+                thoxmail_engine::store::forget_ahead(&ahead.path);
             }
         }
         Err(e) => {
@@ -1234,7 +1234,7 @@ pub(crate) fn poll_ahead(app: &mut MailApp, ctx: &egui::Context) {
     }
 }
 
-/// The status bar's word on the mailbox being read in the background: "Opening Archive.mailcraft…
+/// The status bar's word on the mailbox being read in the background: "Opening Archive.thoxmail…
 /// 45%" and its bar, then without the share once it is all read. `None`: there is none.
 pub(crate) fn ahead_label(app: &MailApp) -> Option<(String, f32)> {
     let ahead = app.reading_ahead.as_ref()?;

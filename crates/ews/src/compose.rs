@@ -1,17 +1,17 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Drafts and sending (#252, E6): `CreateItem` with `SaveOnly` into the server's Drafts, `FindItem`
-//! by MailCraft's marker (a draft whose make was not answered is found, not made twice),
+//! by ThoxMail's marker (a draft whose make was not answered is found, not made twice),
 //! `CreateAttachment` and `DeleteAttachment`, and `CreateItem` with `SendAndSaveCopy` for every
 //! message sent (a saved draft too: `SendItem` of a draft files no copy on some servers) ([MS-OXWSCORE], [MS-OXWSMSG], [MS-OXWSATT]).
 //!
 //! **The marker** is an extended property of the draft (a string in the `PublicStrings` set called
-//! `MailCraftMarker`), which no mail program shows. **Nothing here is sent twice**: the host marks
+//! `ThoxMailMarker`), which no mail program shows. **Nothing here is sent twice**: the host marks
 //! these requests as ones that are never repeated ([`crate::Client::call_once`]).
 
-use mailcraft_mime_model::WriteOptions;
-use mailcraft_model::sync::AttachmentUp;
-use mailcraft_model::{Address, Importance, Message};
+use thoxmail_mime_model::WriteOptions;
+use thoxmail_model::sync::AttachmentUp;
+use thoxmail_model::{Address, Importance, Message};
 
 use crate::basic::base64;
 use crate::changes::{Saved, id_element, line, recipients};
@@ -22,7 +22,7 @@ use crate::soap::{Element, MESSAGES, TYPES};
 use crate::xml::Node;
 
 /// The name of the marker property.
-const MARKER: &str = "MailCraftMarker";
+const MARKER: &str = "ThoxMailMarker";
 /// The longest message sent as one MIME document (Exchange takes less by default).
 const MAX_MIME: usize = 64 * 1024 * 1024;
 
@@ -47,8 +47,8 @@ impl std::fmt::Display for Unsendable {
             Self::NoRecipients => "the message has no recipients",
             Self::BadAddress => "a recipient's address isn't one mail can be sent to",
             Self::TooLarge => "the message is too large to send",
-            Self::NotSigned => mailcraft_mime_model::NOT_SIGNED,
-            Self::NotEncrypted => mailcraft_mime_model::NOT_ENCRYPTED,
+            Self::NotSigned => thoxmail_mime_model::NOT_SIGNED,
+            Self::NotEncrypted => thoxmail_mime_model::NOT_ENCRYPTED,
         })
     }
 }
@@ -100,7 +100,7 @@ pub struct DraftContent {
     pub delivery_receipt: bool,
     /// The files.
     pub attachments: Vec<AttachmentUp>,
-    /// MailCraft's marker, a value used once.
+    /// ThoxMail's marker, a value used once.
     pub marker: String,
 }
 
@@ -397,15 +397,15 @@ impl SendMessage {
     /// the last of theirs is the one filed. Nothing at all when every one of them has had theirs
     /// already and there is no more. Whatever can't go is found before any goes.
     pub fn plan(message: &Message) -> Result<Vec<(Option<String>, Self)>, Unsendable> {
-        if mailcraft_mime_model::signature_missing(message) {
+        if thoxmail_mime_model::signature_missing(message) {
             return Err(Unsendable::NotSigned);
         }
-        if mailcraft_mime_model::encryption_missing(message) {
+        if thoxmail_mime_model::encryption_missing(message) {
             return Err(Unsendable::NotEncrypted);
         }
         let mut ops = Vec::new();
         for (address, copy) in message.blind_messages(true) {
-            if mailcraft_mime_model::body_not_encrypted(&copy) {
+            if thoxmail_mime_model::body_not_encrypted(&copy) {
                 return Err(Unsendable::NotEncrypted);
             }
             ops.push((Some(address), Self::build(&copy, false)?));
@@ -437,10 +437,10 @@ impl SendMessage {
         if !anyone {
             return Err(Unsendable::NoRecipients);
         }
-        let date = if message.date == 0 { mailcraft_time::now() } else { message.date };
+        let date = if message.date == 0 { thoxmail_time::now() } else { message.date };
         let dated = Message { date, ..message.clone() };
-        let offset_minutes = mailcraft_time::local_offset_minutes(date);
-        let mime = mailcraft_mime_model::write_to_send(&dated, &WriteOptions { include_bcc: true, offset_minutes });
+        let offset_minutes = thoxmail_time::local_offset_minutes(date);
+        let mime = thoxmail_mime_model::write_to_send(&dated, &WriteOptions { include_bcc: true, offset_minutes });
         if mime.len() > MAX_MIME {
             return Err(Unsendable::TooLarge);
         }

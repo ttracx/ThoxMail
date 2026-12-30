@@ -4,8 +4,8 @@
 # GPG signatures for a release, for what people on Linux check downloads with (DASA-4.2.1,
 # DASA-1.6.3; docs/releasing.md › The GPG key):
 #
-#   MAILCRAFT_GPG_KEY=… packaging/sign-gpg.sh debs <folder>   each .deb, in place (`_gpgorigin`, as debsigs)
-#   MAILCRAFT_GPG_KEY=… packaging/sign-gpg.sh sums <folder>   SHA256SUMS.txt.asc beside SHA256SUMS.txt
+#   THOXMAIL_GPG_KEY=… packaging/sign-gpg.sh debs <folder>   each .deb, in place (`_gpgorigin`, as debsigs)
+#   THOXMAIL_GPG_KEY=… packaging/sign-gpg.sh sums <folder>   SHA256SUMS.txt.asc beside SHA256SUMS.txt
 #
 # `debs` comes before the checksums are made, `sums` after. The key is an armoured private key
 # without a passphrase, a secret of the protected `release` environment: it comes in through the
@@ -15,15 +15,15 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
-public="${MAILCRAFT_GPG_PUBLIC:-$root/packaging/release-gpg.asc}"
+public="${THOXMAIL_GPG_PUBLIC:-$root/packaging/release-gpg.asc}"
 what="${1:-}"
 dir="${2:-}"
 if [[ "$what" != debs && "$what" != sums ]] || [[ ! -d "$dir" ]]; then
   echo "usage: packaging/sign-gpg.sh debs|sums <folder>" >&2
   exit 2
 fi
-if [[ -z "${MAILCRAFT_GPG_KEY:-}" ]]; then
-  echo "no GPG signature: MAILCRAFT_GPG_KEY isn't set"
+if [[ -z "${THOXMAIL_GPG_KEY:-}" ]]; then
+  echo "no GPG signature: THOXMAIL_GPG_KEY isn't set"
   exit 0
 fi
 [[ -s "$public" ]] || { echo "::error::$public isn't there: nobody could check the signature"; exit 1; }
@@ -35,9 +35,9 @@ end() {
 }
 trap end EXIT
 mkdir -m 700 "$work/secret" "$work/check"
-printf '%s\n' "$MAILCRAFT_GPG_KEY" | gpg --homedir "$work/secret" --batch --quiet --import 2>/dev/null ||
-  { echo "::error::MAILCRAFT_GPG_KEY isn't a private key gpg can read"; exit 1; }
-unset MAILCRAFT_GPG_KEY
+printf '%s\n' "$THOXMAIL_GPG_KEY" | gpg --homedir "$work/secret" --batch --quiet --import 2>/dev/null ||
+  { echo "::error::THOXMAIL_GPG_KEY isn't a private key gpg can read"; exit 1; }
+unset THOXMAIL_GPG_KEY
 gpg --homedir "$work/check" --batch --quiet --import "$public"
 
 # sign <file> <signature> [gpg option]: made, then checked by the public key alone.

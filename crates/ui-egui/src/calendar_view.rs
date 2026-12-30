@@ -15,14 +15,14 @@
 use std::sync::Arc;
 
 use egui::{Align2, Color32, CornerRadius, FontId, Painter, Rect, Response, Sense, Shape, Stroke, StrokeKind, Ui, pos2, vec2};
-use mailcraft_engine::cmd::calendar::{occurrences, selected_items};
-use mailcraft_engine::cmd::calendar_extra::{DEFAULT_TIME_SCALE, MAX_DAYS, TIME_SCALES, time_scale};
-use mailcraft_engine::cmd::calendar_settings::{self, MAX_PANES};
-use mailcraft_engine::cmd::view::calendar_range;
-use mailcraft_engine::{CalView, MAX_SELECTED_EVENTS, SelectedEvent};
-use mailcraft_model::{Event, Freq, Id, Importance, Occurrence, Recurrence, Response as Reply, ShowAs};
-use mailcraft_time::{Date, DateTime, Weekday};
 use serde_json::{Value, json};
+use thoxmail_engine::cmd::calendar::{occurrences, selected_items};
+use thoxmail_engine::cmd::calendar_extra::{DEFAULT_TIME_SCALE, MAX_DAYS, TIME_SCALES, time_scale};
+use thoxmail_engine::cmd::calendar_settings::{self, MAX_PANES};
+use thoxmail_engine::cmd::view::calendar_range;
+use thoxmail_engine::{CalView, MAX_SELECTED_EVENTS, SelectedEvent};
+use thoxmail_model::{Event, Freq, Id, Importance, Occurrence, Recurrence, Response as Reply, ShowAs};
+use thoxmail_time::{Date, DateTime, Weekday};
 
 use crate::theme::{Tokens, c32, medium, paint_clipped, regular, semibold};
 use crate::{MailApp, icons, module_window};
@@ -825,7 +825,7 @@ fn pane_of(panes: &[PaneView], calendar: Id) -> usize {
 
 /// What a calendar is called where it is shown: its name on one line and not too long, or
 /// "Calendar" for one with no name.
-pub(crate) fn calendar_name(calendar: &mailcraft_model::Calendar) -> String {
+pub(crate) fn calendar_name(calendar: &thoxmail_model::Calendar) -> String {
     let name = calendar.name.trim();
     if name.is_empty() { tl!("Calendar").to_string() } else { tl!(clip_text(name, 200)).to_string() }
 }
@@ -848,7 +848,7 @@ pub(crate) fn pick(app: &mut MailApp, calendar: Id) {
 /// Whether a calendar is one the account may read and not change. (A calendar server's calendar
 /// that takes new events is written to from here while its account's changes go up, although it is kept as read: #209 D6.)
 pub(crate) fn read_only(app: &MailApp, calendar: Id) -> bool {
-    use mailcraft_engine::cmd::remote::{dav_addable, keeper};
+    use thoxmail_engine::cmd::remote::{dav_addable, keeper};
     let mailbox = &app.session.mailbox;
     mailbox.calendar(calendar).is_some_and(|c| {
         c.is_subscribed()
@@ -924,7 +924,7 @@ impl Item {
 /// with the block of `panes` it is drawn in.
 fn gather(app: &MailApp, from: Date, to: Date, t: &Tokens, panes: &[PaneView]) -> Vec<Item> {
     let mailbox = &app.session.mailbox;
-    let waiting = mailcraft_engine::cmd::dav_sync::waiting_events(mailbox);
+    let waiting = thoxmail_engine::cmd::dav_sync::waiting_events(mailbox);
     occurrences(&app.session, from, to)
         .into_iter()
         .take(MAX_ITEMS)
@@ -940,7 +940,7 @@ fn gather(app: &MailApp, from: Date, to: Date, t: &Tokens, panes: &[PaneView]) -
             let tags = ev.categories.iter().skip(1).take(3).map(|name| c32(mailbox.category_color_of(account, name))).collect();
             let pane = pane_of(panes, ev.calendar);
             let dim = panes.get(pane).is_some_and(|pane| pane.tabs.len() > 1 && pane.front != ev.calendar);
-            let free_busy = mailbox.calendar(ev.calendar).is_some_and(|c| c.rights == mailcraft_model::Rights::FreeBusy);
+            let free_busy = mailbox.calendar(ev.calendar).is_some_and(|c| c.rights == thoxmail_model::Rights::FreeBusy);
             let waiting = waiting.contains(&ev.id);
             let held = waiting && !app.session.sends_calendar_changes(ev.origin.account);
             Some(Item { occ, ev, color, edge, tags, pane, dim, free_busy, waiting, held })
@@ -1025,7 +1025,7 @@ fn keeps_what_is_selected(app: &MailApp) -> bool {
 
 /// Say in the status line why a cancelled appointment wasn't added to what is selected.
 fn say_cancelled(app: &mut MailApp, item: &Item) {
-    let title = mailcraft_names::shown(&item.ev.title, 80);
+    let title = thoxmail_names::shown(&item.ev.title, 80);
     app.status(crate::i18n::fmt(tl!("\"{title}\" is cancelled, so it can't be added to the selection."), &[("title", &title)]));
 }
 
@@ -1473,9 +1473,9 @@ fn date_navigator(app: &mut MailApp, ui: &mut Ui, months: usize) {
 
 /// What a calendar is called where the account it is listed under isn't beside it (the form, a
 /// menu): a calendar that an account's server keeps says whose it is.
-pub(crate) fn calendar_label(session: &mailcraft_engine::Session, calendar: &mailcraft_model::Calendar) -> String {
+pub(crate) fn calendar_label(session: &thoxmail_engine::Session, calendar: &thoxmail_model::Calendar) -> String {
     let name = if calendar.name.trim().is_empty() { tl!("Calendar") } else { tl!(clip_text(calendar.name.trim(), 200)) };
-    match mailcraft_engine::cmd::remote::keeper(&session.mailbox, &calendar.origin) {
+    match thoxmail_engine::cmd::remote::keeper(&session.mailbox, &calendar.origin) {
         Some(account) => {
             // (Its name as names are shown, #454.)
             format!("{name} ({})", account.shown_name(100))
@@ -1494,7 +1494,7 @@ struct CalendarRow {
     name: String,
     /// The colour it is shown in, and the one the owner chose for it here, when one was.
     color: Color32,
-    own_color: Option<mailcraft_model::Rgb>,
+    own_color: Option<thoxmail_model::Rgb>,
     visible: bool,
     /// The account may read it and not change it.
     read_only: bool,
@@ -1595,7 +1595,7 @@ fn clear_of_the_window(app: &MailApp, ctx: &egui::Context) -> bool {
         && (module_window::here() != 0 || !a_window_of_the_system_has_the_keyboard(app, ctx))
 }
 
-/// Whether a window of the system that MailCraft has open now is the one the backend says has the
+/// Whether a window of the system that ThoxMail has open now is the one the backend says has the
 /// keyboard: one of its own appointment, message or compose windows, as the window layer lists the
 /// ones it holds open ([`crate::windows::viewports`]), or the Reminders window while it is a
 /// deferred viewport of the system of its own ([`crate::reminders::live_viewport`]). Only the
@@ -1604,7 +1604,7 @@ fn clear_of_the_window(app: &MailApp, ctx: &egui::Context) -> bool {
 /// the host shows these windows inside the main one they are no viewports of the system at all —
 /// what is over the main window is a layer, and [`clear_of_the_window`] reads the active one — so
 /// nothing is asked of the backend then, and the keyboard's behaviour there is as it was. The main
-/// window's own report is not read: with no MailCraft window focused (a terminal has the keyboard)
+/// window's own report is not read: with no ThoxMail window focused (a terminal has the keyboard)
 /// local control still acts on the Calendar.
 fn a_window_of_the_system_has_the_keyboard(app: &MailApp, ctx: &egui::Context) -> bool {
     if ctx.embed_viewports() {
@@ -1621,7 +1621,7 @@ fn a_window_of_the_system_has_the_keyboard(app: &MailApp, ctx: &egui::Context) -
 /// to the ribbon and local controls; `ui.calendarCopy` itself reads the same again, and
 /// says why when it can't, because `execute` never asks `enabled`.
 pub(crate) fn copy_ready(app: &MailApp) -> bool {
-    app.session.view.module == mailcraft_engine::Module::Calendar
+    app.session.view.module == thoxmail_engine::Module::Calendar
         && app.ctx.as_ref().is_some_and(|ctx| clear_of_the_window(app, ctx))
         && app.copy_hint.ready(&app.session)
 }
@@ -1642,7 +1642,7 @@ struct HintFor {
 }
 
 impl CopyHint {
-    fn ready(&self, s: &mailcraft_engine::Session) -> bool {
+    fn ready(&self, s: &thoxmail_engine::Session) -> bool {
         let sel = &s.sel;
         let same = |h: &HintFor| h.rev == s.rev() && h.event == sel.event && h.event_day == sel.event_day && h.events == sel.events;
         if let Ok(kept) = self.0.try_borrow()
@@ -1688,7 +1688,7 @@ pub(crate) fn after_search(app: &mut MailApp, ctx: &egui::Context) {
 /// the ribbon and local controls; `ui.calendarPaste` itself reads the same again, and says why it
 /// can't, because `execute` never asks `enabled`. (The clip stays private to this module.)
 pub(crate) fn paste_ready(app: &MailApp) -> bool {
-    if app.session.view.module != mailcraft_engine::Module::Calendar {
+    if app.session.view.module != thoxmail_engine::Module::Calendar {
         return false;
     }
     let Some(ctx) = app.ctx.as_ref() else { return false };
@@ -1711,7 +1711,7 @@ pub(crate) fn ready_once_searched(app: &MailApp, id: &str) -> bool {
     if !searching || !waits_for_the_calendar(id) {
         return app.enabled(id);
     }
-    if app.session.view.module != mailcraft_engine::Module::Calendar || !app.asking.is_empty() || crate::keys::file_is_open(app) {
+    if app.session.view.module != thoxmail_engine::Module::Calendar || !app.asking.is_empty() || crate::keys::file_is_open(app) {
         return false;
     }
     match id {
@@ -1731,7 +1731,7 @@ fn calendar_copy(app: &mut MailApp, p: &Value) -> Result<Value, String> {
     if p.as_object().is_none_or(|named| !named.is_empty()) {
         return Err(tl!("Copy takes no parameters: it copies what is selected").to_string());
     }
-    if app.session.view.module != mailcraft_engine::Module::Calendar {
+    if app.session.view.module != thoxmail_engine::Module::Calendar {
         return Err(tl!("Open the Calendar first, then copy").to_string());
     }
     let Some(ctx) = app.ctx.clone() else {
@@ -1750,7 +1750,7 @@ fn calendar_cut(app: &mut MailApp, p: &Value) -> Result<Value, String> {
     if p.as_object().is_none_or(|named| !named.is_empty()) {
         return Err(tl!("Cut takes no parameters: it cuts what is selected").to_string());
     }
-    if app.session.view.module != mailcraft_engine::Module::Calendar {
+    if app.session.view.module != thoxmail_engine::Module::Calendar {
         return Err(tl!("Open the Calendar first, then cut").to_string());
     }
     let Some(ctx) = app.ctx.clone() else {
@@ -1777,7 +1777,7 @@ fn calendar_paste(app: &mut MailApp, p: &Value, ask: Ask) -> Result<Value, Strin
     if p.as_object().is_none_or(|named| !named.is_empty()) {
         return Err(tl!("Paste takes no parameters: it puts what was copied or cut where a time is picked").to_string());
     }
-    if app.session.view.module != mailcraft_engine::Module::Calendar {
+    if app.session.view.module != thoxmail_engine::Module::Calendar {
         return Err(tl!("Open the Calendar first, then paste").to_string());
     }
     let Some(ctx) = app.ctx.clone() else {
@@ -1810,7 +1810,7 @@ pub(crate) fn paste_owner(app: &mut MailApp, p: &Value) -> Result<Value, String>
 /// which is where new items go.
 fn calendar_list(app: &mut MailApp, ui: &mut Ui, groups: Vec<ListGroup>) {
     let t = Tokens::get(ui.ctx());
-    let current = mailcraft_engine::cmd::calendar::current_calendar(&app.session);
+    let current = thoxmail_engine::cmd::calendar::current_calendar(&app.session);
     let several = groups.iter().flat_map(|group| &group.rows).filter(|row| row.visible).count() > 1;
     let only_here = local_only(app);
     for (n, group) in groups.iter().enumerate() {
@@ -1899,7 +1899,7 @@ fn calendar_menu(ui: &mut Ui, app: &mut MailApp, row: &CalendarRow, several: boo
         }
     });
     // One opened by address is the owner's own list's: it comes off it here (#70).
-    let opened = app.session.mailbox.calendar(row.id).is_some_and(|c| mailcraft_model::remote::opened_address(&c.origin.id).is_some());
+    let opened = app.session.mailbox.calendar(row.id).is_some_and(|c| thoxmail_model::remote::opened_address(&c.origin.id).is_some());
     if opened {
         ui.separator();
         mi(ui, app, "Remove Shared Calendar", "calendar.removeShared", json!({"id": row.id}));
@@ -1939,7 +1939,7 @@ pub(crate) fn listed_twice(app: &MailApp, calendar: Id) -> Option<(String, bool)
         let address = account.email.trim().to_string();
         return (owner.listed_twice_answer(&address) == Some(true)).then_some((address, true));
     }
-    if calendar.origin.id.is_empty() || mailcraft_model::remote::opened_address(&calendar.origin.id).is_some() {
+    if calendar.origin.id.is_empty() || thoxmail_model::remote::opened_address(&calendar.origin.id).is_some() {
         return None;
     }
     let by = calendar.owner.as_ref()?.address.trim().to_string();
@@ -1981,7 +1981,7 @@ fn extras_line(app: &mut MailApp, ui: &mut Ui, account: Id) {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }
     let tip =
-        tl!("Sign in once more, so that MailCraft may read the categories and the working hours your mailbox has. Your calendar works as it is.");
+        tl!("Sign in once more, so that ThoxMail may read the categories and the working hours your mailbox has. Your calendar works as it is.");
     if resp.on_hover_text(tip).clicked()
         && let Err(e) = app.run("ui.connectMicrosoft", json!({"account": account}))
     {
@@ -2052,7 +2052,7 @@ pub(crate) fn work_hours_option(app: &mut MailApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
     let mut own = app.session.prefs.own_work_hours;
     let tip = tl!(
-        "Without this, the calendar uses the working hours your Microsoft 365 mailbox has, once MailCraft may read them. The ones above are used until then."
+        "Without this, the calendar uses the working hours your Microsoft 365 mailbox has, once ThoxMail may read them. The ones above are used until then."
     );
     if ui.checkbox(&mut own, tl!("Use my own working hours")).on_hover_text(tip).changed() {
         let _ = app.run("view.workHours", json!({"own": own}));
@@ -2105,7 +2105,7 @@ fn connect_notice(app: &mut MailApp, ui: &mut Ui) {
     );
     paint_clipped(&p, pos2(r.min.x + 12.0, r.center().y), button.min.x - r.min.x - 24.0, text, regular(12.0), t.text);
     app.hit.add("calendarConnect", account, button);
-    if resp.on_hover_text(tl!("Sign in once more, so that MailCraft may show and change your calendar")).clicked()
+    if resp.on_hover_text(tl!("Sign in once more, so that ThoxMail may show and change your calendar")).clicked()
         && let Err(e) = app.run("ui.connectMicrosoft", json!({"account": account}))
     {
         app.status(e);
@@ -2119,10 +2119,10 @@ pub(crate) const LOCAL_ONLY: &str = "Only on this computer: not in your Outlook 
 const LOCAL_LINE_H: f32 = 30.0;
 
 /// The calendars that are kept on this computer only although the account has a calendar on its
-/// server, and hold something ([`mailcraft_engine::cmd::remote::only_here`]): what is in them
+/// server, and hold something ([`thoxmail_engine::cmd::remote::only_here`]): what is in them
 /// is in nobody's Outlook calendar.
 fn local_only(app: &MailApp) -> Vec<Id> {
-    mailcraft_engine::cmd::remote::only_here(&app.session.mailbox).into_iter().map(|(calendar, _)| calendar).take(50).collect()
+    thoxmail_engine::cmd::remote::only_here(&app.session.mailbox).into_iter().map(|(calendar, _)| calendar).take(50).collect()
 }
 
 /// A line under the header while items that are shown are kept on this computer only, although
@@ -2132,7 +2132,7 @@ fn local_only(app: &MailApp) -> Vec<Id> {
 fn local_notice(app: &mut MailApp, ui: &mut Ui) {
     let mailbox = &app.session.mailbox;
     let shown = |calendar: &Id| mailbox.calendar(*calendar).is_some_and(|c| c.visible);
-    let only_here = mailcraft_engine::cmd::remote::only_here(mailbox);
+    let only_here = thoxmail_engine::cmd::remote::only_here(mailbox);
     let items: usize = only_here.iter().filter(|(calendar, _)| shown(calendar)).map(|(_, items)| *items).sum();
     if items == 0 {
         return;
@@ -2508,10 +2508,10 @@ fn when_label(item: &Item, twelve: bool) -> String {
 
 /// When an occurrence is by the clock of its event's own zone (`3:00 PM – 4:00 PM (Eastern
 /// Time)`), for an event that has a zone whose clock shows another time than the calendar's.
-fn own_time(s: &mailcraft_engine::Session, item: &Item) -> Option<String> {
+fn own_time(s: &thoxmail_engine::Session, item: &Item) -> Option<String> {
     item.ev.zone_of_end()?;
     let at = Event { start: item.occ.start, end: item.occ.end, ..(*item.ev).clone() };
-    mailcraft_model::zoned::own_time_label(&at, &|instant| s.offset_at(instant), s.prefs.twelve_hour)
+    thoxmail_model::zoned::own_time_label(&at, &|instant| s.offset_at(instant), s.prefs.twelve_hour)
 }
 
 /// What hovering an event says: title, when (and when that is where the event is at home),
@@ -2561,7 +2561,7 @@ fn tooltip(ui: &mut Ui, item: &Item, twelve: bool, own: Option<&str>) {
         Importance::Normal => {}
     }
     if let Some(online) = &ev.online {
-        state.push(if online.provider == mailcraft_model::OnlineProvider::Teams { tl!("Teams meeting") } else { tl!("Online meeting") });
+        state.push(if online.provider == thoxmail_model::OnlineProvider::Teams { tl!("Teams meeting") } else { tl!("Online meeting") });
     }
     if !state.is_empty() {
         line(ui, &state.join(" · "));
@@ -2590,12 +2590,12 @@ fn opens(resp: &Response) -> bool {
 /// account's server keeps, that account's answer, as an answer from here writes it (CodeRabbit on
 /// #2809).
 pub(crate) fn invitation(app: &MailApp, ev: &Event) -> (bool, Option<Reply>) {
-    let own = |address: &mailcraft_model::Address| {
+    let own = |address: &thoxmail_model::Address| {
         let email = address.email.trim();
         !email.is_empty() && app.session.mailbox.accounts.iter().take(50).any(|account| account.email.trim().eq_ignore_ascii_case(email))
     };
     let invited = ev.is_meeting() && (ev.origin.guest || ev.organizer.as_ref().is_some_and(|who| !own(who)));
-    (invited, mailcraft_engine::cmd::calendar::owners_answer(&app.session, ev))
+    (invited, thoxmail_engine::cmd::calendar::owners_answer(&app.session, ev))
 }
 
 /// Clicks on a drawn event: select (an ordinary click replaces the set, Command toggles one item,
@@ -2639,19 +2639,19 @@ fn event_input(app: &mut MailApp, resp: Response, item: &Item, items: &[Item], t
     // then has it). One that a server keeps can go into another calendar of the same account
     // (the engine says what can't, and why: a meeting, a series); out of the account it can't,
     // as taking it out would delete it there.
-    let own = mailcraft_engine::cmd::remote::keeper(&app.session.mailbox, &item.ev.origin).is_none();
+    let own = thoxmail_engine::cmd::remote::keeper(&app.session.mailbox, &item.ev.origin).is_none();
     let account = item.ev.origin.account;
     let others: Vec<(Id, String)> = {
         let calendars = app.session.mailbox.calendars.iter().take(50).filter(|c| c.id != item.ev.calendar);
-        let fits = |c: &&mailcraft_model::Calendar| own || (c.origin.account == account && c.can_edit());
+        let fits = |c: &&thoxmail_model::Calendar| own || (c.origin.account == account && c.can_edit());
         calendars.filter(fits).map(|c| (c.id, calendar_label(&app.session, c))).collect()
     };
     let importance = item.ev.importance;
     // (`may_alter` last: for an appointment it may read a file, and this is drawn at every frame.)
     let takes = !own && item.ev.origin.guest && item.ev.response_options.allow_proposals;
-    let proposable = takes && mailcraft_engine::cmd::calendar::may_alter(&app.session, &item.ev).is_ok();
+    let proposable = takes && thoxmail_engine::cmd::calendar::may_alter(&app.session, &item.ev).is_ok();
     // The link to join an online meeting by, when its server gave one that is one.
-    let join = item.ev.join_link().and_then(mailcraft_model::OnlineMeeting::clean_link);
+    let join = item.ev.join_link().and_then(thoxmail_model::OnlineMeeting::clean_link);
     let online = item.ev.online.as_ref().map(|online| online.provider.label());
     // Somebody else's meeting can be answered from here; what the owner answered so far is ticked.
     let (invited, answered) = invitation(app, &item.ev);
@@ -3257,7 +3257,7 @@ struct Clip {
     cut: bool,
     /// What went on the system's clipboard for it: a Paste of anything else isn't this one.
     text: String,
-    /// The mailbox it was taken from ([`mailcraft_engine::Session::openings`]): the same file or
+    /// The mailbox it was taken from ([`thoxmail_engine::Session::openings`]): the same file or
     /// contents opened again is another mailbox, and what was copied out of the one it replaced
     /// is not for it.
     opening: u64,
@@ -3462,7 +3462,7 @@ fn move_pick(app: &mut MailApp, ctx: &egui::Context, frame: &mut Frame, key: egu
             let today = app.session.today();
             let day = [today, app.session.view.date].into_iter().find(in_view).unwrap_or(from);
             let slot = if month { Slot::day(day) } else { Slot::timed(day, work_start, scale.slot) };
-            let current = mailcraft_engine::cmd::calendar::current_calendar(&app.session);
+            let current = thoxmail_engine::cmd::calendar::current_calendar(&app.session);
             return place(app, ctx, frame, slot.in_calendar(front_of(app, current)));
         }
     };
@@ -3843,7 +3843,7 @@ fn one_cut_day(app: &MailApp, clip: &Clip) -> Option<Arc<Event>> {
 /// When the paste lands: the picked time when times are picked; the picked day with the earliest
 /// timed source's own time of day when a day is picked; and the picked day itself for whole days.
 fn paste_start(app: &MailApp, clip: &Clip, slot: &Slot) -> Option<DateTime> {
-    let here = |at: mailcraft_time::Timestamp| app.session.offset_at(at);
+    let here = |at: thoxmail_time::Timestamp| app.session.offset_at(at);
     let mut earliest_timed: Option<DateTime> = None;
     let mut whole_days = false;
     for item in &clip.items {
@@ -3878,7 +3878,7 @@ fn paste_start(app: &MailApp, clip: &Clip, slot: &Slot) -> Option<DateTime> {
 /// as main's Cut and Paste moved it. What it came to: went through, asked the owner, or refused.
 fn paste_single(app: &mut MailApp, clip: &Clip, ev: &Arc<Event>, start: DateTime, slot: &Slot, ask: Ask) -> Pasted {
     let into = other_block(app, ev, slot);
-    let here = |at: mailcraft_time::Timestamp| app.session.offset_at(at);
+    let here = |at: thoxmail_time::Timestamp| app.session.offset_at(at);
     let day = clip.items.first().and_then(|item| item.day);
     // Where the item actually is: the occurrence's own start, or the whole event's.
     let was_start = match day {
@@ -4270,14 +4270,14 @@ fn time_grid(app: &mut MailApp, ui: &mut Ui, frame: &mut Frame, from: Date, to: 
 const SECOND_ZONE_W: f32 = 52.0;
 
 fn second_zone_width(app: &MailApp) -> f32 {
-    if mailcraft_engine::cmd::zones::second_zone(&app.session).is_some() { SECOND_ZONE_W } else { 0.0 }
+    if thoxmail_engine::cmd::zones::second_zone(&app.session).is_some() { SECOND_ZONE_W } else { 0.0 }
 }
 
 /// The instant the time bar's zones are compared at: noon of the first day in view (a week in
 /// January is labelled as the zones are in January).
-fn bar_instant(app: &MailApp, g: &Grid) -> mailcraft_time::Timestamp {
+fn bar_instant(app: &MailApp, g: &Grid) -> thoxmail_time::Timestamp {
     let noon = DateTime { hour: 12, ..DateTime::at_midnight(g.from) };
-    mailcraft_model::zoned::instant_at(noon, &|instant| app.session.offset_at(instant))
+    thoxmail_model::zoned::instant_at(noon, &|instant| app.session.offset_at(instant))
 }
 
 /// What the time bar says over its hours (`area`: the bar's part of the days' headings): the
@@ -4287,12 +4287,12 @@ fn bar_instant(app: &MailApp, g: &Grid) -> mailcraft_time::Timestamp {
 fn zone_labels(app: &mut MailApp, ui: &mut Ui, g: &Grid, area: Rect) {
     let t = g.t;
     let prefs = &app.session.prefs;
-    let second = mailcraft_engine::cmd::zones::second_zone(&app.session);
+    let second = thoxmail_engine::cmd::zones::second_zone(&app.session);
     let shown = app.session.zone();
-    let worth = second.is_some() || !prefs.zone_label.trim().is_empty() || mailcraft_time::Zone::named(&prefs.time_zone).is_some();
+    let worth = second.is_some() || !prefs.zone_label.trim().is_empty() || thoxmail_time::Zone::named(&prefs.time_zone).is_some();
     let at = bar_instant(app, g);
     let split = area.min.x + if second.is_some() { SECOND_ZONE_W } else { 0.0 };
-    let mut label = |zone: mailcraft_time::Zone, given: &str, cell: Rect, key: u64| {
+    let mut label = |zone: thoxmail_time::Zone, given: &str, cell: Rect, key: u64| {
         let text = crate::zones::bar_label(zone, given, at);
         let p = ui.painter().with_clip_rect(cell.intersect(ui.clip_rect()));
         p.text(pos2(cell.max.x - 8.0, cell.max.y - 6.0), Align2::RIGHT_BOTTOM, clip_text(&text, 16), regular(10.5), t.text_dim);
@@ -4317,7 +4317,7 @@ fn tab_strip(app: &mut MailApp, ui: &mut Ui, blocks: &Blocks, panes: &[PaneView]
     let t = Tokens::get(ui.ctx());
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), TAB_H), Sense::hover());
     let p = ui.painter().clone();
-    let current = mailcraft_engine::cmd::calendar::current_calendar(&app.session);
+    let current = thoxmail_engine::cmd::calendar::current_calendar(&app.session);
     let stacked = panes.first().is_some_and(|pane| pane.tabs.iter().any(|tab| tab.overlaid));
     let only_here = local_only(app);
     for (k, pane) in panes.iter().enumerate().take(blocks.count) {
@@ -4338,11 +4338,7 @@ fn tab_strip(app: &mut MailApp, ui: &mut Ui, blocks: &Blocks, panes: &[PaneView]
             let named = if only_here.contains(&tab.id) {
                 let plain = tab.name.trim();
                 let line = tl!(LOCAL_ONLY);
-                if plain.eq_ignore_ascii_case(mailcraft_engine::cmd::remote::LOCAL_CALENDAR) {
-                    line.to_string()
-                } else {
-                    format!("{plain} · {line}")
-                }
+                if plain.eq_ignore_ascii_case(thoxmail_engine::cmd::remote::LOCAL_CALENDAR) { line.to_string() } else { format!("{plain} · {line}") }
             } else {
                 tab.name.trim().to_string()
             };
@@ -4579,7 +4575,7 @@ fn hour_grid(app: &mut MailApp, ui: &mut Ui, g: &Grid, frame: &mut Frame, segs: 
     let work = calendar_settings::work_hours(&app.session);
     let (work_start, work_end) = (work.start.clamp(0, DAY_MINUTES), work.end.clamp(0, DAY_MINUTES));
     // The second time zone of the time bar: how many minutes its clock is ahead of the calendar's.
-    let ahead = mailcraft_engine::cmd::zones::second_zone(&app.session).map(|zone| {
+    let ahead = thoxmail_engine::cmd::zones::second_zone(&app.session).map(|zone| {
         let at = bar_instant(app, g);
         i64::from(zone.offset_at(at)) - i64::from(app.session.offset_at(at))
     });
@@ -4959,7 +4955,7 @@ fn drop_event(app: &mut MailApp, drag: &Drag, span: Span, copy: bool) {
         // don't take the day up and remind the afternoon before, an appointment is busy time
         // with the usual reminder; what the owner set otherwise stays.
         let usual = app.session.prefs.default_reminder;
-        let whole_days = usual.map(|_| mailcraft_engine::cmd::calendar::ALL_DAY_REMINDER);
+        let whole_days = usual.map(|_| thoxmail_engine::cmd::calendar::ALL_DAY_REMINDER);
         let mut params = if span.all_day {
             json!({"id": id, "allDay": true, "start": span.start.date.iso(), "end": last(span.start, span.end)})
         } else {
@@ -5389,7 +5385,7 @@ fn month_grid(app: &mut MailApp, ui: &mut Ui, frame: &mut Frame, from: Date, to:
 
 #[cfg(test)]
 mod tests {
-    use mailcraft_engine::Session;
+    use thoxmail_engine::Session;
 
     use super::*;
 
@@ -5712,7 +5708,7 @@ mod tests {
     const COPY: egui::Modifiers = if MAC { egui::Modifiers::ALT } else { CTRL };
 
     impl Rig {
-        fn new(mailbox: mailcraft_model::Mailbox) -> Rig {
+        fn new(mailbox: thoxmail_model::Mailbox) -> Rig {
             let mut app = MailApp::new(Session::at(mailbox, NOW, 0), crate::Services::default());
             app.autosave = false;
             app.execute("view.calendar", json!({})).unwrap();
@@ -5726,7 +5722,7 @@ mod tests {
         }
 
         fn sample() -> Rig {
-            Rig::new(mailcraft_engine::sample::mailbox(NOW, 0))
+            Rig::new(thoxmail_engine::sample::mailbox(NOW, 0))
         }
 
         fn frame(&mut self, mut events: Vec<egui::Event>) {
@@ -6119,7 +6115,7 @@ mod tests {
 
     #[test]
     fn hostile_calendars_draw_without_panicking() {
-        let mut mailbox = mailcraft_engine::sample::mailbox(NOW, 0);
+        let mut mailbox = thoxmail_engine::sample::mailbox(NOW, 0);
         let today = d(2026, 10, 14);
         // Thousands of events at once today, and thousands of whole-day ones.
         for i in 0..2500u32 {
@@ -6222,9 +6218,9 @@ mod tests {
         /// The sample calendar in the Week view, with an account whose Microsoft server (a
         /// stand-in) has `events`, already brought down.
         fn served(
-            events: Vec<mailcraft_model::remote::RemoteEvent>,
+            events: Vec<thoxmail_model::remote::RemoteEvent>,
         ) -> (Rig, std::sync::Arc<std::sync::Mutex<crate::calendar_sync::testing::Server>>, Id) {
-            let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), crate::Services::default());
+            let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), crate::Services::default());
             app.autosave = false;
             let server = crate::calendar_sync::testing::serve(&mut app);
             let account = crate::calendar_sync::testing::microsoft_account(&mut app);
@@ -6468,7 +6464,7 @@ mod tests {
         rig.frames(3);
         assert!(rig.app.session.mailbox.calendar(own).is_none());
         assert!(rig.app.hit.rect("calendarLocalLine", own).is_none() && rig.app.hit.rect("calendarLocalOnly", meetings as u64).is_none());
-        assert!(mailcraft_engine::cmd::remote::only_here(&rig.app.session.mailbox).is_empty());
+        assert!(thoxmail_engine::cmd::remote::only_here(&rig.app.session.mailbox).is_empty());
     }
 
     #[test]
@@ -6485,7 +6481,7 @@ mod tests {
         assert_eq!(calendar_label(&rig.app.session, mailbox.calendar(own).unwrap()), "On this computer");
         // Nothing was picked: the server's is the one being worked in, so what the ribbon makes
         // reaches it.
-        let current = |rig: &Rig| mailcraft_engine::cmd::calendar::current_calendar(&rig.app.session);
+        let current = |rig: &Rig| thoxmail_engine::cmd::calendar::current_calendar(&rig.app.session);
         assert_eq!(current(&rig), of_server);
         // Both are shown, side by side: the account's own first, then what is kept here.
         let (theirs, ours) = (rig.app.hit.rect("pane", of_server).unwrap(), rig.app.hit.rect("pane", own).unwrap());
@@ -6546,9 +6542,9 @@ mod tests {
     #[test]
     fn a_dragged_event_goes_to_its_server_and_somebody_elses_meeting_is_asked_about_first() {
         use crate::calendar_sync::testing::event as on_server;
-        use mailcraft_model::{Address, Attendee};
+        use thoxmail_model::{Address, Attendee};
         // The owner's own appointment at noon, and a meeting Bo organizes at two.
-        let meeting = mailcraft_model::remote::RemoteEvent {
+        let meeting = thoxmail_model::remote::RemoteEvent {
             organizer: Some(Address::new("Bo Marsh", "bo@example.org")),
             attendees: vec![Attendee { address: Address::new("Avery", "avery@mail.example"), ..Default::default() }],
             is_organizer: Some(false),
@@ -6571,7 +6567,7 @@ mod tests {
         assert!(rig.app.session.mailbox.event_changes.is_empty());
         let sent: Vec<_> = server.lock().unwrap().jobs.iter().flat_map(|job| job.ops.clone()).collect();
         assert_eq!(sent.len(), 1);
-        assert_eq!((sent[0].kind, sent[0].remote.as_str()), (mailcraft_model::remote::EventChangeKind::Update, "e-1"));
+        assert_eq!((sent[0].kind, sent[0].remote.as_str()), (thoxmail_model::remote::EventChangeKind::Update, "e-1"));
         assert_eq!(sent[0].fields.time.map(|t| (t.start, t.end, t.all_day)), Some((NOW - 3 * 3600, NOW - 2 * 3600, false)));
 
         // Somebody else's meeting: the drag is asked about first, and nothing has moved.
@@ -7022,8 +7018,8 @@ mod tests {
     #[test]
     fn an_edge_and_a_copy_reach_the_server_and_somebody_elses_meeting_is_asked_about() {
         use crate::calendar_sync::testing::event as on_server;
-        use mailcraft_model::{Address, Attendee};
-        let meeting = mailcraft_model::remote::RemoteEvent {
+        use thoxmail_model::{Address, Attendee};
+        let meeting = thoxmail_model::remote::RemoteEvent {
             organizer: Some(Address::new("Bo Marsh", "bo@example.org")),
             attendees: vec![Attendee { address: Address::new("Avery", "avery@mail.example"), ..Default::default() }],
             is_organizer: Some(false),
@@ -7882,7 +7878,7 @@ mod tests {
     #[test]
     fn somebody_elses_meeting_is_answered_from_its_menu() {
         use egui_kittest::kittest::Queryable as _;
-        let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), crate::Services::default());
+        let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), crate::Services::default());
         app.autosave = false;
         app.session.driver.set_auto_sync(false);
         app.execute("view.calendar", json!({})).unwrap();
@@ -7996,7 +7992,7 @@ mod tests {
 
         /// The calendar being worked in.
         fn current(&self) -> Id {
-            mailcraft_engine::cmd::calendar::current_calendar(&self.app.session)
+            thoxmail_engine::cmd::calendar::current_calendar(&self.app.session)
         }
     }
 
@@ -8348,9 +8344,8 @@ mod tests {
     #[test]
     fn an_appointment_dropped_in_another_calendar_of_its_account_moves_there() {
         use crate::calendar_sync::testing::event as on_server;
-        use mailcraft_model::remote::{CalendarsDownload, EventChangeKind, RemoteCalendar, RemoteEvent};
-        let invited =
-            |name: &str, email: &str| mailcraft_model::Attendee { address: mailcraft_model::Address::new(name, email), ..Default::default() };
+        use thoxmail_model::remote::{CalendarsDownload, EventChangeKind, RemoteCalendar, RemoteEvent};
+        let invited = |name: &str, email: &str| thoxmail_model::Attendee { address: thoxmail_model::Address::new(name, email), ..Default::default() };
         let meeting = RemoteEvent { attendees: vec![invited("Bo", "bo@example.org")], ..on_server("m-1", "Roadmap", NOW + 20 * 3600) };
         let (mut rig, server, account) = Rig::served(vec![on_server("e-1", "Physio", NOW + 18 * 3600), meeting]);
         let list = CalendarsDownload {
@@ -8363,7 +8358,7 @@ mod tests {
             ],
             ..Default::default()
         };
-        mailcraft_engine::cmd::remote::apply_calendars(&mut rig.app.session, &list).unwrap();
+        thoxmail_engine::cmd::remote::apply_calendars(&mut rig.app.session, &list).unwrap();
         let of = |rig: &Rig, name: &str| {
             rig.app.session.mailbox.calendars.iter().find(|c| c.origin.account == account && c.origin.id == name).map(|c| c.id).unwrap()
         };
@@ -8647,7 +8642,7 @@ mod tests {
         assert!(says(&harness, "Automatic") && says(&harness, "Teal"));
         harness.get_by_label_contains("Teal").click();
         harness.run_steps(4);
-        let teal = mailcraft_engine::cmd::calendar_settings::CALENDAR_COLORS.iter().find(|(name, _)| *name == "Teal").map(|(_, rgb)| *rgb);
+        let teal = thoxmail_engine::cmd::calendar_settings::CALENDAR_COLORS.iter().find(|(name, _)| *name == "Teal").map(|(_, rgb)| *rgb);
         assert_eq!(harness.state().session.mailbox.calendar(team).and_then(|c| c.own_color), teal);
         assert_eq!(harness.state().session.undo_label(), Some("Calendar Colour"));
         // Show Only This Calendar hides the others.
@@ -8660,7 +8655,7 @@ mod tests {
     #[test]
     fn working_hours_come_from_the_mailbox_once_an_hour() {
         use egui::Key;
-        use mailcraft_engine::cmd::calendar_settings::{MailboxHours, work_hours};
+        use thoxmail_engine::cmd::calendar_settings::{MailboxHours, work_hours};
         let (mut rig, server, account) = Rig::served(Vec::new());
         let wednesday = d(2026, 10, 14);
         let asked = |server: &std::sync::Arc<std::sync::Mutex<crate::calendar_sync::testing::Server>>| {
@@ -8754,7 +8749,7 @@ mod tests {
         assert!(rig.app.hit.rect("calendarConnect", account).is_none());
         let before = rig.at("Design review");
         // Its link has the host sign the owner in once more, for Microsoft Graph.
-        let asked: std::sync::Arc<std::sync::Mutex<Vec<(Id, bool, std::sync::mpsc::Sender<Result<mailcraft_model::sync::Tokens, String>>)>>> =
+        let asked: std::sync::Arc<std::sync::Mutex<Vec<(Id, bool, std::sync::mpsc::Sender<Result<thoxmail_model::sync::Tokens, String>>)>>> =
             Default::default();
         let seen = asked.clone();
         rig.app.services.sign_in = Some(Box::new(move |request: crate::SignInRequest| {
@@ -8775,7 +8770,7 @@ mod tests {
         rig.frames(2);
         assert_eq!(rig.at("Design review"), before, "the line takes nothing from the calendar");
         // With the extras there, the line goes.
-        let hours = mailcraft_engine::cmd::calendar_settings::MailboxHours { days: vec![Weekday::Mon], start: 480, end: 1020, ..Default::default() };
+        let hours = thoxmail_engine::cmd::calendar_settings::MailboxHours { days: vec![Weekday::Mon], start: 480, end: 1020, ..Default::default() };
         rig.app.take_in_mailbox_hours(account, &hours);
         rig.frames(2);
         assert!(rig.app.hit.rect("calendarExtras", account).is_none());
@@ -8837,7 +8832,7 @@ mod tests {
         rig.run("view.days", json!({"count": 14}));
         every_view(&mut rig);
         // Working hours nobody has: from a mailbox, in the settings file.
-        rig.app.session.prefs.mailbox_hours = Some(mailcraft_engine::cmd::calendar_settings::MailboxHours {
+        rig.app.session.prefs.mailbox_hours = Some(thoxmail_engine::cmd::calendar_settings::MailboxHours {
             email: rig.app.session.mailbox.accounts.first().map(|a| a.email.clone()).unwrap(),
             days: vec![Weekday::Sun; 5000],
             start: u16::MAX,
@@ -8846,7 +8841,7 @@ mod tests {
             offset: Some(i32::MIN),
         });
         every_view(&mut rig);
-        rig.app.session.prefs.mailbox_hours = Some(mailcraft_engine::cmd::calendar_settings::MailboxHours {
+        rig.app.session.prefs.mailbox_hours = Some(thoxmail_engine::cmd::calendar_settings::MailboxHours {
             email: rig.app.session.mailbox.accounts.first().map(|a| a.email.clone()).unwrap(),
             days: vec![Weekday::Sun],
             start: 1439,

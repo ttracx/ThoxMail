@@ -4,17 +4,17 @@
 //! for it. An Exchange server gives a new sync state with every answer, also when nothing changed,
 //! and goes on answering for the older ones: a mailbox opened again with an older one reads a
 //! little again, and neither misses mail nor has any twice. Whole runs, against
-//! `mailcraft-ews`'s stand-in giving a new state each time, and pieces made by hand.
+//! `thoxmail-ews`'s stand-in giving a new state each time, and pieces made by hand.
 
 use std::sync::atomic::AtomicBool;
 
-use mailcraft_ews::standin::{AUTHORIZATION, StandIn, block_on};
-use mailcraft_ews::{Client, Secret, sync_mail};
-use mailcraft_model::Mailbox;
-use mailcraft_model::sync::{
+use serde_json::json;
+use thoxmail_ews::standin::{AUTHORIZATION, StandIn, block_on};
+use thoxmail_ews::{Client, Secret, sync_mail};
+use thoxmail_model::Mailbox;
+use thoxmail_model::sync::{
     ChangeOutcome, EwsFolderDeltas, EwsMessagePage, FolderChange, FolderChangeDone, GraphFolder, GraphMessage, ServerMessage,
 };
-use serde_json::json;
 
 use super::*;
 
@@ -92,19 +92,19 @@ struct Disk(std::path::PathBuf);
 
 impl Disk {
     fn new(name: &str) -> Disk {
-        let dir = std::env::temp_dir().join(format!("mailcraft-ews-unchanged-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("thoxmail-ews-unchanged-{}-{name}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         Disk(dir)
     }
 
     fn save(&self, s: &mut Session) {
-        crate::store::save(&self.0.join("mailbox.mailcraft"), &s.mailbox).unwrap();
+        crate::store::save(&self.0.join("mailbox.thoxmail"), &s.mailbox).unwrap();
         s.dirty = false;
     }
 
     /// The program started again: the mailbox as the file has it.
     fn open(&self) -> Session {
-        Session::at(crate::store::open(&self.0.join("mailbox.mailcraft")).unwrap().mailbox, NOW, 0)
+        Session::at(crate::store::open(&self.0.join("mailbox.thoxmail")).unwrap().mailbox, NOW, 0)
     }
 }
 
@@ -309,7 +309,7 @@ fn the_folder_list_is_saved_when_it_brought_something() {
 #[test]
 fn a_change_the_server_refused_is_saved_as_done_with() {
     let (mut s, account) = listed();
-    s.mailbox.queued.push(mailcraft_model::Queued::DeleteFolder { account, id: "F7".into(), shown: Default::default() });
+    s.mailbox.queued.push(thoxmail_model::Queued::DeleteFolder { account, id: "F7".into(), shown: Default::default() });
     let change = FolderChange::Delete { id: "F7".into(), shown: Default::default() };
     let done = FolderChangeDone { change, outcome: ChangeOutcome::Refused { why: "no".into() } };
     assert!(marks(&mut s, EwsMailResult { changes: vec![done], ..piece(account) }));

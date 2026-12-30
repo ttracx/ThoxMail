@@ -6,8 +6,8 @@
 //! The people and hosts are invented.
 
 use egui_kittest::kittest::Queryable;
-use mailcraft_engine::agent::{Class, Verdict};
-use mailcraft_model::Body;
+use thoxmail_engine::agent::{Class, Verdict};
+use thoxmail_model::Body;
 
 use super::*;
 
@@ -207,7 +207,7 @@ fn an_appointments_link_is_cleaned_and_the_meeting_is_joined_as_its_server_gave_
         .unwrap()["id"]
         .as_u64()
         .unwrap();
-    app.session.mailbox.event_mut(event).unwrap().online = Some(mailcraft_model::OnlineMeeting { join_url: join.into(), ..Default::default() });
+    app.session.mailbox.event_mut(event).unwrap().online = Some(thoxmail_model::OnlineMeeting { join_url: join.into(), ..Default::default() });
     app.execute("ui.dialog", json!({"name": "editEvent", "id": event})).unwrap();
     let mut harness = window(app, (1280.0, 1100.0));
     let at = harness.get_by_label("shop.example/offer?id=7").rect().center();
@@ -236,7 +236,7 @@ fn a_contacts_web_page_is_cleaned() {
 #[test]
 fn an_agent_changes_the_setting_only_with_the_owners_yes() {
     let (app, _) = app();
-    let verdict = mailcraft_engine::agent::check(&app.session, "ui.removeTrackingCodes", &json!({"value": false}), &[]);
+    let verdict = thoxmail_engine::agent::check(&app.session, "ui.removeTrackingCodes", &json!({"value": false}), &[]);
     assert!(matches!(verdict, Verdict::Ask(Class::Settings, _)));
 }
 
@@ -245,7 +245,7 @@ fn an_agent_changes_the_setting_only_with_the_owners_yes() {
 #[test]
 fn every_link_of_an_invitation_is_left_alone() {
     let (mut app, id) = app();
-    app.session.mailbox.message_mut(id).unwrap().attachments.push(mailcraft_model::Attachment {
+    app.session.mailbox.message_mut(id).unwrap().attachments.push(thoxmail_model::Attachment {
         name: "invite.ics".into(),
         mime: "text/calendar".into(),
         data: std::sync::Arc::new(b"BEGIN:VCALENDAR\r\nMETHOD:REQUEST\r\nEND:VCALENDAR\r\n".to_vec()),
@@ -346,7 +346,7 @@ fn the_owners_signature_preview_is_left_alone() {
 #[test]
 fn the_quote_of_an_invitation_is_left_alone() {
     let (mut app, id) = app();
-    app.session.mailbox.message_mut(id).unwrap().attachments.push(mailcraft_model::Attachment {
+    app.session.mailbox.message_mut(id).unwrap().attachments.push(thoxmail_model::Attachment {
         name: "invite.ics".into(),
         mime: "text/calendar".into(),
         ..Default::default()
@@ -439,7 +439,7 @@ fn blob_named(dir: &std::path::Path, bytes: &[u8]) -> Option<String> {
 fn a_link_of_an_original_whose_text_is_on_disk_is_still_the_originals() {
     let (mut app, id) = app();
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("kept.mailcraft");
+    let path = dir.path().join("kept.thoxmail");
     // Long enough to be kept beside the mailbox file, where saving writes it under its hash.
     let html = format!("<p><a href=\"{}\">offer</a></p><p>{}</p>", WRITTEN.replace('&', "&amp;"), "words ".repeat(400));
     let body = &mut app.session.mailbox.message_mut(id).unwrap().body;
@@ -454,9 +454,9 @@ fn a_link_of_an_original_whose_text_is_on_disk_is_still_the_originals() {
     }
     let message = app.session.mailbox.message_mut(id).unwrap();
     message.body.html = None;
-    message.kept = Some(Box::new(mailcraft_model::KeptBody {
-        html: Some(mailcraft_model::ContentRef { sha256, len: html.len() as u64 }),
-        text_hash: mailcraft_model::text_hash(&message.body.text),
+    message.kept = Some(Box::new(thoxmail_model::KeptBody {
+        html: Some(thoxmail_model::ContentRef { sha256, len: html.len() as u64 }),
+        text_hash: thoxmail_model::text_hash(&message.body.text),
         ..Default::default()
     }));
     app.execute("mail.reply", json!({"id": id})).unwrap();

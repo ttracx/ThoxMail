@@ -9,7 +9,7 @@ on:
     - cron: '23 4 * * 3'
   pull_request:
     paths:
-      - 'apps/mailcraft-web/**'
+      - 'apps/thoxmail-web/**'
       - 'packaging/web/**'
       - 'packaging/ci/serve-web.py'
       - 'packaging/ci/zap-rules.tsv'

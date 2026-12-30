@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! #2868: the message list can say the whole date of each, always.
 
-use mailcraft_engine::Session;
 use serde_json::json;
+use thoxmail_engine::Session;
 
 use super::{list_date, mail_label};
 use crate::i18n::{Lang, RestoreLanguage, set_current, set_region};
@@ -14,7 +14,7 @@ const NOW: i64 = 1_791_993_600;
 #[test]
 fn the_message_list_says_the_whole_date_when_the_owner_wants_it() {
     let _language = RestoreLanguage::hold();
-    let mut s = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let mut s = Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0);
     let account = s.mailbox.accounts_in_order()[0].id;
     let ages = [0, 2 * 86_400, 30 * 86_400, 400 * 86_400];
     let mut said = |lang: Lang, dates: &str, clock: &str| {

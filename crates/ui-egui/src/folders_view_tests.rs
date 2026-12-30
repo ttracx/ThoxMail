@@ -6,16 +6,16 @@
 //! module.
 
 use egui::PointerButton;
-use mailcraft_engine::Module;
-use mailcraft_model::{Calendar, Rights};
 use serde_json::json;
+use thoxmail_engine::Module;
+use thoxmail_model::{Calendar, Rights};
 
 use crate::nav::ON_THIS_COMPUTER;
 use crate::people_view::testing::{self, Window};
 
 /// The sample, with a second calendar kept on this computer, hidden, and Mail in front.
 fn window() -> (Window, u64) {
-    let mut mailbox = mailcraft_engine::sample::mailbox(testing::now(), 0);
+    let mut mailbox = thoxmail_engine::sample::mailbox(testing::now(), 0);
     let id = mailbox.alloc_id();
     mailbox.calendars.push(Calendar { id, name: "Birthdays".into(), visible: false, rights: Rights::Edit, ..Calendar::default() });
     let mut w = testing::window_on(mailbox, "view.mail");
@@ -110,12 +110,12 @@ fn a_row_opens_its_module_on_it() {
     let r = w.state().hit.rect("folderContacts", 0).unwrap();
     testing::click(&mut w, r.center(), PointerButton::Primary, 1);
     let s = &w.state().session;
-    assert_eq!((s.view.module, s.view.people_account), (Module::People, mailcraft_model::AccountChoice::Here));
+    assert_eq!((s.view.module, s.view.people_account), (Module::People, thoxmail_model::AccountChoice::Here));
     folders(&mut w);
     let r = w.state().hit.rect("folderTasks", 0).unwrap();
     testing::click(&mut w, r.center(), PointerButton::Primary, 1);
     let s = &w.state().session;
-    assert_eq!((s.view.module, s.view.task_account), (Module::Tasks, mailcraft_model::AccountChoice::Here));
+    assert_eq!((s.view.module, s.view.task_account), (Module::Tasks, thoxmail_model::AccountChoice::Here));
 }
 
 /// A calendar's row picks it, as a click on its name in Calendar does: it is the one worked in,
@@ -180,11 +180,11 @@ fn hiding_the_pane_leaves_the_folders_view() {
 /// called Contacts, never Calendar.
 #[test]
 fn contacts_folders_are_named_and_ordered_as_in_people() {
-    use mailcraft_model::contact_sync::{ContactFolder, FolderOwner};
+    use thoxmail_model::contact_sync::{ContactFolder, FolderOwner};
     let (mut w, _) = window();
     let s = &mut w.state_mut().session;
     let account = s.mailbox.accounts[0].id;
-    s.mailbox.accounts[0].kind = mailcraft_model::AccountKind::Jmap;
+    s.mailbox.accounts[0].kind = thoxmail_model::AccountKind::Jmap;
     let mut add = |name: &str, remote: &str, owner: FolderOwner| {
         let id = s.mailbox.alloc_id();
         s.mailbox.contact_folders.push(ContactFolder { id, account, name: name.into(), remote: remote.into(), owner, ..Default::default() });
@@ -232,10 +232,10 @@ fn ctrl_6_opens_it() {
     assert!(w.state().session.view.folder_list, "the Folders view");
 }
 
-/// The pictures for the pull request, in both themes, when `MAILCRAFT_SHOTS_DIR` names a folder.
+/// The pictures for the pull request, in both themes, when `THOXMAIL_SHOTS_DIR` names a folder.
 #[test]
 fn shots() {
-    let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") else { return };
+    let Ok(dir) = std::env::var("THOXMAIL_SHOTS_DIR") else { return };
     let dir = std::path::Path::new(&dir);
     let (mut w, _) = window();
     folders(&mut w);

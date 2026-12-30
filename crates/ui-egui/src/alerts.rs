@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Desktop Alerts (R7.1): a notification MailCraft asks the operating system to show while it
+//! Desktop Alerts (R7.1): a notification ThoxMail asks the operating system to show while it
 //! runs, for a reminder falling due, for new mail in an Inbox of the owner's own accounts, and
 //! for a message held in an Outbox.
 //!
@@ -9,14 +9,14 @@
 //! - New mail is told of only while the window is not in front, once a Send/Receive is over (new
 //!   mail here whole whose rules wait to read its text, once they have run, possibly during a
 //!   later Send/Receive, or after two minutes though they haven't, #2144): what
-//!   arrived is the engine's answer ([`mailcraft_engine::arrivals`]: never an account's first
+//!   arrived is the engine's answer ([`thoxmail_engine::arrivals`]: never an account's first
 //!   download, mail a rule moved away, Junk E-mail or other folders, a shared mailbox, mail
 //!   already read). A rule that shows a desktop alert has one for the mail it acted on, in
 //!   whichever folder of its account it put it, even with the switch for new mail off (#566);
 //!   and for mail it could tell of only once it was fetched whole, once that download is over
 //!   (the next frame with no Send/Receive under way), unless the run that brought it told of it
 //!   already (since the window opened: what was told isn't kept).
-//! - A message newly held in an Outbox (#3140: MailCraft can't tell whether it went, or it was
+//! - A message newly held in an Outbox (#3140: ThoxMail can't tell whether it went, or it was
 //!   refused, and it waits for the owner) is told of while the window is not in front, once, also
 //!   across restarts ([`crate::UiState::held_told`]); one seen held with the window in front, or
 //!   with the alerts off, isn't told of later. It goes with the switch for new mail and the
@@ -29,7 +29,7 @@
 //!   characters or characters that show nothing (bidirectional overrides, zero-width marks,
 //!   tags), cut to [`NAME_CHARS`] and [`SUBJECT_CHARS`].
 //! - The window asks the host to show them ([`AlertHost`], [`crate::Services::alert`]); there is
-//!   none in the browser, the command line or the tests, and then nothing is shown. MailCraft
+//!   none in the browser, the command line or the tests, and then nothing is shown. ThoxMail
 //!   plays no sound of its own: sound and Do Not Disturb are the system's.
 //! - A click on one, where the system says so, brings the window in front and opens the message
 //!   (a reminder's: the reminders window). The host hands back only the window's own number for
@@ -40,11 +40,11 @@
 
 use std::collections::{HashSet, VecDeque};
 
-use mailcraft_engine::arrivals::{self, Arrival, InboxMark};
-use mailcraft_engine::cmd::view::Reminder;
-use mailcraft_model::Id;
 use serde::Serialize;
 use serde_json::{Value, json};
+use thoxmail_engine::arrivals::{self, Arrival, InboxMark};
+use thoxmail_engine::cmd::view::Reminder;
+use thoxmail_model::Id;
 
 use crate::MailApp;
 
@@ -105,16 +105,16 @@ pub struct DesktopAlert {
     pub opens: Opens,
 }
 
-/// Why the system won't show MailCraft's alerts, as far as the host can tell
+/// Why the system won't show ThoxMail's alerts, as far as the host can tell
 /// ([`AlertHost::trouble`]). Said beside the switches in File › Options.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AlertTrouble {
     /// Windows: this copy wasn't installed by the `.msi`, so Windows doesn't know it as a program
     /// that may show notifications.
     NotInstalled,
-    /// macOS: this copy doesn't run from the MailCraft app.
+    /// macOS: this copy doesn't run from the ThoxMail app.
     OutsideApp,
-    /// The owner (or an organisation's policy) turned MailCraft's notifications off in the
+    /// The owner (or an organisation's policy) turned ThoxMail's notifications off in the
     /// system's settings.
     TurnedOff,
     /// Linux and the BSDs: no notification service answers on the desktop.
@@ -128,10 +128,10 @@ impl AlertTrouble {
         let reason = match self {
             AlertTrouble::NotInstalled => tlc!(
                 "why desktop alerts can't be shown",
-                "this copy of MailCraft wasn't installed with its installer (.msi), so Windows doesn't know it."
+                "this copy of ThoxMail wasn't installed with its installer (.msi), so Windows doesn't know it."
             ),
-            AlertTrouble::OutsideApp => tlc!("why desktop alerts can't be shown", "this copy doesn't run from the MailCraft app."),
-            AlertTrouble::TurnedOff => return tl!("Desktop alerts are turned off for MailCraft in System Settings.").to_string(),
+            AlertTrouble::OutsideApp => tlc!("why desktop alerts can't be shown", "this copy doesn't run from the ThoxMail app."),
+            AlertTrouble::TurnedOff => return tl!("Desktop alerts are turned off for ThoxMail in System Settings.").to_string(),
             AlertTrouble::NoService => tlc!("why desktop alerts can't be shown", "no notification service answers on this desktop."),
         };
         crate::i18n::with_reason(tl!("Desktop alerts can't be shown"), reason)
@@ -206,7 +206,7 @@ pub struct State {
     activation: Option<String>,
     /// Messages fetched whole after the run that brought them, which a rule showing a desktop
     /// alert acted on then (#566), with the opening of the mailbox they are of
-    /// ([`mailcraft_engine::Session::openings`]); at most [`arrivals::MOST`].
+    /// ([`thoxmail_engine::Session::openings`]); at most [`arrivals::MOST`].
     later: Option<(u64, Vec<Id>)>,
     /// Of the messages a run's end told of, those whose rules still waited for them to be fetched
     /// whole, with the opening of their mailbox: a rule's alert once they are isn't a second one.
@@ -216,14 +216,14 @@ pub struct State {
     /// New mail a run's end held back because its rules still wait to run on mail that is here
     /// whole, with the opening of its mailbox and when each was first held (#2144): told of once
     /// its rules have run, or after [`HELD_FOR`]. At most [`arrivals::MOST`].
-    held: Option<(u64, Vec<(Id, mailcraft_time::Stopwatch)>)>,
+    held: Option<(u64, Vec<(Id, thoxmail_time::Stopwatch)>)>,
     /// How long mail is held instead of [`HELD_FOR`].
     #[cfg(test)]
     held_for: Option<std::time::Duration>,
     /// The mailbox opening and revision whose Outboxes were last looked at for held messages.
     outbox_seen: Option<(u64, u64)>,
     /// When the host last refused the alert for a held message: tried again [`HELD_RETRY`] on.
-    outbox_refused: Option<mailcraft_time::Stopwatch>,
+    outbox_refused: Option<thoxmail_time::Stopwatch>,
     /// How many held messages are looked after instead of [`HELD_KEPT`], and how long a refused
     /// alert waits instead of [`HELD_RETRY`].
     #[cfg(test)]
@@ -238,7 +238,7 @@ pub struct State {
 /// line of plain text, without control characters (a line break or a tab becomes a space) or
 /// characters that show nothing (bidirectional overrides and isolates, zero-width marks, tags),
 /// spaces run together, at most `max` characters with an ellipsis where it was cut.
-pub use mailcraft_names::shown as clean;
+pub use thoxmail_names::shown as clean;
 
 /// An alert to be shown, before it has its number.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -374,7 +374,7 @@ fn held(app: &mut MailApp, ctx: &egui::Context) {
     let ids = app.session.held_in_outbox();
     let mb = &app.session.mailbox;
     // (With its date: another mailbox's message of the same number is another message.)
-    let waiting: Vec<_> = ids.iter().rev().filter_map(|&id| mb.message(id)).filter(|m| !mailcraft_model::held_for_moving_in(&m.held)).collect();
+    let waiting: Vec<_> = ids.iter().rev().filter_map(|&id| mb.message(id)).filter(|m| !thoxmail_model::held_for_moving_in(&m.held)).collect();
     let still: HashSet<(Id, i64)> = waiting.iter().map(|m| (m.id, m.date)).collect();
     app.ui.held_told.retain(|one| still.contains(one));
     let told: HashSet<(Id, i64)> = app.ui.held_told.iter().copied().collect();
@@ -405,7 +405,7 @@ fn held(app: &mut MailApp, ctx: &egui::Context) {
         app.alerts.outbox_refused = None;
         app.ui.held_told.extend(fresh.into_iter().map(|(id, _, date)| (id, date)));
     } else {
-        app.alerts.outbox_refused = Some(mailcraft_time::Stopwatch::start());
+        app.alerts.outbox_refused = Some(thoxmail_time::Stopwatch::start());
         ctx.request_repaint_after(retry);
     }
 }
@@ -568,7 +568,7 @@ fn slot_for<T: Default>(slot: &mut Option<(u64, T)>, opening: u64) -> &mut T {
 fn hold(app: &mut MailApp, opening: u64, mut held: Vec<Id>) -> Vec<Id> {
     let stored = slot_for(&mut app.alerts.held, opening);
     let over = held.split_off(arrivals::MOST.saturating_sub(stored.len()).min(held.len()));
-    let since = mailcraft_time::Stopwatch::start();
+    let since = thoxmail_time::Stopwatch::start();
     stored.extend(held.into_iter().map(|id| (id, since)));
     over
 }
@@ -710,7 +710,7 @@ pub(crate) fn options(app: &mut MailApp, ui: &mut egui::Ui, t: &crate::theme::To
     let mut mail = app.ui.alert_new_mail;
     if ui
         .checkbox(&mut mail, tl!("Show a desktop alert when new mail arrives"))
-        .on_hover_text(tl!("Only while MailCraft isn't the window in front, and only for the Inboxes of your own accounts."))
+        .on_hover_text(tl!("Only while ThoxMail isn't the window in front, and only for the Inboxes of your own accounts."))
         .changed()
     {
         let _ = app.run("ui.desktopAlerts", json!({"newMail": mail}));

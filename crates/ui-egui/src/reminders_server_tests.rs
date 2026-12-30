@@ -3,13 +3,13 @@
 //! The reminders window's Dismiss and Snooze, told to the server that keeps a Microsoft
 //! account's events (#2860), and never by an agent. Everyone and everything is invented.
 
-use mailcraft_engine::Session;
-use mailcraft_engine::cmd::remote::apply_events;
-use mailcraft_model::remote::{EventsDownload, RemoteEvent};
-use mailcraft_model::remote_reminders::ReminderDo;
-use mailcraft_model::{Id, Mailbox};
-use mailcraft_time::{Date, DateTime, Timestamp};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_engine::cmd::remote::apply_events;
+use thoxmail_model::remote::{EventsDownload, RemoteEvent};
+use thoxmail_model::remote_reminders::ReminderDo;
+use thoxmail_model::{Id, Mailbox};
+use thoxmail_time::{Date, DateTime, Timestamp};
 
 use crate::{MailApp, Services};
 

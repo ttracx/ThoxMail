@@ -31,8 +31,8 @@
 
 use std::time::{Duration, Instant};
 
-use mailcraft_model::provider::{self, Discovered, FoundServer, Via};
-use mailcraft_model::{Security, Server};
+use thoxmail_model::provider::{self, Discovered, FoundServer, Via};
+use thoxmail_model::{Security, Server};
 
 use crate::NetError;
 use crate::autoconfig;

@@ -30,22 +30,22 @@
 
 use std::sync::mpsc::Receiver;
 
-use mailcraft_engine::cmd::remote;
-use mailcraft_host::calendar_job::{self, CalendarAnswer, CalendarAuth, CalendarJobs, CalendarPolled};
-use mailcraft_model::Id;
-use mailcraft_model::sync::Tokens;
 use serde_json::{Value, json};
+use thoxmail_engine::cmd::remote;
+use thoxmail_host::calendar_job::{self, CalendarAnswer, CalendarAuth, CalendarJobs, CalendarPolled};
+use thoxmail_model::Id;
+use thoxmail_model::sync::Tokens;
 
 use crate::{CalendarCheckRequest, CalendarCheckResult, GraphResult, MailApp, now_ms};
 
 // How often the calendar is asked for, how long a change waits, how long the server is left alone
 // after a job that came to nothing, the stretch asked for and what is remembered between looks are
-// the engine's ([`mailcraft_engine::sync_driver::calendar`]); this keeps the jobs on the host.
-pub(crate) use mailcraft_engine::sync_driver::consent_wait;
-use mailcraft_engine::sync_driver::{AroundRefused, CalendarCame, CalendarFacts, CalendarPlan, CalendarTaken, Pacing, Start, calendar_every_ms};
+// the engine's ([`thoxmail_engine::sync_driver::calendar`]); this keeps the jobs on the host.
+pub(crate) use thoxmail_engine::sync_driver::consent_wait;
+use thoxmail_engine::sync_driver::{AroundRefused, CalendarCame, CalendarFacts, CalendarPlan, CalendarTaken, Pacing, Start, calendar_every_ms};
 
 /// The calendar's jobs on the host, in the window: the handles only. What is remembered of
-/// keeping the calendar current is in the session ([`mailcraft_engine::Session::driver`]).
+/// keeping the calendar current is in the session ([`thoxmail_engine::Session::driver`]).
 #[derive(Default)]
 pub(crate) struct CalendarSync {
     /// The job in flight, kept by the host's driver of it ([`CalendarJobs`]).
@@ -53,14 +53,14 @@ pub(crate) struct CalendarSync {
     /// A check of an account's calendar connection that the host is making, and the account as
     /// it was when the check started.
     check_rx: Option<(Id, u64, Receiver<CalendarCheckResult>)>,
-    check_signer: Option<mailcraft_model::Account>,
+    check_signer: Option<thoxmail_model::Account>,
     /// The account the job in flight is for and the account whose sign-in it runs on (a shared
     /// mailbox and its owner; otherwise the same account twice), as they were when the job
     /// started: an answer that comes after either changed is not taken (#2328).
-    job_signer: Option<(mailcraft_model::Account, mailcraft_model::Account)>,
+    job_signer: Option<(thoxmail_model::Account, thoxmail_model::Account)>,
     /// The stretches of each account's calendar that calendars in windows of their own asked for,
     /// and when (milliseconds): two on the same days ask once.
-    asked: std::collections::HashMap<(Id, (mailcraft_time::Timestamp, mailcraft_time::Timestamp)), f64>,
+    asked: std::collections::HashMap<(Id, (thoxmail_time::Timestamp, thoxmail_time::Timestamp)), f64>,
 }
 
 impl CalendarSync {
@@ -125,7 +125,7 @@ impl MailApp {
 
     /// [`calendar_tick`](Self::calendar_tick) at `now` (milliseconds), with the window in front
     /// or not. Whether a job was started. (Public for a host's tests, which have no window.)
-    /// What is due is the engine's to say ([`mailcraft_engine::Session::calendar_due`]); this
+    /// What is due is the engine's to say ([`thoxmail_engine::Session::calendar_due`]); this
     /// starts the job on the host, and tells the owner.
     pub fn calendar_tick_at(&mut self, focused: bool, now: f64) -> bool {
         self.session.driver.calendar.clock = now;
@@ -156,7 +156,7 @@ impl MailApp {
     /// it, and it never starts while another job is at work or while something waits to go up
     /// (that goes first, in a job of its own). The answer is taken in like any other
     /// ([`poll_calendar`](Self::poll_calendar)). Why not, when it can't be asked now.
-    pub(crate) fn calendar_job_around(&mut self, account: Id, day: mailcraft_time::Date) -> Result<(), String> {
+    pub(crate) fn calendar_job_around(&mut self, account: Id, day: thoxmail_time::Date) -> Result<(), String> {
         if self.services.graph.is_none() {
             return Err(tl!("This build can't reach the account's calendar.").to_string());
         }
@@ -247,7 +247,7 @@ impl MailApp {
     /// (the rule an edit of the account goes by, [`MailApp::same_sign_in_identity`]). A job that
     /// started before the owner changed its servers or its sign-in, or removed it, ran on what was
     /// let go of: its answer and its tokens are not this account's any more (#2328).
-    fn signs_in_as_when_started(&self, before: Option<&mailcraft_model::Account>) -> bool {
+    fn signs_in_as_when_started(&self, before: Option<&thoxmail_model::Account>) -> bool {
         before.is_some_and(|before| self.session.mailbox.account(before.id).is_some_and(|after| Self::same_sign_in_identity(before, after)))
     }
 
@@ -283,7 +283,7 @@ impl MailApp {
             refusals_as_failures(&mut result);
         }
         // A shared mailbox's calendars (#70): their own token, and their own permission.
-        let shared = self.session.mailbox.account(account).is_some_and(mailcraft_model::Account::is_shared);
+        let shared = self.session.mailbox.account(account).is_some_and(thoxmail_model::Account::is_shared);
         if result.consent_needed {
             log::info!("calendar, account {account}: {}", consent_wait(shared));
         }
@@ -300,7 +300,7 @@ impl MailApp {
         // Somebody else's sign-in: the host refused the answer whole (nothing of it is taken in and
         // its token is not kept); the owner is told who to sign in as, as for any sign-in (#103).
         if let Some(foreign) = &foreign {
-            let shared = self.session.mailbox.account(account).is_some_and(mailcraft_model::Account::is_shared);
+            let shared = self.session.mailbox.account(account).is_some_and(thoxmail_model::Account::is_shared);
             let signer = if shared { self.session.mailbox.owner_of(account).map(|o| o.id) } else { Some(account) };
             errors.push(self.say_signed_in_as_other(signer.unwrap_or(account), &foreign.signed_in_as));
         }
@@ -383,7 +383,7 @@ impl MailApp {
             held.refresh = tokens.refresh;
             return;
         }
-        let now = mailcraft_time::now();
+        let now = thoxmail_time::now();
         self.graph_tokens.insert(account, Tokens { expires_at: tokens.expires_at.clamp(now, now.saturating_add(86_400)), ..tokens });
     }
 
@@ -446,14 +446,14 @@ impl MailApp {
         let Some(owner) = account.and_then(|id| self.session.mailbox.account(id)).cloned() else {
             return Err(tl!("No account signs in with Microsoft").to_string());
         };
-        let Some(oauth) = owner.oauth.clone().filter(|o| o.provider == mailcraft_model::OAuthProvider::Microsoft) else {
+        let Some(oauth) = owner.oauth.clone().filter(|o| o.provider == thoxmail_model::OAuthProvider::Microsoft) else {
             return Err(tl!("This account doesn't sign in with Microsoft").to_string());
         };
         if self.job_busy().blocks(Start::CalendarCheck, owner.id) {
             return Err(tl!("The calendar is being updated: try again in a moment.").to_string());
         }
         let account = owner.id;
-        let access = self.graph_tokens.get(&account).filter(|t| t.fresh(mailcraft_time::now())).map(|t| t.access.clone()).unwrap_or_default();
+        let access = self.graph_tokens.get(&account).filter(|t| t.fresh(thoxmail_time::now())).map(|t| t.access.clone()).unwrap_or_default();
         let kept = self.tokens.get(&account).map(|t| t.refresh.clone()).filter(|r| !r.is_empty());
         let refresh = kept.or_else(|| self.remembered("refresh", owner.id)).unwrap_or_default();
         if access.is_empty() && refresh.is_empty() {
@@ -566,7 +566,7 @@ impl MailApp {
                 tl!("The test appointment is gone again. Nothing else in the calendar was read or changed.").to_string()
             } else {
                 tl!(
-                    "The test appointment (\"MailCraft connection check\", a year from today) could not be deleted: please delete it in the calendar. Nothing else was read or changed."
+                    "The test appointment (\"ThoxMail connection check\", a year from today) could not be deleted: please delete it in the calendar. Nothing else was read or changed."
                 )
                 .to_string()
             });
@@ -605,8 +605,8 @@ impl MailApp {
     pub(crate) fn take_in_calendar_list(
         &mut self,
         account: Id,
-        calendars: Option<&mailcraft_model::remote::CalendarsDownload>,
-        categories: Option<&mailcraft_model::remote::CategoriesDownload>,
+        calendars: Option<&thoxmail_model::remote::CalendarsDownload>,
+        categories: Option<&thoxmail_model::remote::CategoriesDownload>,
         extras_missing: bool,
         errors: &mut Vec<String>,
     ) {
@@ -617,7 +617,7 @@ impl MailApp {
 
     /// The working hours the mailbox has set came with a job (for a host's tests).
     #[cfg(test)]
-    pub(crate) fn take_in_mailbox_hours(&mut self, account: Id, hours: &mailcraft_engine::cmd::calendar_settings::MailboxHours) {
+    pub(crate) fn take_in_mailbox_hours(&mut self, account: Id, hours: &thoxmail_engine::cmd::calendar_settings::MailboxHours) {
         self.session.mailbox_hours_in(account, hours);
     }
 
@@ -643,8 +643,8 @@ impl MailApp {
 /// isn't taken for sent. (A new event needs no such word: one is never taken for sent, its token
 /// tells the server's copy.)
 fn refusals_as_failures(result: &mut GraphResult) {
-    use mailcraft_model::contact_sync::ContactResult;
-    use mailcraft_model::remote::EventResult;
+    use thoxmail_model::contact_sync::ContactResult;
+    use thoxmail_model::remote::EventResult;
     for outcome in result.uploaded.iter_mut().flat_map(|u| u.outcomes.iter_mut()).filter(|o| o.result == EventResult::Denied) {
         outcome.result = EventResult::Failed;
     }
@@ -661,13 +661,13 @@ pub(crate) mod testing {
     use std::collections::HashSet;
     use std::sync::{Arc, Mutex, mpsc};
 
-    use mailcraft_model::remote::{
+    use serde_json::json;
+    use thoxmail_model::remote::{
         ContactsDownload, EventChangeKind, EventOp, EventOutcome, EventResult, EventsDownload, EventsUploaded, RemoteEvent, RemoteEventKind,
     };
-    use mailcraft_model::sync::Tokens;
-    use mailcraft_model::{Id, Response};
-    use mailcraft_time::DateTime;
-    use serde_json::json;
+    use thoxmail_model::sync::Tokens;
+    use thoxmail_model::{Id, Response};
+    use thoxmail_time::DateTime;
 
     use crate::{GraphRequest, GraphResult, MailApp};
 
@@ -700,7 +700,7 @@ pub(crate) mod testing {
         /// The owner agreed to everything but the optional extra.
         pub extras_missing: bool,
         /// The working hours its mailbox has set.
-        pub hours: Option<mailcraft_engine::cmd::calendar_settings::MailboxHours>,
+        pub hours: Option<thoxmail_engine::cmd::calendar_settings::MailboxHours>,
         /// What it says to every change instead of making it.
         pub say: Option<EventResult>,
         /// The mail it sent to other people, as a real server would on being told these
@@ -786,7 +786,7 @@ pub(crate) mod testing {
                     (outcome.online, outcome.error) = (Some(false), "the stand-in has no Teams".into());
                 } else {
                     let join_url = format!("https://teams.example.org/l/meetup-join/{}", event.id);
-                    event.online = Some(mailcraft_model::OnlineMeeting { provider, join_url: join_url.clone() });
+                    event.online = Some(thoxmail_model::OnlineMeeting { provider, join_url: join_url.clone() });
                     (outcome.online, outcome.join_url) = (Some(true), join_url);
                 }
             };
@@ -986,7 +986,7 @@ pub(crate) mod testing {
                 out.tokens = Some(Tokens {
                     access: "graph-tok".into(),
                     refresh: "ref-2".into(),
-                    expires_at: mailcraft_time::now() + 3600,
+                    expires_at: thoxmail_time::now() + 3600,
                     ..Default::default()
                 });
             }
@@ -996,9 +996,9 @@ pub(crate) mod testing {
                 let reminders = changes
                     .reminders
                     .iter()
-                    .map(|action| mailcraft_model::remote_reminders::ReminderOutcome {
+                    .map(|action| thoxmail_model::remote_reminders::ReminderOutcome {
                         action: action.clone(),
-                        result: mailcraft_model::remote::EventResult::Done,
+                        result: thoxmail_model::remote::EventResult::Done,
                         ..Default::default()
                     })
                     .collect();
@@ -1063,7 +1063,7 @@ pub(crate) mod testing {
             json!({"email": "avery@mail.example", "auth": "oauth2", "provider": "microsoft", "incoming": {"host": "imap.mail.example"}}),
         );
         let id = added.unwrap()["id"].as_u64().unwrap();
-        let fresh = Tokens { access: "graph-tok".into(), refresh: "ref".into(), expires_at: mailcraft_time::now() + 3600, ..Default::default() };
+        let fresh = Tokens { access: "graph-tok".into(), refresh: "ref".into(), expires_at: thoxmail_time::now() + 3600, ..Default::default() };
         app.tokens.insert(id, fresh.clone());
         app.graph_tokens.insert(id, fresh);
         id

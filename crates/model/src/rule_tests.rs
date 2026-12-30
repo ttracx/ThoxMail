@@ -116,7 +116,7 @@ fn words(w: &[&str]) -> Vec<String> {
 #[test]
 fn one_word_is_written_as_before_and_several_as_a_list() {
     // As a rule of #566's first part has it, and as it is still written with one word: an
-    // earlier MailCraft reads it.
+    // earlier ThoxMail reads it.
     let before = r#"{"type":"subjectContains","value":"invoice"}"#;
     let one: Condition = serde_json::from_str(before).unwrap();
     assert_eq!(one, Condition::SubjectContains(words(&["invoice"])));
@@ -244,24 +244,24 @@ fn the_header_sensitivity_size_and_kind_of_a_message_are_read() {
 }
 
 #[test]
-fn a_header_rule_reads_the_headers_mail_came_with_and_not_mailcrafts_own() {
+fn a_header_rule_reads_the_headers_mail_came_with_and_not_thoxmails_own() {
     // As a .pst import and a copy put on a server leave them: lines the mail wasn't sent with,
     // which the server's own rule never sees.
     let m = Message {
         headers: vec![
-            ("X-MailCraft-Pst-Item".into(), "5a110e93c0ffee00c0ffee00c0ffee00:00200024".into()),
-            ("x-mailcraft-place".into(), "pst-marker".into()),
+            ("X-ThoxMail-Pst-Item".into(), "5a110e93c0ffee00c0ffee00c0ffee00:00200024".into()),
+            ("x-thoxmail-place".into(), "pst-marker".into()),
             ("X-Mailer".into(), "Harbor Mail 3".into()),
         ],
         ..Default::default()
     };
-    for word in ["pst", "mailcraft", "00200024", "marker"] {
+    for word in ["pst", "thoxmail", "00200024", "marker"] {
         assert!(!Condition::HeaderContains(words(&[word])).matches(&m), "{word}");
     }
     assert!(Condition::HeaderContains(words(&["harbor"])).matches(&m));
     // A name too short to be one of ours, or with a letter outside ASCII where ours has its
     // dash, is read as it came.
-    let odd = Message { headers: vec![("X-MailCraft".into(), "plain".into()), ("X-MailCraft\u{e9}x".into(), "accent".into())], ..Default::default() };
+    let odd = Message { headers: vec![("X-ThoxMail".into(), "plain".into()), ("X-ThoxMail\u{e9}x".into(), "accent".into())], ..Default::default() };
     assert!(Condition::HeaderContains(words(&["plain"])).matches(&odd) && Condition::HeaderContains(words(&["accent"])).matches(&odd));
 }
 
@@ -297,8 +297,8 @@ fn a_header_word_in_other_letters_is_found_whatever_the_case() {
 }
 
 #[test]
-fn a_text_rule_doesnt_read_mailcrafts_note_in_place_of_a_message_too_large_to_download() {
-    // As `mailcraft-net` keeps such a message: its header, and a note in place of its text.
+fn a_text_rule_doesnt_read_thoxmails_note_in_place_of_a_message_too_large_to_download() {
+    // As `thoxmail-net` keeps such a message: its header, and a note in place of its text.
     let note = format!(
         "{NOT_DOWNLOADED_NOTE} it is 60 MB on the server. The message itself, with anything attached to it, is still on the server. Read it there on the web.\n"
     );

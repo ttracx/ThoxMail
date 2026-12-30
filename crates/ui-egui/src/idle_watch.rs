@@ -37,9 +37,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use mailcraft_engine::sync_driver::SignInFor;
-use mailcraft_model::sync::{IdleEnd, IdleNote, JmapMailRequest, SyncRequest};
-use mailcraft_model::{AccountKind, Id};
+use thoxmail_engine::sync_driver::SignInFor;
+use thoxmail_model::sync::{IdleEnd, IdleNote, JmapMailRequest, SyncRequest};
+use thoxmail_model::{AccountKind, Id};
 
 use crate::MailApp;
 use crate::jmap_mail::JmapJob;
@@ -59,7 +59,7 @@ pub(crate) struct IdleWatches {
     keys: HashMap<Id, u64>,
     /// The JMAP secret each running watch signed in with (memory only), so that a refusal forgets
     /// that one and keeps one typed since (#2555 review).
-    used: HashMap<Id, mailcraft_model::secret::Secret>,
+    used: HashMap<Id, thoxmail_model::secret::Secret>,
     /// When (the session's clock, seconds) an account may be watched again, and, for a JMAP account,
     /// what its watch was started with: once its server, its address or its secret change, the wait
     /// is over.
@@ -248,13 +248,13 @@ impl MailApp {
         {
             return Vec::new();
         }
-        let watched = |a: &&mailcraft_model::Account| match a.kind {
+        let watched = |a: &&thoxmail_model::Account| match a.kind {
             // (Not while its server turns the sign-in away: only rounds try that, and once one is let
             // in the account is watched again, #2804.)
             AccountKind::Imap => self.services.idle.is_some() && a.incoming.is_some() && self.session.may_sign_in(a.id, SignInFor::Watch),
             // (One whose server turned its secret down waits for the owner, as its runs do.)
             AccountKind::Jmap => self.services.jmap_push.is_some() && a.jmap.is_some() && !self.jmap_refused.contains(&a.id),
-            // An Exchange server account (its server's notifications, `mailcraft_ews::events`): not one
+            // An Exchange server account (its server's notifications, `thoxmail_ews::events`): not one
             // its server turned down, and not an online archive, which its owner's watch stands for.
             AccountKind::Exchange => {
                 self.services.idle.is_some()
@@ -318,7 +318,7 @@ impl MailApp {
             return Some(request);
         }
         if a.oauth.is_some() {
-            let token = self.tokens.get(&account).filter(|t| t.fresh_for(mailcraft_time::now(), 600))?;
+            let token = self.tokens.get(&account).filter(|t| t.fresh_for(thoxmail_time::now(), 600))?;
             request.access_token = token.access.clone();
         } else {
             request.password = self.mail_password(account, SignInFor::Watch).filter(|p| !p.is_empty())?;

@@ -13,9 +13,9 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-use mailcraft_model::contact_sync::ContactField;
-use mailcraft_model::remote::RemoteContact;
-use mailcraft_model::{Contact, Labeled, PostalAddress};
+use thoxmail_model::contact_sync::ContactField;
+use thoxmail_model::remote::RemoteContact;
+use thoxmail_model::{Contact, Labeled, PostalAddress};
 
 use crate::card::{ServerCard, read_card};
 use crate::lines::{ContentLine, Lines, fold};

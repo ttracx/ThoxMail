@@ -5,15 +5,15 @@
 //! seal, and Details that open beneath it (who signed, the certificate's fingerprint, issuer and
 //! dates, and that revocation wasn't checked); and the seal on the message's row in the list.
 //!
-//! What the check finds is the engine's ([`mailcraft_engine::Session::digital_signature`]):
+//! What the check finds is the engine's ([`thoxmail_engine::Session::digital_signature`]):
 //! this only shows it, or that a large message is still being checked ([`crate::signature_checks`]). The signer's name and addresses come from the certificate in the message:
 //! data, shown cut short, never as ours.
 
 use egui::{Color32, Sense, Ui, vec2};
-use mailcraft_model::Message;
-use mailcraft_model::digital_signature::{Coverage, DigitalSignature, SignatureFormat, Verdict, Why};
-use mailcraft_time::{DateTime, Timestamp};
 use serde_json::json;
+use thoxmail_model::Message;
+use thoxmail_model::digital_signature::{Coverage, DigitalSignature, SignatureFormat, Verdict, Why};
+use thoxmail_time::{DateTime, Timestamp};
 
 use super::Place;
 use super::remote::notice;
@@ -61,22 +61,22 @@ fn why_said(why: Why) -> &'static str {
         }
         Why::Altered => tl!("What you see isn't what was signed: treat it with care."),
         Why::WeakAlgorithm => tl!("It uses an algorithm that's no longer safe."),
-        Why::UnknownAlgorithm => tl!("It uses an algorithm MailCraft doesn't know."),
+        Why::UnknownAlgorithm => tl!("It uses an algorithm ThoxMail doesn't know."),
         Why::NoPublicKey => tl!("The signer's Public key (certificate) isn't in the message or kept on this computer."),
         Why::KeyRevoked => tl!("The signer's key was revoked by its owner."),
         Why::KeyExpired => tl!("The signer's key had expired when the message was signed."),
         Why::NotASigningKey => tl!("The key that made it isn't one that may sign."),
         Why::SignatureExpired => tl!("The Digital signature has expired."),
         Why::Unreadable => tl!("The Digital signature can't be read."),
-        Why::NoOriginal => tl!("The message was downloaded before MailCraft kept the bytes it came as. Check Again downloads them."),
-        Why::TooMuch => tl!("There's more in this Digital signature than MailCraft checks for one message."),
+        Why::NoOriginal => tl!("The message was downloaded before ThoxMail kept the bytes it came as. Check Again downloads them."),
+        Why::TooMuch => tl!("There's more in this Digital signature than ThoxMail checks for one message."),
     }
 }
 
 /// Who signed, as Details says it: the name as names are shown (#454) beside the first four
 /// addresses that show something, each whole (#2842: the line wraps), the addresses alone when
 /// the name shows nothing.
-pub(super) fn signed_by(s: &mailcraft_model::digital_signature::Signer) -> String {
+pub(super) fn signed_by(s: &thoxmail_model::digital_signature::Signer) -> String {
     let addresses: Vec<String> = s.addresses.iter().map(|a| whole(a)).filter(|a| !a.is_empty()).take(4).collect();
     let name = short(&s.name);
     match (name.is_empty(), addresses.is_empty()) {
@@ -88,7 +88,7 @@ pub(super) fn signed_by(s: &mailcraft_model::digital_signature::Signer) -> Strin
 
 /// Who signed, as the bar's one line says it: the first address that shows something, its end
 /// kept (#2842), else the name, as names are shown (#454).
-pub(super) fn signer_said(s: &mailcraft_model::digital_signature::Signer) -> String {
+pub(super) fn signer_said(s: &thoxmail_model::digital_signature::Signer) -> String {
     s.addresses.iter().map(|a| short_address(a)).find(|a| !a.is_empty()).unwrap_or_else(|| short(&s.name))
 }
 
@@ -275,8 +275,7 @@ fn details(app: &mut MailApp, ui: &mut Ui, d: &DigitalSignature, m: &Message, t:
     if !d.revocation_checked {
         line(ui, tl!("Revocation:"), tl!("Revocation not checked."));
     }
-    let file =
-        app.session.digital_signature_part(m.id).and_then(|i| m.attachments.get(i).map(|a| (i, mailcraft_engine::opening::file_name(&a.name))));
+    let file = app.session.digital_signature_part(m.id).and_then(|i| m.attachments.get(i).map(|a| (i, thoxmail_engine::opening::file_name(&a.name))));
     if let Some((index, name)) = file
         && m.id != 0
     {

@@ -33,7 +33,7 @@ fn mbox(messages: impl IntoIterator<Item = usize>) -> String {
 
 /// A mailbox kept in a file in `dir`.
 fn kept(dir: &Temp) -> Session {
-    let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), now(), 0);
+    let mut s = Session::at(thoxmail_model::Mailbox::with_local_account("", ""), now(), 0);
     s.run("file.save", &json!({"path": dir.mailbox()})).unwrap();
     s
 }
@@ -80,7 +80,7 @@ fn a_file_larger_than_what_is_held_comes_in_whole_with_its_content_on_disk() {
     let back = crate::io::open_path(&dir.mailbox()).unwrap();
     assert_eq!(back.messages.len(), 40);
     for (i, m) in back.messages.values().enumerate() {
-        let want = mailcraft_mime_model::parse_fetched(message(i).replace("\n>From ", "\nFrom ").as_bytes());
+        let want = thoxmail_mime_model::parse_fetched(message(i).replace("\n>From ", "\nFrom ").as_bytes());
         assert_eq!((&m.subject, &m.body, m.all_headers()), (&want.subject, &want.body, want.all_headers()));
         assert!(m.body.text.contains("\nFrom here on it is quoted."), "{:?}", m.body.text);
         assert_eq!(*m.attachments[0].data, noise(i as u64, 3_000));
@@ -99,7 +99,7 @@ fn a_file_past_512_mb_is_not_refused_for_its_size() {
     let path = path.display().to_string();
     assert!(job(&kept(&dir), &path, &path, None).is_ok());
     // Where there is nowhere to put its content, it is, before it is read, with what to do.
-    let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), now(), 0);
+    let mut s = Session::at(thoxmail_model::Mailbox::with_local_account("", ""), now(), 0);
     let e = s.run("file.import", &json!({"path": path})).unwrap_err().to_string();
     assert!(e.contains("larger than 512 MB") && e.contains("save the mailbox"), "{e}");
 }
@@ -247,7 +247,7 @@ fn room_taken_meanwhile_takes_nothing_in_and_leaves_nothing_on_disk() {
     let mut s = kept(&dir);
     store::TEST_ITEMS.set(store::items_of(&s.mailbox) + 20);
     waiting(&dir, &mut s);
-    s.mailbox.add_contact(mailcraft_model::Contact::default());
+    s.mailbox.add_contact(thoxmail_model::Contact::default());
     refused(&dir, &mut s, 0, "changed while the file was read");
     // With the room it had when the reading started, it comes in.
     s.mailbox.contacts.clear();
@@ -283,7 +283,7 @@ fn content_of_a_message_that_came_in_meanwhile_does_not_stay_on_disk() {
     let dir = Temp::new("mbox-meanwhile");
     let mut s = kept(&dir);
     waiting(&dir, &mut s);
-    let mut other = mailcraft_mime_model::parse_fetched(message(3).as_bytes());
+    let mut other = thoxmail_mime_model::parse_fetched(message(3).as_bytes());
     other.attachments.clear();
     other.body.text = "Short.".into();
     other.folder = s.staged_mbox.as_ref().unwrap().folder;
@@ -298,7 +298,7 @@ fn content_of_a_message_that_came_in_meanwhile_does_not_stay_on_disk() {
 fn a_file_grown_past_what_memory_takes_before_it_is_read_is_refused() {
     let dir = Temp::new("mbox-unsaved");
     let path = write(&dir, &mbox(0..2));
-    let s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), now(), 0);
+    let s = Session::at(thoxmail_model::Mailbox::with_local_account("", ""), now(), 0);
     let job = job(&s, &path, &path, None).unwrap();
     // (A hole: no gigabyte is written.)
     std::fs::OpenOptions::new().write(true).open(&path).unwrap().set_len(crate::io::MAX_FILE + 1).unwrap();
@@ -332,11 +332,11 @@ fn a_mailbox_moved_meanwhile_takes_nothing_in() {
     let job = job(&s, &path, &path, None).unwrap().with_caps(small);
     let progress = Arc::new(Progress::default());
     s.mbox_reading = Arc::downgrade(&progress);
-    let e = s.run("file.save", &json!({"path": dir.0.join("elsewhere.mailcraft")})).unwrap_err().to_string();
+    let e = s.run("file.save", &json!({"path": dir.0.join("elsewhere.thoxmail")})).unwrap_err().to_string();
     assert!(e.contains("being imported"), "{e}");
     let read = read(job, &progress).unwrap();
     drop(progress);
-    s.run("file.save", &json!({"path": dir.0.join("elsewhere.mailcraft")})).unwrap();
+    s.run("file.save", &json!({"path": dir.0.join("elsewhere.thoxmail")})).unwrap();
     s.staged_mbox = Some(read);
     let e = s.run("file.import", &json!({"staged": true})).unwrap_err().to_string();
     assert!(e.contains("moved to another file"), "{e}");

@@ -7,7 +7,7 @@ use crate::sync::{ClearMarker, MAX_CLEAR_MARKERS, MAX_MARKER_LEN};
 use crate::*;
 
 fn marker(n: usize) -> String {
-    format!("mailcraft-draft-ab12cd34ef567890-7-{n:x}")
+    format!("thoxmail-draft-ab12cd34ef567890-7-{n:x}")
 }
 
 fn kept(account: Id, n: usize) -> ClearMarker {
@@ -54,7 +54,7 @@ fn markers_a_file_shouldnt_hold_go_before_the_cap_is_counted() {
         kept(ada, 100),
         ClearMarker { marker: String::new(), ..kept(ada, 201) },
         kept(ada, 101),
-        ClearMarker { marker: "mailcraft draft".into(), ..kept(ada, 202) },
+        ClearMarker { marker: "thoxmail draft".into(), ..kept(ada, 202) },
         kept(ada, 30),
         ClearMarker { marker: "a".repeat(MAX_MARKER_LEN + 1), ..kept(ada, 203) },
         kept(bob, 101),

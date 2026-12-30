@@ -27,11 +27,11 @@ use super::as_the_window_has_it;
 
 use std::sync::mpsc::Receiver;
 
-use mailcraft_engine::Session;
-use mailcraft_engine::agent::Class;
-use mailcraft_engine::model::{Event, Freq, Id, Mailbox, Recurrence};
-use mailcraft_engine::time::{Date, DateTime};
 use serde_json::{Value, json};
+use thoxmail_engine::Session;
+use thoxmail_engine::agent::Class;
+use thoxmail_engine::model::{Event, Freq, Id, Mailbox, Recurrence};
+use thoxmail_engine::time::{Date, DateTime};
 
 use crate::agent_gate::answer;
 use crate::control::{ControlRequest, Outcome};
@@ -61,7 +61,7 @@ struct Ids {
 }
 
 fn calendar() -> (Mailbox, Ids) {
-    let mut mb = mailcraft_engine::sample::mailbox(NOW, 0);
+    let mut mb = thoxmail_engine::sample::mailbox(NOW, 0);
     let local = mb.default_calendar().expect("the sample mailbox has a local calendar");
     let (series, kickoff, review, unrelated) = {
         let mut add = |title: &str, start: DateTime, minutes: i64, recurrence: Option<Recurrence>| -> Id {

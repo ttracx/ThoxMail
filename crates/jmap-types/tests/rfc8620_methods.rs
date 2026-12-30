@@ -8,12 +8,12 @@
 
 mod support;
 
-use mailcraft_jmap_types::{
+use serde_json::{Value, json};
+use support::round_trip;
+use thoxmail_jmap_types::{
     ChangesRequest, ChangesResponse, Filter, FilterOperator, GetRequest, GetResponse, Operator, QueryChangesRequest, QueryChangesResponse,
     QueryRequest, QueryResponse, SetRequest, SetResponse,
 };
-use serde_json::{Value, json};
-use support::round_trip;
 
 #[test]
 fn query_with_an_or_filter() {

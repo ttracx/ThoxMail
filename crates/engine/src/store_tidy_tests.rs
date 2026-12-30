@@ -223,7 +223,7 @@ fn a_mailbox_whose_encryption_was_turned_off_opens_without_a_question() {
         save(&path, &mb).unwrap();
         let sealed = Sealed::new();
         sealed.encrypt(&path);
-        fs::copy(&path, t.0.join("mailbox.mailcraft.damaged-17")).unwrap();
+        fs::copy(&path, t.0.join("mailbox.thoxmail.damaged-17")).unwrap();
         if step == 0 {
             turn_off(&path).unwrap();
         } else {
@@ -272,7 +272,7 @@ fn a_copy_that_turns_up_during_a_conversion_stops_it() {
     let path = t.file();
     let mb = secret_mailbox(4);
     save(&path, &mb).unwrap();
-    let late = t.0.join("mailbox.mailcraft.damaged-18");
+    let late = t.0.join("mailbox.thoxmail.damaged-18");
     let (from, to) = (path.clone(), late.clone());
     convert::BEFORE_SWITCH.set(Some(Box::new(move || assert!(fs::copy(from, to).is_ok()))));
     assert_eq!(turn_on(&Sealed::new(), &path).unwrap_err().to_string(), convert::UNSHOWN);
@@ -286,11 +286,11 @@ fn which_copies_lean_on_the_mailboxs_folder_is_known() {
     let path = t.file();
     save(&path, &secret_mailbox(2)).unwrap();
     for (name, leans) in [
-        ("mailbox.mailcraft.format1", false),
-        ("mailbox (backup 2026-10-16).mailcraft", false),
-        ("mailbox.mailcraft.before-0.9.0", true),
-        ("mailbox.mailcraft.damaged-17", true),
-        ("mailbox.mailcraft.changed-17", true),
+        ("mailbox.thoxmail.format1", false),
+        ("mailbox (backup 2026-10-16).thoxmail", false),
+        ("mailbox.thoxmail.before-0.9.0", true),
+        ("mailbox.thoxmail.damaged-17", true),
+        ("mailbox.thoxmail.changed-17", true),
     ] {
         assert_eq!(convert::leans_on_folder(&path, &t.0.join(name)), leans, "{name}");
     }
@@ -304,11 +304,11 @@ fn a_damaged_encrypted_copy_is_not_said_to_be_in_the_clear() {
     save(&path, &secret_mailbox(2)).unwrap();
     let mut bytes = seal::MAGIC.to_vec();
     bytes.extend([0xff; 40]);
-    fs::write(t.0.join("mailbox.mailcraft.damaged-17"), bytes).unwrap();
+    fs::write(t.0.join("mailbox.thoxmail.damaged-17"), bytes).unwrap();
     assert!(convert::plain_copies(&path).is_empty());
 }
 
-/// Every file MailCraft writes beside a mailbox, by the path it is opened by or by a link to it: once
+/// Every file ThoxMail writes beside a mailbox, by the path it is opened by or by a link to it: once
 /// it is encrypted, each is gone, encrypted, or told.
 #[test]
 fn whatever_is_written_beside_a_mailbox_is_encrypted_removed_or_told() {
@@ -320,7 +320,7 @@ fn whatever_is_written_beside_a_mailbox_is_encrypted_removed_or_told() {
             save(&real, &mb).unwrap();
             let path = if linked {
                 fs::create_dir_all(t.0.join("links")).unwrap();
-                let link = t.0.join("links/post.mailcraft");
+                let link = t.0.join("links/post.thoxmail");
                 if !super::super::link(&real, &link) {
                     continue;
                 }
@@ -339,13 +339,13 @@ fn whatever_is_written_beside_a_mailbox_is_encrypted_removed_or_told() {
             drop(docs);
             crate::dav_raw::settle();
             let (dir, stem) = (path.parent().unwrap(), path.file_stem().unwrap().to_string_lossy().into_owned());
-            save_single(&dir.join(format!("{stem} (backup 2026-10-16).mailcraft")), &mb).unwrap();
+            save_single(&dir.join(format!("{stem} (backup 2026-10-16).thoxmail")), &mb).unwrap();
             let report = dir.join("a import report 2026-10-16T09-00-00Z.txt");
-            fs::write(&report, format!("MailCraft: import of the .pst file a.pst \n{}\n", SECRETS[0])).unwrap();
+            fs::write(&report, format!("ThoxMail: import of the .pst file a.pst \n{}\n", SECRETS[0])).unwrap();
             for aside in ["format1", "damaged-17", "changed-17", "before-0.9.0"] {
-                fs::copy(&real, t.0.join(format!("mailbox.mailcraft.{aside}"))).unwrap();
+                fs::copy(&real, t.0.join(format!("mailbox.thoxmail.{aside}"))).unwrap();
             }
-            fs::write(t.0.join("mailbox.mailcraft.1-ab-2.tmp"), SECRETS[2]).unwrap();
+            fs::write(t.0.join("mailbox.thoxmail.1-ab-2.tmp"), SECRETS[2]).unwrap();
             let sealed = Sealed::new();
             assert_eq!(convert::plain_copies(&path).len(), 6, "{linked}");
             if step == 0 {
@@ -358,8 +358,8 @@ fn whatever_is_written_beside_a_mailbox_is_encrypted_removed_or_told() {
             assert_nothing_in_the_clear(&t.0, &mb);
             assert_eq!(convert::in_the_clear(&path), Vec::<PathBuf>::new());
             // What is there all the same is told, each time it is looked for.
-            fs::write(&report, format!("MailCraft: import of the .pst file a.pst \n{}\n", SECRETS[0])).unwrap();
-            save(&dir.join("other.mailcraft"), &Mailbox::with_local_account("Nobody", "nobody@example.org")).unwrap();
+            fs::write(&report, format!("ThoxMail: import of the .pst file a.pst \n{}\n", SECRETS[0])).unwrap();
+            save(&dir.join("other.thoxmail"), &Mailbox::with_local_account("Nobody", "nobody@example.org")).unwrap();
             assert_eq!(convert::in_the_clear(&path), [report], "{linked} {step}");
         }
     }
@@ -371,7 +371,7 @@ fn what_a_tidying_after_a_crash_could_not_remove_is_told() {
     let t = Temp::new("tidy-told");
     let path = t.file();
     save(&path, &secret_mailbox(4)).unwrap();
-    let copy = t.0.join("mailbox.mailcraft.format1");
+    let copy = t.0.join("mailbox.thoxmail.format1");
     fs::copy(&path, &copy).unwrap();
     let sealed = Sealed::new();
     stopped_at(7, || turn_on(&sealed, &path));
@@ -401,7 +401,7 @@ fn a_missing_body_is_no_reason_to_have_no_copy() {
     fs::remove_file(blob_path(&blob_dir(&path), &html.hash).unwrap().1).unwrap();
     clear_cache();
     let opened = open_for_window(&path, &OpenProgress::default()).unwrap();
-    let copy = t.0.join("mailbox (backup 2026-10-16).mailcraft");
+    let copy = t.0.join("mailbox (backup 2026-10-16).thoxmail");
     save_copy(&path, &copy, &opened.mailbox).unwrap();
     assert!(sealed_id(&copy).unwrap().is_some());
     clear_cache();
@@ -562,7 +562,7 @@ fn a_note_that_cannot_be_written_locks_nobody_out() {
 fn a_mailbox_whose_name_is_not_text_is_not_encrypted() {
     use std::os::unix::ffi::OsStrExt;
     let t = Temp::new("tidy-no-text");
-    let path = t.0.join(std::ffi::OsStr::from_bytes(b"post\xff.mailcraft"));
+    let path = t.0.join(std::ffi::OsStr::from_bytes(b"post\xff.thoxmail"));
     save(&path, &secret_mailbox(2)).unwrap();
     let before = fs::read(&path).unwrap();
     assert_eq!(turn_on(&Sealed::new(), &path).unwrap_err().to_string(), convert::UNNAMEABLE);
@@ -701,7 +701,7 @@ fn an_encrypted_copy_that_arrives_as_encryption_is_turned_off_keeps_its_content(
     save(&path, &mb).unwrap();
     let sealed = Sealed::new();
     sealed.encrypt(&path);
-    let late = t.0.join("mailbox.mailcraft.damaged-18");
+    let late = t.0.join("mailbox.thoxmail.damaged-18");
     let (from, to) = (path.clone(), late.clone());
     convert::BEFORE_SWITCH.set(Some(Box::new(move || assert!(fs::copy(from, to).is_ok()))));
     let done = turn_off(&path).unwrap();
@@ -780,11 +780,11 @@ fn a_backup_beside_a_link_is_not_forgotten_when_the_file_is_opened_itself() {
     let mb = secret_mailbox(4);
     save(&real, &mb).unwrap();
     fs::create_dir_all(t.0.join("links")).unwrap();
-    let link = t.0.join("links/post.mailcraft");
+    let link = t.0.join("links/post.thoxmail");
     if !super::super::link(&real, &link) {
         return;
     }
-    let backup = t.0.join("links/post (backup 2026-10-16).mailcraft");
+    let backup = t.0.join("links/post (backup 2026-10-16).thoxmail");
     save_single(&backup, &mb).unwrap();
     let sealed = Sealed::new();
     stopped_at(7, || turn_on(&sealed, &link));
@@ -806,13 +806,13 @@ fn a_note_that_names_another_place_leads_nowhere() {
     Sealed::new().encrypt(&path);
     let dir = t.0.join("elsewhere");
     fs::create_dir_all(&dir).unwrap();
-    let other = dir.join("other.mailcraft");
+    let other = dir.join("other.thoxmail");
     save(&other, &mb).unwrap();
-    save_single(&dir.join("other (backup 2026-10-16).mailcraft"), &mb).unwrap();
-    let link = dir.join("away.mailcraft");
+    save_single(&dir.join("other (backup 2026-10-16).thoxmail"), &mb).unwrap();
+    let link = dir.join("away.thoxmail");
     let _ = super::super::link(&other, &link);
-    save_single(&dir.join("away (backup 2026-10-16).mailcraft"), &mb).unwrap();
-    let lines: String = [other.as_path(), link.as_path(), Path::new("elsewhere/other.mailcraft"), Path::new(r"\\server.example\share\a.mailcraft")]
+    save_single(&dir.join("away (backup 2026-10-16).thoxmail"), &mb).unwrap();
+    let lines: String = [other.as_path(), link.as_path(), Path::new("elsewhere/other.thoxmail"), Path::new(r"\\server.example\share\a.thoxmail")]
         .iter()
         .map(|p| format!("link {}\n", p.display()))
         .collect();
@@ -827,15 +827,15 @@ fn a_report_that_names_a_mailbox_renamed_since_is_told() {
     let t = Temp::new("tidy-renamed");
     let path = t.file();
     save(&path, &secret_mailbox(2)).unwrap();
-    save(&t.0.join("other.mailcraft"), &Mailbox::with_local_account("Nobody", "nobody@example.org")).unwrap();
+    save(&t.0.join("other.thoxmail"), &Mailbox::with_local_account("Nobody", "nobody@example.org")).unwrap();
     let report = |name: &str, of: &str| {
         let file = t.0.join(format!("{name} import report 2026-10-16T09-00-00Z.txt"));
-        fs::write(&file, format!("MailCraft: import of the .pst file {name}.pst \n{}\nMailbox file: {of}\n", SECRETS[0])).unwrap();
+        fs::write(&file, format!("ThoxMail: import of the .pst file {name}.pst \n{}\nMailbox file: {of}\n", SECRETS[0])).unwrap();
         file
     };
-    let renamed = report("a", "before.mailcraft");
-    let theirs = report("b", "other.mailcraft");
-    let made_up = report("c", "../mailbox.mailcraft");
+    let renamed = report("a", "before.thoxmail");
+    let theirs = report("b", "other.thoxmail");
+    let made_up = report("c", "../mailbox.thoxmail");
     let told = [renamed.clone(), made_up.clone()];
     assert_eq!(convert::unsure_reports(&path), told);
     let done = Sealed::new().encrypt(&path);

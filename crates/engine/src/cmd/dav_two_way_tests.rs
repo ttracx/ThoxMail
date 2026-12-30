@@ -3,8 +3,8 @@
 //! Whether changes go to an account's calendar and contacts servers is the owner's word for that
 //! account (#209), and what a server without versions of its events is changed with: nothing.
 
-use mailcraft_model::Id;
 use serde_json::json;
+use thoxmail_model::Id;
 
 use super::dav_sync_tests::{COLLECTION, apply, change, listing, read};
 use crate::Session;
@@ -56,7 +56,7 @@ fn no_command_turns_sending_on() {
     assert!(s.sends_calendar_changes(id) && !s.sends_contact_changes(id));
     // As an earlier version's file has it, or one with something else there.
     for file in [json!({"calendarHomes": [HOME]}), json!({"calendarHomes": [HOME], "sendCalendars": "yes", "sendContacts": 1})] {
-        let d: mailcraft_model::DavServer = serde_json::from_value(file).unwrap();
+        let d: thoxmail_model::DavServer = serde_json::from_value(file).unwrap();
         assert_eq!(d.sending_unasked(), (true, false));
     }
 }
@@ -105,7 +105,7 @@ fn an_undo_brings_no_yes_to_another_place() {
     let (mut s, id) = session(false);
     yes(&mut s, id);
     let now = s.mailbox.clone();
-    let undone = |change: &dyn Fn(&mut mailcraft_model::Account)| {
+    let undone = |change: &dyn Fn(&mut thoxmail_model::Account)| {
         let mut accounts = vec![now.account(id).unwrap().clone()];
         change(&mut accounts[0]);
         crate::undo::dav_sending_stays(&mut accounts, &now);
@@ -157,10 +157,10 @@ fn a_change_that_waits_on_a_weak_etag_ends_with_a_copy() {
     let e = s.mailbox.events.values().find(|e| e.title == "Theirs").unwrap().id;
     let mut base = (**s.mailbox.events.get(&e).unwrap()).clone();
     base.origin.change_key = "W/\"7\"".into();
-    *s.mailbox.event_mut(e).unwrap() = mailcraft_model::Event { title: "Mine".into(), ..base.clone() };
-    s.mailbox.event_changes.push(mailcraft_model::remote::EventChange {
+    *s.mailbox.event_mut(e).unwrap() = thoxmail_model::Event { title: "Mine".into(), ..base.clone() };
+    s.mailbox.event_changes.push(thoxmail_model::remote::EventChange {
         account: id,
-        kind: mailcraft_model::remote::EventChangeKind::Update,
+        kind: thoxmail_model::remote::EventChangeKind::Update,
         event: e,
         remote: format!("{COLLECTION}a.ics"),
         base: Some(Box::new(base)),
@@ -178,7 +178,7 @@ fn the_copy_has_room_where_every_calendar_is_a_servers() {
     let (mut s, id) = session(false);
     let dir = std::env::temp_dir().join(format!("mc-dav-room-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    s.path = Some(dir.join("box.mailcraft"));
+    s.path = Some(dir.join("box.thoxmail"));
     apply(&mut s, id, Some(listing()), vec![read(vec![change("a.ics", "\"7\"", &event("Theirs"))], true, true, "t")]);
     s.mailbox.calendars.retain(|c| !c.origin.id.is_empty());
     let e = s.mailbox.events.values().find(|e| e.title == "Theirs").unwrap().id;
@@ -203,7 +203,7 @@ fn filed(name: &str, etag: &str) -> (Filed, Session, Id, Id) {
     let dir = std::env::temp_dir().join(format!("mc-dav-two-way-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    s.path = Some(dir.join("box.mailcraft"));
+    s.path = Some(dir.join("box.thoxmail"));
     apply(&mut s, id, Some(listing()), vec![read(vec![change("a.ics", etag, &event("Theirs"))], true, true, "t")]);
     crate::dav_raw::settle();
     let e = s.mailbox.events.values().find(|e| e.title == "Theirs").unwrap().id;
@@ -214,7 +214,7 @@ fn filed(name: &str, etag: &str) -> (Filed, Session, Id, Id) {
 fn asked(s: &mut Session, id: Id) -> (String, Vec<String>) {
     s.clock.now = Some(s.now() + 3_600);
     let answer = s.run("sync.davRequest", &json!({"account": id})).unwrap();
-    let ask: mailcraft_model::DavAsk = serde_json::from_value(answer["ask"].clone()).unwrap();
+    let ask: thoxmail_model::DavAsk = serde_json::from_value(answer["ask"].clone()).unwrap();
     let c = ask.collections.iter().find(|c| c.href == COLLECTION).unwrap();
     (c.sync_token.clone(), c.known.iter().map(|k| k.href.clone()).collect())
 }
@@ -365,7 +365,7 @@ fn what_was_said_is_kept_with_the_mailbox() {
     s.run("edit.undo", &json!({})).unwrap();
     let kept = said_before(&s);
     assert_eq!((kept.len(), kept[0].1.len(), kept[0].1[58].as_str(), kept[0].1[59].len()), (1, 60, "line 69", 1_000));
-    let read: mailcraft_model::Mailbox = serde_json::from_value(serde_json::to_value(&s.mailbox).unwrap()).unwrap();
+    let read: thoxmail_model::Mailbox = serde_json::from_value(serde_json::to_value(&s.mailbox).unwrap()).unwrap();
     assert_eq!(read.dav_said, s.mailbox.dav_said);
     s.mailbox.dav_said[0].lines = vec!["y".repeat(9_000); 500];
     assert_eq!((said_before(&s)[0].1.len(), said_before(&s)[0].1[0].len()), (60, 1_000));

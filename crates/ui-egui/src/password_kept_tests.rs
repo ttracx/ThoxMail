@@ -1,15 +1,15 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! A password is remembered as soon as the server has let the Send/Receive in, not only when the
-//! whole run ends with no problem (#802): a run with a problem in one folder, or one that MailCraft
+//! whole run ends with no problem (#802): a run with a problem in one folder, or one that ThoxMail
 //! is closed during, keeps it all the same. A sign-in refused in the run still forgets it.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, mpsc};
 
-use mailcraft_engine::Session;
-use mailcraft_model::sync::{EwsFolderDeltas, EwsMailResult, EwsMessagePage, SignInNo, SyncRequest, SyncResult, SyncStage, SyncStep};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::sync::{EwsFolderDeltas, EwsMailResult, EwsMessagePage, SignInNo, SyncRequest, SyncResult, SyncStage, SyncStep};
 
 use crate::{MailApp, SecretStore, Services};
 
@@ -28,7 +28,7 @@ impl SecretStore for Store {
     fn get(&self, key: &str) -> Option<String> {
         self.kept.lock().unwrap().get(key).cloned()
     }
-    fn set(&self, key: &str, secret: &str) -> Result<(), mailcraft_host::SecretError> {
+    fn set(&self, key: &str, secret: &str) -> Result<(), thoxmail_host::SecretError> {
         *self.writes.lock().unwrap() += 1;
         self.kept.lock().unwrap().insert(key.to_string(), secret.to_string());
         Ok(())
@@ -48,7 +48,7 @@ impl Store {
 type Pipe<T> = Arc<Mutex<Option<mpsc::Sender<T>>>>;
 
 fn app(store: &Store) -> MailApp {
-    let mut a = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut a = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     a.autosave = false;
     a.services.secrets = Some(Arc::new(store.clone()));
     a
@@ -74,7 +74,7 @@ fn imap_run(store: &Store) -> (MailApp, u64, Pipe<SyncResult>) {
 }
 
 /// A piece at `stage` with `errors`; one that names a refused sign-in says so itself, as
-/// `mailcraft-net` does (the window never reads it from the words, #1556).
+/// `thoxmail-net` does (the window never reads it from the words, #1556).
 fn piece(account: u64, stage: SyncStage, errors: &[&str]) -> SyncResult {
     let refused = errors.iter().any(|e| e.contains("refused the sign-in"));
     let errors = errors.iter().map(|e| e.to_string()).collect();
@@ -118,7 +118,7 @@ fn an_imap_password_is_kept_once_the_server_lets_the_run_in_whatever_comes_after
         assert_eq!((kept(&a, &store, id).as_deref(), store.writes()), (Some(typed), writes));
     }
 
-    // MailCraft closed during the first download: the next start finds the password.
+    // ThoxMail closed during the first download: the next start finds the password.
     let store = Store::default();
     let (mut a, id, pipe) = imap_run(&store);
     send(&mut a, &pipe, piece(id, SyncStage::Listed, &[]));
@@ -377,11 +377,11 @@ fn own_outgoing_run(store: &Store) -> (MailApp, u64, Pipe<SyncResult>) {
     let id = added.unwrap()["id"].as_u64().unwrap();
     a.execute("account.edit", json!({"id": id, "outgoingOwnSignIn": true, "outgoingUsername": "relay@mail.example"})).unwrap();
     a.adopt_outgoing_password(id, "relay-secret".into());
-    let outbox = a.session.mailbox.folder_of_kind(id, mailcraft_model::FolderKind::Outbox).unwrap();
-    let waiting = mailcraft_model::Message {
+    let outbox = a.session.mailbox.folder_of_kind(id, thoxmail_model::FolderKind::Outbox).unwrap();
+    let waiting = thoxmail_model::Message {
         account: id,
         folder: outbox,
-        to: vec![mailcraft_model::Address::new("Bob", "bob@example.org")],
+        to: vec![thoxmail_model::Address::new("Bob", "bob@example.org")],
         subject: "Waiting".into(),
         ..Default::default()
     };
@@ -473,8 +473,8 @@ fn a_sign_in_that_says_nothing_of_the_password_keeps_it_and_waits() {
     assert!(app.session.sign_in_waits(id, false));
     // A download on its own that is told the same, alike.
     app.session.end_sign_in_wait(id, false);
-    let answer = mailcraft_model::sync::GraphFetchResult { account: id, sign_in_unclear: no(why, false), ..Default::default() };
-    app.fetch_sign_in_refused(&answer, mailcraft_engine::sync_driver::SignInFor::Background);
+    let answer = thoxmail_model::sync::GraphFetchResult { account: id, sign_in_unclear: no(why, false), ..Default::default() };
+    app.fetch_sign_in_refused(&answer, thoxmail_engine::sync_driver::SignInFor::Background);
     assert!(app.passwords.contains_key(&id) && app.session.sign_in_waits(id, false));
 }
 
@@ -782,7 +782,7 @@ fn r3_a_round_by_itself_does_not_open_the_password_box_over_a_message_being_writ
     assert!(app.dialog.is_none(), "{:?}", app.dialog.as_ref().map(|d| d.name()));
 }
 
-/// The box says that MailCraft keeps the password, which may be good. The owner types another there,
+/// The box says that ThoxMail keeps the password, which may be good. The owner types another there,
 /// a wrong one: is the kept one still there after?
 #[test]
 fn r3_a_wrong_password_typed_in_the_box_does_not_cost_the_kept_one() {
@@ -818,9 +818,9 @@ impl SecretStore for R4Locked {
     fn get(&self, _: &str) -> Option<String> {
         None
     }
-    fn set(&self, _: &str, _: &str) -> Result<(), mailcraft_host::SecretError> {
+    fn set(&self, _: &str, _: &str) -> Result<(), thoxmail_host::SecretError> {
         *self.0.lock().unwrap() += 1;
-        Err(mailcraft_host::SecretError::Refused)
+        Err(thoxmail_host::SecretError::Refused)
     }
     fn delete(&self, _: &str) {}
 }

@@ -5,7 +5,7 @@
 //! To, Cc and Bcc lines show each person so too, beside the address. The people are made up.
 
 use egui_kittest::kittest::Queryable as _;
-use mailcraft_model::{Address, Message};
+use thoxmail_model::{Address, Message};
 
 use super::{app_with, message, select, window};
 
@@ -34,7 +34,7 @@ fn a_name_that_shows_nothing_gives_way_to_the_address() {
 #[test]
 fn a_long_address_in_the_names_place_is_all_there() {
     let address = format!("{}@{}.{}.{}.example", "l".repeat(64), "d".repeat(63), "e".repeat(63), "f".repeat(20));
-    assert!(address.chars().count() > 200 && mailcraft_model::Address::new("", &address).is_valid());
+    assert!(address.chars().count() > 200 && thoxmail_model::Address::new("", &address).is_valid());
     let (app, ids) = app_with(vec![from(0, "\u{200b}", &address)]);
     let mut harness = window(app, (1280.0, 800.0));
     select(&mut harness, ids[0]);

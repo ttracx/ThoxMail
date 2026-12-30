@@ -227,7 +227,7 @@ fn the_checks_say_what_mains_say_of_an_ordinary_account() {
     assert_eq!(mb.account_rows().len(), 13);
     for row in mb.account_rows() {
         let a = row.account();
-        // (A Microsoft account with a password is not one MailCraft adds: main's rules check asks
+        // (A Microsoft account with a password is not one ThoxMail adds: main's rules check asks
         // no sign-in of it.)
         let ordinary = a.kind != AccountKind::Microsoft || a.is_shared() || a.oauth.is_some();
         assert_eq!(row.can_sync_tasks(), a.keeps_tasks(), "{}", a.email);
@@ -685,7 +685,7 @@ fn an_account_gnome_signs_in_for_does_nothing_through_microsoft() {
 }
 
 /// Every account has rules, signatures and settings of its own here, but an account a newer
-/// MailCraft added has none of them, and a shared mailbox has no rules, nor has an online archive,
+/// ThoxMail added has none of them, and a shared mailbox has no rules, nor has an online archive,
 /// whose rules are its owner's.
 #[test]
 fn rules_signatures_and_settings_are_for_accounts_this_version_knows() {

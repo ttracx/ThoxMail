@@ -4,8 +4,8 @@
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable as _;
-use mailcraft_engine::Session;
 use serde_json::json;
+use thoxmail_engine::Session;
 
 use super::Form;
 use crate::dialogs::Dialog;
@@ -15,7 +15,7 @@ use crate::{MailApp, Services};
 const NOW: i64 = 1_791_993_600;
 
 fn app() -> MailApp {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app
 }
@@ -219,7 +219,7 @@ fn forms_lay_out_over_hostile_data_in_a_tiny_window() {
 /// Never-crash: every form lays out over a mailbox full of hostile text, small and large. (A test for
 /// each size: together they are the longest of this crate's tests.)
 fn lay_out_over_hostile_data(size: (f32, f32), theme: &str) {
-    use mailcraft_model::{Action, Address, Attendee, Category, Condition, Contact, Event, Labeled, PostalAddress, Recurrence, Rgb, Rule, Task};
+    use thoxmail_model::{Action, Address, Attendee, Category, Condition, Contact, Event, Labeled, PostalAddress, Recurrence, Rgb, Rule, Task};
     let junk = "\u{0}\u{202e}é\t<b>&amp;\n".repeat(300);
     let lines = |n: usize| vec![Labeled::new(junk.clone(), junk.clone()); n];
     let mut a = app();
@@ -237,7 +237,7 @@ fn lay_out_over_hostile_data(size: (f32, f32), theme: &str) {
         categories: vec![junk.clone(); 30],
         ..Default::default()
     });
-    let at = |hour| mailcraft_time::DateTime::new(mailcraft_time::Date::new(9999, 12, 31).unwrap(), hour, 59, 59).unwrap();
+    let at = |hour| thoxmail_time::DateTime::new(thoxmail_time::Date::new(9999, 12, 31).unwrap(), hour, 59, 59).unwrap();
     let event = mb
         .add_event(Event {
             title: junk.clone(),
@@ -251,7 +251,7 @@ fn lay_out_over_hostile_data(size: (f32, f32), theme: &str) {
                 interval: u32::MAX,
                 nth: Some(i8::MIN),
                 count: Some(u32::MAX),
-                by_day: vec![mailcraft_time::Weekday::Sun; 40],
+                by_day: vec![thoxmail_time::Weekday::Sun; 40],
                 ..Default::default()
             }),
             reminder_minutes: Some(u32::MAX),

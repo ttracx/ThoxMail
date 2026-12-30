@@ -23,9 +23,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use mailcraft_model::contact_sync::{ContactChangeKind, Unsure};
-use mailcraft_model::{Contact, Id, Mailbox, Origin};
 use serde_json::{Value, json};
+use thoxmail_model::contact_sync::{ContactChangeKind, Unsure};
+use thoxmail_model::{Contact, Id, Mailbox, Origin};
 
 use super::contacts_remote::{called, home, note_contact, server_copy};
 use super::{bad, fail};
@@ -142,7 +142,7 @@ fn move_one(mailbox: &mut Mailbox, id: Id, to: Id) -> Result<Option<Id>, CmdErro
     let new = mailbox.add_contact(moved);
     mailbox.remove_contact(id)?;
     // (Made from the card its contacts server has: more is in it than is kept here, perhaps.)
-    let from_dav = server.as_ref().and_then(|s| mailbox.account(s.origin.account)).is_some_and(mailcraft_model::Account::contacts_in_dav);
+    let from_dav = server.as_ref().and_then(|s| mailbox.account(s.origin.account)).is_some_and(thoxmail_model::Account::contacts_in_dav);
     note_contact(mailbox, id, server)?;
     note_contact(mailbox, new, None)?;
     if from_dav && let Some(note) = mailbox.contact_changes.iter_mut().find(|n| n.contact == new) {
@@ -186,7 +186,7 @@ pub(crate) fn moved_back(mailbox: &mut Mailbox, id: Id) -> Option<String> {
     let from = mailbox.contact(id).map(|c| c.moved_from).filter(|f| *f != 0)?;
     let at = mailbox.contact_changes.iter().position(|n| n.contact == from && n.kind == ContactChangeKind::Delete && n.base.is_some())?;
     let account = mailbox.contact_changes.get(at)?.account;
-    let dav = mailbox.account(account).is_some_and(mailcraft_model::Account::contacts_in_dav);
+    let dav = mailbox.account(account).is_some_and(thoxmail_model::Account::contacts_in_dav);
     // (Its note is this contact's now, worked out again below: what was sent of it and may have
     // arrived stays known.)
     let note = mailbox.contact_changes.get_mut(at)?;

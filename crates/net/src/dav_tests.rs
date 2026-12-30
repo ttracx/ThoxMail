@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! The runner of a calendar server job against the strict stand-in of `mailcraft-dav`, and against
+//! The runner of a calendar server job against the strict stand-in of `thoxmail-dav`, and against
 //! servers that lie.
 
 use std::cell::RefCell;
 
-use mailcraft_dav::http::{HttpExchange, HttpRequest, HttpResponse, TransportError};
-use mailcraft_dav::standin::{Quirks, StandIn};
-use mailcraft_model::{DavAsk, DavAskCollection, DavKnown, DavProblem, DavRead, DavReadState, DavWrite, DavWriteKind, DavWriteResult};
+use thoxmail_dav::http::{HttpExchange, HttpRequest, HttpResponse, TransportError};
+use thoxmail_dav::standin::{Quirks, StandIn};
+use thoxmail_model::{DavAsk, DavAskCollection, DavKnown, DavProblem, DavRead, DavReadState, DavWrite, DavWriteKind, DavWriteResult};
 
 use super::*;
 
@@ -80,7 +80,7 @@ fn names(read: &DavRead) -> Vec<String> {
 
 #[test]
 fn the_class_cap_is_the_same_on_both_sides() {
-    assert_eq!(crate::http::MAX_DAV, mailcraft_dav::status::MAX_DAV_CLASSES);
+    assert_eq!(crate::http::MAX_DAV, thoxmail_dav::status::MAX_DAV_CLASSES);
 }
 
 #[test]
@@ -276,14 +276,14 @@ fn a_resource_over_a_megabyte_is_read_whole_for_showing_and_one_over_two_is_neve
 #[test]
 fn a_collection_with_more_than_one_run_takes_goes_on_at_the_next_run() {
     let s = server();
-    let total = mailcraft_model::dav_down::MAX_RUN_CHANGES + 300;
+    let total = thoxmail_model::dav_down::MAX_RUN_CHANGES + 300;
     for i in 0..total {
         s.put_directly("shared", &format!("{i}.ics"), "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n").unwrap();
     }
     let out = read(&s, &ask(&s, true, Vec::new()));
     let shared = out.collections.iter().find(|c| c.href == s.collection_url("shared")).unwrap();
     assert!(!shared.complete && shared.sync_token.is_empty());
-    assert_eq!((shared.changes.len(), out.problem), (mailcraft_model::dav_down::MAX_RUN_CHANGES, DavProblem::Limits));
+    assert_eq!((shared.changes.len(), out.problem), (thoxmail_model::dav_down::MAX_RUN_CHANGES, DavProblem::Limits));
     // The next run is told what is here, and brings the rest.
     let known: Vec<(String, String)> = shared.changes.iter().map(|c| (c.href.clone(), c.etag.clone())).collect();
     let known: Vec<(&str, &str)> = known.iter().map(|(h, e)| (h.as_str(), e.as_str())).collect();
@@ -297,7 +297,7 @@ fn a_collection_with_more_than_one_run_takes_goes_on_at_the_next_run() {
 
 #[test]
 fn more_than_twenty_thousand_resources_are_capped_and_prove_nothing() {
-    let many = mailcraft_model::dav_down::MAX_RESOURCES + 50;
+    let many = thoxmail_model::dav_down::MAX_RESOURCES + 50;
     let x = Scripted::new(move |request| match kind(request) {
         "members" => multistatus(&(0..many).map(|i| member(&format!("/cal/work/{i}.ics"), &format!("\"{i}\""), None)).collect::<String>()),
         _ => multistatus(""),
@@ -314,7 +314,7 @@ fn more_than_twenty_thousand_resources_are_capped_and_prove_nothing() {
 fn a_large_calendar(quirks: Quirks, count: usize) -> StandIn {
     let s = server();
     for i in 0..count {
-        let start = mailcraft_time::DateTime::from_timestamp(NOW + i as i64 * 7 * 86_400, 0);
+        let start = thoxmail_time::DateTime::from_timestamp(NOW + i as i64 * 7 * 86_400, 0);
         let start = format!("{:04}{:02}{:02}T090000Z", start.date.year, start.date.month, start.date.day);
         s.put_directly("work", &format!("e{i:03}.ics"), &event(&format!("e{i:03}"), &start)).unwrap();
         s.put_directly("people", &format!("p{i:03}.vcf"), &format!("BEGIN:VCARD\r\nVERSION:4.0\r\nUID:p{i}\r\nFN:P {i}\r\nEND:VCARD\r\n")).unwrap();
@@ -874,7 +874,7 @@ fn spelled_home(own: &str, extra: &str) -> HttpResponse {
     multistatus(&format!("{}{}{extra}", entry(own, ""), entry(&format!("{own}one/"), kind)))
 }
 
-fn list_of(typed: &str, contacts: bool, answer: impl Fn(&HttpRequest) -> HttpResponse + 'static) -> mailcraft_model::DavListing {
+fn list_of(typed: &str, contacts: bool, answer: impl Fn(&HttpRequest) -> HttpResponse + 'static) -> thoxmail_model::DavListing {
     let ask = DavAsk { homes: vec![format!("{ORIGIN}{typed}")], contacts, list_homes: true, collections: Vec::new(), ..collection_ask() };
     let x = Scripted::new(move |request| if kind(request) == "state" { answer(request) } else { multistatus("") });
     run(&ask, &Held::new(Some(PASSWORD)).lookup(), &x, NOW, &Limits::default()).listing.unwrap()
@@ -1016,14 +1016,14 @@ fn a_change_that_is_redirected_is_said() {
     let body = "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n".to_string();
     let asks = [
         DavAsk {
-            creates: vec![mailcraft_model::DavCreate { event: 1, collection: collection.clone(), name: "n".into(), body: body.clone() }],
+            creates: vec![thoxmail_model::DavCreate { event: 1, collection: collection.clone(), name: "n".into(), body: body.clone() }],
             ..from_token(&[])
         },
         DavAsk {
-            deletes: vec![mailcraft_model::DavDelete { collection: collection.clone(), href: href.clone(), etag: etag.clone() }],
+            deletes: vec![thoxmail_model::DavDelete { collection: collection.clone(), href: href.clone(), etag: etag.clone() }],
             ..from_token(&[])
         },
-        DavAsk { updates: vec![mailcraft_model::DavUpdate { collection, href, etag, body }], ..from_token(&[]) },
+        DavAsk { updates: vec![thoxmail_model::DavUpdate { collection, href, etag, body }], ..from_token(&[]) },
     ];
     for ask in asks {
         let x = Scripted::new(|request| match kind(request) {
@@ -1034,9 +1034,9 @@ fn a_change_that_is_redirected_is_said() {
         let out = run(&ask, &Held::new(Some(PASSWORD)).lookup(), &x, NOW, &Limits::default());
         assert_eq!(out.problem, DavProblem::ServerErrors);
         assert!(x.seen.borrow().iter().all(|(url, _)| !url.contains("elsewhere")), "nothing goes there");
-        let not_now = out.created.iter().all(|c| c.outcome == mailcraft_model::DavPut::NotNow)
-            && out.deleted.iter().all(|c| c.outcome == mailcraft_model::DavGone::NotNow)
-            && out.updated.iter().all(|c| c.outcome == mailcraft_model::DavPutOver::NotNow);
+        let not_now = out.created.iter().all(|c| c.outcome == thoxmail_model::DavPut::NotNow)
+            && out.deleted.iter().all(|c| c.outcome == thoxmail_model::DavGone::NotNow)
+            && out.updated.iter().all(|c| c.outcome == thoxmail_model::DavPutOver::NotNow);
         assert!(not_now && out.created.len() + out.deleted.len() + out.updated.len() == 1);
     }
 }
@@ -1240,7 +1240,7 @@ fn hostile_answers_never_panic_and_never_hold_more_than_the_caps() {
         let mut ask = collection_ask();
         ask.list_homes = true;
         let out = run(&ask, &held.lookup(), &x, NOW, &Limits::default());
-        assert!(out.collections.iter().all(|c| c.changes.len() <= mailcraft_model::dav_down::MAX_RUN_CHANGES));
+        assert!(out.collections.iter().all(|c| c.changes.len() <= thoxmail_model::dav_down::MAX_RUN_CHANGES));
     }
 }
 
@@ -1408,7 +1408,7 @@ mod property {
             ask.list_homes = list;
             let held = Held::new(Some(PASSWORD));
             let out = run(&ask, &held.lookup(), &x, NOW, &Limits::default());
-            prop_assert!(out.collections.iter().all(|c| c.changes.len() <= mailcraft_model::dav_down::MAX_RUN_CHANGES));
+            prop_assert!(out.collections.iter().all(|c| c.changes.len() <= thoxmail_model::dav_down::MAX_RUN_CHANGES));
             prop_assert!(out.wait <= 600);
             prop_assert!(x.seen.borrow().iter().all(|(url, _)| url.starts_with(ORIGIN)));
             prop_assert!(held.asked.borrow().iter().all(|origin| origin == ORIGIN));
@@ -1783,8 +1783,8 @@ fn r6_the_generation_asked_under_comes_back_with_the_download() {
 }
 
 /// An event made here (#209 D6), to be put as `name` in `collection`.
-fn create(event: u64, collection: String, name: &str) -> mailcraft_model::DavCreate {
-    mailcraft_model::DavCreate { event, collection, name: name.into(), body: event_doc(name) }
+fn create(event: u64, collection: String, name: &str) -> thoxmail_model::DavCreate {
+    thoxmail_model::DavCreate { event, collection, name: name.into(), body: event_doc(name) }
 }
 
 fn event_doc(uid: &str) -> String {
@@ -1800,7 +1800,7 @@ fn a_new_event_is_put_before_the_read_and_comes_down_in_the_same_run() {
     let out = read(&s, &asked);
     assert_eq!(out.created.len(), 1);
     let made = &out.created[0];
-    assert_eq!((made.event, made.outcome), (41, mailcraft_model::DavPut::Created));
+    assert_eq!((made.event, made.outcome), (41, thoxmail_model::DavPut::Created));
     assert_eq!(made.href, format!("{work}new-1.ics"));
     assert_eq!(Some(made.etag.as_str()), s.etag_of("work", "new-1.ics").as_deref());
     assert!(s.body_of("work", "new-1.ics").is_some_and(|b| b.contains("UID:new-1")));
@@ -1818,8 +1818,8 @@ fn a_name_the_server_has_already_is_never_overwritten_and_a_read_only_calendar_r
     asked.creates = vec![create(1, work.clone(), "taken"), create(2, shared, "nope")];
     let out = read(&s, &asked);
     let outcome = |id: u64| out.created.iter().find(|c| c.event == id).map(|c| c.outcome);
-    assert_eq!(outcome(1), Some(mailcraft_model::DavPut::Exists));
-    assert_eq!(outcome(2), Some(mailcraft_model::DavPut::Refused));
+    assert_eq!(outcome(1), Some(thoxmail_model::DavPut::Exists));
+    assert_eq!(outcome(2), Some(thoxmail_model::DavPut::Refused));
     assert!(s.body_of("work", "taken.ics").is_some_and(|b| b.contains("UID:someone-else")), "what was there stays");
     assert_eq!(s.count("shared"), 0);
 }
@@ -1830,7 +1830,7 @@ fn a_new_event_for_an_address_off_the_homes_is_never_sent() {
     let mut asked = ask(&s, false, Vec::new());
     asked.creates = vec![create(5, "https://elsewhere.example.net/cal/".into(), "x")];
     let out = read(&s, &asked);
-    assert_eq!(out.created.first().map(|c| c.outcome), Some(mailcraft_model::DavPut::NotNow));
+    assert_eq!(out.created.first().map(|c| c.outcome), Some(thoxmail_model::DavPut::NotNow));
     assert!(s.seen().iter().all(|r| r.method != "PUT"));
 }
 
@@ -1843,17 +1843,17 @@ fn a_deleted_event_goes_only_while_the_server_has_it_as_it_was_read() {
     let etag_a = s.etag_of("work", "a.ics").unwrap();
     let mut asked = ask(&s, false, Vec::new());
     asked.deletes = vec![
-        mailcraft_model::DavDelete { collection: work.clone(), href: format!("{work}a.ics"), etag: etag_a },
+        thoxmail_model::DavDelete { collection: work.clone(), href: format!("{work}a.ics"), etag: etag_a },
         // Changed there since it was read: its ETag is another now.
-        mailcraft_model::DavDelete { collection: work.clone(), href: format!("{work}b.ics"), etag: "\"stale\"".into() },
+        thoxmail_model::DavDelete { collection: work.clone(), href: format!("{work}b.ics"), etag: "\"stale\"".into() },
         // Gone already.
-        mailcraft_model::DavDelete { collection: work.clone(), href: format!("{work}c.ics"), etag: "\"1\"".into() },
+        thoxmail_model::DavDelete { collection: work.clone(), href: format!("{work}c.ics"), etag: "\"1\"".into() },
     ];
     let out = read(&s, &asked);
     let outcome = |name: &str| out.deleted.iter().find(|d| d.href.ends_with(name)).map(|d| d.outcome);
-    assert_eq!(outcome("a.ics"), Some(mailcraft_model::DavGone::Deleted));
-    assert_eq!(outcome("b.ics"), Some(mailcraft_model::DavGone::Changed));
-    assert_eq!(outcome("c.ics"), Some(mailcraft_model::DavGone::Missing));
+    assert_eq!(outcome("a.ics"), Some(thoxmail_model::DavGone::Deleted));
+    assert_eq!(outcome("b.ics"), Some(thoxmail_model::DavGone::Changed));
+    assert_eq!(outcome("c.ics"), Some(thoxmail_model::DavGone::Missing));
     assert!(s.body_of("work", "a.ics").is_none());
     assert!(s.body_of("work", "b.ics").is_some(), "what changed there stays");
 }
@@ -1868,8 +1868,8 @@ fn a_changed_event_is_put_over_only_while_the_server_has_it_as_it_was_read() {
     let changed = event("a", "20261204T100000Z").replace("SUMMARY:a", "SUMMARY:geändert");
     let mut asked = ask(&s, false, Vec::new());
     asked.updates = vec![
-        mailcraft_model::DavUpdate { collection: work.clone(), href: format!("{work}a.ics"), etag: etag_a.clone(), body: changed },
-        mailcraft_model::DavUpdate {
+        thoxmail_model::DavUpdate { collection: work.clone(), href: format!("{work}a.ics"), etag: etag_a.clone(), body: changed },
+        thoxmail_model::DavUpdate {
             collection: work.clone(),
             href: format!("{work}b.ics"),
             etag: "\"stale\"".into(),
@@ -1878,8 +1878,8 @@ fn a_changed_event_is_put_over_only_while_the_server_has_it_as_it_was_read() {
     ];
     let out = read(&s, &asked);
     let outcome = |name: &str| out.updated.iter().find(|u| u.href.ends_with(name)).map(|u| u.outcome);
-    assert_eq!(outcome("a.ics"), Some(mailcraft_model::DavPutOver::Done));
-    assert_eq!(outcome("b.ics"), Some(mailcraft_model::DavPutOver::Conflict));
+    assert_eq!(outcome("a.ics"), Some(thoxmail_model::DavPutOver::Done));
+    assert_eq!(outcome("b.ics"), Some(thoxmail_model::DavPutOver::Conflict));
     assert!(s.body_of("work", "a.ics").is_some_and(|b| b.contains("SUMMARY:geändert")));
     assert_ne!(s.etag_of("work", "a.ics"), Some(etag_a));
     assert!(s.body_of("work", "b.ics").is_some_and(|b| b.contains("20261205T090000Z")), "what changed there stays");
@@ -1908,7 +1908,7 @@ fn a_change_that_cannot_be_sent_to_one_origin_leaves_the_others_read_and_a_wrong
         let seen = x.seen.borrow();
         assert!(seen.iter().any(|(url, _)| url.starts_with(&format!("{ORIGIN}/cal/work/"))), "{password:?}: the healthy origin is read: {seen:?}");
         assert!(seen.iter().filter(|(_, credential)| *credential).count() <= 1, "{password:?}: a password is sent once at most: {seen:?}");
-        assert_eq!(out.created.iter().map(|c| c.outcome).collect::<Vec<_>>(), vec![mailcraft_model::DavPut::NotNow; 2], "{password:?}");
+        assert_eq!(out.created.iter().map(|c| c.outcome).collect::<Vec<_>>(), vec![thoxmail_model::DavPut::NotNow; 2], "{password:?}");
     }
 }
 
@@ -1921,7 +1921,7 @@ fn a_new_event_for_a_calendar_that_is_gone_is_refused() {
         let mut ask = collection_ask();
         ask.creates = vec![create(1, format!("{ORIGIN}/cal/work/"), "new-1")];
         let out = run(&ask, &Held::new(Some(PASSWORD)).lookup(), &x, NOW, &Limits::default());
-        assert_eq!(out.created.iter().map(|c| c.outcome).collect::<Vec<_>>(), [mailcraft_model::DavPut::Refused], "{status}");
+        assert_eq!(out.created.iter().map(|c| c.outcome).collect::<Vec<_>>(), [thoxmail_model::DavPut::Refused], "{status}");
     }
 }
 
@@ -1932,17 +1932,17 @@ fn a_change_no_request_can_be_made_of_is_refused_at_once() {
     let x = Scripted::new(|_| multistatus(""));
     let mut ask = collection_ask();
     let work = format!("{ORIGIN}/cal/work/");
-    let update = |name: &str, etag: &str, body: String| mailcraft_model::DavUpdate {
+    let update = |name: &str, etag: &str, body: String| thoxmail_model::DavUpdate {
         collection: work.clone(),
         href: format!("{work}{name}.ics"),
         etag: etag.into(),
         body,
     };
     ask.updates = vec![update("a", "abc", event_doc("a")), update("b", "\"1\"", "x".repeat(16 * 1024 * 1024))];
-    ask.deletes = vec![mailcraft_model::DavDelete { collection: work.clone(), href: format!("{work}c.ics"), etag: "abc".into() }];
+    ask.deletes = vec![thoxmail_model::DavDelete { collection: work.clone(), href: format!("{work}c.ics"), etag: "abc".into() }];
     let out = run(&ask, &Held::new(Some(PASSWORD)).lookup(), &x, NOW, &Limits::default());
-    assert_eq!(out.updated.iter().map(|u| u.outcome).collect::<Vec<_>>(), [mailcraft_model::DavPutOver::Refused; 2]);
-    assert_eq!(out.deleted.iter().map(|d| d.outcome).collect::<Vec<_>>(), [mailcraft_model::DavGone::Refused]);
+    assert_eq!(out.updated.iter().map(|u| u.outcome).collect::<Vec<_>>(), [thoxmail_model::DavPutOver::Refused; 2]);
+    assert_eq!(out.deleted.iter().map(|d| d.outcome).collect::<Vec<_>>(), [thoxmail_model::DavGone::Refused]);
     assert!(x.seen.borrow().iter().all(|(url, _)| !url.ends_with(".ics")), "{:?}", x.seen.borrow());
 }
 
@@ -1958,9 +1958,9 @@ fn a_change_the_server_fails_at_is_said() {
             "create" => ask.creates = vec![create(1, work.clone(), "a")],
             "update" => {
                 ask.updates =
-                    vec![mailcraft_model::DavUpdate { collection: work.clone(), href: href.clone(), etag: "\"1\"".into(), body: event_doc("a") }]
+                    vec![thoxmail_model::DavUpdate { collection: work.clone(), href: href.clone(), etag: "\"1\"".into(), body: event_doc("a") }]
             }
-            _ => ask.deletes = vec![mailcraft_model::DavDelete { collection: work.clone(), href: href.clone(), etag: "\"1\"".into() }],
+            _ => ask.deletes = vec![thoxmail_model::DavDelete { collection: work.clone(), href: href.clone(), etag: "\"1\"".into() }],
         }
         let out = run(&ask, &Held::new(Some(PASSWORD)).lookup(), &x, NOW, &Limits::default());
         assert_eq!(out.problem, DavProblem::ServerErrors, "{what}");
@@ -1973,7 +1973,7 @@ fn a_change_the_server_fails_at_is_said() {
 /// said, and what the server has is read all the same. Another 4xx does refuse it.
 #[test]
 fn a_change_the_server_takes_later_or_elsewhere_is_not_refused_and_stops_no_read() {
-    use mailcraft_model::{DavGone, DavPut, DavPutOver};
+    use thoxmail_model::{DavGone, DavPut, DavPutOver};
     let work = format!("{ORIGIN}/cal/work/");
     let href = format!("{work}a.ics");
     for status in [408u16, 423, 425, 307, 303, 422] {
@@ -1986,8 +1986,8 @@ fn a_change_the_server_takes_later_or_elsewhere_is_not_refused_and_stops_no_read
         });
         let mut ask = collection_ask();
         ask.creates = vec![create(1, work.clone(), "b")];
-        ask.updates = vec![mailcraft_model::DavUpdate { collection: work.clone(), href: href.clone(), etag: "\"1\"".into(), body: event_doc("a") }];
-        ask.deletes = vec![mailcraft_model::DavDelete { collection: work.clone(), href: format!("{work}c.ics"), etag: "\"1\"".into() }];
+        ask.updates = vec![thoxmail_model::DavUpdate { collection: work.clone(), href: href.clone(), etag: "\"1\"".into(), body: event_doc("a") }];
+        ask.deletes = vec![thoxmail_model::DavDelete { collection: work.clone(), href: format!("{work}c.ics"), etag: "\"1\"".into() }];
         let out = run(&ask, &Held::new(Some(PASSWORD)).lookup(), &x, NOW, &Limits::default());
         let came_of_it = (out.created[0].outcome, out.updated[0].outcome, out.deleted[0].outcome);
         if status == 422 {
@@ -2381,7 +2381,7 @@ fn a_card_read_back_keeps_a_character_a_fold_splits_whole() {
 /// large to read, by `GET` and read back alike.
 #[test]
 fn a_document_that_grows_past_the_cap_as_text_is_too_large() {
-    let cap = mailcraft_model::dav_down::MAX_READ;
+    let cap = thoxmail_model::dav_down::MAX_READ;
     let of = |bytes: usize| [b"BEGIN:VCARD\r\nVERSION:3.0\r\nUID:n\r\nFN:Ng\r\nNOTE:", &vec![0xff; bytes][..], b"\r\nEND:VCARD\r\n"].concat();
     let around = of(0).len();
     for (bytes, fits) in [((cap - around) / 3, true), ((cap - around) / 3 + 1, false)] {

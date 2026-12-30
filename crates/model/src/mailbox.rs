@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! The mailbox: everything MailCraft keeps, with the primitives that edit it.
+//! The mailbox: everything ThoxMail keeps, with the primitives that edit it.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
@@ -147,7 +147,7 @@ pub struct Folder {
     #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "crate::sync::lenient")]
     pub imap_status: Option<ImapStatus>,
     /// For a Gmail account's Inbox: when Gmail's category of every message of it was last read
-    /// ([`mailcraft_time::Timestamp`], #3404). For an hour from then a Send/Receive reads those of
+    /// ([`thoxmail_time::Timestamp`], #3404). For an hour from then a Send/Receive reads those of
     /// the newest alone. 0 until then, and when mail came without its category.
     #[serde(skip_serializing_if = "is_zero_i64", deserialize_with = "crate::sync::lenient_or_default")]
     pub gmail_sorted_at: i64,
@@ -210,7 +210,7 @@ pub struct Folder {
     /// those with a place by its name ([`sort_as_listed`], #1960).
     #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "crate::sync::lenient")]
     pub place: Option<u32>,
-    /// Its place among the Favorites kept in MailCraft (#1514), as [`Folder::place`] is among its
+    /// Its place among the Favorites kept in ThoxMail (#1514), as [`Folder::place`] is among its
     /// siblings. `None` until the owner first moves a favourite, and once it stops being one.
     #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "crate::sync::lenient")]
     pub favorite_place: Option<u32>,
@@ -370,11 +370,11 @@ fn left_there(wanted: &HashSet<String>, there: &[String], here: &[String], found
     found.len() >= wanted.len()
 }
 
-/// What a change to a list of categories that is read-only here says (#661): whether MailCraft
+/// What a change to a list of categories that is read-only here says (#661): whether ThoxMail
 /// may change them there is not known yet (offline, or not looked at yet) or it may not.
 pub fn categories_read_only_text(address: &str) -> String {
     format!(
-        "the categories of {address} come from its server, and are read-only here until MailCraft may change them there (File › Info says whether it may)"
+        "the categories of {address} come from its server, and are read-only here until ThoxMail may change them there (File › Info says whether it may)"
     )
 }
 
@@ -451,7 +451,7 @@ pub struct ImapStatus {
     pub unseen: u32,
     /// How many of the folder's newest messages were to be had here (0: all of them).
     pub limit: u32,
-    /// When the reading this was kept with ended ([`mailcraft_time::Timestamp`]); set when it is
+    /// When the reading this was kept with ended ([`thoxmail_time::Timestamp`]); set when it is
     /// taken in, 0 in what a run says.
     pub at: i64,
 }
@@ -593,10 +593,10 @@ pub enum AccountKind {
     /// ([`AccountKind::needs_switch`]): switched off, an account of this kind in a mailbox opens
     /// and shows its mail, but is not kept in step.
     Zimbra,
-    /// A kind this version doesn't know: an account that a newer MailCraft added, in a file that
+    /// A kind this version doesn't know: an account that a newer ThoxMail added, in a file that
     /// one wrote (or one whose kind can't be read at all). Only what says which account it is
     /// is read of it; the whole of it is kept as the file had it and written back so
-    /// ([`Account::as_written`]), so that the newer MailCraft finds it as it left it. It is never
+    /// ([`Account::as_written`]), so that the newer ThoxMail finds it as it left it. It is never
     /// kept in step, sent from or changed here: whatever it is, this version doesn't know how.
     #[serde(other)]
     Unknown,
@@ -659,7 +659,7 @@ impl AccountKind {
         }
     }
 
-    /// Whether the kind is kept in step only while its feature switch is on (`MAILCRAFT_ZIMBRA=1`:
+    /// Whether the kind is kept in step only while its feature switch is on (`THOXMAIL_ZIMBRA=1`:
     /// `Session::zimbra` in the engine). Switched off, an account of the kind opens and shows its
     /// mail, and nothing is synchronised or sent for it.
     pub fn needs_switch(self) -> bool {
@@ -799,7 +799,7 @@ pub struct Account {
     pub opened_calendars: Vec<crate::OpenedCalendar>,
     /// For a Microsoft account: the shared mailboxes open under it whose calendar its server lists
     /// among its own calendars as well, and whether that copy is hidden ([`crate::ListedTwice`],
-    /// #70), at most [`MAX_SHARED`]. An entry says the owner was asked: MailCraft offers once.
+    /// #70), at most [`MAX_SHARED`]. An entry says the owner was asked: ThoxMail offers once.
     /// Empty for every other account, and in a file from before there were any.
     #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "crate::sync::lenient_list")]
     pub listed_twice: Vec<crate::ListedTwice>,
@@ -925,11 +925,11 @@ pub struct Account {
 impl Account {
     /// The time zone of its own the times of its mail are shown in (#1903): `None` when it has
     /// none, or names one this version doesn't know, and they follow File › Options.
-    pub fn own_zone(&self) -> Option<mailcraft_time::Zone> {
+    pub fn own_zone(&self) -> Option<thoxmail_time::Zone> {
         if self.time_zone.trim().is_empty() {
             return None;
         }
-        mailcraft_time::Zone::named(&self.time_zone).filter(|zone| !zone.is_local())
+        thoxmail_time::Zone::named(&self.time_zone).filter(|zone| !zone.is_local())
     }
 
     /// The name the folder pane gives an account the owner hasn't named (#1017): its address, or
@@ -938,11 +938,11 @@ impl Account {
         if self.email.trim().is_empty() { "Mailbox".into() } else { self.email.clone() }
     }
 
-    /// The account as a name is shown (#454): its name through [`mailcraft_names::shown`], else
+    /// The account as a name is shown (#454): its name through [`thoxmail_names::shown`], else
     /// its address as one is shown in a name's place, each at most `max` characters; empty when
     /// neither shows anything.
     pub fn shown_name(&self, max: usize) -> String {
-        let name = mailcraft_names::shown(&self.name, max);
+        let name = thoxmail_names::shown(&self.name, max);
         if name.is_empty() { crate::address::shown_address(&self.email, max) } else { name }
     }
 
@@ -1482,7 +1482,7 @@ pub enum Queued {
     /// (R3 spec S16, S21). `id` is the source's server id, `to` the destination folder's;
     /// `copy` is the copy made here, which takes the server's copy's id once the server has
     /// made it (so that the copy coming down by delta isn't a second one). `marker` is the value,
-    /// used once, of MailCraft's invisible extended property the source is given before the
+    /// used once, of ThoxMail's invisible extended property the source is given before the
     /// copy is asked for: a copy whose answer was lost is looked for by it in `to` before the
     /// copy is asked for again.
     #[serde(rename_all = "camelCase")]
@@ -1508,7 +1508,7 @@ pub enum Queued {
     /// The message `message` was moved or copied here into a folder of `account` from another
     /// mailbox of the same owner's (#70), from another account or from a folder on this computer
     /// (#451): the server of `account` is to make it, from the whole message, carrying
-    /// MailCraft's marker of the value `marker` (by which a make whose answer was lost is found).
+    /// ThoxMail's marker of the value `marker` (by which a make whose answer was lost is found).
     /// Of a move, the original goes from its own server once this copy is there
     /// ([`Message::moving_out`] for a Microsoft account's, a [`Pending::Move`] out of the
     /// account for an IMAP account's). `copy`: it was copied, and the message it was copied from
@@ -1910,7 +1910,7 @@ pub struct Mailbox {
     /// [`Mailbox::send_category`].
     #[serde(skip_serializing_if = "BTreeMap::is_empty", deserialize_with = "crate::load_limit::capped_lists")]
     pub local_categories: BTreeMap<Id, Vec<String>>,
-    /// The Microsoft accounts whose server's list of categories MailCraft may change (#661): their
+    /// The Microsoft accounts whose server's list of categories ThoxMail may change (#661): their
     /// sign-in covers changing the mailbox's settings, as the host found. The list of any other
     /// whose server's list was read is read-only here ([`Mailbox::categories_read_only`]).
     #[serde(skip_serializing_if = "std::collections::BTreeSet::is_empty", deserialize_with = "crate::sync::lenient_or_default")]
@@ -1969,14 +1969,14 @@ pub struct Mailbox {
     /// The renames of each Microsoft account's list of categories that its server hasn't the new
     /// name of yet (#661): the old name, as the server has it, by [`category_key`] of the new one.
     /// When the server won't make the new name, its old one is kept there; any other deletion
-    /// that waited goes. In the file, so that a rename MailCraft closed on keeps its old name
+    /// that waited goes. In the file, so that a rename ThoxMail closed on keeps its old name
     /// there all the same.
     #[serde(skip_serializing_if = "BTreeMap::is_empty", deserialize_with = "crate::load_limit::capped_renames")]
     pub category_renames: BTreeMap<Id, BTreeMap<String, String>>,
     /// The renames of each Microsoft account's categories that items on its server still wait
     /// for (#851): mail and events that aren't kept on this computer, asked for there and given
     /// the new name, before the old one is deleted from the server's list. In the file, so that
-    /// it goes on after MailCraft was closed.
+    /// it goes on after ThoxMail was closed.
     #[serde(skip_serializing_if = "BTreeMap::is_empty", deserialize_with = "crate::load_limit::capped_sweeps")]
     pub category_sweeps: BTreeMap<Id, Vec<crate::remote::CategorySweep>>,
     /// The next id to be given when the first of [`Mailbox::account_categories`] was made: an
@@ -2127,7 +2127,7 @@ pub const BETWEEN_MAILBOXES: &str =
 
 /// Why mail from elsewhere doesn't go into an online archive (#1818): only the server moves mail
 /// into it, from the mailbox it is the archive of, and nothing of it is kept on this computer, so
-/// mail that no server would put there would be lost when MailCraft closes.
+/// mail that no server would put there would be lost when ThoxMail closes.
 pub const INTO_ARCHIVE: &str = "Mail goes into an online archive only from its own mailbox: move it into that mailbox first";
 
 /// Why a copy doesn't go into an online archive from elsewhere (#1818): the server makes no copy
@@ -2162,12 +2162,12 @@ pub const IMPORTED: &str = "Imported";
 /// ([`Mailbox::stays_out_of`]): a move goes up as a move between two of the server's mailboxes, and
 /// there is none for it to go to. The next run would bring the message back where it was.
 pub const ONLY_SERVER_FOLDERS: &str =
-    "MailCraft moves a JMAP account's mail only between the folders its server has: the next Send/Receive would bring it back";
+    "ThoxMail moves a JMAP account's mail only between the folders its server has: the next Send/Receive would bring it back";
 
 /// Why a folder holding what a JMAP account's server has isn't deleted, nor Deleted Items emptied
 /// of one ([`Mailbox::folder_stays_on_server`]): the server isn't told of folders yet, and the
 /// next run would bring it back.
-pub const FOLDERS_NOT_DELETED_YET: &str = "MailCraft doesn't delete a JMAP account's folders yet: the next Send/Receive would bring them back";
+pub const FOLDERS_NOT_DELETED_YET: &str = "ThoxMail doesn't delete a JMAP account's folders yet: the next Send/Receive would bring them back";
 
 /// What a message moved into an IMAP or a JMAP account's Outbox says of why it isn't sent
 /// ([`Message::held`]): only mail queued with Send leaves through the Outbox (#607, #1074).
@@ -2225,7 +2225,7 @@ fn moved_on(m: &mut Message) {
 /// Why a JMAP account's folders keep their names and places ([`Mailbox::folder_stays_on_server`]):
 /// a rename or a move reaches the server only once the engine sends changes, and until then it
 /// would stay on this computer alone.
-pub const FOLDERS_STAY_YET: &str = "MailCraft doesn't rename or move a JMAP account's folders yet: its server wouldn't be told";
+pub const FOLDERS_STAY_YET: &str = "ThoxMail doesn't rename or move a JMAP account's folders yet: its server wouldn't be told";
 
 fn not_found(what: &'static str, id: Id) -> ModelError {
     ModelError::NotFound(what, id)
@@ -2255,7 +2255,7 @@ impl Mailbox {
         // never by design (collision-resistant, not collision-free).
         if self.draft_tag.len() != 16 || !self.draft_tag.bytes().all(|b| b.is_ascii_hexdigit()) {
             use std::hash::BuildHasher;
-            let seed = std::collections::hash_map::RandomState::new().hash_one((self.accounts.len(), self.messages.len(), mailcraft_time::now()));
+            let seed = std::collections::hash_map::RandomState::new().hash_one((self.accounts.len(), self.messages.len(), thoxmail_time::now()));
             self.draft_tag = format!("{seed:016x}");
         }
         self.draft_tag.clone()
@@ -2620,7 +2620,7 @@ impl Mailbox {
             return Err(invalid("a shared mailbox can't open another one: name the account it is opened through"));
         }
         if o.goa.is_some() {
-            return Err(invalid("shared mailboxes require a separate Microsoft sign-in in MailCraft"));
+            return Err(invalid("shared mailboxes require a separate Microsoft sign-in in ThoxMail"));
         }
         if o.kind != AccountKind::Microsoft {
             return Err(invalid("shared mailboxes open under an account that is kept in step through Microsoft Graph"));
@@ -3727,7 +3727,7 @@ impl Mailbox {
         self.is_imap_outbox(folder) || self.folder(folder).is_some_and(jmap)
     }
 
-    /// Whether a draft saved in `account` is kept on its server, field by field, with MailCraft's
+    /// Whether a draft saved in `account` is kept on its server, field by field, with ThoxMail's
     /// marker: a Microsoft account's, and an Exchange server account's (#252).
     pub fn keeps_drafts_on_server(&self, account: Id) -> bool {
         self.account(account).is_some_and(|a| matches!(a.kind, AccountKind::Microsoft | AccountKind::Exchange))
@@ -3858,7 +3858,7 @@ impl Mailbox {
         }
         let signed = self.message(id).is_some_and(|m| m.sent_signed);
         let start = if signed { crate::sync::SENT_SIGNED_COPY_MARKER } else { crate::sync::SENT_COPY_MARKER };
-        marker.replacen("mailcraft-place-", start, 1)
+        marker.replacen("thoxmail-place-", start, 1)
     }
 
     /// `id` leaves its account (deleted for good, moved out of it) while the copy of what was sent
@@ -3930,7 +3930,7 @@ impl Mailbox {
         // Keyed by the system's random bits, which each `RandomState` steps on from.
         let mut unknown = std::collections::hash_map::RandomState::new().build_hasher();
         unknown.write_u64(n);
-        format!("mailcraft-place-{id:x}-{n:x}-{source:016x}-{:016x}", unknown.finish())
+        format!("thoxmail-place-{id:x}-{n:x}-{source:016x}-{:016x}", unknown.finish())
     }
 
     /// `id` is no longer to be made on any server for where it lay (it goes into account `to`
@@ -4272,7 +4272,7 @@ impl Mailbox {
             let to = self.folder(folder).and_then(|f| f.server.as_ref()).map(|s| s.id.clone()).unwrap_or_default();
             // Of the source's id: copies of different messages never share a marker.
             let source = crate::sync::fingerprint(server.id.as_bytes());
-            let marker = format!("mailcraft-{stamp:x}-{new:x}-{source:016x}");
+            let marker = format!("thoxmail-{stamp:x}-{new:x}-{source:016x}");
             self.queued.push(Queued::CopyMessage { account: from_account, id: server.id, to, copy: new, marker });
         }
         Ok(new)
@@ -4984,12 +4984,12 @@ impl Mailbox {
 
     /// Whether what message `id`'s body shows may be worked out for the rules now: the first body
     /// of a period whatever it costs, else one whose most it can cost (its HTML read in every look
-    /// there can be, `mailcraft_html::MAX_MEDIA_ENVS`, plus any bytes to load from disk,
+    /// there can be, `thoxmail_html::MAX_MEDIA_ENVS`, plus any bytes to load from disk,
     /// [`Mailbox::rule_parts`]) fits in what is left.
     pub fn rules_may_read(&self, id: Id) -> bool {
         let (Some(work), Some(m)) = (self.rule_work, self.message(id)) else { return true };
         let html = m.body.html.as_ref().map(|h| h.len() as u64).or_else(|| m.kept.as_deref().and_then(|k| k.html).map(|r| r.len)).unwrap_or(0);
-        let most = html.min(mailcraft_html::MAX_INPUT_WITH_PICTURES as u64).saturating_mul(mailcraft_html::MAX_MEDIA_ENVS as u64);
+        let most = html.min(thoxmail_html::MAX_INPUT_WITH_PICTURES as u64).saturating_mul(thoxmail_html::MAX_MEDIA_ENVS as u64);
         // (The rules are looked at only when their parts may not fit: not when all of it does, nor
         // when the body alone doesn't.)
         // lean: a message whose body fits but not its files has its rules looked at on every tick,
@@ -5593,7 +5593,7 @@ impl Mailbox {
         self.category_list_owner(account).filter(|owner| self.server_categories.contains_key(owner))
     }
 
-    /// The account whose server's list the items of `account` use and MailCraft may not change
+    /// The account whose server's list the items of `account` use and ThoxMail may not change
     /// (#661): its sign-in doesn't cover that. Its list is read-only here; `None` for any other.
     pub fn categories_read_only(&self, account: Id) -> Option<Id> {
         self.synced_list_owner(account).filter(|owner| !self.category_writes.contains(owner))

@@ -89,7 +89,7 @@ impl MailApp {
             .iter()
             // (A JMAP account's secret is held in memory alone, M6: nothing is read for it, and no
             // password kept under an old name moves to it.)
-            .filter(|a| a.kind != mailcraft_model::AccountKind::Jmap)
+            .filter(|a| a.kind != thoxmail_model::AccountKind::Jmap)
             .filter(|a| a.goa.is_none())
             .flat_map(|a| {
                 // The outgoing server's own password is read only where the account has one
@@ -103,7 +103,7 @@ impl MailApp {
                         // nor to either of two accounts with one address: the old name doesn't say
                         // whose it was, AU3-03.)
                         old: (migrate && kind != "smtp" && !self.address_shared(&a.email))
-                            .then(|| mailcraft_host::secrets::legacy_secret_key_for(kind, a))
+                            .then(|| thoxmail_host::secrets::legacy_secret_key_for(kind, a))
                             .flatten(),
                     }
                 })
@@ -116,8 +116,8 @@ impl MailApp {
             .accounts
             .iter()
             .filter(|a| a.goa.is_none())
-            .filter(|a| a.oauth.as_ref().is_some_and(|o| o.has_secret && o.provider == mailcraft_model::OAuthProvider::Custom));
-        asks.extend(clients.map(|a| Ask { key: Self::secret_key(mailcraft_host::secrets::OAUTH_CLIENT, a), old: None }));
+            .filter(|a| a.oauth.as_ref().is_some_and(|o| o.has_secret && o.provider == thoxmail_model::OAuthProvider::Custom));
+        asks.extend(clients.map(|a| Ask { key: Self::secret_key(thoxmail_host::secrets::OAUTH_CLIENT, a), old: None }));
         // What an earlier version filed under a JMAP account's names (a password moved there from
         // its old name, before the filter above) is removed unread, so that none of it stays.
         let forget: Vec<String> = self
@@ -125,7 +125,7 @@ impl MailApp {
             .mailbox
             .accounts
             .iter()
-            .filter(|a| a.kind == mailcraft_model::AccountKind::Jmap)
+            .filter(|a| a.kind == thoxmail_model::AccountKind::Jmap)
             .flat_map(|a| ["password", "refresh", "smtp"].map(|kind| Self::secret_key(kind, a)))
             .collect();
         // The addresses of the calendars subscribed to, which may hold a secret (#209): kept like a password.
@@ -135,7 +135,7 @@ impl MailApp {
             .calendars
             .iter()
             .filter_map(|c| c.subscription.as_ref().map(|sub| (c.id, sub)))
-            .take(mailcraft_model::subscription::MAX_SUBSCRIBED);
+            .take(thoxmail_model::subscription::MAX_SUBSCRIBED);
         asks.extend(subscribed.map(|(id, sub)| Ask { key: sub.secret_name(id), old: None }));
         let (send, receive) = mpsc::channel();
         let job = std::thread::Builder::new().name("secret-read".into()).spawn(move || {
@@ -185,7 +185,7 @@ impl MailApp {
             let dav_now = self.dav_own_secret_keys();
             let asked = !brought.answers.is_empty();
             for (key, secret) in brought.answers {
-                let stale = key.starts_with(mailcraft_host::secrets::DAV_PASSWORD) && !dav_now.contains(&key);
+                let stale = key.starts_with(thoxmail_host::secrets::DAV_PASSWORD) && !dav_now.contains(&key);
                 if let Some(secret) = secret.filter(|_| !stale) {
                     // Noted, as one written here is, so that Remove all data finds it whichever
                     // mailbox is open then (AU3-18).
@@ -234,16 +234,16 @@ impl MailApp {
         let Some(a) = self.session.mailbox.account(account) else { return false };
         // (A JMAP account's secret is never with the store; an Exchange server account's is, under
         // the name that holds its server's address and its user name, #252.)
-        if a.kind == mailcraft_model::AccountKind::Jmap || a.goa.is_some() {
+        if a.kind == thoxmail_model::AccountKind::Jmap || a.goa.is_some() {
             return false;
         }
         if let Some(oauth) = &a.oauth {
             let kept = self.tokens.get(&account).or(self.graph_tokens.get(&account)).is_some_and(|t| !t.refresh.is_empty());
             // An own provider's client secret is asked for too: a refresh token alone can't be used.
-            let client_missing = oauth.provider == mailcraft_model::OAuthProvider::Custom
+            let client_missing = oauth.provider == thoxmail_model::OAuthProvider::Custom
                 && oauth.has_secret
                 && !self.client_secrets.contains_key(&account)
-                && !self.secret_cache.contains_key(&Self::secret_key(mailcraft_host::secrets::OAUTH_CLIENT, a));
+                && !self.secret_cache.contains_key(&Self::secret_key(thoxmail_host::secrets::OAUTH_CLIENT, a));
             client_missing || !kept && !self.secret_cache.contains_key(&Self::secret_key("refresh", a))
         } else {
             !self.passwords.contains_key(&account) && !self.secret_cache.contains_key(&Self::secret_key("password", a))

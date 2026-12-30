@@ -5,13 +5,13 @@
 
 use std::sync::mpsc::{Receiver, channel};
 
-use mailcraft_engine::Session;
-use mailcraft_engine::sync_driver::Permission;
-use mailcraft_i18n::Lang;
-use mailcraft_model::remote_tasks::{RemoteTask, RemoteTaskList, TasksDownload};
-use mailcraft_model::sync::Tokens;
-use mailcraft_model::{Id, OAuth};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_engine::sync_driver::Permission;
+use thoxmail_i18n::Lang;
+use thoxmail_model::remote_tasks::{RemoteTask, RemoteTaskList, TasksDownload};
+use thoxmail_model::sync::Tokens;
+use thoxmail_model::{Id, OAuth};
 
 use crate::tasks::{TasksJob, TasksResult};
 use crate::tasks_job::TasksJobs;
@@ -22,7 +22,7 @@ fn session() -> (Session, Id) {
     (s, added["id"].as_u64().unwrap())
 }
 
-fn refresh(_: &mailcraft_model::Account) -> Option<String> {
+fn refresh(_: &thoxmail_model::Account) -> Option<String> {
     Some("refresh".into())
 }
 

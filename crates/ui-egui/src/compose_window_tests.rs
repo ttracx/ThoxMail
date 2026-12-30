@@ -8,10 +8,10 @@
 
 use egui::Key;
 use egui_kittest::kittest::Queryable as _;
-use mailcraft_engine::Session;
-use mailcraft_engine::agent::Class;
-use mailcraft_model::Id;
 use serde_json::{Value, json};
+use thoxmail_engine::Session;
+use thoxmail_engine::agent::Class;
+use thoxmail_model::Id;
 
 use crate::control::{ControlRequest, Outcome};
 use crate::windows::{DialogOwner, MAX_WINDOWS};
@@ -23,7 +23,7 @@ const NOW: i64 = 1_791_993_600;
 type Harness = egui_kittest::Harness<'static, MailApp>;
 
 fn app() -> MailApp {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     app
@@ -274,8 +274,8 @@ fn the_ribbon_of_a_window_acts_on_its_own_message() {
     let w = window_of(&h, popped);
     let importance = |h: &Harness, c: u64| h.state().session.composing_by_id(c).map(|c| c.importance);
     ribbon(&mut h, w, "ribbon", "compose.highImportance");
-    assert_eq!(importance(&h, popped), Some(mailcraft_model::Importance::High));
-    assert_eq!(importance(&h, inline), Some(mailcraft_model::Importance::Normal));
+    assert_eq!(importance(&h, popped), Some(thoxmail_model::Importance::High));
+    assert_eq!(importance(&h, inline), Some(thoxmail_model::Importance::Normal));
     // The main window's, on the reading pane's (the window moved down, off the main ribbon).
     let layer = crate::windows::embedded_layer(w);
     let mut state = egui::AreaState::load(&h.ctx, layer.id).unwrap();
@@ -286,8 +286,8 @@ fn the_ribbon_of_a_window_acts_on_its_own_message() {
     h.run_steps(3);
 
     ribbon(&mut h, 0, "ribbon", "compose.lowImportance");
-    assert_eq!(importance(&h, inline), Some(mailcraft_model::Importance::Low));
-    assert_eq!(importance(&h, popped), Some(mailcraft_model::Importance::High));
+    assert_eq!(importance(&h, inline), Some(thoxmail_model::Importance::Low));
+    assert_eq!(importance(&h, popped), Some(thoxmail_model::Importance::High));
     // Its keys too: Ctrl+S saves its message, not the reading pane's.
     script(&mut h, "compose.set", json!({"compose": popped, "subject": "Keyed"}));
     script(&mut h, "compose.set", json!({"compose": inline, "subject": "Untouched"}));
@@ -416,7 +416,7 @@ fn at_the_bound_new_email_and_a_reply_stay_in_the_reading_pane() {
     }
     assert_eq!(h.state().windows.len(), MAX_WINDOWS);
     // Twelve windows and the reading pane are the most the engine holds.
-    assert_eq!(MAX_WINDOWS + 1, mailcraft_engine::composing::MAX_COMPOSING);
+    assert_eq!(MAX_WINDOWS + 1, thoxmail_engine::composing::MAX_COMPOSING);
     // New Email, even with the switch to open it in a window, goes to the reading pane.
     h.state_mut().ui.replies_in_window = true;
     let new = owner(&mut h, "mail.new", json!({}))["compose"].as_u64().unwrap();
@@ -462,7 +462,7 @@ fn reply_from_a_messages_window_opens_a_window_of_its_own() {
 /// hides there left out.
 #[test]
 fn a_reply_quotes_the_message_as_the_place_it_was_asked_for_reads_it() {
-    use mailcraft_engine::ReadIn;
+    use thoxmail_engine::ReadIn;
     let mut h = window(app());
     let message = h.state().session.mailbox.messages.values().find(|m| !m.draft).map(|m| m.id).unwrap();
     script(&mut h, "mail.select", json!({"id": message}));
@@ -478,7 +478,7 @@ fn a_reply_quotes_the_message_as_the_place_it_was_asked_for_reads_it() {
         mid + 1
     );
     let m = h.state_mut().session.mailbox.message_mut(message).unwrap();
-    m.body = mailcraft_model::Body { text: String::new(), html: Some(html) };
+    m.body = thoxmail_model::Body { text: String::new(), html: Some(html) };
     h.run_steps(4);
     let words = |pane_wider: bool| if pane_wider { ("WIDE WORDS", "NARROW WORDS") } else { ("NARROW WORDS", "WIDE WORDS") };
     let quoted = |h: &Harness| {
@@ -688,7 +688,7 @@ fn from_the_main_window_without_a_message_in_the_reading_pane_nothing_acts_on_a_
 
 #[test]
 fn a_picked_file_is_attached_to_the_message_that_asked_for_it() {
-    let path = std::env::temp_dir().join(format!("mailcraft-286-attach-{}.txt", std::process::id()));
+    let path = std::env::temp_dir().join(format!("thoxmail-286-attach-{}.txt", std::process::id()));
     std::fs::write(&path, b"notes").unwrap();
     let senders: std::sync::Arc<std::sync::Mutex<Vec<std::sync::mpsc::Sender<Option<Vec<String>>>>>> = std::sync::Arc::default();
     let mut a = app();
@@ -738,7 +738,7 @@ fn the_window_that_asked_for_a_file_dialog_comes_forward_when_it_is_answered() {
     let _ = crate::files::poll(h.state_mut());
     assert_eq!(h.state().windows.refocus, Some(win));
     let (viewport, command) = crate::windows::refocus_command(h.state(), win).unwrap();
-    assert_eq!(viewport, egui::ViewportId::from_hash_of(("mailcraft-window", win)));
+    assert_eq!(viewport, egui::ViewportId::from_hash_of(("thoxmail-window", win)));
     assert!(matches!(command, egui::ViewportCommand::Focus));
     // A window that closed meanwhile has nothing to come forward.
     assert!(crate::windows::refocus_command(h.state(), win + 1000).is_none());
@@ -815,7 +815,7 @@ fn messages_sent_while_no_frame_is_drawn_leave_room_for_the_next() {
 
 #[test]
 fn a_message_file_opens_in_the_room_a_sent_message_left_while_no_frame_is_drawn() {
-    let path = std::env::temp_dir().join(format!("mailcraft-window-room-{}.eml", std::process::id()));
+    let path = std::env::temp_dir().join(format!("thoxmail-window-room-{}.eml", std::process::id()));
     std::fs::write(&path, "From: maya@lumen.example\r\nSubject: Handed over\r\n\r\nHello.\r\n").unwrap();
     let mut h = window(app());
     let message = h.state().session.mailbox.messages.values().find(|m| !m.draft).map(|m| m.id).unwrap();
@@ -866,7 +866,7 @@ fn at_the_bound_the_owners_double_click_on_a_draft_not_open_is_refused() {
 fn a_message_a_script_starts_stays_current_for_its_next_call_while_the_owner_is_elsewhere() {
     let mut h = window(app());
     // The owner wrote in a window of their own, then went to another program: the window keeps
-    // the keyboard as far as MailCraft knows.
+    // the keyboard as far as ThoxMail knows.
     let mine = new_window(&mut h);
     script(&mut h, "compose.set", json!({"compose": mine, "subject": "Half written"}));
     // A script starts a message, and goes on with it without naming it.
@@ -1026,7 +1026,7 @@ fn forwarding_starts_with_the_keyboard_in_to_inline_and_in_its_own_window() {
             type_text(&mut h, "Body text");
             assert_eq!(h.state().session.composing_by_id(compose).unwrap().to, "forward-recipient@example.org");
             assert!(text_of(&h, compose).contains("Body text"));
-            if let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") {
+            if let Ok(dir) = std::env::var("THOXMAIL_SHOTS_DIR") {
                 h.render().unwrap().save(std::path::Path::new(&dir).join(format!("forward-to-{command}-{own_window}.png"))).unwrap();
             }
         }

@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! An account's other sender addresses (#797): the addresses its outgoing server lets it send
 //! from, each an alias (the owner's own) or a send-as address (others', #1313). The model is
-//! `mailcraft_model::senders`; a message's From is `compose.set`'s `from`, and a reply or forward
+//! `thoxmail_model::senders`; a message's From is `compose.set`'s `from`, and a reply or forward
 //! is from the alias the original was sent to.
 
-use mailcraft_model::{Account, AccountKind, MAX_SENDER_ADDRESSES, SenderAddress, SenderKind, SenderProblem, clean_sender_addresses};
 use serde_json::{Value, json};
+use thoxmail_model::{Account, AccountKind, MAX_SENDER_ADDRESSES, SenderAddress, SenderKind, SenderProblem, clean_sender_addresses};
 
 use super::bad;
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};
@@ -81,7 +81,7 @@ fn set(s: &mut Session, v: &Value) -> CmdResult {
     if (!typed.is_empty() && !a.takes_sender_addresses()) || a.sender_addresses_from_server() {
         return Err(match a.kind {
             AccountKind::Microsoft | AccountKind::Exchange => {
-                failed!("a Microsoft or Exchange account sends from other addresses only as its server allows, which MailCraft doesn't ask for yet")
+                failed!("a Microsoft or Exchange account sends from other addresses only as its server allows, which ThoxMail doesn't ask for yet")
             }
             AccountKind::Jmap => failed!("a JMAP account sends from the addresses its server lists, which come with Send/Receive"),
             _ => failed!("only an IMAP account sends from other addresses"),

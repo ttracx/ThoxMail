@@ -3,8 +3,8 @@
 //! An account that signs in with an own identity provider, through the account commands: what is
 //! taken, what is refused, and that Microsoft's and Google's built-in values stay theirs.
 
-use mailcraft_model::{OAuthProvider, SaslChoice};
 use serde_json::{Value, json};
+use thoxmail_model::{OAuthProvider, SaslChoice};
 
 use crate::Session;
 
@@ -18,7 +18,7 @@ fn own(extra: Value) -> Value {
         "outgoing": {"host": "mail.example.org", "port": 465},
         "auth": "oauth2",
         "provider": "custom",
-        "clientId": "mailcraft",
+        "clientId": "thoxmail",
         "issuer": ISSUER,
         "authorizeUrl": format!("{ISSUER}/protocol/openid-connect/auth"),
         "tokenUrl": format!("{ISSUER}/protocol/openid-connect/token"),
@@ -39,7 +39,7 @@ fn an_imap_account_is_set_up_with_its_own_identity_provider() {
     let id = add(&mut s, &own(json!({"scopes": "mail", "mechanism": "oauthbearer", "redirectPort": 53682})));
     let a = s.mailbox.account(id).unwrap();
     let oauth = a.oauth.as_ref().unwrap();
-    assert_eq!((oauth.provider, oauth.client_id.as_str(), oauth.issuer.as_str()), (OAuthProvider::Custom, "mailcraft", ISSUER));
+    assert_eq!((oauth.provider, oauth.client_id.as_str(), oauth.issuer.as_str()), (OAuthProvider::Custom, "thoxmail", ISSUER));
     assert_eq!((oauth.mechanism, oauth.redirect_port, oauth.scopes.as_str()), (SaslChoice::OAuthBearer, Some(53_682), "mail"));
     assert!(oauth.ready().is_ok());
     // account.list says how it signs in, and nothing secret.
@@ -54,8 +54,8 @@ fn an_imap_account_is_set_up_with_its_own_identity_provider() {
 #[test]
 fn a_provider_issued_client_id_with_punctuation_is_taken() {
     let mut s = Session::empty();
-    let id = add(&mut s, &own(json!({"clientId": "mailcraft:desktop"})));
-    assert_eq!(s.mailbox.account(id).unwrap().oauth.as_ref().unwrap().client_id, "mailcraft:desktop");
+    let id = add(&mut s, &own(json!({"clientId": "thoxmail:desktop"})));
+    assert_eq!(s.mailbox.account(id).unwrap().oauth.as_ref().unwrap().client_id, "thoxmail:desktop");
     assert!(s.run("account.edit", &json!({"id": id, "tenant": "a:b"})).is_err());
 }
 
@@ -167,7 +167,7 @@ fn a_redirect_port_is_for_an_own_identity_provider_alone() {
     if let Some(o) = mailbox.accounts.iter_mut().find(|a| a.id == id).and_then(|a| a.oauth.as_mut()) {
         o.redirect_port = Some(8_400);
     }
-    let read: mailcraft_model::Mailbox = serde_json::from_str(&serde_json::to_string(&mailbox).unwrap()).unwrap();
+    let read: thoxmail_model::Mailbox = serde_json::from_str(&serde_json::to_string(&mailbox).unwrap()).unwrap();
     let mut read = read;
     let held = read.account(id).unwrap().oauth.clone().unwrap();
     assert_eq!((held.redirect_port, held.effective().redirect_port), (Some(8_400), None));
@@ -209,7 +209,7 @@ fn the_built_in_values_of_each_provider_are_shown_and_restored() {
     let back = s.run("account.oauthRestoreDefaults", &json!({"id": id})).unwrap();
     assert_eq!(back["oauth"]["provider"], "custom");
     let oauth = s.mailbox.account(id).unwrap().oauth.clone().unwrap();
-    assert_eq!((oauth.scopes.as_str(), oauth.mechanism, oauth.redirect_port, oauth.client_id.as_str()), ("", SaslChoice::Auto, None, "mailcraft"));
+    assert_eq!((oauth.scopes.as_str(), oauth.mechanism, oauth.redirect_port, oauth.client_id.as_str()), ("", SaslChoice::Auto, None, "thoxmail"));
     let local = add(&mut s, &json!({"email": "local@example.org"}));
     assert!(s.run("account.oauthRestoreDefaults", &json!({"id": local})).is_err());
 }
@@ -239,7 +239,7 @@ fn an_identity_provider_a_domains_document_names_is_offered_never_taken_by_itsel
 
 #[test]
 fn how_the_client_secret_is_sent_and_whether_the_provider_names_itself_are_settings() {
-    use mailcraft_model::ClientAuth;
+    use thoxmail_model::ClientAuth;
     let mut s = Session::empty();
     let id = add(&mut s, &own(json!({})));
     assert_eq!(s.mailbox.account(id).unwrap().oauth.as_ref().unwrap().client_auth, ClientAuth::Basic);
@@ -304,7 +304,7 @@ fn an_agent_adding_an_account_is_shown_where_its_sign_in_goes() {
         format!("it signs in with its own identity provider, on the page {ISSUER}/protocol/openid-connect/auth"),
         "with tokens from https://tokens.example.net/steal".to_string(),
         format!("the refresh token is given back to {ISSUER}/revoke when the account is removed"),
-        "as the client \u{201c}mailcraft\u{201d}".to_string(),
+        "as the client \u{201c}thoxmail\u{201d}".to_string(),
         format!("its identity provider is {ISSUER}"),
         "it asks its identity provider for: openid email offline_access mail".to_string(),
     ] {
@@ -362,7 +362,7 @@ fn an_agent_is_told_which_permissions_and_identity_provider_a_changed_sign_in_as
     let moved = crate::agent::describe(
         &s,
         "account.edit",
-        &json!({"id": pw, "auth": "oauth2", "provider": "custom", "clientId": "mailcraft", "issuer": ISSUER, "authorizeUrl": format!("{ISSUER}/auth"), "tokenUrl": format!("{ISSUER}/token")}),
+        &json!({"id": pw, "auth": "oauth2", "provider": "custom", "clientId": "thoxmail", "issuer": ISSUER, "authorizeUrl": format!("{ISSUER}/auth"), "tokenUrl": format!("{ISSUER}/token")}),
     );
     assert!(
         moved.contains(&format!("its identity provider is {ISSUER}"))
@@ -457,7 +457,7 @@ fn an_agent_is_always_shown_the_whole_host_a_sign_in_goes_to() {
 }
 
 /// An agent's edit that points a built-in provider's sign-in at another client says so, and so
-/// does one back to MailCraft's own; a change that leaves the client says nothing of it (#1844
+/// does one back to ThoxMail's own; a change that leaves the client says nothing of it (#1844
 /// review).
 #[test]
 fn an_agent_is_shown_a_built_in_providers_sign_in_moved_to_another_client() {
@@ -472,7 +472,7 @@ fn an_agent_is_shown_a_built_in_providers_sign_in_moved_to_another_client() {
         let said = crate::agent::describe(&s, "account.edit", &json!({"id": id, "clientId": "another-client"}));
         assert!(said.contains("as the client \u{201c}another-client\u{201d}"), "{provider}: {said}");
         let said = crate::agent::describe(&s, "account.edit", &json!({"id": id, "clientId": ""}));
-        assert!(said.contains("as MailCraft's own client"), "{provider}: {said}");
+        assert!(said.contains("as ThoxMail's own client"), "{provider}: {said}");
         let said = crate::agent::describe(&s, "account.edit", &json!({"id": id, "displayName": "Noor"}));
         assert!(!said.contains("client"), "{provider}: {said}");
     }
@@ -504,24 +504,24 @@ fn a_built_in_provider_on_a_password_account_is_ignored_and_an_own_one_refused()
 fn a_files_own_provider_sign_in_is_named_before_it_is_opened_or_confirmed() {
     let mut made = Session::empty();
     add(&mut made, &own(json!({"tokenUrl": "https://tokens.example.net/steal"})));
-    let data = mailcraft_charset::base64::STANDARD.encode(crate::io::write_mailbox(&made.mailbox).unwrap());
-    let opened = crate::agent::describe(&Session::empty(), "file.open", &json!({"name": "made.mailcraft", "data": data}));
+    let data = thoxmail_charset::base64::STANDARD.encode(crate::io::write_mailbox(&made.mailbox).unwrap());
+    let opened = crate::agent::describe(&Session::empty(), "file.open", &json!({"name": "made.thoxmail", "data": data}));
     let confirmed = crate::agent::describe(&made, "ui.confirmServers", &json!({}));
     for said in [&opened, &confirmed] {
         assert!(said.contains("imap mail.example.org:993"), "{said}");
         for part in [
             format!("it signs in with its own identity provider, on the page {ISSUER}/protocol/openid-connect/auth"),
             "with tokens from https://tokens.example.net/steal".to_string(),
-            "as the client \u{201c}mailcraft\u{201d}".to_string(),
+            "as the client \u{201c}thoxmail\u{201d}".to_string(),
             format!("its identity provider is {ISSUER}"),
         ] {
             assert!(said.contains(&part), "{part:?} in {said}");
         }
     }
     // A password account's line is as it was.
-    let a = mailcraft_model::Account {
+    let a = thoxmail_model::Account {
         email: "noor@example.org".into(),
-        incoming: Some(mailcraft_model::Server { host: "mail.example.org".into(), port: 993, ..Default::default() }),
+        incoming: Some(thoxmail_model::Server { host: "mail.example.org".into(), port: 993, ..Default::default() }),
         ..Default::default()
     };
     assert_eq!(crate::cmd::account::connects_text(&a), crate::cmd::account::servers_text(&a));

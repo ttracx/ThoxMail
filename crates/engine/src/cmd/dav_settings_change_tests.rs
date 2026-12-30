@@ -3,8 +3,8 @@
 //! What a change of an account's calendar and contacts servers takes away, what it leaves, and
 //! that no Undo reaches past it (#209).
 
-use mailcraft_model::{DavCalendar, DavChange, DavDownload, DavListing, DavRead, DavReadState, Id};
 use serde_json::{Value, json};
+use thoxmail_model::{DavCalendar, DavChange, DavDownload, DavListing, DavRead, DavReadState, Id};
 
 use crate::Session;
 use crate::cmd::contacts_remote::default_contact_folder;
@@ -31,13 +31,13 @@ impl Drop for Desk {
 }
 
 fn desk(name: &str) -> Desk {
-    let dir = std::env::temp_dir().join(format!("mailcraft-dav-change-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("thoxmail-dav-change-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let mut s = Session::empty();
     s.dav_enabled = true;
     s.clock.offset = Some(0);
-    s.path = Some(dir.join("box.mailcraft"));
+    s.path = Some(dir.join("box.thoxmail"));
     let id = account(&mut s, "ada@example.org");
     Desk { s, id, dir }
 }
@@ -201,14 +201,14 @@ fn a_new_contact_passes_over_an_account_that_can_only_be_read() {
     d.both();
     assert_eq!(default_contact_folder(&d.s), Ok(0), "nowhere else to go");
     let microsoft = d.s.run("account.add", &json!({"email": "ada@example.net", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
-    d.s.mailbox.account_mut(microsoft).unwrap().oauth = Some(mailcraft_model::OAuth::default());
+    d.s.mailbox.account_mut(microsoft).unwrap().oauth = Some(thoxmail_model::OAuth::default());
     assert_eq!(crate::cmd::people::contact_accounts(&d.s.mailbox), [d.id, microsoft]);
     assert_eq!(default_contact_folder(&d.s), Err(microsoft), "its folder is still to be made");
     d.s.run("people.new", &json!({"displayName": "Cleo"})).unwrap();
     let cleo = d.s.mailbox.contacts.values().find(|c| c.name() == "Cleo").unwrap().folder;
     assert_eq!(d.s.mailbox.contact_folder(cleo).map(|f| f.account), Some(microsoft));
     // The account the list shows is the owner's choice: what can only be read isn't written to.
-    d.s.view.people_account = mailcraft_model::remote::AccountChoice::Account(d.id);
+    d.s.view.people_account = thoxmail_model::remote::AccountChoice::Account(d.id);
     assert_eq!(default_contact_folder(&d.s), Ok(0));
 }
 
@@ -312,15 +312,15 @@ fn a_home_over_the_one_that_was_keeps_what_is_under_it() {
 /// account's when its calendar server changes or goes, and one left from an earlier sign-in.
 #[test]
 fn contacts_folders_of_another_server_stay() {
-    for kind in [mailcraft_model::AccountKind::Jmap, mailcraft_model::AccountKind::Exchange, mailcraft_model::AccountKind::Imap] {
+    for kind in [thoxmail_model::AccountKind::Jmap, thoxmail_model::AccountKind::Exchange, thoxmail_model::AccountKind::Imap] {
         let mut d = desk("others");
         d.set(json!({"calendarHomes": [CAL], "contactHomes": [CARD]}));
         d.s.mailbox.account_mut(d.id).unwrap().kind = kind;
         let id = d.s.mailbox.alloc_id();
         let folder =
-            mailcraft_model::contact_sync::ContactFolder { id, account: d.id, name: "Work".into(), remote: "B1".into(), ..Default::default() };
+            thoxmail_model::contact_sync::ContactFolder { id, account: d.id, name: "Work".into(), remote: "B1".into(), ..Default::default() };
         d.s.mailbox.contact_folders.push(folder);
-        if kind == mailcraft_model::AccountKind::Imap {
+        if kind == thoxmail_model::AccountKind::Imap {
             d.read_one(true, CARD);
             assert_eq!(d.s.mailbox.contact_folders.len(), 2, "a listing of the server's says nothing of it");
             d.set(json!({"username": "eve"}));

@@ -3,9 +3,9 @@
 //! #70: whose a calendar is and what the account may do with it: the folder pane's Shared
 //! Calendars, and the commands that refuse a change the rights don't allow.
 
-use mailcraft_model::remote::{CalendarsDownload, RemoteCalendar};
-use mailcraft_model::{CalendarOwner, Id, Rights};
 use serde_json::json;
+use thoxmail_model::remote::{CalendarsDownload, RemoteCalendar};
+use thoxmail_model::{CalendarOwner, Id, Rights};
 
 use super::*;
 

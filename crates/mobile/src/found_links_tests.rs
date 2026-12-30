@@ -3,8 +3,8 @@
 //! Addresses an HTML message has as ordinary text are links on the phone too (#3259). The people
 //! and addresses are invented.
 
-use mailcraft_html::Block;
-use mailcraft_model::{FolderKind, Message};
+use thoxmail_html::Block;
+use thoxmail_model::{FolderKind, Message};
 
 use crate::Core;
 use crate::blocks::{BlockKindView, BlockView, MAX_NODES, Pictures, SpanView, views};
@@ -25,13 +25,13 @@ fn spans(blocks: &[BlockView]) -> Vec<&SpanView> {
 #[test]
 fn addresses_in_the_text_of_a_message_are_links() {
     let core = Core::start(FakePlatform::new(), || {
-        let mut mb = mailcraft_model::Mailbox::with_local_account("Avery", "avery@example.org");
+        let mut mb = thoxmail_model::Mailbox::with_local_account("Avery", "avery@example.org");
         let account = mb.accounts[0].id;
         let folder = mb.folder_of_kind(account, FolderKind::Inbox).unwrap();
         let mut m = Message { account, folder, subject: "Away".into(), ..Message::default() };
         m.body.html = Some("<p>Write to <b>ada.lovelace</b><i>@example.org</i> or see <a href=\"https://lumen.example/\">Lumen</a></p>".into());
         mb.add_message(m).unwrap();
-        mailcraft_engine::Session::at(mb, now(), 0)
+        thoxmail_engine::Session::at(mb, now(), 0)
     })
     .unwrap();
     let inbox = block_on(core.folders(0)).unwrap().folders.iter().find(|f| f.kind == "inbox").unwrap().id;
@@ -57,11 +57,11 @@ fn addresses_in_the_text_of_a_message_are_links() {
 fn links_leave_no_words_out_of_a_very_large_message() {
     // A block and a span each.
     let html = "<p>a <b>b</b> <i>c</i> <u>d</u> at a@example.org now</p>".repeat(MAX_NODES / 7);
-    let mut blocks = mailcraft_html::parse(&html);
+    let mut blocks = thoxmail_html::parse(&html);
     let pictures = Pictures { has_part: &|_| false, width: 400, dark: false };
     let text = |views: &[BlockView]| spans(views).iter().map(|s| s.text.as_str()).collect::<String>();
     let before = text(&views(&blocks, &pictures));
-    assert!(mailcraft_html::link_addresses(&mut blocks) > 0);
+    assert!(thoxmail_html::link_addresses(&mut blocks) > 0);
     let after = text(&views(&blocks, &pictures));
     assert!(after == before, "{} characters, {} before", after.len(), before.len());
 }
@@ -80,9 +80,9 @@ fn links_move_no_words_past_the_limit() {
             "<p>a<b>b</b>c</p>".repeat(MAX_NODES / 4 - 3),
             "<p>x</p>".repeat(more)
         );
-        let mut blocks = mailcraft_html::parse(&html);
+        let mut blocks = thoxmail_html::parse(&html);
         let before = text(&blocks);
-        assert!(mailcraft_html::link_addresses(&mut blocks) > 0);
+        assert!(thoxmail_html::link_addresses(&mut blocks) > 0);
         let after = text(&blocks);
         assert!(after == before, "{more}: ends {:?}, {:?} before", after.get(after.len() - 20..), before.get(before.len() - 20..));
         tails += usize::from(before.contains("TAIL"));
@@ -93,8 +93,8 @@ fn links_move_no_words_past_the_limit() {
 
 /// What the phone shows of `html`, with the links made, and what of it leads somewhere.
 fn shown_and_linked(html: &str) -> (String, String) {
-    let mut blocks = mailcraft_html::parse(html);
-    mailcraft_html::link_addresses(&mut blocks);
+    let mut blocks = thoxmail_html::parse(html);
+    thoxmail_html::link_addresses(&mut blocks);
     let views = views(&blocks, &Pictures { has_part: &|_| false, width: 400, dark: false });
     let spans = spans(&views);
     let text = |linked: bool| spans.iter().filter(|s| !linked || s.link.is_some()).map(|s| s.text.as_str()).collect();
@@ -138,11 +138,11 @@ fn a_whole_address_before_the_limit_keeps_its_link() {
 #[test]
 fn a_found_address_is_who_the_message_is_for() {
     let address = "ada%41b@example.org";
-    let mut blocks = mailcraft_html::parse(&format!("<p>to {address}</p>"));
-    mailcraft_html::link_addresses(&mut blocks);
+    let mut blocks = thoxmail_html::parse(&format!("<p>to {address}</p>"));
+    thoxmail_html::link_addresses(&mut blocks);
     let link = blocks[0].spans.iter().find_map(|s| s.link.as_ref()).unwrap().to_string();
     let core = Core::start(FakePlatform::new(), || {
-        mailcraft_engine::Session::at(mailcraft_model::Mailbox::with_local_account("Avery", "avery@example.org"), now(), 0)
+        thoxmail_engine::Session::at(thoxmail_model::Mailbox::with_local_account("Avery", "avery@example.org"), now(), 0)
     })
     .unwrap();
     let view = block_on(core.compose_start(ComposeStart::New { account: 0, mailto: Some(link) })).unwrap();

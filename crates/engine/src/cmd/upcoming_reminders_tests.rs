@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The reminders still to come, for a phone to have the system raise them while the app is closed.
 
-use mailcraft_model::Mailbox;
-use mailcraft_time::{Date, DateTime, Timestamp, Zone};
 use serde_json::{Value, json};
+use thoxmail_model::Mailbox;
+use thoxmail_time::{Date, DateTime, Timestamp, Zone};
 
 use super::view::{UpcomingFor, upcoming_reminders};
 use crate::Session;

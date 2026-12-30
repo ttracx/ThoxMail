@@ -4,7 +4,7 @@
 //! inline-signed text) found with the crate's own small MIME reading, then checked by
 //! [`crate::verify_detached`]'s and [`crate::verify_cleartext`]'s own code. Never in the
 //! program: what is checked there is what the reader that shows the message finds
-//! (`mailcraft_mime::signed_parts`, `signed_text`), never a second reading of the same bytes
+//! (`thoxmail_mime::signed_parts`, `signed_text`), never a second reading of the same bytes
 //! (GHSA-pmw2-38rr-fqq9). This file is the tests' only way in through a whole message.
 
 use crate::{CantCheck, Checked, Coverage, Fingerprint, KeyRing, MAX_DEPTH, MAX_MESSAGE, Outcome, check, cleartext, context, detached, mime, partly};

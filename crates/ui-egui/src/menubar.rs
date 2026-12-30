@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The menus of the macOS menu bar (#253), as data: which commands each menu holds, in what
 //! order, with the label and ⌘ key each shows and whether it can run now. The desktop app
-//! (`apps/mailcraft/src/menubar.rs`, macOS only) turns this into native menus and hands the item
+//! (`apps/thoxmail/src/menubar.rs`, macOS only) turns this into native menus and hands the item
 //! chosen back to [`run`]; nothing here touches the operating system, so the table is tested on
 //! every platform.
 //!
@@ -26,9 +26,9 @@
 use std::collections::HashSet;
 
 use egui::{Event, Key, Modifiers, ViewportId};
-use mailcraft_engine::Module;
-use mailcraft_model::Id;
 use serde_json::Value;
+use thoxmail_engine::Module;
+use thoxmail_model::Id;
 
 use crate::{MailApp, keys};
 
@@ -98,7 +98,7 @@ impl Own {
             Own::Edit(EditKey::SelectAll) => "Select All",
             Own::Info => "Info",
             Own::Options => "Options",
-            Own::About => "About MailCraft",
+            Own::About => "About ThoxMail",
             Own::HelpTab => "Help",
             Own::Settings => "Settings…",
         }
@@ -321,7 +321,7 @@ pub fn app_items() -> Vec<Item> {
 
 /// The tray menu's labels, translated with the interface.
 pub fn tray_text() -> (String, String, String) {
-    (tl!("Show MailCraft").to_string(), tl!("Send/Receive All Folders").to_string(), tl!("Quit MailCraft").to_string())
+    (tl!("Show ThoxMail").to_string(), tl!("Send/Receive All Folders").to_string(), tl!("Quit ThoxMail").to_string())
 }
 
 /// The words of the app menu and the Window menu, whose items the system provides.
@@ -335,9 +335,9 @@ pub struct AppText {
 
 pub fn app_text() -> AppText {
     AppText {
-        about: tl!("About MailCraft").to_string(),
-        hide: tl!("Hide MailCraft").to_string(),
-        quit: tl!("Quit MailCraft").to_string(),
+        about: tl!("About ThoxMail").to_string(),
+        hide: tl!("Hide ThoxMail").to_string(),
+        quit: tl!("Quit ThoxMail").to_string(),
         minimize: tl!("Minimize").to_string(),
         zoom: tl!("Zoom").to_string(),
     }

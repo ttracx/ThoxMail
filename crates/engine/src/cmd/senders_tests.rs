@@ -3,8 +3,8 @@
 //! An account's other sender addresses (#797): kept by `account.setSenderAddresses`, offered as
 //! From, and a reply, Reply All or forward is from the address the original was sent to.
 
-use mailcraft_model::{Address, FolderKind, Id, Message};
 use serde_json::json;
+use thoxmail_model::{Address, FolderKind, Id, Message};
 
 use crate::Session;
 
@@ -42,7 +42,7 @@ fn message(s: &mut Session, account: Id, to: &[&str], cc: &[&str], headers: &[(&
         headers: headers.iter().map(|(n, v)| (n.to_string(), v.to_string())).collect(),
         subject: "Licence".into(),
         date: 1_791_000_000,
-        body: mailcraft_model::Body { text: "Which plan do I need?".into(), html: None },
+        body: thoxmail_model::Body { text: "Which plan do I need?".into(), html: None },
         ..Default::default()
     };
     s.mailbox.add_message(m).unwrap()
@@ -107,7 +107,7 @@ fn a_jmap_accounts_list_is_its_servers_and_not_cleared_by_hand() {
         .unwrap()["id"]
         .as_u64()
         .unwrap();
-    let listed = vec![mailcraft_model::SenderAddress { email: "info@jmap.example".into(), ..Default::default() }];
+    let listed = vec![thoxmail_model::SenderAddress { email: "info@jmap.example".into(), ..Default::default() }];
     assert!(s.mailbox.account_mut(id).unwrap().take_server_senders(&listed));
     for addresses in [json!([]), json!([{"email": "sales@jmap.example"}])] {
         let why = s.run("account.setSenderAddresses", &json!({"id": id, "addresses": addresses})).unwrap_err().to_string();
@@ -262,7 +262,7 @@ fn a_message_as_its_server_delivered_it_is_answered_from_the_alias_and_sent_thro
     // To a list, the alias in Bcc: only its server's headers say which address it came to.
     let raw = "X-Original-To: support@product.example\r\nDelivered-To: jorgen@company.example\r\nFrom: Customer <customer@example.net>\r\n\
                To: list@example.net\r\nSubject: Licence\r\nMessage-ID: <797.2@example.net>\r\nDate: Tue, 01 Jul 2003 10:52:37 +0200\r\n\r\nWhich plan?\r\n";
-    let mut m = mailcraft_mime_model::parse(raw.as_bytes());
+    let mut m = thoxmail_mime_model::parse(raw.as_bytes());
     (m.account, m.folder) = (id, s.mailbox.folder_of_kind(id, FolderKind::Inbox).unwrap());
     let original = s.mailbox.add_message(m).unwrap();
     s.run("mail.reply", &json!({"id": original})).unwrap();
@@ -428,7 +428,7 @@ fn mail_the_owner_sent_as_a_send_as_address_is_still_the_owners() {
             reply_to: if copied { list(&[TEAM]) } else { Vec::new() },
             subject: "Offer".into(),
             date: 1_791_000_000,
-            body: mailcraft_model::Body { text: "Here is the offer.".into(), html: None },
+            body: thoxmail_model::Body { text: "Here is the offer.".into(), html: None },
             ..Default::default()
         };
         s.mailbox.add_message(m).unwrap()

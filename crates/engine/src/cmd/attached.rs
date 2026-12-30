@@ -6,15 +6,15 @@
 //! one level down, by number, never kept.
 //!
 //! The attached message is the sender's, and hostile: it is read by the same parser as any
-//! message ([`mailcraft_mime_model::parse`], which never fails), at most
+//! message ([`thoxmail_mime_model::parse`], which never fails), at most
 //! [`MAX_ATTACHED_MESSAGE`] bytes of it, and its files' names are made safe where they are
 //! written ([`crate::opening::save_name`]), as an attachment's are. A file inside an attached
 //! message inside it is reached as that message, saved as a file of its own.
 
 use std::sync::Arc;
 
-use mailcraft_model::{Attachment, Id, Message};
 use serde_json::{Value, json};
+use thoxmail_model::{Attachment, Id, Message};
 
 use crate::cmd::{bad, fail};
 use crate::{CmdError, CmdResult, Part, Session, p};
@@ -60,7 +60,7 @@ pub fn is_attached_message(a: &Attachment) -> bool {
     is_message_type(&a.mime)
 }
 
-pub use mailcraft_mime::is_message_type;
+pub use thoxmail_mime::is_message_type;
 
 /// The name an attachment is saved under. An attached message is a message's file whatever its
 /// own name says (#3112): its name, made safe, with `.eml` after it, so that one a sender named
@@ -234,7 +234,7 @@ impl Session {
 
     /// The name the message attached at `index` of message `id` goes by, read from its bytes:
     /// its subject, as an attached message with no name of its own is named since #3112 (see
-    /// [`mailcraft_mime::message_file_name`]). For one that came before, still named
+    /// [`thoxmail_mime::message_file_name`]). For one that came before, still named
     /// `message.eml`. `None` for any other attachment, one larger than [`MAX_ATTACHED_MESSAGE`]
     /// and one with no subject; `Err` when its bytes can't be read, which they may be later.
     pub fn attached_message_name(&self, id: Id, index: usize) -> Result<Option<String>, CmdError> {
@@ -242,7 +242,7 @@ impl Session {
         if !a.is_some_and(|a| is_attached_message(a) && a.size() <= MAX_ATTACHED_MESSAGE) {
             return Ok(None);
         }
-        Ok(mailcraft_mime::message_file_name(&self.content(id, Part::Attachment(index))?))
+        Ok(thoxmail_mime::message_file_name(&self.content(id, Part::Attachment(index))?))
     }
 
     /// The bytes of the message attached at `index` of message `id`. Refused for an attachment
@@ -270,7 +270,7 @@ impl Session {
     pub fn attached_message(&self, id: Id, index: usize) -> Result<Message, CmdError> {
         #[cfg(test)]
         OPENED.with(|n| n.set(n.get() + 1));
-        self.attached_bytes(id, index).map(|bytes| mailcraft_mime_model::parse(&bytes))
+        self.attached_bytes(id, index).map(|bytes| thoxmail_mime_model::parse(&bytes))
     }
 
     /// The bytes of the message attached at `index` of message `id`, to be opened as a message

@@ -4,9 +4,9 @@
 //! and beside mail: from a contact only when the server vouches for them, to one only when the owner sent it,
 //! never in Junk E-mail, and never for a contact an agent made or gave the address to.
 
-use mailcraft_engine::Session;
-use mailcraft_model::{AccountKind, Contact, ContactPicture, FolderKind, Labeled, Mailbox, Security, Server};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::{AccountKind, Contact, ContactPicture, FolderKind, Labeled, Mailbox, Security, Server};
 
 use super::*;
 use crate::Services;
@@ -186,9 +186,9 @@ fn beside_mail_from_them_only_when_vouched_for_and_never_in_junk() {
 fn vcard(name: &str, email: &str) -> serde_json::Value {
     let card = format!(
         "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:{name}\r\nEMAIL:{email}\r\nPHOTO;ENCODING=b;TYPE=PNG:{}\r\nEND:VCARD\r\n",
-        mailcraft_engine::cmd::base64_encode(&png(4, 4))
+        thoxmail_engine::cmd::base64_encode(&png(4, 4))
     );
-    json!({"name": "contact.vcf", "data": mailcraft_engine::cmd::base64_encode(card.as_bytes())})
+    json!({"name": "contact.vcf", "data": thoxmail_engine::cmd::base64_encode(card.as_bytes())})
 }
 
 /// Run `id` as an agent's command runs, allowed nothing in advance.
@@ -359,7 +359,7 @@ fn a_contacts_picture_on_mail_leaves_the_sender_image_rules_as_they_are() {
 #[test]
 fn people_draws_the_picture_in_place_of_the_initials_and_the_form_shows_it() {
     use egui_kittest::kittest::Queryable;
-    let mut mailbox = mailcraft_engine::sample::mailbox(testing::now(), 0);
+    let mut mailbox = thoxmail_engine::sample::mailbox(testing::now(), 0);
     let id = mailbox.add_contact(pictured("Aaron Abbott", "aaron@example.org", png(64, 64)));
     let plain = mailbox.add_contact(Contact { display_name: "Aaron Able".into(), ..Default::default() });
     let mut w = testing::window_on(mailbox, "view.people");
@@ -494,8 +494,8 @@ fn a_forgery_of_the_owners_other_domain_shows_no_recipients_picture() {
     app.session.run("account.add", &json!({"email": "avery@corvid.example", "name": "Avery"})).unwrap();
     let id = app.session.mailbox.add_message(forged).unwrap();
     let m = (**app.session.mailbox.messages.get(&id).unwrap()).clone();
-    assert!(mailcraft_engine::cmd::compose::is_from_owner(&app.session, &m), "it says it is the owner's");
-    let alone = mailcraft_model::auth_results::failed_check(app.session.mailbox.account(account), &m);
+    assert!(thoxmail_engine::cmd::compose::is_from_owner(&app.session, &m), "it says it is the owner's");
+    let alone = thoxmail_model::auth_results::failed_check(app.session.mailbox.account(account), &m);
     assert_eq!(alone, None, "the account it came to doesn't know the other one's domain");
     let ctx = egui::Context::default();
     assert_eq!(frames(&mut app, &ctx, 3, |app, ctx| on_mail(app, ctx, &m, &m.to[0], Role::Recipient).is_some()), Some(false));

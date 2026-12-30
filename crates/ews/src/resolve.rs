@@ -84,7 +84,7 @@ pub struct Candidate {
     pub office: String,
     /// The SMTP addresses its contact data lists (`EmailAddresses`: the schema's three at most),
     /// their routing type taken off, as written. Only an account's own entry is read for them
-    /// (its organisation, [`mailcraft_model::organisation`]).
+    /// (its organisation, [`thoxmail_model::organisation`]).
     pub addresses: Vec<String>,
 }
 

@@ -16,14 +16,14 @@
 //! §3.3, OpenID Connect Discovery §4.3): a document that names another is refused, so that one
 //! provider can't speak for another. Only the fields a sign-in needs are read, each capped;
 //! every address in it must be one an identity provider can be reached at
-//! ([`mailcraft_model::oauth::endpoint`]). A provider that says which PKCE methods it takes and
+//! ([`thoxmail_model::oauth::endpoint`]). A provider that says which PKCE methods it takes and
 //! doesn't list `S256` is refused: `plain` is never sent.
 
 use std::time::{Duration, Instant};
 
-use mailcraft_i18n::{Arg, said};
-use mailcraft_model::ClientAuth;
 use serde_json::Value;
+use thoxmail_i18n::{Arg, said};
+use thoxmail_model::ClientAuth;
 
 use crate::NetError;
 use crate::http::{self, Url};
@@ -68,9 +68,9 @@ impl Discovered {
     }
 
     /// Which of the standard scopes (`openid email offline_access`) to ask it for: `None` for all
-    /// of them, else only those it lists ([`mailcraft_model::oauth::base_scopes_for`]).
+    /// of them, else only those it lists ([`thoxmail_model::oauth::base_scopes_for`]).
     pub fn base_scopes(&self) -> Option<String> {
-        mailcraft_model::oauth::base_scopes_for(&self.scopes_supported)
+        thoxmail_model::oauth::base_scopes_for(&self.scopes_supported)
     }
 }
 
@@ -103,7 +103,7 @@ fn checked_issuer(issuer: &str) -> Result<String, NetError> {
     if issuer.is_empty() {
         return Err(NetError::Config(said!("enter your identity provider's address (its issuer)")));
     }
-    mailcraft_model::oauth::endpoint(issuer).map_err(|why| NetError::Config(said!("the identity provider's address {why}", why)))?;
+    thoxmail_model::oauth::endpoint(issuer).map_err(|why| NetError::Config(said!("the identity provider's address {why}", why)))?;
     if issuer.contains(['?', '#']) {
         return Err(NetError::Config(said!("the identity provider's address can't have a query or a fragment")));
     }
@@ -298,7 +298,7 @@ fn remove_dots(target: &str) -> String {
 
 /// Read an identity provider's description of itself, fetched for `issuer` (as typed).
 pub fn read(issuer: &str, body: &[u8]) -> Result<Discovered, NetError> {
-    let bad = |why: mailcraft_i18n::Text| NetError::Config(why);
+    let bad = |why: thoxmail_i18n::Text| NetError::Config(why);
     if body.len() > http::MAX_BODY {
         return Err(bad(said!("the identity provider's description is too long")));
     }
@@ -322,7 +322,7 @@ pub fn read(issuer: &str, body: &[u8]) -> Result<Discovered, NetError> {
         // The issuer it names, when it is one to show: an address, checked and capped like the
         // others, never control or bidirectional characters (#1844 real-server test).
         let showable = named.len() <= MAX_ENTRY && named.bytes().all(|b| b.is_ascii_graphic()) && !named.is_empty();
-        if showable && mailcraft_model::oauth::endpoint(named).is_ok() {
+        if showable && thoxmail_model::oauth::endpoint(named).is_ok() {
             let named = named.to_string();
             return Err(NetError::Config(said!(
                 "the identity provider's description names another issuer, {named}, than the address entered: check the address, character for character",
@@ -338,7 +338,7 @@ pub fn read(issuer: &str, body: &[u8]) -> Result<Discovered, NetError> {
         if value.is_empty() {
             return if needed { Err(bad(said!("the identity provider's description has no {what} address", what))) } else { Ok(String::new()) };
         }
-        mailcraft_model::oauth::endpoint(value).map_err(|why| {
+        thoxmail_model::oauth::endpoint(value).map_err(|why| {
             let why = why.trim_start_matches("is ").trim_start_matches("must ").to_string();
             bad(said!("the identity provider's description gives a {what} address that {why}", what, why))
         })?;
@@ -356,7 +356,7 @@ pub fn read(issuer: &str, body: &[u8]) -> Result<Discovered, NetError> {
     }
     let methods = list("code_challenge_methods_supported");
     if object.contains_key("code_challenge_methods_supported") && !methods.iter().any(|m| m == "S256") {
-        return Err(bad(said!("the identity provider's description says it doesn't take the protected sign-in (PKCE with S256) MailCraft uses")));
+        return Err(bad(said!("the identity provider's description says it doesn't take the protected sign-in (PKCE with S256) ThoxMail uses")));
     }
     let grants = list("grant_types_supported");
     if !grants.is_empty() && !grants.iter().any(|g| g == "authorization_code") {
@@ -365,11 +365,11 @@ pub fn read(issuer: &str, body: &[u8]) -> Result<Discovered, NetError> {
     let client_auth = client_auth_of(&list("token_endpoint_auth_methods_supported"));
     let issuer_in_response = object.get("authorization_response_iss_parameter_supported").and_then(Value::as_bool).unwrap_or(false);
     let home = host_of(issuer);
-    let home = mailcraft_model::sender_warnings::registrable(&home).to_string();
+    let home = thoxmail_model::sender_warnings::registrable(&home).to_string();
     let mut outside: Vec<String> = Vec::new();
     for found in [&authorize, &token, &revoke].into_iter().filter(|a| !a.is_empty()) {
         let host = host_of(found);
-        if !mailcraft_model::is_within(&host, &home) && !outside.contains(&host) {
+        if !thoxmail_model::is_within(&host, &home) && !outside.contains(&host) {
             outside.push(host);
         }
     }

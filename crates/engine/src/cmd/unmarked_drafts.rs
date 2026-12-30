@@ -8,7 +8,7 @@
 //! The folder is the one the account uses as its Drafts, however it was found (the server's
 //! `\Drafts`, or its name), never one under it. In any other, the server's flag alone says it.
 
-use mailcraft_model::{AccountKind, FolderKind, Id, Mailbox, Message};
+use thoxmail_model::{AccountKind, FolderKind, Id, Mailbox, Message};
 
 /// The Drafts of `account`, when that is an IMAP account.
 pub(super) fn folder(mb: &Mailbox, account: Id) -> Option<Id> {

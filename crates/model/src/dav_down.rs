@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! What a host asks of a calendar server, and what it brings back (#209, spec C5, ADR 0026): plain
 //! data between the engine (`sync.davRequest`, `sync.applyDav`) and a host with sockets
-//! (`mailcraft-net`), as [`crate::remote`] is for Microsoft Graph.
+//! (`thoxmail-net`), as [`crate::remote`] is for Microsoft Graph.
 //!
 //! Everything in a [`DavDownload`] is hostile: it comes from a server through a host, or from a
 //! command's parameters. The engine cuts it to size and checks every address against the
@@ -49,7 +49,7 @@ pub fn categories_cut(event: &crate::Event) -> bool {
     event.categories_cut || event.categories.len() >= MAX_CATEGORIES || event.categories.iter().any(|c| line_cut(c))
 }
 
-/// Whether [`mailcraft_names::incoming`] may have cut `text` to [`MAX_LINE`]: it stops one
+/// Whether [`thoxmail_names::incoming`] may have cut `text` to [`MAX_LINE`]: it stops one
 /// character short rather than end with a space or a joiner.
 pub fn line_cut(text: &str) -> bool {
     text.chars().count() >= MAX_LINE.saturating_sub(1)

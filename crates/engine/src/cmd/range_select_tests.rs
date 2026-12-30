@@ -6,9 +6,9 @@
 
 use std::collections::HashSet;
 
-use mailcraft_model::Id;
-use mailcraft_time::{Date, DateTime};
 use serde_json::{Value, json};
+use thoxmail_model::Id;
+use thoxmail_time::{Date, DateTime};
 
 use crate::{Session, sample};
 

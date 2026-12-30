@@ -61,7 +61,7 @@ pub const MAX_MESSAGE_TEXT: usize = 256 * 1024;
 /// Longest text kept of a `Value` inside a `DictionaryValue` (bytes, counted as it reads once its
 /// references are resolved, like any text): a user configuration's entry, among them the HTML
 /// signature of Outlook on the web. That reader holds it to a smaller size of its own
-/// ([`mailcraft_model::sync::MAX_SIGNATURE_HTML`]), so a signature somewhat past that is still
+/// ([`thoxmail_model::sync::MAX_SIGNATURE_HTML`]), so a signature somewhat past that is still
 /// read whole and refused by it; a text past this one is empty and [`Node::text_cut`].
 pub const MAX_DICTIONARY_TEXT: usize = 96 * 1024;
 /// What an element costs besides its name, attributes and text: the size of a node and the

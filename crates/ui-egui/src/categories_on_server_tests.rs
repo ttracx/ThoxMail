@@ -7,10 +7,10 @@ use std::sync::mpsc;
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable as _;
-use mailcraft_engine::agent::{Access, Class, access};
-use mailcraft_engine::cmd::account::sync_request;
-use mailcraft_model::sync::{RemoteFlags, RemoteOp};
-use mailcraft_model::{Mailbox, Message};
+use thoxmail_engine::agent::{Access, Class, access};
+use thoxmail_engine::cmd::account::sync_request;
+use thoxmail_model::sync::{RemoteFlags, RemoteOp};
+use thoxmail_model::{Mailbox, Message};
 
 use super::*;
 use crate::people_view::testing::{self, Window};
@@ -22,11 +22,11 @@ const TICK: &str = "Keep categories on the mail server";
 /// A mailbox with an IMAP account whose server has a message the owner gave a category, before there
 /// was a question.
 fn mailbox() -> (Mailbox, Id) {
-    let mut s = mailcraft_engine::Session::at(Mailbox::with_local_account("", ""), 1_800_000_000, 0);
+    let mut s = thoxmail_engine::Session::at(Mailbox::with_local_account("", ""), 1_800_000_000, 0);
     let server = json!({"host": "mail.example.org", "port": 993, "security": "tls"});
     let account = s.run("account.add", &json!({"email": "ada@example.org", "incoming": server, "outgoing": server})).unwrap()["id"].as_u64().unwrap();
     s.run("category.set", &json!({"name": "Private", "color": "#ff0000"})).unwrap();
-    let inbox = s.mailbox.folder_of_kind(account, mailcraft_model::FolderKind::Inbox).unwrap();
+    let inbox = s.mailbox.folder_of_kind(account, thoxmail_model::FolderKind::Inbox).unwrap();
     let mut m = Message { folder: inbox, account, uid: 7, subject: "Hello".into(), categories: vec!["Private".into()], ..Default::default() };
     m.synced = Some(RemoteFlags::of(&m, 7));
     s.mailbox.add_message(m).unwrap();

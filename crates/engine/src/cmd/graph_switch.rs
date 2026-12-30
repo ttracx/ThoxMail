@@ -30,8 +30,8 @@
 
 use std::collections::HashSet;
 
-use mailcraft_model::{Account, AccountKind, Folder, FolderKind, GraphSwitch, Id, Mailbox, Message, clean_name};
 use serde_json::{Value, json};
+use thoxmail_model::{Account, AccountKind, Folder, FolderKind, GraphSwitch, Id, Mailbox, Message, clean_name};
 
 use super::{bad, fail};
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};
@@ -163,8 +163,8 @@ pub fn copy_failed(why: &str) -> String {
     format!("the copy of the mailbox couldn't be written, so nothing was changed ({why})")
 }
 
-/// `mailbox (backup 2026-10-16).mailcraft` beside `mailbox.mailcraft`; with a number when that is
-/// taken (`mailbox (backup 2026-10-16, 2).mailcraft`). `None` when every name tried is taken.
+/// `mailbox (backup 2026-10-16).thoxmail` beside `mailbox.thoxmail`; with a number when that is
+/// taken (`mailbox (backup 2026-10-16, 2).thoxmail`). `None` when every name tried is taken.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn backup_path(path: &std::path::Path, date: &str) -> Option<std::path::PathBuf> {
     let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned()).filter(|s| !s.is_empty()).unwrap_or_else(|| "mailbox".into());
@@ -272,16 +272,16 @@ pub fn switch(s: &mut Session, account: Id) -> Result<Switched, CmdError> {
     // marker, may have none there: it is kept, as what only is here is, never dropped for a copy
     // that may not come down (#2657 review; the rules: `account.rs`, above
     // `nowhere_for_sent_copies`). Its copy no longer goes up by IMAP.
-    let sent_copy = |marker: &str| marker.starts_with(mailcraft_model::sync::SENT_COPY_MARKER);
+    let sent_copy = |marker: &str| marker.starts_with(thoxmail_model::sync::SENT_COPY_MARKER);
     let waits: std::collections::HashSet<Id> = mb
         .queued
         .iter()
         .filter_map(|q| match q {
-            mailcraft_model::Queued::PlaceMessage { message, marker, .. } if sent_copy(marker) => Some(*message),
+            thoxmail_model::Queued::PlaceMessage { message, marker, .. } if sent_copy(marker) => Some(*message),
             _ => None,
         })
         .collect();
-    let unsure = |m: &mailcraft_model::Message| m.uid == 0 && (waits.contains(&m.id) || sent_copy(&m.placed));
+    let unsure = |m: &thoxmail_model::Message| m.uid == 0 && (waits.contains(&m.id) || sent_copy(&m.placed));
     for m in mb.messages.values().filter(|m| m.account == account) {
         if on_imap(m) && !unsure(m) {
             drop.push(m.id);
@@ -296,7 +296,7 @@ pub fn switch(s: &mut Session, account: Id) -> Result<Switched, CmdError> {
     for id in &drop {
         mb.forget_message(*id).map_err(|e| fail(e.to_string()))?;
     }
-    mb.queued.retain(|q| !matches!(q, mailcraft_model::Queued::PlaceMessage { account: a, marker, .. } if *a == account && sent_copy(marker)));
+    mb.queued.retain(|q| !matches!(q, thoxmail_model::Queued::PlaceMessage { account: a, marker, .. } if *a == account && sent_copy(marker)));
     done.dropped = drop.len();
     // The drafts: in Drafts, waiting to go up as the server's (made there with a marker of their own).
     done.drafts = unsent.len();
@@ -306,7 +306,7 @@ pub fn switch(s: &mut Session, account: Id) -> Result<Switched, CmdError> {
         if let Some(d) = drafts {
             m.folder = d;
         }
-        m.server_draft = Some(mailcraft_model::sync::ServerDraft {
+        m.server_draft = Some(thoxmail_model::sync::ServerDraft {
             marker: super::graph_drafts::marker(&tag, *id, now),
             pending: true,
             saves: 1,

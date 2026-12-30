@@ -7,8 +7,8 @@ use std::sync::{Arc, Mutex};
 
 use egui::{Key, PointerButton, Rect, accesskit::Role};
 use egui_kittest::kittest::{NodeT, Queryable};
-use mailcraft_model::Attachment;
 use serde_json::json;
+use thoxmail_model::Attachment;
 
 use crate::people_view::testing::{self, Window, click, key};
 use crate::reading::attachment_key;
@@ -204,7 +204,7 @@ fn a_file_inside_the_keyboard_comes_to_is_brought_into_sight() {
     }
 }
 
-/// #3139: an attached message with more parts than MailCraft reads says under its files that some may
+/// #3139: an attached message with more parts than ThoxMail reads says under its files that some may
 /// be missing; one read whole doesn't.
 #[test]
 fn files_missing_from_an_attached_message_are_said_in_its_menu() {
@@ -399,7 +399,7 @@ fn a_greyed_entry_is_greyed_in_both_menus() {
 /// Open opens the file the window holds, as a double-click on the chip does. Nothing is filed.
 #[test]
 fn an_unfiled_messages_arrow_opens_the_windows_own_menu() {
-    let dir = std::env::temp_dir().join(format!("mailcraft-attachment-menu-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("thoxmail-attachment-menu-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("handed.eml");
@@ -675,7 +675,7 @@ fn a_disguised_pdf_and_an_oversized_attachment_never_start_the_helper() {
     assert!(app.execute("ui.previewAttachment", json!({"id":A, "index":0})).is_err());
     let file = app.session.mailbox.message_mut(A).unwrap().attachments.first_mut().unwrap();
     file.data = Arc::new(Vec::new());
-    file.kept = Some(mailcraft_model::ContentRef { sha256: [0; 32], len: MAX_INPUT_BYTES as u64 + 1 });
+    file.kept = Some(thoxmail_model::ContentRef { sha256: [0; 32], len: MAX_INPUT_BYTES as u64 + 1 });
     assert!(!crate::attachment_preview::available(app, A, 0));
     assert!(app.execute("ui.previewAttachment", json!({"id":A, "index":0})).is_err());
 }
@@ -735,7 +735,7 @@ fn assert_junk_preview_restrictions(in_subfolder: bool) {
     app.ui.attachment_previews = true;
     let message = app.session.mailbox.message(A).unwrap();
     let account = message.account;
-    let junk = app.session.mailbox.folder_of_kind(account, mailcraft_model::FolderKind::Junk).unwrap();
+    let junk = app.session.mailbox.folder_of_kind(account, thoxmail_model::FolderKind::Junk).unwrap();
     let folder = if in_subfolder { app.session.mailbox.add_folder(account, Some(junk), "Held").unwrap() } else { junk };
     let message = app.session.mailbox.message_mut(A).unwrap();
     message.attachments = vec![Attachment::new("notes.pdf", "application/pdf", b"%PDF-1.7".to_vec())];
@@ -816,7 +816,7 @@ fn the_latest_preview_retries_busy_and_is_discarded_when_its_attachment_is_remov
 }
 
 /// #3112: an attached message stored as `message.eml` shows its subject, comma and all; a
-/// double-click shows it in a window of MailCraft's own and hands nothing to another program.
+/// double-click shows it in a window of ThoxMail's own and hands nothing to another program.
 #[test]
 fn an_attached_message_shows_its_subject_and_a_double_click_opens_it_in_a_window() {
     let (mut h, o) = window();

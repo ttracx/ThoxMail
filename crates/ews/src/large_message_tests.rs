@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Messages whose whole text passes what an ordinary answer may weigh (#3129): fetched up to the
-//! largest message MailCraft keeps, and one past that named as too large, without stopping the rest.
+//! largest message ThoxMail keeps, and one past that named as too large, without stopping the rest.
 
 use std::cell::RefCell;
 use std::sync::atomic::AtomicBool;
 
-use mailcraft_model::sync::{EwsFetchRequest, GraphFetchResult};
+use thoxmail_model::sync::{EwsFetchRequest, GraphFetchResult};
 
 use crate::standin::{AUTHORIZATION, StandIn, block_on};
 use crate::*;
@@ -104,8 +104,7 @@ fn only_a_whole_message_is_given_the_larger_room() {
     fetch(&server, &[&id]);
     let whole = server.limits.take();
     assert!(whole.iter().all(|most| *most > 66 * MB && *most <= http::MAX_RESPONSE_LIMIT), "{whole:?}");
-    let request =
-        mailcraft_model::sync::EwsMailRequest { email: "ada@example.org".into(), url: URL.into(), list_folders: true, ..Default::default() };
+    let request = thoxmail_model::sync::EwsMailRequest { email: "ada@example.org".into(), url: URL.into(), list_folders: true, ..Default::default() };
     block_on(sync_mail(&client(), &server, &request, &AtomicBool::new(false), &mut |_| true, &mut |_| ())).unwrap();
     let run = server.limits.take();
     assert!(server.whole.take().iter().skip(whole.len()).all(|whole| !whole), "nor its time");

@@ -4,9 +4,9 @@
 //! which only the headers and a preview are here is refused, and a folder with such messages is
 //! refused with how many there are, so a folder exported as a backup is never a pile of stubs.
 
-use mailcraft_model::{Body, Id};
-use mailcraft_time::{Date, DateTime};
 use serde_json::json;
+use thoxmail_model::{Body, Id};
+use thoxmail_time::{Date, DateTime};
 
 use crate::{Session, sample};
 
@@ -17,7 +17,7 @@ fn session() -> Session {
 
 /// An inbox message turned into a preview that can't be fetched now (no UID after a move).
 fn preview(s: &mut Session) -> Id {
-    let inbox = s.mailbox.folder_of_kind(s.mailbox.accounts[0].id, mailcraft_model::FolderKind::Inbox).unwrap();
+    let inbox = s.mailbox.folder_of_kind(s.mailbox.accounts[0].id, thoxmail_model::FolderKind::Inbox).unwrap();
     let id = s.mailbox.messages_in(inbox).find(|m| !m.draft && !m.attachments.is_empty()).unwrap().id;
     let m = s.mailbox.message_mut(id).unwrap();
     (m.unfetched, m.uid, m.server) = (true, 0, None);
@@ -41,7 +41,7 @@ fn a_folder_with_previews_is_refused_with_how_many() {
     let folder = s.mailbox.message(id).unwrap().folder;
     let error = s.run("file.exportFolder", &json!({"id": folder})).unwrap_err();
     assert!(error.to_string().contains("Messages not in full on this computer: 1"), "{error}");
-    let localized = error.in_lang(mailcraft_i18n::Lang::Pseudo);
+    let localized = error.in_lang(thoxmail_i18n::Lang::Pseudo);
     assert!(localized.contains("Mésságés nót ín fúll ón thís cómpútér: 1"), "{localized}");
     // Downloaded, it goes.
     s.mailbox.message_mut(id).unwrap().unfetched = false;

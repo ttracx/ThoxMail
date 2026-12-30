@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! A search saved in Favorites counts its unread mail, as a folder's row does (#2626).
 
-use mailcraft_model::SearchFavorite;
 use serde_json::json;
+use thoxmail_model::SearchFavorite;
 
 use crate::list::{SavedSearchUnread, saved_search_unread};
 use crate::{Session, sample};
 
 fn session() -> Session {
-    let now = mailcraft_time::DateTime::new(mailcraft_time::Date::new(2026, 10, 14).unwrap(), 16, 0, 0).unwrap().to_timestamp(0);
+    let now = thoxmail_time::DateTime::new(thoxmail_time::Date::new(2026, 10, 14).unwrap(), 16, 0, 0).unwrap().to_timestamp(0);
     Session::at(sample::mailbox(now, 0), now, 0)
 }
 
@@ -44,7 +44,7 @@ fn reading_a_message_it_finds_takes_it_off_the_count() {
     let mut s = session();
     let fav = saved("the", "everywhere", s.view.folder);
     let before = saved_search_unread(&s, &fav).unwrap().found().unwrap();
-    let query = mailcraft_model::search::Query::parse("the").on(s.today(), s.prefs.week_start);
+    let query = thoxmail_model::search::Query::parse("the").on(s.today(), s.prefs.week_start);
     let offset = s.offset_at(0);
     let one = s.mailbox.messages.values().find(|m| !m.read && query.matches(m, offset)).map(|m| m.id).unwrap();
     s.run("mail.markRead", &json!({"ids": [one]})).unwrap();
@@ -64,20 +64,20 @@ fn a_search_with_nothing_to_look_in_counts_nothing() {
 }
 
 /// Adds an unread message to the inbox whose body alone holds `word`, and returns its id.
-fn body_only(s: &mut Session, word: &str) -> mailcraft_model::Id {
+fn body_only(s: &mut Session, word: &str) -> thoxmail_model::Id {
     let folder = s.view.folder;
-    let mut m = mailcraft_model::Message { folder, subject: "Plain subject".into(), ..Default::default() };
+    let mut m = thoxmail_model::Message { folder, subject: "Plain subject".into(), ..Default::default() };
     m.body.text = format!("Only the body says {word}.");
     s.mailbox.add_message(m).unwrap()
 }
 
 /// Moves the body of `id` to disk, as `Session::let_go_of_content` does when the window has been
 /// out of sight for a while.
-fn keep_on_disk(s: &mut Session, id: mailcraft_model::Id) {
+fn keep_on_disk(s: &mut Session, id: thoxmail_model::Id) {
     let m = std::sync::Arc::make_mut(s.mailbox.messages.get_mut(&id).unwrap());
-    let r = mailcraft_model::ContentRef { sha256: [7; 32], len: m.body.text.len() as u64 };
+    let r = thoxmail_model::ContentRef { sha256: [7; 32], len: m.body.text.len() as u64 };
     m.body.text.clear();
-    m.kept = Some(Box::new(mailcraft_model::KeptBody { text: Some(r), ..Default::default() }));
+    m.kept = Some(Box::new(thoxmail_model::KeptBody { text: Some(r), ..Default::default() }));
     assert!(m.body_is_kept());
 }
 
@@ -98,10 +98,10 @@ fn a_body_kept_on_disk_leaves_the_count_undecided_not_lower() {
 fn a_search_for_attachments_past_its_budget_leaves_the_count_undecided() {
     let mut s = session();
     let folder = s.view.folder;
-    let mut m = mailcraft_model::Message { folder, subject: "Hidden logo".into(), ..Default::default() };
+    let mut m = thoxmail_model::Message { folder, subject: "Hidden logo".into(), ..Default::default() };
     m.body.html = Some("<p>Hello, saved search</p><p hidden><img src=\"cid:logo@a.example\"></p>".into());
-    let logo = mailcraft_model::Attachment::new("logo.png", "image/png", b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec());
-    m.attachments = vec![mailcraft_model::Attachment { content_id: "logo@a.example".into(), inline: true, ..logo }];
+    let logo = thoxmail_model::Attachment::new("logo.png", "image/png", b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec());
+    m.attachments = vec![thoxmail_model::Attachment { content_id: "logo@a.example".into(), inline: true, ..logo }];
     let html = m.body.html.as_ref().unwrap().len() as u64;
     s.mailbox.add_message(m).unwrap();
     let fav = saved("has:attachment subject:\"hidden logo\"", "everywhere", folder);

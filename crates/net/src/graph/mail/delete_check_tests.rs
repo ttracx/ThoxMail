@@ -6,7 +6,7 @@
 
 use std::time::Duration;
 
-use mailcraft_model::sync::Shown;
+use thoxmail_model::sync::Shown;
 
 use super::*;
 use crate::graph::standin::{StandIn, TOKEN};

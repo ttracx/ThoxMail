@@ -3,7 +3,7 @@
 //! A message's times as agents see them (#2324): `received` is in UTC with its `Z`, like `date`,
 //! whatever zone the owner's clock is in.
 
-use mailcraft_model::Message;
+use thoxmail_model::Message;
 
 use super::{message_json, message_summary};
 use crate::Session;

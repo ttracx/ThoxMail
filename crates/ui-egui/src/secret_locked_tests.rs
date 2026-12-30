@@ -10,9 +10,9 @@ use std::sync::{Arc, Mutex};
 use std::thread::ThreadId;
 use std::time::{Duration, Instant};
 
-use mailcraft_engine::Session;
-use mailcraft_host::SecretError;
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_host::SecretError;
 
 use crate::dialogs::Dialog;
 use crate::{MailApp, SecretStore, Services, StoreState, StoreTrouble};
@@ -143,7 +143,7 @@ const FINGERPRINT: &str = "b218eb030c441424207aa6c010c35688f1ada5a2";
 
 fn imported_key() -> crate::own_keys::ImportedKey {
     crate::own_keys::ImportedKey {
-        format: mailcraft_model::digital_signature::SignatureFormat::OpenPgp,
+        format: thoxmail_model::digital_signature::SignatureFormat::OpenPgp,
         fingerprint: FINGERPRINT.into(),
         name: "Carol Example <carol@example.org>".into(),
         addresses: vec!["carol@example.org".into()],
@@ -155,7 +155,7 @@ fn imported_key() -> crate::own_keys::ImportedKey {
 
 /// A window with [`NOTED`] remembered, over `store`, which holds them.
 fn app(store: &Store) -> MailApp {
-    let mut a = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut a = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     a.autosave = false;
     a.ui.sign_ins_bound = true;
     a.ui.remember_sign_in = true;
@@ -553,7 +553,7 @@ fn removing_all_data_deletes_what_was_kept_and_lists_what_a_locked_store_holds()
         let lines = lines.join("\n");
         assert!(NOTED.iter().all(|k| lines.contains(k)), "{lines}");
         assert_eq!(lines.matches("credential store: ").count(), NOTED.len() + 2, "{lines}");
-        assert!(lines.contains("look for entries named MailCraft"), "{lines}");
+        assert!(lines.contains("look for entries named ThoxMail"), "{lines}");
         assert_eq!(store.prompted(), 1, "one prompt for the private key and the sign-ins together");
     }
 }
@@ -645,7 +645,7 @@ fn the_button_beside_the_notice_removes_what_stayed() {
                 a,
             );
         w.run_steps(4);
-        if let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") {
+        if let Ok(dir) = std::env::var("THOXMAIL_SHOTS_DIR") {
             w.render().unwrap().save(std::path::Path::new(&dir).join(format!("kept-sign-ins-{theme}.png"))).unwrap();
         }
         store.breaks(None);
@@ -703,7 +703,7 @@ fn a_key_that_cant_be_deleted_can_be_given_up() {
         w.get_by_label("Remove").click();
         w.run_steps(4);
         assert_eq!(w.state().ui.imported_keys.len(), 1);
-        if let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") {
+        if let Ok(dir) = std::env::var("THOXMAIL_SHOTS_DIR") {
             w.render().unwrap().save(std::path::Path::new(&dir).join("key-given-up.png")).unwrap();
         }
         let agent = json!({"fingerprint": FINGERPRINT, "confirmed": true, "stopTracking": true});

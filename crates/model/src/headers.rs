@@ -12,7 +12,7 @@
 //! when the message is written out (the engine's store); in memory it is then only named
 //! ([`HeaderBlock::kept`]).
 //!
-//! What is read by name is [`WORKING`] (and MailCraft's own `X-MailCraft-…` notes, the hop at
+//! What is read by name is [`WORKING`] (and ThoxMail's own `X-ThoxMail-…` notes, the hop at
 //! which Exchange Online took the mail in, and the topmost hops down to the one at which the
 //! receiving server took it in, which a sender check places its verdict by): a name read anywhere
 //! that isn't in it would never be found, which a test holds to.
@@ -64,17 +64,17 @@ pub const WORKING: &[&str] = &[
     "X-Sharing-Local-Type",
 ];
 
-/// The start of the name of every note MailCraft keeps on a message itself (the file it was
+/// The start of the name of every note ThoxMail keeps on a message itself (the file it was
 /// opened from, its place in a .pst file, an answer to an invitation, a message too large to
 /// download, the copy put on a server): all read by name, all on the message.
-pub const OWN_PREFIX: &str = "X-MailCraft-";
+pub const OWN_PREFIX: &str = "X-ThoxMail-";
 
 /// Lines a receiving server writes among its own `Authentication-Results`, beside the check one
 /// of them reports: iCloud writes `X-ARC-Info` before its `arc` result, `X-DMARC-Policy` and
 /// `X-DMARC-Info` after its `dmarc`, `Received-SPF` before its `spf` and the BIMI lines with its
 /// `bimi` (seen on testers' mail, #2706). A run of results is read past them
 /// (`auth_results::own_block`), so [`split`] keeps them on the message, and the line after them
-/// too, which ends the run as any other does. `mailcraft-mime` holds the same list.
+/// too, which ends the run as any other does. `thoxmail-mime` holds the same list.
 pub const RESULTS_ASIDE: &[&str] = &["X-ARC-Info", "X-DMARC-Policy", "X-DMARC-Info", "Received-SPF", "BIMI-Location", "X-BIMI-Indicator-Hash"];
 
 /// Whether a line with this name is one of [`RESULTS_ASIDE`].
@@ -89,7 +89,7 @@ pub(crate) fn in_results_run(follows: bool, results: bool, name: &str) -> bool {
     results || (follows && is_results_aside(name))
 }
 
-/// Most lines of a header block (as many as `mailcraft-mime` keeps of a message's header). Lines
+/// Most lines of a header block (as many as `thoxmail-mime` keeps of a message's header). Lines
 /// past it stay on the message ([`split`]): none is ever left out.
 pub const MAX_BLOCK_LINES: usize = 2000;
 
@@ -103,7 +103,7 @@ pub const MAX_HEADER_BLOCK: usize = 256 * 1024;
 const REMOVED: &str = "";
 
 /// Whether a header line with this name (and value) stays on the message: a name in [`WORKING`],
-/// one of MailCraft's own notes, or a `Received` hop at Exchange Online's edge, above which its
+/// one of ThoxMail's own notes, or a `Received` hop at Exchange Online's edge, above which its
 /// own `Authentication-Results` is read (`auth_results`).
 pub fn is_working(name: &str, value: &str) -> bool {
     is_working_name(name) || (name.eq_ignore_ascii_case("Received") && crate::auth_results::is_exchange_online_edge(value))
@@ -355,7 +355,7 @@ pub fn merge(working: &[(String, String)], block: &[HeaderLine]) -> Vec<(String,
 
 impl Message {
     /// The value of the first header line named `name` that stays on the message (the name is one
-    /// of [`WORKING`], or MailCraft's own), at most `auth_results::MAX_HEADERS_READ` looked at.
+    /// of [`WORKING`], or ThoxMail's own), at most `auth_results::MAX_HEADERS_READ` looked at.
     pub fn header(&self, name: &str) -> Option<&str> {
         self.headers
             .iter()
@@ -450,7 +450,7 @@ impl Message {
     }
 
     /// [`Message::all_headers`] put back on the message, with no block: as a file written for a
-    /// MailCraft from before the two were kept apart has it.
+    /// ThoxMail from before the two were kept apart has it.
     pub fn join_headers(&mut self) {
         if self.header_block.data.is_empty() {
             self.headers.retain(|(name, _)| name != REMOVED);

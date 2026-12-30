@@ -5,8 +5,8 @@
 //! A server that says "too many" (a 4xx or a 5xx) turned it away, and one that hangs up before it
 //! asks for the message never had it.
 
-use mailcraft_model::sync::SyncRequest;
-use mailcraft_model::{Account, AccountKind, Address, Message, Security, Server};
+use thoxmail_model::sync::SyncRequest;
+use thoxmail_model::{Account, AccountKind, Address, Message, Security, Server};
 
 use crate::fake::{Fake, FakeSmtp, SmtpWorld};
 use crate::sync;

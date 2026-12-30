@@ -6,7 +6,7 @@
 use std::io::{Read, Write};
 use std::net::TcpStream;
 
-use mailcraft_model::{OAuth, OAuthProvider};
+use thoxmail_model::{OAuth, OAuthProvider};
 
 use crate::graph::standin::{REFRESH, StandIn, TOKEN, route_this_process};
 use crate::oauth::{Endpoints, Resource, refresh_for_at};

@@ -4,8 +4,8 @@
 //! until the focus moves; Down goes on to the one below it, and a range made with Shift stays.
 
 use egui::{Key, PointerButton};
-use mailcraft_model::Id;
 use serde_json::json;
+use thoxmail_model::Id;
 
 use crate::people_view::testing;
 

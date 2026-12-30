@@ -19,7 +19,7 @@ struct FontsDir(PathBuf);
 
 impl FontsDir {
     fn new(name: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("mailcraft-fallback-fonts-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("thoxmail-fallback-fonts-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         FontsDir(dir)
@@ -545,7 +545,7 @@ fn the_chinese_face_of_a_collection_goes_in_front_of_the_fallbacks() {
 /// the system's locale; any other language leaves the fonts as they were.
 #[test]
 fn the_region_follows_the_language_then_the_locale() {
-    use mailcraft_i18n::Lang;
+    use thoxmail_i18n::Lang;
     for (locale, region) in [
         ("zh_CN.UTF-8", Cjk::SimplifiedChinese),
         ("zh", Cjk::SimplifiedChinese),

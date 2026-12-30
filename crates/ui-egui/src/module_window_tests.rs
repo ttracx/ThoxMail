@@ -4,9 +4,9 @@
 //! with its own place and selection. (The windows are inside the main one here, as in a browser.)
 
 use egui::{Key, Modifiers};
-use mailcraft_engine::{CalView, Module, Session};
-use mailcraft_model::Id;
 use serde_json::{Value, json};
+use thoxmail_engine::{CalView, Module, Session};
+use thoxmail_model::Id;
 
 use crate::dialogs::Dialog;
 use crate::windows::{DialogOwner, MAX_WINDOWS};
@@ -18,7 +18,7 @@ const NOW: i64 = 1_791_993_600;
 type Harness = egui_kittest::Harness<'static, MailApp>;
 
 fn window() -> Harness {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     let mut harness = egui_kittest::Harness::builder()
@@ -95,8 +95,8 @@ fn both_open_beside_mail() {
     assert_ne!(people, calendar);
     assert_eq!((h.state().session.view.module, h.state().session.sel.messages.clone()), (Module::Mail, mail));
     let (c, p) = (says(&mut h, calendar), says(&mut h, people));
-    assert_eq!((&c["kind"], &c["module"], &c["title"]), (&json!("module"), &json!("calendar"), &json!("Calendar - MailCraft")));
-    assert_eq!((&p["kind"], &p["module"], &p["title"]), (&json!("module"), &json!("people"), &json!("People - MailCraft")));
+    assert_eq!((&c["kind"], &c["module"], &c["title"]), (&json!("module"), &json!("calendar"), &json!("Calendar - ThoxMail")));
+    assert_eq!((&p["kind"], &p["module"], &p["title"]), (&json!("module"), &json!("people"), &json!("People - ThoxMail")));
     // What each has is drawn in it, and the message list is still the main window's.
     an_event(&h, calendar);
     let contact = *h.state().session.mailbox.contacts.keys().find(|id| rect(&h, people, "contact", **id).is_some()).expect("contacts are listed");
@@ -106,7 +106,7 @@ fn both_open_beside_mail() {
     // Its title names the module alone, so it is the same with names and subjects left out of titles.
     h.state_mut().ui.private_titles = true;
     h.run_steps(2);
-    assert_eq!(says(&mut h, calendar)["title"], "Calendar - MailCraft");
+    assert_eq!(says(&mut h, calendar)["title"], "Calendar - ThoxMail");
 }
 
 /// A right-click on Calendar or People where the modules are, down the edge or at the foot of the
@@ -272,7 +272,7 @@ fn closing() {
     assert_eq!((says(&mut h, w), h.state().session.view.module), (Value::Null, Module::Mail));
     // Another mailbox closes them: what they showed was the old one's.
     open(&mut h, "people");
-    h.state_mut().session.replace_mailbox(mailcraft_engine::sample::mailbox(NOW, 0), None);
+    h.state_mut().session.replace_mailbox(thoxmail_engine::sample::mailbox(NOW, 0), None);
     h.run_steps(3);
     assert!(h.state().windows.is_empty());
 }
@@ -285,7 +285,7 @@ fn there_is_a_bound() {
     }
     assert!(h.state_mut().execute("view.newWindow", json!({})).is_err());
     // Another mailbox lets go of them, also when no frame is drawn meanwhile.
-    h.state_mut().session.replace_mailbox(mailcraft_engine::sample::mailbox(NOW, 0), None);
+    h.state_mut().session.replace_mailbox(thoxmail_engine::sample::mailbox(NOW, 0), None);
     h.state_mut().execute("view.newWindow", json!({"module": "people"})).expect("there is room");
     assert_eq!(h.state().windows.len(), 1);
 }
@@ -323,11 +323,11 @@ fn its_days_are_asked_of_the_server() {
     let w = open(&mut h, "calendar");
     h.state_mut().session.driver.set_auto_sync(true);
     h.run_steps(6);
-    let day = mailcraft_time::Date::new(2030, 1, 16).unwrap();
+    let day = thoxmail_time::Date::new(2030, 1, 16).unwrap();
     h.state_mut().windows.module(w).expect("the window").view.date = day;
     h.state_mut().session.driver.calendar.by_hand.insert(account);
     h.run_steps(8);
-    let at = mailcraft_time::DateTime::at_midnight(day).to_timestamp(0);
+    let at = thoxmail_time::DateTime::at_midnight(day).to_timestamp(0);
     let asked = || server.lock().unwrap().jobs.iter().filter(|job| job.calendar.is_some_and(|(from, to)| from <= at && at < to)).count();
     assert_eq!(asked(), 1, "{:?}", server.lock().unwrap().jobs);
     assert!(h.state().session.driver.calendar.by_hand.contains(&account), "the Favorites asked for by hand wait for the next full job");
@@ -339,10 +339,10 @@ fn its_days_are_asked_of_the_server() {
     h.run_steps(8);
     assert_eq!(asked(), 1);
     assert_ne!(h.state().session.view.date, day, "the main window stays on its own days");
-    // Nothing is asked once MailCraft's data has been removed from the computer.
+    // Nothing is asked once ThoxMail's data has been removed from the computer.
     let jobs = server.lock().unwrap().jobs.len();
     h.state_mut().data_removed = true;
-    h.state_mut().windows.module(w).expect("the window").view.date = mailcraft_time::Date::new(2031, 1, 16).unwrap();
+    h.state_mut().windows.module(w).expect("the window").view.date = thoxmail_time::Date::new(2031, 1, 16).unwrap();
     h.run_steps(8);
     assert_eq!(server.lock().unwrap().jobs.len(), jobs);
 }
@@ -355,7 +355,7 @@ fn an_agent_asks_before_it_closes_a_form_with_changes() {
     let agent = |h: &mut Harness, w: u64| {
         let (req, _rx) = ControlRequest::new("engine.execute", json!({"command": "ui.closeWindow", "params": {"window": w}}));
         let asks = matches!(
-            crate::control::handle(h.state_mut(), &egui::Context::default(), &req.from_agent(mailcraft_engine::agent::Class::ALL.to_vec())),
+            crate::control::handle(h.state_mut(), &egui::Context::default(), &req.from_agent(thoxmail_engine::agent::Class::ALL.to_vec())),
             Outcome::Pending
         );
         h.run_steps(3);
@@ -556,7 +556,7 @@ fn a_dialog_that_waits_goes_with_its_mailbox() {
     type_text(&mut h, "Nadia");
     run(&mut h, "ui.dialog", json!({"name": "goToDate"}));
     assert!(h.state().dialog_next.is_some());
-    h.state_mut().session.replace_mailbox(mailcraft_engine::sample::mailbox(NOW, 0), None);
+    h.state_mut().session.replace_mailbox(thoxmail_engine::sample::mailbox(NOW, 0), None);
     h.run_steps(3);
     assert!(h.state().dialog_next.is_none() && !matches!(h.state().dialog, Some(Dialog::GoToDate { .. })));
 }
@@ -580,7 +580,7 @@ fn a_command_that_fails_after_the_yes_leaves_the_form() {
     assert!(h.state().dialog_next.is_some() && h.state().windows.len() == 2);
     // (It doesn't say what becomes of the message being written.)
     let (req, answer) = ControlRequest::new("engine.execute", json!({"command": "ui.closeWindow", "params": {"all": true}}));
-    let req = req.from_agent(mailcraft_engine::agent::Class::ALL.to_vec());
+    let req = req.from_agent(thoxmail_engine::agent::Class::ALL.to_vec());
     assert!(matches!(crate::control::handle(h.state_mut(), &egui::Context::default(), &req), Outcome::Pending));
     crate::agent_gate::answer(h.state_mut(), true);
     let answer = answer.try_recv().expect("an answer");
@@ -638,7 +638,7 @@ fn another_mailbox_waits_for_a_dialog_in_it() {
             assert!(h.state().windows.dialog_front, "its window comes forward");
             assert!(h.state_mut().execute(command, json!({"sample": true})).is_err(), "{name}: {command} by a script");
             let (req, _rx) = ControlRequest::new("engine.execute", json!({"command": command, "params": {}}));
-            let req = req.from_agent(mailcraft_engine::agent::Class::ALL.to_vec());
+            let req = req.from_agent(thoxmail_engine::agent::Class::ALL.to_vec());
             assert!(!matches!(crate::control::handle(h.state_mut(), &egui::Context::default(), &req), Outcome::Pending), "{name}: by an agent");
             h.run_steps(3);
         }
@@ -658,7 +658,7 @@ fn another_mailbox_leaves_a_form_with_changes() {
     run(&mut h, "ui.dismissReminder", json!({"all": true}));
     let w = open(&mut h, "people");
     typed_form(&mut h, w);
-    h.state_mut().session.replace_mailbox(mailcraft_engine::sample::mailbox(NOW, 0), None);
+    h.state_mut().session.replace_mailbox(thoxmail_engine::sample::mailbox(NOW, 0), None);
     h.run_steps(3);
     assert!(h.state().windows.is_empty());
     assert!(has_typed(&h), "the form stays");
@@ -672,7 +672,7 @@ fn a_command_before_the_next_frame_leaves_a_form_with_changes() {
     run(&mut h, "ui.dismissReminder", json!({"all": true}));
     let w = open(&mut h, "people");
     typed_form(&mut h, w);
-    h.state_mut().session.replace_mailbox(mailcraft_engine::sample::mailbox(NOW, 0), None);
+    h.state_mut().session.replace_mailbox(thoxmail_engine::sample::mailbox(NOW, 0), None);
     h.state_mut().execute("view.calendar", json!({})).expect("it runs");
     assert!(h.state().windows.is_empty());
     h.run_steps(3);

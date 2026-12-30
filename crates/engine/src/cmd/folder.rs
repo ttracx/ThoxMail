@@ -4,8 +4,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use mailcraft_model::{Folder, FolderKind, Id, Message};
 use serde_json::{Value, json};
+use thoxmail_model::{Folder, FolderKind, Id, Message};
 
 use super::{bad, fail};
 use crate::{CmdError, CmdResult, CommandSpec, Module, Session, p};
@@ -26,13 +26,13 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("folder.move", "Move Folder", "Folder › Actions", move_folder).params(r#"{"parent": number | null, "id"?: number, "before"?: number | null} — `before`: one of the folders beside it there to go before, or null to go last (a drag's gap, #3173); without it, it goes where its name sorts"#).selection(can_move),
         CommandSpec::new("folder.delete", "Delete Folder", "Folder › Actions", delete).params(FOLDER).selection(can_delete),
         CommandSpec::new("folder.favorite", "Add to Favorites", "Folder › Favorites", favorite).params(
-            r#"{"value"?: bool (default: toggle), "id"?: number} | {"value"?: bool (default: toggle), "allAccounts": "inbox"|"drafts"|"sent"|"deleted"|"archive"} — refused for a folder of an account whose Favorites come from its server (Outlook's list, which is changed in Outlook; `view.favorites` says which accounts those are). A shared mailbox's folders are favourites kept in MailCraft, whatever the account it is opened through has: nothing is written to any server for them. With `allAccounts`, that row of All Accounts (#625; All Inboxes for `inbox`) instead (#2904): listed under Favorites after the saved searches, it opens every account's folder of that kind as the row does (`view.allAccounts`). It is kept in the mailbox alone and never written to a server, whoever's Favorites come from Outlook; added only with two mailboxes at least, and hidden while there is one. Answers {"allAccounts", "favorite"}"#,
+            r#"{"value"?: bool (default: toggle), "id"?: number} | {"value"?: bool (default: toggle), "allAccounts": "inbox"|"drafts"|"sent"|"deleted"|"archive"} — refused for a folder of an account whose Favorites come from its server (Outlook's list, which is changed in Outlook; `view.favorites` says which accounts those are). A shared mailbox's folders are favourites kept in ThoxMail, whatever the account it is opened through has: nothing is written to any server for them. With `allAccounts`, that row of All Accounts (#625; All Inboxes for `inbox`) instead (#2904): listed under Favorites after the saved searches, it opens every account's folder of that kind as the row does (`view.allAccounts`). It is kept in the mailbox alone and never written to a server, whoever's Favorites come from Outlook; added only with two mailboxes at least, and hidden while there is one. Answers {"allAccounts", "favorite"}"#,
         ),
         CommandSpec::new("folder.reorder", "Move Folder Up or Down", "Folder Pane", reorder).params(
             r#"{"id": number, "before"?: number | null} — puts the folder in another place among the folders that share its parent, as dragging it there in the folder pane does (#1514): right before the folder `before` names, which has the same parent, or last among them without one. Inbox, Drafts, Sent Items and Deleted Items lead an account's top level and stay there: they aren't moved, nor named as `before`. The order is kept in the mailbox, never sent to a server, and followed by the folder pane and folder.list; a folder put under another parent, or added since, goes among those placed by its name (#1960). Answers {"moved": bool, "order": [id] (the folders beside it, it among them, as the pane lists them)}"#,
         ),
         CommandSpec::new("folder.reorderFavorite", "Move Favorite Up or Down", "Folder Pane", reorder_favorite).params(
-            r#"{"id": number, "before"?: number | null} — puts a favourite kept in MailCraft in another place under Favorites, as dragging it there does (#1514): right before the favourite `before` names, or last without one. Refused for the Favorites of an account whose Favorites come from its server (Outlook's list, in Outlook's order, changed in Outlook; `view.favorites` says which accounts those are), as `id` or as `before`. The order is kept in the mailbox, never sent to a server; a folder taken off Favorites and put back goes last. Answers {"moved": bool, "favorites": [id] (what the pane lists under Favorites, in its order)}"#,
+            r#"{"id": number, "before"?: number | null} — puts a favourite kept in ThoxMail in another place under Favorites, as dragging it there does (#1514): right before the favourite `before` names, or last without one. Refused for the Favorites of an account whose Favorites come from its server (Outlook's list, in Outlook's order, changed in Outlook; `view.favorites` says which accounts those are), as `id` or as `before`. The order is kept in the mailbox, never sent to a server; a folder taken off Favorites and put back goes last. Answers {"moved": bool, "favorites": [id] (what the pane lists under Favorites, in its order)}"#,
         ),
         CommandSpec::new("view.favorites", "Favorites from Outlook", "File › Options", favorites_command).pure().params(
             r#"{"own"?: bool} — "own": true shows the Favorites that are marked here even for an account whose server has a list of its own, false the server's list where there is one (default: as it is). Answers what the folder pane lists under Favorites, in its order: {"own": bool, "favorites": [{"id", "name", "account", "path"}], "accounts": [{"account": number, "from": "server" | "mailbox", "listed": number}]}"#,
@@ -49,7 +49,7 @@ const MAX_FAVORITES: usize = 1_000;
 
 /// Put folders that share a parent in the order the folder pane lists them (#1514: the owner's
 /// order where they gave one).
-pub use mailcraft_model::sort_as_listed;
+pub use thoxmail_model::sort_as_listed;
 
 /// Whether the Favorites of `account` are the ones its server lists (the folders Outlook shows
 /// under Favorites, taken in with `sync.applyFavorites`) rather than the ones marked here: the
@@ -89,7 +89,7 @@ fn all_favorites(s: &Session) -> Vec<Id> {
     out
 }
 
-/// The favourites kept in MailCraft, as the pane lists them (#1514): what
+/// The favourites kept in ThoxMail, as the pane lists them (#1514): what
 /// `folder.reorderFavorite` moves among, Outlook's own left out.
 pub fn own_favorites(s: &Session) -> Vec<Id> {
     all_favorites(s).into_iter().filter(|id| s.mailbox.folder(*id).is_some_and(|f| f.favorite && !favorites_from_server(s, f.account))).collect()
@@ -109,7 +109,7 @@ fn reorder(s: &mut Session, v: &Value) -> CmdResult {
     let id = p::req_id(v, "id")?;
     let before = opt_id(v, "before")?;
     for named in std::iter::once(Some(id)).chain([before]).flatten() {
-        if let Some(f) = s.mailbox.folder(named).filter(|f| mailcraft_model::leads(f)) {
+        if let Some(f) = s.mailbox.folder(named).filter(|f| thoxmail_model::leads(f)) {
             return Err(failed!("{name} stays at the top of its account's folders", name = f.name.as_str()));
         }
     }
@@ -121,7 +121,7 @@ fn reorder(s: &mut Session, v: &Value) -> CmdResult {
     Ok(json!({"moved": moved, "order": order}))
 }
 
-/// Put a favourite kept in MailCraft in another place among the others (#1514).
+/// Put a favourite kept in ThoxMail in another place among the others (#1514).
 fn reorder_favorite(s: &mut Session, v: &Value) -> CmdResult {
     let id = p::req_id(v, "id")?;
     let before = opt_id(v, "before")?;
@@ -190,7 +190,7 @@ const FOLDER: &str = r#"{"id"?: number} (default: the folder in view). An `id` t
 
 /// Why `folder.favorite` refuses for an account whose Favorites are its server's.
 pub const FROM_OUTLOOK: &str =
-    "This account's Favorites come from Outlook and are changed there (File › Options can show the ones kept in MailCraft instead)";
+    "This account's Favorites come from Outlook and are changed there (File › Options can show the ones kept in ThoxMail instead)";
 
 /// (Not refused here while every account's folder of a kind is in view, #625: `folder.empty` that
 /// names its folder empties it then too, and one that names none is refused by [`target`].)
@@ -201,11 +201,11 @@ fn can_empty(s: &Session) -> Option<&'static str> {
     }
     // Not of a folder holding what a JMAP account's server has (M6): the next run would bring it
     // back. (The mail in it goes, and its server is told.)
-    s.mailbox.emptying_stays_on_server(s.view.folder).then_some(mailcraft_model::FOLDERS_NOT_DELETED_YET)
+    s.mailbox.emptying_stays_on_server(s.view.folder).then_some(thoxmail_model::FOLDERS_NOT_DELETED_YET)
 }
 
 /// Why the folder in view is left as it is, when it is one of its server's own (Conversation
-/// History and the like, #756; [`mailcraft_model::Folder::server_owned`]). The reason is written
+/// History and the like, #756; [`thoxmail_model::Folder::server_owned`]). The reason is written
 /// out here, in a `fn …(s: &Session) -> Option<&'static str>`, so `cargo xtask i18n` finds it.
 fn server_owned(s: &Session) -> Option<&'static str> {
     if s.mailbox.folder(s.view.folder).is_some_and(|f| f.server_owned()) {
@@ -220,7 +220,7 @@ fn can_rename(s: &Session) -> Option<&'static str> {
     if let r @ Some(_) = server_owned(s) {
         return r;
     }
-    s.mailbox.renaming_stays_on_server(s.view.folder).then_some(mailcraft_model::FOLDERS_STAY_YET)
+    s.mailbox.renaming_stays_on_server(s.view.folder).then_some(thoxmail_model::FOLDERS_STAY_YET)
 }
 
 /// Not a folder holding what a JMAP account's server has (M6): its server wouldn't hear of the move.
@@ -229,7 +229,7 @@ fn can_move(s: &Session) -> Option<&'static str> {
     if let r @ Some(_) = server_owned(s) {
         return r;
     }
-    s.mailbox.folder_stays_on_server(s.view.folder).then_some(mailcraft_model::FOLDERS_STAY_YET)
+    s.mailbox.folder_stays_on_server(s.view.folder).then_some(thoxmail_model::FOLDERS_STAY_YET)
 }
 
 /// Not a folder holding what a JMAP account's server has (M6): the next run would bring it back.
@@ -238,7 +238,7 @@ fn can_delete(s: &Session) -> Option<&'static str> {
     if let r @ Some(_) = server_owned(s) {
         return r;
     }
-    s.mailbox.folder_stays_on_server(s.view.folder).then_some(mailcraft_model::FOLDERS_NOT_DELETED_YET)
+    s.mailbox.folder_stays_on_server(s.view.folder).then_some(thoxmail_model::FOLDERS_NOT_DELETED_YET)
 }
 
 /// Why a folder command that names no folder does nothing while the list shows every account's
@@ -345,7 +345,7 @@ pub(crate) fn named(s: &Session, folder: &Value, account: Option<Id>) -> Result<
     }
     // (A kind the account has no folder of, and nothing of that name either.)
     match kind {
-        Some(kind) => Err(failed!("no {folder} folder", folder = mailcraft_i18n::Arg::folder(kind.default_name()))),
+        Some(kind) => Err(failed!("no {folder} folder", folder = thoxmail_i18n::Arg::folder(kind.default_name()))),
         None => Err(failed!("no folder \"{path}\"", path = text)),
     }
 }
@@ -374,7 +374,7 @@ fn select(s: &mut Session, v: &Value) -> CmdResult {
         let account = account.or_else(|| s.mailbox.folder(s.view.folder).map(|f| f.account)).or_else(|| s.mailbox.default_account().map(|a| a.id));
         account
             .and_then(|a| s.mailbox.folder_of_kind(a, kind))
-            .ok_or_else(|| failed!("no {folder} folder", folder = mailcraft_i18n::Arg::folder(kind.default_name())))?
+            .ok_or_else(|| failed!("no {folder} folder", folder = thoxmail_i18n::Arg::folder(kind.default_name())))?
     } else if let Some(path) = p::str(v, "path") {
         // As `folder` takes a path (#1200): the account named, else the one in view first.
         path_in(s, account, path).ok_or_else(|| failed!("no folder \"{path}\"", path))?
@@ -386,7 +386,7 @@ fn select(s: &mut Session, v: &Value) -> CmdResult {
         None | Some(Value::Null) => None,
         Some(Value::String(code)) => {
             let category =
-                mailcraft_model::GmailCategory::parse(code).ok_or_else(|| bad("`gmail` is primary, social, promotions, updates or forums"))?;
+                thoxmail_model::GmailCategory::parse(code).ok_or_else(|| bad("`gmail` is primary, social, promotions, updates or forums"))?;
             if !crate::gmail::listed_under(s, id) {
                 return Err(fail("only the Inbox of a Gmail account whose categories are shown, and sorted by Gmail, has Gmail's categories"));
             }
@@ -512,7 +512,7 @@ fn move_folder(s: &mut Session, v: &Value) -> CmdResult {
             let id = b;
             failed!("no folder with id {id}", id)
         })?;
-        if b == id || Some(bf.account) != account || bf.parent != parent || mailcraft_model::leads(bf) {
+        if b == id || Some(bf.account) != account || bf.parent != parent || thoxmail_model::leads(bf) {
             return Err(bad("`before` is one of the folders it goes among, other than itself and Inbox, Drafts, Sent Items and Deleted Items"));
         }
     }

@@ -54,7 +54,7 @@ fn a_picture_hidden_in_every_look_is_listed() {
         "<div hidden><img width=1 height=1 src=\"cid:logo@a.example\"></div>".into(),
         "<img hidden width=1 height=1 src=\"cid:logo@a.example\">".into(),
         // Past the most blocks the pane lays out.
-        format!("{}{IMG}", "<p>x</p>".repeat(mailcraft_html::MAX_BLOCKS)),
+        format!("{}{IMG}", "<p>x</p>".repeat(thoxmail_html::MAX_BLOCKS)),
     ] {
         if !listed(&html) {
             wrong.push(html.get(..120).unwrap_or(&html).to_string());
@@ -163,11 +163,11 @@ fn the_ids_remembered_stay_within_their_budget() {
 
 /// Whether some look of `html` draws the part [`ID`] names, laid out as the pane lays it out.
 fn drawn(html: &str) -> bool {
-    let (envs, every) = mailcraft_html::media_envs(&mailcraft_html::media_lists(html));
+    let (envs, every) = thoxmail_html::media_envs(&thoxmail_html::media_lists(html));
     assert!(every);
     envs.iter().any(|env| {
-        let blocks = mailcraft_html::parse_in(html, env).blocks;
-        mailcraft_html::images(&blocks).iter().any(|b| matches!(&b.kind, mailcraft_html::BlockKind::Image { src, .. } if src == "cid:logo@a.example"))
+        let blocks = thoxmail_html::parse_in(html, env).blocks;
+        thoxmail_html::images(&blocks).iter().any(|b| matches!(&b.kind, thoxmail_html::BlockKind::Image { src, .. } if src == "cid:logo@a.example"))
     })
 }
 

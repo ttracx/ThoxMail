@@ -3537,618 +3537,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
-name = "mailcraft"
-version = "0.20.0-rc.1"
-dependencies = [
- "apple-native-keyring-store",
- "arboard",
- "base64 0.23.1",
- "block2 0.6.2",
- "cms",
- "cryptoki",
- "der 0.8.3",
- "dispatch2",
- "drag",
- "eframe",
- "egui",
- "encoding_rs",
- "fmv-macos-events",
- "futures-util",
- "image",
- "keyring-core",
- "ksni",
- "log",
- "mailcraft-assuan",
- "mailcraft-charset",
- "mailcraft-control-key",
- "mailcraft-engine",
- "mailcraft-ews",
- "mailcraft-host",
- "mailcraft-i18n",
- "mailcraft-jmap",
- "mailcraft-link",
- "mailcraft-mime",
- "mailcraft-mime-model",
- "mailcraft-model",
- "mailcraft-names",
- "mailcraft-net",
- "mailcraft-openpgp",
- "mailcraft-proto",
- "mailcraft-smime",
- "mailcraft-spell",
- "mailcraft-time",
- "mailcraft-ui-egui",
- "muda",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "objc2-user-notifications 0.3.2",
- "p256 0.14.0",
- "p384 0.14.0",
- "pgp",
- "quick-xml 0.42.0",
- "rand 0.8.8",
- "rcgen",
- "rfd",
- "ring",
- "rsa 0.10.0",
- "security-framework",
- "serde_json",
- "sha2 0.11.1",
- "spellkit",
- "sysinfo",
- "tempfile",
- "tray-icon",
- "wgpu",
- "windows 0.101.0",
- "windows-native-keyring-store",
- "winit",
- "winreg",
- "winresource",
- "wl-clipboard-rs",
- "x11rb 0.14.0",
- "x509-cert",
- "zbus 6.9.0",
- "zbus-secret-service-keyring-store",
- "zeroize",
-]
-
-[[package]]
-name = "mailcraft-assuan"
-version = "0.20.0-rc.1"
-dependencies = [
- "proptest",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "mailcraft-ber"
-version = "0.20.0-rc.1"
-
-[[package]]
-name = "mailcraft-charset"
-version = "0.20.0-rc.1"
-dependencies = [
- "base64 0.23.1",
- "encoding_rs",
- "proptest",
-]
-
-[[package]]
-name = "mailcraft-cli"
-version = "0.20.0-rc.1"
-dependencies = [
- "mailcraft-charset",
- "mailcraft-dav",
- "mailcraft-engine",
- "mailcraft-jmap",
- "mailcraft-mcp",
- "mailcraft-model",
- "mailcraft-net",
- "mailcraft-pst",
- "mailcraft-time",
- "serde_json",
- "winresource",
- "zeroize",
-]
-
-[[package]]
-name = "mailcraft-control-key"
-version = "0.20.0-rc.1"
-dependencies = [
- "ring",
-]
-
-[[package]]
-name = "mailcraft-dav"
-version = "0.20.0-rc.1"
-dependencies = [
- "mailcraft-ical",
- "mailcraft-link",
- "mailcraft-model",
- "mailcraft-names",
- "mailcraft-time",
- "mailcraft-vcard",
- "md-5 0.11.0",
- "proptest",
- "quick-xml 0.42.0",
-]
-
-[[package]]
-name = "mailcraft-engine"
-version = "0.20.0-rc.1"
-dependencies = [
- "flate2",
- "image",
- "libc",
- "log",
- "mailcraft-ber",
- "mailcraft-charset",
- "mailcraft-engine",
- "mailcraft-ews",
- "mailcraft-html",
- "mailcraft-i18n",
- "mailcraft-ical",
- "mailcraft-mime",
- "mailcraft-mime-model",
- "mailcraft-model",
- "mailcraft-names",
- "mailcraft-openpgp",
- "mailcraft-print",
- "mailcraft-pst",
- "mailcraft-smime",
- "mailcraft-spell",
- "mailcraft-time",
- "mailcraft-tnef",
- "mailcraft-vcard",
- "proptest",
- "quick-xml 0.42.0",
- "ring",
- "rustix 1.1.6",
- "serde",
- "serde_json",
- "sha2 0.11.1",
- "sysinfo",
- "thiserror 2.0.21",
- "unicode-general-category",
- "unicode-segmentation",
- "zeroize",
-]
-
-[[package]]
-name = "mailcraft-ews"
-version = "0.20.0-rc.1"
-dependencies = [
- "hmac 0.13.0",
- "log",
- "mailcraft-charset",
- "mailcraft-mime-model",
- "mailcraft-model",
- "mailcraft-oab",
- "mailcraft-smime",
- "mailcraft-time",
- "md-5 0.11.0",
- "md4",
- "proptest",
- "quick-xml 0.42.0",
-]
-
-[[package]]
-name = "mailcraft-host"
-version = "0.20.0-rc.1"
-dependencies = [
- "log",
- "mailcraft-engine",
- "mailcraft-i18n",
- "mailcraft-model",
- "mailcraft-net",
- "mailcraft-proto",
- "mailcraft-time",
- "serde_json",
- "zeroize",
-]
-
-[[package]]
-name = "mailcraft-html"
-version = "0.20.0-rc.1"
-dependencies = [
- "mailcraft-link",
- "mailcraft-names",
- "proptest",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "mailcraft-i18n"
-version = "0.20.0-rc.1"
-dependencies = [
- "proptest",
-]
-
-[[package]]
-name = "mailcraft-ical"
-version = "0.20.0-rc.1"
-dependencies = [
- "mailcraft-model",
- "mailcraft-time",
- "proptest",
-]
-
-[[package]]
-name = "mailcraft-jmap"
-version = "0.20.0-rc.1"
-dependencies = [
- "log",
- "mailcraft-charset",
- "mailcraft-jmap-types",
- "mailcraft-link",
- "mailcraft-mime-model",
- "mailcraft-model",
- "mailcraft-time",
- "proptest",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "mailcraft-jmap-types"
-version = "0.20.0-rc.1"
-dependencies = [
- "proptest",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "mailcraft-keylock"
-version = "0.20.0-rc.1"
-dependencies = [
- "aes 0.8.4",
- "aes-gcm 0.10.3",
- "argon2",
- "bytes",
- "ghash 0.5.1",
- "hkdf 0.12.4",
- "hmac 0.12.1",
- "pgp",
- "polyval 0.6.2",
- "rand 0.8.8",
- "rand_chacha",
- "rand_core 0.6.4",
- "serde_json",
- "sha2 0.10.9",
- "sha3",
- "slh-dsa",
- "thiserror 2.0.21",
- "zeroize",
-]
-
-[[package]]
-name = "mailcraft-link"
-version = "0.20.0-rc.1"
-dependencies = [
- "mailcraft-names",
- "proptest",
-]
-
-[[package]]
-name = "mailcraft-mcp"
-version = "0.20.0-rc.1"
-dependencies = [
- "log",
- "mailcraft-control-key",
- "mailcraft-engine",
- "mailcraft-names",
- "proptest",
- "serde_json",
- "unicode-general-category",
-]
-
-[[package]]
-name = "mailcraft-mime"
-version = "0.20.0-rc.1"
-dependencies = [
- "mailcraft-ber",
- "mailcraft-charset",
- "mailcraft-html",
- "mailcraft-time",
- "mailcraft-tnef",
- "proptest",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "mailcraft-mime-model"
-version = "0.20.0-rc.1"
-dependencies = [
- "mailcraft-html",
- "mailcraft-mime",
- "mailcraft-model",
- "mailcraft-time",
- "proptest",
- "serde_json",
-]
-
-[[package]]
-name = "mailcraft-mobile"
-version = "0.20.0-rc.1"
-dependencies = [
- "jni",
- "log",
- "mailcraft-charset",
- "mailcraft-engine",
- "mailcraft-host",
- "mailcraft-html",
- "mailcraft-i18n",
- "mailcraft-link",
- "mailcraft-mime",
- "mailcraft-model",
- "mailcraft-names",
- "mailcraft-net",
- "mailcraft-time",
- "rustls-platform-verifier",
- "serde",
- "serde_json",
- "uniffi",
-]
-
-[[package]]
-name = "mailcraft-model"
-version = "0.20.0-rc.1"
-dependencies = [
- "mailcraft-charset",
- "mailcraft-html",
- "mailcraft-i18n",
- "mailcraft-link",
- "mailcraft-names",
- "mailcraft-time",
- "proptest",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "unicode-segmentation",
- "zeroize",
-]
-
-[[package]]
-name = "mailcraft-names"
-version = "0.20.0-rc.1"
-dependencies = [
- "proptest",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "mailcraft-net"
-version = "0.20.0-rc.1"
-dependencies = [
- "cryptoki",
- "flate2",
- "log",
- "mailcraft-charset",
- "mailcraft-dav",
- "mailcraft-i18n",
- "mailcraft-mime",
- "mailcraft-mime-model",
- "mailcraft-model",
- "mailcraft-names",
- "mailcraft-proto",
- "mailcraft-time",
- "mailcraft-vcard",
- "proptest",
- "quick-xml 0.42.0",
- "rcgen",
- "ring",
- "rustls",
- "rustls-platform-verifier",
- "schannel",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "mailcraft-oab"
-version = "0.20.0-rc.1"
-dependencies = [
- "proptest",
-]
-
-[[package]]
-name = "mailcraft-openpgp"
-version = "0.20.0-rc.1"
-dependencies = [
- "aes-kw",
- "ed25519-dalek",
- "hkdf 0.12.4",
- "mailcraft-charset",
- "mailcraft-names",
- "pgp",
- "proptest",
- "rand 0.8.8",
- "rand_core 0.6.4",
- "rsa 0.9.10",
- "sha1 0.10.7",
- "sha2 0.10.9",
- "sha3",
- "thiserror 2.0.21",
- "x25519-dalek",
- "zeroize",
-]
-
-[[package]]
-name = "mailcraft-print"
-version = "0.20.0-rc.1"
-dependencies = [
- "flate2",
- "image",
- "mailcraft-html",
- "mailcraft-link",
- "pdf-writer",
- "skrifa 0.50.0",
- "subsetter",
-]
-
-[[package]]
-name = "mailcraft-proto"
-version = "0.20.0-rc.1"
-dependencies = [
- "log",
- "mailcraft-charset",
- "mailcraft-i18n",
- "proptest",
- "serde_json",
-]
-
-[[package]]
-name = "mailcraft-pst"
-version = "0.20.0-rc.1"
-dependencies = [
- "mailcraft-charset",
- "proptest",
-]
-
-[[package]]
-name = "mailcraft-smime"
-version = "0.20.0-rc.1"
-dependencies = [
- "aes 0.9.4",
- "aes-gcm 0.11.1",
- "cbc",
- "cms",
- "const-oid 0.10.3",
- "der 0.8.3",
- "des 0.9.0",
- "hmac 0.13.0",
- "mailcraft-ber",
- "mailcraft-charset",
- "mailcraft-model",
- "mailcraft-time",
- "p256 0.14.0",
- "p384 0.14.0",
- "pbkdf2",
- "pkcs12",
- "proptest",
- "rcgen",
- "ring",
- "rsa 0.10.0",
- "sha1 0.11.0",
- "sha2 0.11.1",
- "spki 0.8.1",
- "thiserror 2.0.21",
- "x509-cert",
- "zeroize",
-]
-
-[[package]]
-name = "mailcraft-spell"
-version = "0.20.0-rc.1"
-dependencies = [
- "proptest",
-]
-
-[[package]]
-name = "mailcraft-time"
-version = "0.20.0-rc.1"
-dependencies = [
- "jiff",
- "js-sys",
- "proptest",
- "serde",
-]
-
-[[package]]
-name = "mailcraft-tnef"
-version = "0.20.0-rc.1"
-dependencies = [
- "mailcraft-charset",
- "mailcraft-pst",
- "proptest",
-]
-
-[[package]]
-name = "mailcraft-ui-egui"
-version = "0.20.0-rc.1"
-dependencies = [
- "egui",
- "egui_kittest",
- "epaint",
- "image",
- "js-sys",
- "log",
- "mailcraft-dav",
- "mailcraft-engine",
- "mailcraft-host",
- "mailcraft-html",
- "mailcraft-i18n",
- "mailcraft-link",
- "mailcraft-mime-model",
- "mailcraft-model",
- "mailcraft-names",
- "mailcraft-net",
- "mailcraft-print",
- "mailcraft-pst",
- "mailcraft-spell",
- "mailcraft-time",
- "proptest",
- "resvg 0.45.1",
- "ring",
- "serde",
- "serde_json",
- "sha2 0.11.1",
- "skrifa 0.50.0",
- "svgtypes 0.15.3",
- "tempfile",
- "toml 1.2.3+spec-1.1.0",
- "zeroize",
-]
-
-[[package]]
-name = "mailcraft-vcard"
-version = "0.20.0-rc.1"
-dependencies = [
- "mailcraft-charset",
- "mailcraft-model",
- "mailcraft-names",
- "mailcraft-time",
- "proptest",
-]
-
-[[package]]
-name = "mailcraft-web"
-version = "0.20.0-rc.1"
-dependencies = [
- "eframe",
- "egui",
- "js-sys",
- "log",
- "mailcraft-engine",
- "mailcraft-html",
- "mailcraft-jmap",
- "mailcraft-link",
- "mailcraft-model",
- "mailcraft-spell",
- "mailcraft-time",
- "mailcraft-ui-egui",
- "rfd",
- "serde_json",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
-]
-
-[[package]]
-name = "mailcraft-zimbra"
-version = "0.20.0-rc.1"
-dependencies = [
- "mailcraft-ews",
- "mailcraft-model",
- "proptest",
- "serde_json",
-]
-
-[[package]]
 name = "md-5"
 version = "0.10.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7075,6 +6463,618 @@ dependencies = [
 ]
 
 [[package]]
+name = "thoxmail"
+version = "0.20.0-rc.1"
+dependencies = [
+ "apple-native-keyring-store",
+ "arboard",
+ "base64 0.23.1",
+ "block2 0.6.2",
+ "cms",
+ "cryptoki",
+ "der 0.8.3",
+ "dispatch2",
+ "drag",
+ "eframe",
+ "egui",
+ "encoding_rs",
+ "fmv-macos-events",
+ "futures-util",
+ "image",
+ "keyring-core",
+ "ksni",
+ "log",
+ "muda",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "objc2-user-notifications 0.3.2",
+ "p256 0.14.0",
+ "p384 0.14.0",
+ "pgp",
+ "quick-xml 0.42.0",
+ "rand 0.8.8",
+ "rcgen",
+ "rfd",
+ "ring",
+ "rsa 0.10.0",
+ "security-framework",
+ "serde_json",
+ "sha2 0.11.1",
+ "spellkit",
+ "sysinfo",
+ "tempfile",
+ "thoxmail-assuan",
+ "thoxmail-charset",
+ "thoxmail-control-key",
+ "thoxmail-engine",
+ "thoxmail-ews",
+ "thoxmail-host",
+ "thoxmail-i18n",
+ "thoxmail-jmap",
+ "thoxmail-link",
+ "thoxmail-mime",
+ "thoxmail-mime-model",
+ "thoxmail-model",
+ "thoxmail-names",
+ "thoxmail-net",
+ "thoxmail-openpgp",
+ "thoxmail-proto",
+ "thoxmail-smime",
+ "thoxmail-spell",
+ "thoxmail-time",
+ "thoxmail-ui-egui",
+ "tray-icon",
+ "wgpu",
+ "windows 0.101.0",
+ "windows-native-keyring-store",
+ "winit",
+ "winreg",
+ "winresource",
+ "wl-clipboard-rs",
+ "x11rb 0.14.0",
+ "x509-cert",
+ "zbus 6.9.0",
+ "zbus-secret-service-keyring-store",
+ "zeroize",
+]
+
+[[package]]
+name = "thoxmail-assuan"
+version = "0.20.0-rc.1"
+dependencies = [
+ "proptest",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "thoxmail-ber"
+version = "0.20.0-rc.1"
+
+[[package]]
+name = "thoxmail-charset"
+version = "0.20.0-rc.1"
+dependencies = [
+ "base64 0.23.1",
+ "encoding_rs",
+ "proptest",
+]
+
+[[package]]
+name = "thoxmail-cli"
+version = "0.20.0-rc.1"
+dependencies = [
+ "serde_json",
+ "thoxmail-charset",
+ "thoxmail-dav",
+ "thoxmail-engine",
+ "thoxmail-jmap",
+ "thoxmail-mcp",
+ "thoxmail-model",
+ "thoxmail-net",
+ "thoxmail-pst",
+ "thoxmail-time",
+ "winresource",
+ "zeroize",
+]
+
+[[package]]
+name = "thoxmail-control-key"
+version = "0.20.0-rc.1"
+dependencies = [
+ "ring",
+]
+
+[[package]]
+name = "thoxmail-dav"
+version = "0.20.0-rc.1"
+dependencies = [
+ "md-5 0.11.0",
+ "proptest",
+ "quick-xml 0.42.0",
+ "thoxmail-ical",
+ "thoxmail-link",
+ "thoxmail-model",
+ "thoxmail-names",
+ "thoxmail-time",
+ "thoxmail-vcard",
+]
+
+[[package]]
+name = "thoxmail-engine"
+version = "0.20.0-rc.1"
+dependencies = [
+ "flate2",
+ "image",
+ "libc",
+ "log",
+ "proptest",
+ "quick-xml 0.42.0",
+ "ring",
+ "rustix 1.1.6",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "sysinfo",
+ "thiserror 2.0.21",
+ "thoxmail-ber",
+ "thoxmail-charset",
+ "thoxmail-engine",
+ "thoxmail-ews",
+ "thoxmail-html",
+ "thoxmail-i18n",
+ "thoxmail-ical",
+ "thoxmail-mime",
+ "thoxmail-mime-model",
+ "thoxmail-model",
+ "thoxmail-names",
+ "thoxmail-openpgp",
+ "thoxmail-print",
+ "thoxmail-pst",
+ "thoxmail-smime",
+ "thoxmail-spell",
+ "thoxmail-time",
+ "thoxmail-tnef",
+ "thoxmail-vcard",
+ "unicode-general-category",
+ "unicode-segmentation",
+ "zeroize",
+]
+
+[[package]]
+name = "thoxmail-ews"
+version = "0.20.0-rc.1"
+dependencies = [
+ "hmac 0.13.0",
+ "log",
+ "md-5 0.11.0",
+ "md4",
+ "proptest",
+ "quick-xml 0.42.0",
+ "thoxmail-charset",
+ "thoxmail-mime-model",
+ "thoxmail-model",
+ "thoxmail-oab",
+ "thoxmail-smime",
+ "thoxmail-time",
+]
+
+[[package]]
+name = "thoxmail-host"
+version = "0.20.0-rc.1"
+dependencies = [
+ "log",
+ "serde_json",
+ "thoxmail-engine",
+ "thoxmail-i18n",
+ "thoxmail-model",
+ "thoxmail-net",
+ "thoxmail-proto",
+ "thoxmail-time",
+ "zeroize",
+]
+
+[[package]]
+name = "thoxmail-html"
+version = "0.20.0-rc.1"
+dependencies = [
+ "proptest",
+ "serde",
+ "serde_json",
+ "thoxmail-link",
+ "thoxmail-names",
+]
+
+[[package]]
+name = "thoxmail-i18n"
+version = "0.20.0-rc.1"
+dependencies = [
+ "proptest",
+]
+
+[[package]]
+name = "thoxmail-ical"
+version = "0.20.0-rc.1"
+dependencies = [
+ "proptest",
+ "thoxmail-model",
+ "thoxmail-time",
+]
+
+[[package]]
+name = "thoxmail-jmap"
+version = "0.20.0-rc.1"
+dependencies = [
+ "log",
+ "proptest",
+ "serde",
+ "serde_json",
+ "thoxmail-charset",
+ "thoxmail-jmap-types",
+ "thoxmail-link",
+ "thoxmail-mime-model",
+ "thoxmail-model",
+ "thoxmail-time",
+]
+
+[[package]]
+name = "thoxmail-jmap-types"
+version = "0.20.0-rc.1"
+dependencies = [
+ "proptest",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "thoxmail-keylock"
+version = "0.20.0-rc.1"
+dependencies = [
+ "aes 0.8.4",
+ "aes-gcm 0.10.3",
+ "argon2",
+ "bytes",
+ "ghash 0.5.1",
+ "hkdf 0.12.4",
+ "hmac 0.12.1",
+ "pgp",
+ "polyval 0.6.2",
+ "rand 0.8.8",
+ "rand_chacha",
+ "rand_core 0.6.4",
+ "serde_json",
+ "sha2 0.10.9",
+ "sha3",
+ "slh-dsa",
+ "thiserror 2.0.21",
+ "zeroize",
+]
+
+[[package]]
+name = "thoxmail-link"
+version = "0.20.0-rc.1"
+dependencies = [
+ "proptest",
+ "thoxmail-names",
+]
+
+[[package]]
+name = "thoxmail-mcp"
+version = "0.20.0-rc.1"
+dependencies = [
+ "log",
+ "proptest",
+ "serde_json",
+ "thoxmail-control-key",
+ "thoxmail-engine",
+ "thoxmail-names",
+ "unicode-general-category",
+]
+
+[[package]]
+name = "thoxmail-mime"
+version = "0.20.0-rc.1"
+dependencies = [
+ "proptest",
+ "serde_json",
+ "thiserror 2.0.21",
+ "thoxmail-ber",
+ "thoxmail-charset",
+ "thoxmail-html",
+ "thoxmail-time",
+ "thoxmail-tnef",
+]
+
+[[package]]
+name = "thoxmail-mime-model"
+version = "0.20.0-rc.1"
+dependencies = [
+ "proptest",
+ "serde_json",
+ "thoxmail-html",
+ "thoxmail-mime",
+ "thoxmail-model",
+ "thoxmail-time",
+]
+
+[[package]]
+name = "thoxmail-mobile"
+version = "0.20.0-rc.1"
+dependencies = [
+ "jni",
+ "log",
+ "rustls-platform-verifier",
+ "serde",
+ "serde_json",
+ "thoxmail-charset",
+ "thoxmail-engine",
+ "thoxmail-host",
+ "thoxmail-html",
+ "thoxmail-i18n",
+ "thoxmail-link",
+ "thoxmail-mime",
+ "thoxmail-model",
+ "thoxmail-names",
+ "thoxmail-net",
+ "thoxmail-time",
+ "uniffi",
+]
+
+[[package]]
+name = "thoxmail-model"
+version = "0.20.0-rc.1"
+dependencies = [
+ "proptest",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "thoxmail-charset",
+ "thoxmail-html",
+ "thoxmail-i18n",
+ "thoxmail-link",
+ "thoxmail-names",
+ "thoxmail-time",
+ "unicode-segmentation",
+ "zeroize",
+]
+
+[[package]]
+name = "thoxmail-names"
+version = "0.20.0-rc.1"
+dependencies = [
+ "proptest",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "thoxmail-net"
+version = "0.20.0-rc.1"
+dependencies = [
+ "cryptoki",
+ "flate2",
+ "log",
+ "proptest",
+ "quick-xml 0.42.0",
+ "rcgen",
+ "ring",
+ "rustls",
+ "rustls-platform-verifier",
+ "schannel",
+ "serde_json",
+ "thiserror 2.0.21",
+ "thoxmail-charset",
+ "thoxmail-dav",
+ "thoxmail-i18n",
+ "thoxmail-mime",
+ "thoxmail-mime-model",
+ "thoxmail-model",
+ "thoxmail-names",
+ "thoxmail-proto",
+ "thoxmail-time",
+ "thoxmail-vcard",
+]
+
+[[package]]
+name = "thoxmail-oab"
+version = "0.20.0-rc.1"
+dependencies = [
+ "proptest",
+]
+
+[[package]]
+name = "thoxmail-openpgp"
+version = "0.20.0-rc.1"
+dependencies = [
+ "aes-kw",
+ "ed25519-dalek",
+ "hkdf 0.12.4",
+ "pgp",
+ "proptest",
+ "rand 0.8.8",
+ "rand_core 0.6.4",
+ "rsa 0.9.10",
+ "sha1 0.10.7",
+ "sha2 0.10.9",
+ "sha3",
+ "thiserror 2.0.21",
+ "thoxmail-charset",
+ "thoxmail-names",
+ "x25519-dalek",
+ "zeroize",
+]
+
+[[package]]
+name = "thoxmail-print"
+version = "0.20.0-rc.1"
+dependencies = [
+ "flate2",
+ "image",
+ "pdf-writer",
+ "skrifa 0.50.0",
+ "subsetter",
+ "thoxmail-html",
+ "thoxmail-link",
+]
+
+[[package]]
+name = "thoxmail-proto"
+version = "0.20.0-rc.1"
+dependencies = [
+ "log",
+ "proptest",
+ "serde_json",
+ "thoxmail-charset",
+ "thoxmail-i18n",
+]
+
+[[package]]
+name = "thoxmail-pst"
+version = "0.20.0-rc.1"
+dependencies = [
+ "proptest",
+ "thoxmail-charset",
+]
+
+[[package]]
+name = "thoxmail-smime"
+version = "0.20.0-rc.1"
+dependencies = [
+ "aes 0.9.4",
+ "aes-gcm 0.11.1",
+ "cbc",
+ "cms",
+ "const-oid 0.10.3",
+ "der 0.8.3",
+ "des 0.9.0",
+ "hmac 0.13.0",
+ "p256 0.14.0",
+ "p384 0.14.0",
+ "pbkdf2",
+ "pkcs12",
+ "proptest",
+ "rcgen",
+ "ring",
+ "rsa 0.10.0",
+ "sha1 0.11.0",
+ "sha2 0.11.1",
+ "spki 0.8.1",
+ "thiserror 2.0.21",
+ "thoxmail-ber",
+ "thoxmail-charset",
+ "thoxmail-model",
+ "thoxmail-time",
+ "x509-cert",
+ "zeroize",
+]
+
+[[package]]
+name = "thoxmail-spell"
+version = "0.20.0-rc.1"
+dependencies = [
+ "proptest",
+]
+
+[[package]]
+name = "thoxmail-time"
+version = "0.20.0-rc.1"
+dependencies = [
+ "jiff",
+ "js-sys",
+ "proptest",
+ "serde",
+]
+
+[[package]]
+name = "thoxmail-tnef"
+version = "0.20.0-rc.1"
+dependencies = [
+ "proptest",
+ "thoxmail-charset",
+ "thoxmail-pst",
+]
+
+[[package]]
+name = "thoxmail-ui-egui"
+version = "0.20.0-rc.1"
+dependencies = [
+ "egui",
+ "egui_kittest",
+ "epaint",
+ "image",
+ "js-sys",
+ "log",
+ "proptest",
+ "resvg 0.45.1",
+ "ring",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "skrifa 0.50.0",
+ "svgtypes 0.15.3",
+ "tempfile",
+ "thoxmail-dav",
+ "thoxmail-engine",
+ "thoxmail-host",
+ "thoxmail-html",
+ "thoxmail-i18n",
+ "thoxmail-link",
+ "thoxmail-mime-model",
+ "thoxmail-model",
+ "thoxmail-names",
+ "thoxmail-net",
+ "thoxmail-print",
+ "thoxmail-pst",
+ "thoxmail-spell",
+ "thoxmail-time",
+ "toml 1.2.3+spec-1.1.0",
+ "zeroize",
+]
+
+[[package]]
+name = "thoxmail-vcard"
+version = "0.20.0-rc.1"
+dependencies = [
+ "proptest",
+ "thoxmail-charset",
+ "thoxmail-model",
+ "thoxmail-names",
+ "thoxmail-time",
+]
+
+[[package]]
+name = "thoxmail-web"
+version = "0.20.0-rc.1"
+dependencies = [
+ "eframe",
+ "egui",
+ "js-sys",
+ "log",
+ "rfd",
+ "serde_json",
+ "thoxmail-engine",
+ "thoxmail-html",
+ "thoxmail-jmap",
+ "thoxmail-link",
+ "thoxmail-model",
+ "thoxmail-spell",
+ "thoxmail-time",
+ "thoxmail-ui-egui",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
+name = "thoxmail-zimbra"
+version = "0.20.0-rc.1"
+dependencies = [
+ "proptest",
+ "serde_json",
+ "thoxmail-ews",
+ "thoxmail-model",
+]
+
+[[package]]
 name = "tiff"
 version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8816,11 +8816,11 @@ name = "xtask"
 version = "0.20.0-rc.1"
 dependencies = [
  "image",
- "mailcraft-charset",
- "mailcraft-i18n",
  "resvg 0.50.0",
  "ring",
  "serde_json",
+ "thoxmail-charset",
+ "thoxmail-i18n",
 ]
 
 [[package]]

@@ -11,14 +11,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
-use mailcraft_engine::cmd::ews_mail::apply_ews_mail;
-use mailcraft_model::sync::{
+use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_engine::cmd::ews_mail::apply_ews_mail;
+use thoxmail_model::sync::{
     EwsFolderDeltas, EwsMailRequest, EwsMailResult, EwsMessagePage, GraphFolder, GraphMessage, MessageChange, MessageChangeDone, MessageOutcome,
     SendDone, SendOutcome, ServerMessage,
 };
-use mailcraft_model::{Address, FolderKind, Id};
-use serde_json::json;
+use thoxmail_model::{Address, FolderKind, Id};
 
 use crate::{MailApp, Services};
 

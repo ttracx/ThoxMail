@@ -4,9 +4,9 @@
 //! results found on the server.
 
 use egui::{Color32, Rect, Sense, Stroke, Ui, pos2, vec2};
-use mailcraft_engine::columns::{Column, Columns};
-use mailcraft_model::{FlagStatus, Importance, Message};
 use serde_json::json;
+use thoxmail_engine::columns::{Column, Columns};
+use thoxmail_model::{FlagStatus, Importance, Message};
 
 use crate::theme::{Tokens, paint_clipped, regular, semibold};
 use crate::{MailApp, icons};
@@ -35,7 +35,7 @@ fn label(column: Column, outgoing: bool) -> &'static str {
 
 /// Whether the folder in view holds mail going out.
 fn outgoing(app: &MailApp) -> bool {
-    app.session.mailbox.folder(app.session.view.folder).is_some_and(mailcraft_engine::columns::is_outgoing)
+    app.session.mailbox.folder(app.session.view.folder).is_some_and(thoxmail_engine::columns::is_outgoing)
 }
 
 /// The width the columns take with what goes round them, `lane` being the scroll bar's.
@@ -173,7 +173,7 @@ pub(super) fn paint(
     // a conversation's own row starts past its arrow in the first cell (#2475).
     let mut indent = if under { super::UNDER_INDENT } else { 0.0 };
     // The words of the search in view, tinted in the subject (#2086).
-    let found = crate::search_marks::Found::in_view(app, ui.ctx(), mailcraft_model::words::SUBJECT);
+    let found = crate::search_marks::Found::in_view(app, ui.ctx(), thoxmail_model::words::SUBJECT);
     for (i, (column, cell)) in cells(&app.session.prefs.columns, rect).into_iter().enumerate() {
         let p = ui.painter().with_clip_rect(cell.intersect(ui.clip_rect()));
         let arrow_end = if i == 0 && members > 1 { rect.min.x + super::TEXT_LEFT } else { cell.min.x };
@@ -197,9 +197,9 @@ pub(super) fn paint(
                 subject_at = own.then(|| start..start.saturating_add(subject.len()));
                 text
             }
-            Column::Date => crate::dates::list_date(&app.session, m.account, mailcraft_engine::list::when(m)),
+            Column::Date => crate::dates::list_date(&app.session, m.account, thoxmail_engine::list::when(m)),
             // As the row says it (#273): the server's size for what isn't here, nothing when not known.
-            Column::Size => m.list_size().map(|bytes| mailcraft_model::size_label_in(crate::i18n::current(), bytes.max(1024))).unwrap_or_default(),
+            Column::Size => m.list_size().map(|bytes| thoxmail_model::size_label_in(crate::i18n::current(), bytes.max(1024))).unwrap_or_default(),
             // Each category's colour, then the names.
             Column::Categories => {
                 for c in m.categories.iter().take(4) {

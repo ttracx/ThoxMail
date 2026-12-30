@@ -5,8 +5,8 @@
 //! whether the pointer is over the row or not, so nothing moves when it comes.
 
 use egui::{Event, PointerButton, Rect};
-use mailcraft_model::Id;
 use serde_json::json;
+use thoxmail_model::Id;
 
 use crate::people_view::testing;
 

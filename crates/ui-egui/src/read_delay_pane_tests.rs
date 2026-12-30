@@ -6,9 +6,9 @@
 //! selected under it isn't marked read until the reply is gone.
 
 use egui::RawInput;
-use mailcraft_engine::Session;
-use mailcraft_model::Id;
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::Id;
 
 use crate::MailApp;
 use crate::windows::compose_window::pane_compose;
@@ -18,7 +18,7 @@ const NOW: i64 = 1_791_993_600;
 
 /// The window waiting `delay` seconds, with every message of the Inbox unread, and its rows.
 fn app(delay: u32) -> (MailApp, Vec<Id>) {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), crate::Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), crate::Services::default());
     app.autosave = false;
     let s = &mut app.session;
     s.run("folder.select", &json!({"kind": "inbox"})).unwrap();

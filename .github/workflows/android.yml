@@ -1,6 +1,6 @@
 name: Android
 
-# Builds the Android app's release files (apps/mailcraft-android) and, on a release run with the
+# Builds the Android app's release files (apps/thoxmail-android) and, on a release run with the
 # owner's upload key in the `release` environment, signs them. Called by release.yml; it
 # doesn't run on its own. The same shape as package.yml:
 #
@@ -91,12 +91,12 @@ jobs:
           CODE: ${{ steps.v.outputs.code }}
         run: |
           set -uo pipefail
-          # -Pmailcraft.release=true: the screenshot-test plugin (Paparazzi) is neither resolved
+          # -Pthoxmail.release=true: the screenshot-test plugin (Paparazzi) is neither resolved
           # nor applied; it never ships. Java 21 stays until that is proved safe to drop.
           export JAVA_HOME="$JAVA_HOME_21_X64"
-          cd apps/mailcraft-android
+          cd apps/thoxmail-android
           log="$RUNNER_TEMP/gradle-info.log"
-          gw() { ./gradlew --console=plain --no-daemon --info -Pmailcraft.release=true -PversionName="$VERSION" -PversionCode="$CODE" "$@"; }
+          gw() { ./gradlew --console=plain --no-daemon --info -Pthoxmail.release=true -PversionName="$VERSION" -PversionCode="$CODE" "$@"; }
           # Resolving plugins and libraries is the part that can hit a network hiccup (no cache is
           # restored in a release build): try it up to three times before the real build.
           for i in 1 2 3; do
@@ -118,10 +118,10 @@ jobs:
         env:
           VERSION: ${{ steps.v.outputs.version }}
         run: |
-          out=apps/mailcraft-android/app/build/outputs
+          out=apps/thoxmail-android/app/build/outputs
           mkdir -p handoff
-          cp "$out/apk/release/app-release-unsigned.apk" "handoff/mailcraft-$VERSION-android-unsigned.apk"
-          cp "$out/bundle/release/app-release.aab" "handoff/mailcraft-$VERSION-android-unsigned.aab"
+          cp "$out/apk/release/app-release-unsigned.apk" "handoff/thoxmail-$VERSION-android-unsigned.apk"
+          cp "$out/bundle/release/app-release.aab" "handoff/thoxmail-$VERSION-android-unsigned.aab"
           echo "digest=$(bash packaging/ci/handoff.sh seal handoff android-unsigned)" >>"$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -187,7 +187,7 @@ jobs:
           trap 'rm -f -- "$ks"' EXIT
           printf '%s' "$KEYSTORE" | base64 --decode >"$ks"
           mkdir -p apk aab
-          for f in unsigned/mailcraft-*-android-unsigned.apk; do
+          for f in unsigned/thoxmail-*-android-unsigned.apk; do
             name="$(basename "$f" | sed 's/-unsigned\.apk$/.apk/')"
             # 16 KB page alignment (zipalign -P 16), then the v2/v3 signature.
             "$tools/zipalign" -f -P 16 4 "$f" "$RUNNER_TEMP/aligned.apk"
@@ -197,7 +197,7 @@ jobs:
             "$tools/apksigner" verify --verbose "apk/$name" | head -n 8
             rm -f -- "$RUNNER_TEMP/aligned.apk" "apk/$name.idsig"
           done
-          for f in unsigned/mailcraft-*-android-unsigned.aab; do
+          for f in unsigned/thoxmail-*-android-unsigned.aab; do
             name="$(basename "$f" | sed 's/-unsigned\.aab$/.aab/')"
             cp -- "$f" "$RUNNER_TEMP/$name"
             jarsigner -keystore "$ks" -storepass:env STORE_PASSWORD -keypass:env KEY_PASSWORD \

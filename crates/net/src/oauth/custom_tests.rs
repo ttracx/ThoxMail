@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use mailcraft_model::ClientAuth;
+use thoxmail_model::ClientAuth;
 
 use super::*;
 use crate::fake::{FakeHttp, json_answer};
@@ -17,7 +17,7 @@ const SECRET: &str = "not-a-real-client-secret";
 fn own(server: &FakeHttp) -> OAuth {
     OAuth {
         provider: OAuthProvider::Custom,
-        client_id: "mailcraft-desktop".into(),
+        client_id: "thoxmail-desktop".into(),
         issuer: server.url("/realms/mail"),
         authorize: server.url("/auth"),
         token: server.url("/token"),
@@ -29,10 +29,10 @@ fn own(server: &FakeHttp) -> OAuth {
 
 /// An identity token from the provider `own` names on the fake at `host`, for its client.
 fn jwt(host: &str, address: &str) -> String {
-    let now = mailcraft_time::now();
+    let now = thoxmail_time::now();
     let claims = serde_json::json!({
         "iss": format!("http://{host}/realms/mail"),
-        "aud": "mailcraft-desktop",
+        "aud": "thoxmail-desktop",
         "iat": now - 60,
         "exp": now + 3_540,
         "email": address,
@@ -106,7 +106,7 @@ fn a_whole_sign_in_against_the_providers_own_addresses() {
     // The page: the client, PKCE S256, the IP-literal redirect, what it is asked for.
     let args = page_args(&seen);
     assert!(seen.lock().unwrap().starts_with(&server.url("/auth?")));
-    assert_eq!((args["client_id"].as_str(), args["code_challenge_method"].as_str()), ("mailcraft-desktop", "S256"));
+    assert_eq!((args["client_id"].as_str(), args["code_challenge_method"].as_str()), ("thoxmail-desktop", "S256"));
     assert_eq!(args["scope"], "openid email offline_access mail");
     assert!(args["redirect_uri"].starts_with("http://127.0.0.1:") && args["redirect_uri"].ends_with('/'));
     assert_eq!(args["login_hint"], "alice@example.org");
@@ -126,7 +126,7 @@ fn a_client_secret_goes_to_the_token_address_alone_and_never_into_an_error() {
     let (open, seen) = browser(true);
     let cancel = AtomicBool::new(false);
     let error = sign_in_custom(&own(&server), SECRET, "alice@example.org", &open, &cancel).unwrap_err();
-    assert_eq!(authorization(&server, 0).as_deref(), Some(basic("mailcraft-desktop", SECRET).as_str()));
+    assert_eq!(authorization(&server, 0).as_deref(), Some(basic("thoxmail-desktop", SECRET).as_str()));
     assert!(!seen.lock().unwrap().contains(SECRET), "the secret went through the browser");
     // In fixed words: the provider's own text is never shown.
     let shown = format!("{error} {error:?}");
@@ -189,7 +189,7 @@ fn refreshing_keeps_the_newest_refresh_token() {
     assert_eq!(first.refresh, "rotated");
     let trade = form(&server, 0);
     assert_eq!((trade["grant_type"].as_str(), trade["refresh_token"].as_str()), ("refresh_token", "original"));
-    assert_eq!(authorization(&server, 0), Some(basic("mailcraft-desktop", SECRET)));
+    assert_eq!(authorization(&server, 0), Some(basic("thoxmail-desktop", SECRET)));
     assert!(!trade.contains_key("scope"));
     // An answer without a new one keeps the one given.
     assert_eq!(refresh_custom(&own(&server), "", "rotated").unwrap().refresh, "rotated");
@@ -234,7 +234,7 @@ fn revoking_gives_the_refresh_token_back_where_the_provider_says() {
     assert!(server.request(0).starts_with("POST /revoke "));
     assert_eq!((sent["token"].as_str(), sent["token_type_hint"].as_str()), ("the-refresh", "refresh_token"));
     // RFC 7009 §2.1: the client proves who it is as at the token address.
-    assert_eq!(authorization(&server, 0), Some(basic("mailcraft-desktop", SECRET)));
+    assert_eq!(authorization(&server, 0), Some(basic("thoxmail-desktop", SECRET)));
     assert!(!sent.contains_key("client_secret") && !sent.contains_key("client_id"));
     // Nowhere to give it back: nothing is sent.
     let quiet = FakeHttp::answering(json_answer("200 OK", ""));
@@ -265,7 +265,7 @@ fn authorization(server: &FakeHttp, n: usize) -> Option<String> {
 
 /// RFC 6749 §2.3.1 by hand: each form-encoded, joined by a colon, in base64.
 fn basic(id: &str, secret: &str) -> String {
-    format!("Basic {}", mailcraft_charset::base64::STANDARD.encode(format!("{}:{}", http::encode(id), http::encode(secret)).as_bytes()))
+    format!("Basic {}", thoxmail_charset::base64::STANDARD.encode(format!("{}:{}", http::encode(id), http::encode(secret)).as_bytes()))
 }
 
 #[test]
@@ -286,7 +286,7 @@ fn the_header_form_encodes_the_id_and_secret_before_base64() {
     let oauth = OAuth { client_id: "desk:top".into(), ..own(&server) };
     refresh_custom(&oauth, "a:b+c%d/e", "old").unwrap();
     let sent = authorization(&server, 0).unwrap();
-    let decoded = mailcraft_charset::base64::STANDARD.decode(sent.strip_prefix("Basic ").unwrap()).unwrap();
+    let decoded = thoxmail_charset::base64::STANDARD.decode(sent.strip_prefix("Basic ").unwrap()).unwrap();
     // The colon in each is escaped, so the one between them is the only one there is.
     assert_eq!(String::from_utf8(decoded).unwrap(), "desk%3Atop:a%3Ab%2Bc%25d%2Fe");
 }
@@ -297,7 +297,7 @@ fn a_provider_that_takes_only_the_form_gets_the_secret_there() {
     let oauth = OAuth { client_auth: ClientAuth::Post, ..own(&server) };
     refresh_custom(&oauth, SECRET, "old").unwrap();
     let trade = form(&server, 0);
-    assert_eq!((trade["client_id"].as_str(), trade["client_secret"].as_str()), ("mailcraft-desktop", SECRET));
+    assert_eq!((trade["client_id"].as_str(), trade["client_secret"].as_str()), ("thoxmail-desktop", SECRET));
     assert_eq!(authorization(&server, 0), None);
     revoke_custom(&oauth, SECRET, "old").unwrap();
     assert_eq!(form(&server, 1)["client_secret"], SECRET);
@@ -311,14 +311,14 @@ fn a_public_client_names_itself_in_the_form_and_sends_no_header() {
         let n = server.asked();
         refresh_custom(&oauth, "", "old").unwrap();
         let trade = form(&server, n);
-        assert_eq!(trade.get("client_id").map(String::as_str), Some("mailcraft-desktop"));
+        assert_eq!(trade.get("client_id").map(String::as_str), Some("thoxmail-desktop"));
         assert!(!trade.contains_key("client_secret") && authorization(&server, n).is_none());
     }
 }
 
 #[test]
 fn the_header_never_comes_back_in_an_error() {
-    let header = basic("mailcraft-desktop", SECRET);
+    let header = basic("thoxmail-desktop", SECRET);
     let echo = format!(r#"{{"error":"invalid_client","error_description":"got {}"}}"#, header);
     let server = FakeHttp::answering(json_answer("401 Unauthorized", &echo));
     let error = refresh_custom(&own(&server), SECRET, "old").unwrap_err();
@@ -361,13 +361,13 @@ fn a_five_minute_token_is_used_as_it_comes_not_renewed_again_at_once() {
     let body =
         |life: &str| json_answer("200 OK", &format!(r#"{{"token_type":"Bearer","expires_in":{life},"access_token":"a","refresh_token":"r"}}"#));
     let server = FakeHttp::start(move |n, _| body(if n == 0 { "300" } else { "0" }));
-    let now = mailcraft_time::now();
+    let now = thoxmail_time::now();
     let tokens = refresh_custom(&own(&server), "", "old").unwrap();
     assert!(tokens.issued_at >= now && tokens.expires_at >= tokens.issued_at + 300);
-    assert!(tokens.fresh_for(mailcraft_time::now(), 600), "a token just renewed counts as stale");
+    assert!(tokens.fresh_for(thoxmail_time::now(), 600), "a token just renewed counts as stale");
     // One said to live no time at all lives a minute: used once, not renewed in a loop.
     let brief = refresh_custom(&own(&server), "", "old").unwrap();
-    assert!(brief.expires_at - brief.issued_at >= 60 && brief.fresh_for(mailcraft_time::now(), 600));
+    assert!(brief.expires_at - brief.issued_at >= 60 && brief.fresh_for(thoxmail_time::now(), 600));
 }
 
 /// A no from the provider's page is said in fixed words by its code: its own words, which may

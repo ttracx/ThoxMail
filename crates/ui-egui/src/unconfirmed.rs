@@ -15,10 +15,10 @@
 use std::sync::mpsc::Receiver;
 
 use egui::Ui;
-use mailcraft_model::sync::{SyncRequest, SyncResult, Tokens};
-use mailcraft_model::{Account, Mailbox};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use thoxmail_model::sync::{SyncRequest, SyncResult, Tokens};
+use thoxmail_model::{Account, Mailbox};
 
 use crate::dialogs::Question;
 use crate::{GraphRequest, GraphResult, MailApp, SignInRequest};
@@ -34,7 +34,7 @@ pub struct ConfirmedMailbox {
     pub fingerprint: String,
     /// The servers the owner lets the categories of its IMAP accounts go to
     /// ([`Account::keep_categories`]), and those they let changes to calendars or contacts go to
-    /// ([`mailcraft_model::DavServer::send_calendars`]), each hashed with its
+    /// ([`thoxmail_model::DavServer::send_calendars`]), each hashed with its
     /// account's id: a yes the file has for another isn't theirs, nor one kept before the id was in it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub categories: Vec<String>,
@@ -73,19 +73,19 @@ pub(crate) struct Held {
     sync: Option<Box<dyn Fn(SyncRequest) -> Receiver<SyncResult>>>,
     sign_in: Option<Box<dyn Fn(SignInRequest) -> Receiver<Result<Tokens, String>>>>,
     graph: Option<Box<dyn Fn(GraphRequest) -> Receiver<GraphResult>>>,
-    graph_fetch: Option<Box<dyn Fn(crate::graph_fetch::GraphFetchJob) -> Receiver<mailcraft_model::sync::GraphFetchResult>>>,
-    graph_search: Option<Box<dyn Fn(crate::server_search::GraphSearchJob) -> Receiver<mailcraft_model::sync::GraphSearchResult>>>,
-    graph_mail_access: Option<Box<dyn Fn(mailcraft_host::fetch::Access) -> Receiver<mailcraft_host::fetch::Renewal>>>,
+    graph_fetch: Option<Box<dyn Fn(crate::graph_fetch::GraphFetchJob) -> Receiver<thoxmail_model::sync::GraphFetchResult>>>,
+    graph_search: Option<Box<dyn Fn(crate::server_search::GraphSearchJob) -> Receiver<thoxmail_model::sync::GraphSearchResult>>>,
+    graph_mail_access: Option<Box<dyn Fn(thoxmail_host::fetch::Access) -> Receiver<thoxmail_host::fetch::Renewal>>>,
     graph_tasks: Option<Box<dyn Fn(crate::task_sync::TasksJob) -> Receiver<crate::task_sync::TasksResult>>>,
     graph_rules: Option<Box<dyn Fn(crate::rule_sync::RulesJob) -> Receiver<crate::rule_sync::RulesResult>>>,
     graph_auto_replies: Option<Box<dyn Fn(crate::auto_replies::AutoRepliesJob) -> Receiver<crate::auto_replies::AutoRepliesResult>>>,
     graph_categories: Option<Box<dyn Fn(crate::category_sync::CategoriesJob) -> Receiver<crate::category_sync::CategoriesResult>>>,
-    jmap: Option<Box<dyn Fn(crate::jmap_mail::JmapJob) -> Receiver<mailcraft_model::sync::JmapMailResult>>>,
-    jmap_fetch: Option<Box<dyn Fn(crate::jmap_mail::JmapFetchJob) -> Receiver<mailcraft_model::sync::GraphFetchResult>>>,
-    ews: Option<Box<dyn Fn(crate::ews_mail::EwsJob) -> Receiver<mailcraft_model::sync::EwsMailResult>>>,
-    ews_fetch: Option<Box<dyn Fn(crate::ews_mail::EwsFetchJob) -> Receiver<mailcraft_model::sync::GraphFetchResult>>>,
-    imap_fetch: Option<Box<dyn Fn(crate::graph_fetch::ImapFetchJob) -> Receiver<mailcraft_model::sync::GraphFetchResult>>>,
-    ews_resolve: Option<Box<dyn Fn(crate::check_names::EwsResolveJob) -> Receiver<mailcraft_model::sync::EwsResolveResult>>>,
+    jmap: Option<Box<dyn Fn(crate::jmap_mail::JmapJob) -> Receiver<thoxmail_model::sync::JmapMailResult>>>,
+    jmap_fetch: Option<Box<dyn Fn(crate::jmap_mail::JmapFetchJob) -> Receiver<thoxmail_model::sync::GraphFetchResult>>>,
+    ews: Option<Box<dyn Fn(crate::ews_mail::EwsJob) -> Receiver<thoxmail_model::sync::EwsMailResult>>>,
+    ews_fetch: Option<Box<dyn Fn(crate::ews_mail::EwsFetchJob) -> Receiver<thoxmail_model::sync::GraphFetchResult>>>,
+    imap_fetch: Option<Box<dyn Fn(crate::graph_fetch::ImapFetchJob) -> Receiver<thoxmail_model::sync::GraphFetchResult>>>,
+    ews_resolve: Option<Box<dyn Fn(crate::check_names::EwsResolveJob) -> Receiver<thoxmail_model::sync::EwsResolveResult>>>,
     ews_auto_replies: Option<Box<dyn Fn(crate::auto_replies::EwsAutoRepliesJob) -> Receiver<crate::auto_replies::AutoRepliesResult>>>,
 }
 
@@ -101,7 +101,7 @@ pub fn fingerprint(mailbox: &Mailbox) -> String {
     // (A control character in a field of a file stands for none of the separators below. Every
     // setting that may be used is without one, so its line is as it was.)
     let f = |text: &str| -> String { text.trim().chars().map(|c| if c.is_control() { '\u{FFFD}' } else { c }).collect() };
-    let server = |s: &Option<mailcraft_model::Server>| match s {
+    let server = |s: &Option<thoxmail_model::Server>| match s {
         Some(s) => format!("{}:{}:{:?}", f(&s.host).to_ascii_lowercase(), s.port, s.security),
         None => "-".to_string(),
     };
@@ -152,7 +152,7 @@ pub fn fingerprint(mailbox: &Mailbox) -> String {
     let own = |a: &Account| {
         a.oauth
             .as_ref()
-            .filter(|o| o.provider == mailcraft_model::OAuthProvider::Custom)
+            .filter(|o| o.provider == thoxmail_model::OAuthProvider::Custom)
             .map(|o| {
                 let used = o.effective();
                 format!(
@@ -197,7 +197,7 @@ pub fn fingerprint(mailbox: &Mailbox) -> String {
 /// SHA-256 in hex.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn digest(bytes: &[u8]) -> String {
-    mailcraft_engine::store::Digest::of(bytes).hex()
+    thoxmail_engine::store::Digest::of(bytes).hex()
 }
 
 /// The browser build reaches no server, so nothing there is confirmed by a fingerprint: the text itself.
@@ -213,7 +213,7 @@ pub(crate) fn kept_path(path: &str) -> String {
 
 /// What an account connects to, in a line.
 fn line(a: &Account) -> String {
-    format!("{} ({})", a.email.chars().take(80).collect::<String>(), mailcraft_engine::cmd::account::connects_text(a))
+    format!("{} ({})", a.email.chars().take(80).collect::<String>(), thoxmail_engine::cmd::account::connects_text(a))
 }
 
 impl MailApp {
@@ -272,10 +272,10 @@ impl MailApp {
     /// The contacts of an account without a yes can't be changed here, and show it.
     fn dav_rights_follow(&mut self) {
         let no_yes = |a: &Account| a.dav.as_ref().is_some_and(|d| d.send_contacts != Some(true));
-        let accounts: Vec<mailcraft_model::Id> =
+        let accounts: Vec<thoxmail_model::Id> =
             self.session.mailbox.account_rows().iter().map(|r| r.account()).filter(|a| no_yes(a)).map(|a| a.id).collect();
         for account in accounts {
-            mailcraft_engine::cmd::dav_contacts::rights_follow(&mut self.session, account);
+            thoxmail_engine::cmd::dav_contacts::rights_follow(&mut self.session, account);
         }
     }
 

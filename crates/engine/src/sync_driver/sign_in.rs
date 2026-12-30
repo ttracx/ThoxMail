@@ -25,8 +25,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use mailcraft_model::sync::{GraphFetchResult, SignInNo, SyncRequest, SyncResult};
-use mailcraft_model::{Account, AccountKind, Id, SignInWait};
+use thoxmail_model::sync::{GraphFetchResult, SignInNo, SyncRequest, SyncResult};
+use thoxmail_model::{Account, AccountKind, Id, SignInWait};
 
 use crate::{CmdError, Session};
 
@@ -185,9 +185,9 @@ impl Session {
     /// for a run that was let in, so that a wrong one isn't shown again and again.
     pub fn note_watch_no(&mut self, account: Id, password: bool) {
         let now = self.now();
-        let before = self.driver.sign_ins.watch.get(&account).filter(|w| now.saturating_sub(w.until) < mailcraft_model::MOST_WAIT);
+        let before = self.driver.sign_ins.watch.get(&account).filter(|w| now.saturating_sub(w.until) < thoxmail_model::MOST_WAIT);
         let tries = before.map_or(0, |w| w.tries);
-        let until = now.saturating_add(mailcraft_model::sign_in_wait_after(tries, mailcraft_model::MOST_WAIT));
+        let until = now.saturating_add(thoxmail_model::sign_in_wait_after(tries, thoxmail_model::MOST_WAIT));
         self.driver.sign_ins.watch.insert(account, WatchNo { tries: tries.saturating_add(1), since: now, until, may: !password });
     }
 

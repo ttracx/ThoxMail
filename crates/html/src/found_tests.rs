@@ -27,7 +27,7 @@ fn spans(blocks: &[Block]) -> Vec<&Span> {
 }
 
 /// Each link as its text (the spans side by side that lead to one place), its address and whether
-/// MailCraft made it.
+/// ThoxMail made it.
 fn links(blocks: &[Block]) -> Vec<(String, String, bool)> {
     let mut out: Vec<(String, String, bool)> = Vec::new();
     let mut open = false;
@@ -46,7 +46,7 @@ fn links(blocks: &[Block]) -> Vec<(String, String, bool)> {
     out
 }
 
-/// The links MailCraft made in `html`: text and address.
+/// The links ThoxMail made in `html`: text and address.
 fn found(html: &str) -> Vec<(String, String)> {
     links(&read(html)).into_iter().filter(|(.., found)| *found).map(|(text, url, _)| (text, url)).collect()
 }
@@ -189,7 +189,7 @@ fn code_and_preformatted_text_keep_their_look() {
 
 #[test]
 fn the_senders_own_links_stay_as_they_are() {
-    // The text of a link that names an address, its own or another; a link that MailCraft doesn't
+    // The text of a link that names an address, its own or another; a link that ThoxMail doesn't
     // follow is no link, and its text is text like any other.
     for html in [
         "<p><a href=\"https://parcel.example/x\">https://example.org/</a></p>",

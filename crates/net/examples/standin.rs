@@ -3,7 +3,7 @@
 //! The Graph stand-in as a server on this computer's loopback address, for host tests (a phone
 //! or an emulator reaching it through a port forward, a script, `curl`).
 //!
-//!     cargo run -p mailcraft-net --features stand-in --example standin -- --port 8780
+//!     cargo run -p thoxmail-net --features stand-in --example standin -- --port 8780
 //!
 //! With `--e2e` it holds what the phone's end-to-end run (MB3.15) reads: the same data dated now
 //! (a phone keeps only the last month), and one message the run opens ([`E2E_SUBJECT`]). Its token
@@ -16,8 +16,8 @@
 //! calendar with an event, a To Do list with tasks and a few colour categories. Nothing leaves
 //! this machine. Stop it with Ctrl-C.
 
-use mailcraft_net::fake::{Fake, FakeImap, FakeMailbox, FakeMessage, FakeSmtp, ImapWorld, SmtpWorld};
-use mailcraft_net::graph::standin::{StandIn, TOKEN};
+use thoxmail_net::fake::{Fake, FakeImap, FakeMailbox, FakeMessage, FakeSmtp, ImapWorld, SmtpWorld};
+use thoxmail_net::graph::standin::{StandIn, TOKEN};
 
 /// A moment in the stand-in's own clock (2026-09-21), so that what it holds is the same every run.
 const NOW: i64 = 1_790_000_000;
@@ -116,8 +116,8 @@ fn mail_servers() -> std::io::Result<(FakeImap, FakeSmtp)> {
 /// A message that arrived just now: a phone keeps only what is recent whole.
 fn arrived(uid: u32, body: Vec<u8>) -> FakeMessage {
     let seconds = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
-    let t = mailcraft_time::DateTime::from_timestamp(i64::try_from(seconds).unwrap_or(NOW), 0);
-    let month = mailcraft_time::month_name(t.date.month).get(..3).unwrap_or("Jan");
+    let t = thoxmail_time::DateTime::from_timestamp(i64::try_from(seconds).unwrap_or(NOW), 0);
+    let month = thoxmail_time::month_name(t.date.month).get(..3).unwrap_or("Jan");
     let internal_date = format!("{:02}-{month}-{:04} {:02}:{:02}:{:02} +0000", t.date.day, t.date.year, t.hour, t.minute, t.second);
     FakeMessage { internal_date, ..FakeMessage::new(uid, "", body) }
 }

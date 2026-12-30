@@ -5,7 +5,7 @@
 //!
 //! **Pure data contracts**: these types do no server I/O and remain readable when experimental
 //! Zimbra support is switched off. The host sets the engine's session switch from
-//! `MAILCRAFT_ZIMBRA=1`; enabled engine commands build requests and apply validated results.
+//! `THOXMAIL_ZIMBRA=1`; enabled engine commands build requests and apply validated results.
 //! Normal Send/Receive still needs a host runner: enabling those commands does not wire one up.
 //!
 //! The counterpart of [`EwsMailRequest`](super::EwsMailRequest) and

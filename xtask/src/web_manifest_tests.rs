@@ -67,7 +67,7 @@ fn externalise_moves_the_start_script_and_refuses_inline_style() {
 }
 
 /// The page as trunk 0.21 writes it: a start script, a style sheet link, preload links.
-const TRUNK_PAGE: &str = "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <link rel=\"icon\" href=\"./i-1.png\" integrity=\"sha384-x\"/>\n\n<script type=\"module\">\nimport init, * as bindings from './mailcraft-web-a.js';\nconst wasm = await init({ module_or_path: './mailcraft-web-b_bg.wasm' });\n\nwindow.wasmBindings = bindings;\n\ndispatchEvent(new CustomEvent(\"TrunkApplicationStarted\", {detail: {wasm}}));\n\n</script>\n  <link rel=\"stylesheet\" href=\"./style-c.css\" integrity=\"sha384-y\"/>\n<link rel=\"modulepreload\" href=\"./mailcraft-web-a.js\" crossorigin=\"anonymous\" integrity=\"sha384-z\"><link rel=\"preload\" href=\"./mailcraft-web-b_bg.wasm\" crossorigin=\"anonymous\" integrity=\"sha384-w\" as=\"fetch\" type=\"application/wasm\"></head>\n<body>\n  <canvas id=\"mailcraft_canvas\"></canvas>\n</body>\n</html>\n";
+const TRUNK_PAGE: &str = "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <link rel=\"icon\" href=\"./i-1.png\" integrity=\"sha384-x\"/>\n\n<script type=\"module\">\nimport init, * as bindings from './thoxmail-web-a.js';\nconst wasm = await init({ module_or_path: './thoxmail-web-b_bg.wasm' });\n\nwindow.wasmBindings = bindings;\n\ndispatchEvent(new CustomEvent(\"TrunkApplicationStarted\", {detail: {wasm}}));\n\n</script>\n  <link rel=\"stylesheet\" href=\"./style-c.css\" integrity=\"sha384-y\"/>\n<link rel=\"modulepreload\" href=\"./thoxmail-web-a.js\" crossorigin=\"anonymous\" integrity=\"sha384-z\"><link rel=\"preload\" href=\"./thoxmail-web-b_bg.wasm\" crossorigin=\"anonymous\" integrity=\"sha384-w\" as=\"fetch\" type=\"application/wasm\"></head>\n<body>\n  <canvas id=\"thoxmail_canvas\"></canvas>\n</body>\n</html>\n";
 
 #[test]
 fn externalises_a_trunk_shaped_page_and_keeps_its_links() {
@@ -81,7 +81,7 @@ fn externalises_a_trunk_shaped_page_and_keeps_its_links() {
     assert_eq!(html.matches("<script").count(), 1);
     let init = fs::read_dir(&dir).unwrap().filter_map(|e| e.ok()).find(|e| e.file_name().to_string_lossy().starts_with("init-")).unwrap();
     let js = fs::read_to_string(init.path()).unwrap();
-    assert!(js.starts_with("import init, * as bindings from './mailcraft-web-a.js';") && js.contains("TrunkApplicationStarted"));
+    assert!(js.starts_with("import init, * as bindings from './thoxmail-web-a.js';") && js.contains("TrunkApplicationStarted"));
     fs::remove_dir_all(dir).unwrap();
 }
 

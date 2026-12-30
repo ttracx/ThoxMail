@@ -23,8 +23,8 @@
 
 use egui::Ui;
 
-use mailcraft_model::Id;
 use serde_json::{Value, json};
+use thoxmail_model::Id;
 
 use crate::MailApp;
 use crate::folder_tree::{FolderTree, Opened};

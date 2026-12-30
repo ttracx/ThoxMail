@@ -36,12 +36,12 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::{Duration, Instant};
 
-use mailcraft_model::sync::{
+use serde_json::{Value, json};
+use thoxmail_model::sync::{
     ChangeOutcome, FolderChange, FolderChangeDone, FolderListing, GraphFolder, GraphMailRequest, GraphMailResult, MAX_FOLDER_CHANGES,
     MAX_LISTED_FOLDERS, OWN_FOLDER_CODES, SyncPhase,
 };
-use mailcraft_model::{FolderKind, clean_name, listed_folder_name};
-use serde_json::{Value, json};
+use thoxmail_model::{FolderKind, clean_name, listed_folder_name};
 
 use super::pace::{Gate, Kind, Priority, Retry};
 use super::{
@@ -62,7 +62,7 @@ const MAX_ID: usize = 1_024;
 /// the top of the mailbox: what lies in it directly is at the top here.
 ///
 /// The server's Outbox is not among them: what Exchange holds there is queued for sending with
-/// the owner's rights, and MailCraft's own Outbox (the queue it sends from) is never bound to
+/// the owner's rights, and ThoxMail's own Outbox (the queue it sends from) is never bound to
 /// it (AU2-V2). It is asked for by [`OUTBOX`] only to be told apart: an empty one is left out
 /// of the listing (an Exchange mailbox's always is, over IMAP), so the folder pane doesn't show two
 /// Outboxes; one that holds mail is listed as any folder is.
@@ -220,7 +220,7 @@ fn inbox_pass(
     token: &str,
     bearer: &Bearer<'_>,
     request: &GraphMailRequest,
-    inbox: &mailcraft_model::sync::GraphFolder,
+    inbox: &thoxmail_model::sync::GraphFolder,
     gate: Arc<Gate>,
     retry: Retry,
     cancel: &AtomicBool,
@@ -257,7 +257,7 @@ pub(super) fn renamed_into(
     let items = super::recategorize::Items { lists: vec![graph.mail_path("/messages")], item: graph.batch_path("/messages/") };
     let (account, email) = (request.account, request.email.clone());
     let mut progress = |done: u32, total: u32| {
-        let renaming = Some(mailcraft_model::sync::RenameProgress { done, total });
+        let renaming = Some(thoxmail_model::sync::RenameProgress { done, total });
         emit(GraphMailResult { account, email: email.clone(), partial: true, renaming, ..Default::default() });
     };
     let came = super::recategorize::rename(graph, &items, rename, Some(cancel), &mut progress);
@@ -527,13 +527,13 @@ fn folders_in(
         match smtp {
             Some(route) => {
                 if let Err(e) = smtp_send::sends(graph, route, sends, &mut out.sent, &mut out.errors) {
-                    out.errors.push(format!("{}: {e}", mailcraft_i18n::said!("Couldn't send through Outlook.com's mail server")));
+                    out.errors.push(format!("{}: {e}", thoxmail_i18n::said!("Couldn't send through Outlook.com's mail server")));
                 }
             }
             None if !sends.is_empty() => {
                 log::info!("graph sending: the mail to send goes over SMTP, and there is no way to this run; it waits");
                 out.errors.push(
-                    mailcraft_i18n::said!("Mail waits to be sent: there's no permission to send it through Outlook.com's mail server this run")
+                    thoxmail_i18n::said!("Mail waits to be sent: there's no permission to send it through Outlook.com's mail server this run")
                         .to_string(),
                 );
             }
@@ -564,7 +564,7 @@ fn folders_in(
     // not looked for to its end is looked for again next run. One that fails is no reason to leave
     // the others (CodeRabbit on #1116); a refused sign-in or a busy server ends the run.
     for marker in request.clear_copies.iter().take(MAX_CLEAR_COPIES) {
-        let mut looked = mailcraft_model::sync::ClearCopies::default();
+        let mut looked = thoxmail_model::sync::ClearCopies::default();
         match drafts::purge_clear_copies(graph, marker, &mut looked) {
             Ok(()) => out.cleared.push(looked),
             Err(e) => {
@@ -572,7 +572,7 @@ fn folders_in(
                 // (Said as a look not finished: the marker waits its turn behind the others, and is
                 // looked for again, #2222; what it took away before is still said, CodeRabbit on
                 // #2236.)
-                out.cleared.push(mailcraft_model::sync::ClearCopies { unfinished: true, marker: marker.clone(), ..looked });
+                out.cleared.push(thoxmail_model::sync::ClearCopies { unfinished: true, marker: marker.clone(), ..looked });
                 if e.is_refused_sign_in() || matches!(e, NetError::Busy { .. }) {
                     if let NetError::Busy { retry_after, .. } = &e {
                         out.busy_for =
@@ -611,7 +611,7 @@ fn shared_address(request: &GraphMailRequest) -> Option<&str> {
 struct Known {
     root: String,
     kinds: HashMap<String, FolderKind>,
-    /// The server's Outbox, when it has one: never MailCraft's own (AU2-V2).
+    /// The server's Outbox, when it has one: never ThoxMail's own (AU2-V2).
     outbox: Option<String>,
     /// The server's own folders, those of [`WELL_KNOWN`] it has (#756).
     own: HashSet<String>,
@@ -851,7 +851,7 @@ fn listing(graph: &Graph<'_>, known: &Known) -> Result<FolderListing, (FolderLis
                     if entry.unseen || !seen.insert(entry.id.clone()) {
                         continue;
                     }
-                    // The server's Outbox while it holds nothing: MailCraft's own Outbox is the
+                    // The server's Outbox while it holds nothing: ThoxMail's own Outbox is the
                     // one shown.
                     if known.outbox.as_deref() == Some(entry.id.as_str()) && entry.counted && entry.total == 0 && entry.children == 0 {
                         continue;

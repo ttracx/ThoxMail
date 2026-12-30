@@ -1,18 +1,18 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Signatures (R4.5): making them, their pictures, and which one each account starts its
-//! messages with. The model and its caps are `mailcraft_model::signature`; what goes into a
+//! messages with. The model and its caps are `thoxmail_model::signature`; what goes into a
 //! message is `compose.signature`.
 //!
 //! A signature is edited as a message is: `signature.open` makes it the text the editing commands
 //! (`compose.type`, `format.*`, `edit.*`, `compose.undo`) work on, and `signature.save` puts it
 //! back. While it is open, the picture and layout commands for it change the open one.
 
-use mailcraft_model::RichBody;
-use mailcraft_model::rich::{Paragraph, RichText, Run, Style};
-use mailcraft_model::signature::{Layout, Signature};
-use mailcraft_model::{AccountKind, Id, clean_name};
 use serde_json::{Value, json};
+use thoxmail_model::RichBody;
+use thoxmail_model::rich::{Paragraph, RichText, Run, Style};
+use thoxmail_model::signature::{Layout, Signature};
+use thoxmail_model::{AccountKind, Id, clean_name};
 
 use super::{bad, done, fail};
 use crate::{CmdError, CmdResult, CommandSpec, Session, SignatureEdit, p};
@@ -78,7 +78,7 @@ fn named<'a>(s: &'a mut Session, v: &Value) -> Result<&'a mut Signature, CmdErro
 }
 
 /// The highest picture id `sig` holds: an edit of it gives out only higher ones.
-fn last_picture(sig: &mailcraft_model::signature::Signature) -> u32 {
+fn last_picture(sig: &thoxmail_model::signature::Signature) -> u32 {
     sig.pictures().iter().map(|p| p.id).max().unwrap_or(0)
 }
 
@@ -102,7 +102,7 @@ pub(crate) fn follow_unedited(s: &mut Session, name: &str) {
 
 fn details(s: &mut Session, v: &Value) -> CmdResult {
     let given = v.get("details").filter(|d| d.is_object()).ok_or_else(|| bad("`details` is an object of the details"))?;
-    let mut d: mailcraft_model::signature::Details =
+    let mut d: thoxmail_model::signature::Details =
         serde_json::from_value(given.clone()).map_err(|e| bad(format!("`details` is not the details: {e}")))?;
     let restart = p::bool(v, "restart") == Some(true);
     let open = names_open(s, v);
@@ -155,11 +155,11 @@ pub(super) fn edited(e: &SignatureEdit) -> Result<Signature, CmdError> {
 /// Why an HTML signature can't be saved as `html`: it shows a picture from a file on this computer,
 /// which is left out of every message (#1652). One saved before this was refused still goes out,
 /// without the picture; so does a signature file, whose page in the window says this instead.
-pub fn file_picture(html: &str) -> Option<mailcraft_i18n::Text> {
+pub fn file_picture(html: &str) -> Option<thoxmail_i18n::Text> {
     /// Most characters of the address that are said.
     const SHOWN: usize = 80;
-    let src = mailcraft_html::signature_file_picture(html)?;
-    let mut said: String = src.trim().chars().filter(|c| !c.is_control() && !mailcraft_html::is_format(*c)).take(SHOWN + 1).collect();
+    let src = thoxmail_html::signature_file_picture(html)?;
+    let mut said: String = src.trim().chars().filter(|c| !c.is_control() && !thoxmail_html::is_format(*c)).take(SHOWN + 1).collect();
     if let Some((cut, _)) = said.char_indices().nth(SHOWN) {
         said.truncate(cut);
         said.push('…');
@@ -212,7 +212,7 @@ fn set(s: &mut Session, v: &Value) -> CmdResult {
             if html.len() > super::format::MAX_PASTE {
                 return Err(bad("`html` is too long"));
             }
-            mailcraft_mime_model::rich::from_html(html)
+            thoxmail_mime_model::rich::from_html(html)
         }
         (None, None, Some(text)) => Signature::plain_text("", text).body().clone(),
         (None, None, None) => return Err(bad("`text`, `body` or `html` is required")),
@@ -264,7 +264,7 @@ fn remove(s: &mut Session, v: &Value) -> CmdResult {
     if s.signature_edit.as_ref().is_some_and(|e| e.signature.name.eq_ignore_ascii_case(&name)) {
         s.signature_edit = None;
     }
-    // (An account a newer MailCraft added keeps its own, as its file has them.)
+    // (An account a newer ThoxMail added keeps its own, as its file has them.)
     for a in s.mailbox.accounts.iter_mut().filter(|a| a.kind != AccountKind::Unknown) {
         // An account that had it for one kind of message has none there now; the other stays.
         let reply = a.reply_signature().to_string();
@@ -362,12 +362,12 @@ fn picture_add(s: &mut Session, v: &Value) -> CmdResult {
         let bytes = sig.picture_bytes();
         e.signature = sig;
         e.dirty = true;
-        return Ok(json!({"id": id, "bytes": bytes, "heavy": bytes > mailcraft_model::signature::HEAVY_BYTES}));
+        return Ok(json!({"id": id, "bytes": bytes, "heavy": bytes > thoxmail_model::signature::HEAVY_BYTES}));
     }
     let at = at.unwrap_or(0);
     let sig = named(s, v)?;
     let id = sig.add_picture(file, bytes, alt, Some(at)).map_err(|e| fail(e.to_string()))?;
-    Ok(json!({"id": id, "bytes": sig.picture_bytes(), "heavy": sig.picture_bytes() > mailcraft_model::signature::HEAVY_BYTES}))
+    Ok(json!({"id": id, "bytes": sig.picture_bytes(), "heavy": sig.picture_bytes() > thoxmail_model::signature::HEAVY_BYTES}))
 }
 
 fn picture_set(s: &mut Session, v: &Value) -> CmdResult {
@@ -422,8 +422,8 @@ pub(crate) fn picture_places(text: &RichText, id: u32) -> Vec<usize> {
 
 /// An HTML signature's editable copy, or its pictures' descriptions when it has no words.
 pub(super) fn html_stand_in(html: &str) -> RichText {
-    let rich = mailcraft_mime_model::rich::from_html(html);
-    if mailcraft_mime_model::rich::stands_for(&rich, html) { rich } else { RichText::from_plain(mailcraft_html::to_text(html).trim()) }
+    let rich = thoxmail_mime_model::rich::from_html(html);
+    if thoxmail_mime_model::rich::stands_for(&rich, html) { rich } else { RichText::from_plain(thoxmail_html::to_text(html).trim()) }
 }
 
 fn html(s: &mut Session, v: &Value) -> CmdResult {

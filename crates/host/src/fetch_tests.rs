@@ -8,12 +8,12 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-use mailcraft_engine::Session;
-use mailcraft_engine::sync_driver::ClientIds;
-use mailcraft_model::sync::Tokens;
-use mailcraft_model::{AccountKind, Mailbox, OAuth, OAuthProvider};
-use mailcraft_net::NetError;
-use mailcraft_net::oauth::GraphTokens;
+use thoxmail_engine::Session;
+use thoxmail_engine::sync_driver::ClientIds;
+use thoxmail_model::sync::Tokens;
+use thoxmail_model::{AccountKind, Mailbox, OAuth, OAuthProvider};
+use thoxmail_net::NetError;
+use thoxmail_net::oauth::GraphTokens;
 
 use crate::fetch::{Access, with_access_renewing};
 use crate::secrets::{SecretError, SecretStore, secret_key};

@@ -8,9 +8,9 @@
 use std::sync::{Arc, Mutex, mpsc};
 
 use egui_kittest::kittest::Queryable;
-use mailcraft_engine::Session;
-use mailcraft_model::{Address, Mailbox, Message};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::{Address, Mailbox, Message};
 
 use super::super::tests::{select, window};
 use super::{Outcome, Way, poll, question};
@@ -27,8 +27,8 @@ const INTAKE: &str = "from mail.sender.example (mail.sender.example [198.51.100.
 fn list_app(headers: &[(&str, &str)]) -> (MailApp, u64) {
     let mut mailbox = Mailbox::with_local_account("Avery Quinn", "avery@lumen-works.example");
     for account in &mut mailbox.accounts {
-        account.kind = mailcraft_model::AccountKind::Imap;
-        account.incoming = Some(mailcraft_model::Server { host: "imap.example.org".into(), port: 993, security: mailcraft_model::Security::Tls });
+        account.kind = thoxmail_model::AccountKind::Imap;
+        account.incoming = Some(thoxmail_model::Server { host: "imap.example.org".into(), port: 993, security: thoxmail_model::Security::Tls });
     }
     let inbox = mailbox.inbox().unwrap();
     let m = Message {
@@ -318,7 +318,7 @@ fn each_request_by_mail_is_shown_and_only_those_shown_are_sent() {
     }
     assert_eq!(params["mail"], json!([shop, other]));
     let outbox = |app: &MailApp| {
-        let id = app.session.mailbox.folders.iter().find(|f| f.kind == mailcraft_model::FolderKind::Outbox).map(|f| f.id).unwrap();
+        let id = app.session.mailbox.folders.iter().find(|f| f.kind == thoxmail_model::FolderKind::Outbox).map(|f| f.id).unwrap();
         app.session.mailbox.messages_in(id).map(|m| m.to.first().map(|a| a.email.clone()).unwrap_or_default()).collect::<Vec<_>>()
     };
     // Without the requests the question listed (an agent's call naming none), nothing is written.
@@ -367,7 +367,7 @@ fn the_owner_is_asked_what_goes_and_refused_before_when_it_cant() {
 
 /// The Outbox's messages: to whom each goes.
 fn outbox(app: &MailApp) -> Vec<String> {
-    let id = app.session.mailbox.folders.iter().find(|f| f.kind == mailcraft_model::FolderKind::Outbox).map(|f| f.id).unwrap();
+    let id = app.session.mailbox.folders.iter().find(|f| f.kind == thoxmail_model::FolderKind::Outbox).map(|f| f.id).unwrap();
     app.session.mailbox.messages_in(id).map(|m| m.to.first().map(|a| a.email.clone()).unwrap_or_default()).collect()
 }
 
@@ -576,7 +576,7 @@ fn what_came_of_a_sender_is_kept_for_the_account_that_received_the_mail() {
 
 #[test]
 fn a_request_by_mail_deleted_before_it_went_is_queued_no_longer_and_one_sent_stays() {
-    use mailcraft_model::FolderKind;
+    use thoxmail_model::FolderKind;
     let (mut app, _) = list_app(&[]);
     let shop = add_at(&mut app, "deals@shop.example", 60, &[("List-Unsubscribe", "<mailto:leave@shop.example>")]);
     let account = app.session.mailbox.message(shop).unwrap().account;
@@ -607,7 +607,7 @@ fn a_request_by_mail_deleted_before_it_went_is_queued_no_longer_and_one_sent_sta
 
 #[test]
 fn an_older_request_deleted_never_undoes_a_newer_one_that_was_sent() {
-    use mailcraft_model::FolderKind;
+    use thoxmail_model::FolderKind;
     let (mut app, _) = list_app(&[]);
     let shop = add_at(&mut app, "deals@shop.example", 60, &[("List-Unsubscribe", "<mailto:leave@shop.example>")]);
     let account = app.session.mailbox.message(shop).unwrap().account;
@@ -666,7 +666,7 @@ fn senders_unsubscribed_from_stay_so_however_many_outcomes_come_after() {
 
 #[test]
 fn a_request_by_mail_past_a_thousand_cancelled_ones_is_still_watched_or_never_written() {
-    use mailcraft_model::FolderKind;
+    use thoxmail_model::FolderKind;
     let (mut app, _) = list_app(&[]);
     let shop = add_at(&mut app, "deals@shop.example", 60, &[("List-Unsubscribe", "<mailto:leave@shop.example>")]);
     let account = app.session.mailbox.message(shop).unwrap().account;
@@ -700,7 +700,7 @@ fn a_request_by_mail_past_a_thousand_cancelled_ones_is_still_watched_or_never_wr
 
 #[test]
 fn a_request_back_in_the_outbox_does_not_grow_the_senders_past_their_cap() {
-    use mailcraft_model::FolderKind;
+    use thoxmail_model::FolderKind;
     let (mut app, _) = list_app(&[]);
     let shop = add_at(&mut app, "deals@shop.example", 60, &[("List-Unsubscribe", "<mailto:leave@shop.example>")]);
     let account = app.session.mailbox.message(shop).unwrap().account;

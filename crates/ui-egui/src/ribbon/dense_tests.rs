@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The ribbon in a dense look (Classic Light, #1203): a shorter row of narrower buttons, fitted
-//! to the window by the same plan as MailCraft's own sizes, so that no less of it is in view.
+//! to the window by the same plan as ThoxMail's own sizes, so that no less of it is in view.
 
 use egui::vec2;
-use mailcraft_engine::Session;
 use serde_json::json;
+use thoxmail_engine::Session;
 
 use super::{BAND_H, Mode, Sizes, behind_more, describe, hit_id, row};
 use crate::theme::Tokens;
@@ -17,7 +17,7 @@ const NOW: i64 = 1_791_993_600;
 type Window = egui_kittest::Harness<'static, MailApp>;
 
 fn window(theme: &str, width: f32) -> Window {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.execute("ui.theme", json!({"value": theme})).unwrap();
     let mut harness =

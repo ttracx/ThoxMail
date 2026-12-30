@@ -46,7 +46,7 @@ impl Source {
                     all.iter().filter_map(|e| Some(Hop { name: text_of(e, "name")?, ip: text_of(e, "ip"), date: text_of(e, "date") })).collect()
                 })
                 .unwrap_or_default(),
-            subject: mailcraft_names::shown(v.get("subject").and_then(Value::as_str).unwrap_or_default(), 80),
+            subject: thoxmail_names::shown(v.get("subject").and_then(Value::as_str).unwrap_or_default(), 80),
             text: v.get("source")?.as_str()?.to_string(),
             truncated: v.get("truncated").and_then(Value::as_bool) == Some(true),
             details: v.get("details").and_then(Value::as_bool) == Some(true),
@@ -292,7 +292,7 @@ pub(crate) fn show(ui: &mut Ui, source: &Source, t: &Tokens, opening: u64) -> bo
         // that would carry the new opening down with nobody touching it.)
         let area = egui::ScrollArea::vertical().id_salt("details_body").max_height(room).auto_shrink([false, true]);
         // The opening drawn last, and the area's id then.
-        let shown = egui::Id::unique("mailcraft-details-shown");
+        let shown = egui::Id::unique("thoxmail-details-shown");
         if let Some((last, id)) = ui.ctx().data(|d| d.get_temp::<(u64, egui::Id)>(shown))
             && last != opening
         {

@@ -5,8 +5,8 @@
 //! mailbox is opened. Unix only: the refusals are made with permissions.
 #![cfg(unix)]
 
-use mailcraft_engine::Session;
 use serde_json::json;
+use thoxmail_engine::Session;
 
 use crate::{MailApp, Services};
 
@@ -26,7 +26,7 @@ impl Scratch {
 impl Drop for Scratch {
     fn drop(&mut self) {
         use std::os::unix::fs::PermissionsExt;
-        if let Ok(entries) = std::fs::read_dir(self.0.join("mailbox.mailcraft.dav")) {
+        if let Ok(entries) = std::fs::read_dir(self.0.join("mailbox.thoxmail.dav")) {
             for e in entries.flatten() {
                 let _ = std::fs::set_permissions(e.path(), std::fs::Permissions::from_mode(0o755));
             }
@@ -37,9 +37,9 @@ impl Drop for Scratch {
 
 fn app(scratch: &Scratch) -> MailApp {
     let mut a =
-        MailApp::new(Session::at(mailcraft_model::Mailbox::with_local_account("Noor Haddad", "noor@example.org"), NOW, 0), Services::default());
+        MailApp::new(Session::at(thoxmail_model::Mailbox::with_local_account("Noor Haddad", "noor@example.org"), NOW, 0), Services::default());
     a.autosave = false;
-    a.session.path = Some(scratch.0.join("mailbox.mailcraft"));
+    a.session.path = Some(scratch.0.join("mailbox.thoxmail"));
     a
 }
 
@@ -49,7 +49,7 @@ fn a_refusal_found_after_the_command_is_shown_once_in_the_send_receive_problems_
     let scratch = Scratch::new("shown");
     let mut a = app(&scratch);
     let file = a.session.path.clone().unwrap();
-    let stuck = mailcraft_engine::store::dav_dir(&file).join("5.gone-1-2-3");
+    let stuck = thoxmail_engine::store::dav_dir(&file).join("5.gone-1-2-3");
     std::fs::create_dir_all(&stuck).unwrap();
     std::fs::write(stuck.join("doc"), "d").unwrap();
     std::fs::set_permissions(&stuck, std::fs::Permissions::from_mode(0o555)).unwrap();
@@ -58,16 +58,16 @@ fn a_refusal_found_after_the_command_is_shown_once_in_the_send_receive_problems_
         return;
     }
     assert!(!a.has_sync_problems());
-    mailcraft_engine::dav_raw::retry_removals(&mailcraft_engine::dav_raw::place(&file));
-    mailcraft_engine::dav_raw::settle();
+    thoxmail_engine::dav_raw::retry_removals(&thoxmail_engine::dav_raw::place(&file));
+    thoxmail_engine::dav_raw::settle();
     a.note_refused_documents();
     assert!(a.has_sync_problems(), "the status bar's red link is there");
     let lines = a.sync_problem_lines();
     assert!(lines.iter().any(|l| l.contains(&stuck.display().to_string())), "with where they are: {lines:?}");
     assert!(a.dialog.is_none() && a.refused.is_none(), "nothing modal for what was found in the background");
     let shown = lines.len();
-    mailcraft_engine::dav_raw::retry_removals(&mailcraft_engine::dav_raw::place(&file));
-    mailcraft_engine::dav_raw::settle();
+    thoxmail_engine::dav_raw::retry_removals(&thoxmail_engine::dav_raw::place(&file));
+    thoxmail_engine::dav_raw::settle();
     a.note_refused_documents();
     a.note_refused_documents();
     assert_eq!(a.sync_problem_lines().len(), shown, "once, however many frames and openings");
@@ -79,7 +79,7 @@ fn however_the_refusals_arrive_at_most_thirty_two_folders_are_named_and_the_rest
     let scratch = Scratch::new("limit");
     let mut a = app(&scratch);
     let file = a.session.path.clone().unwrap();
-    let root = mailcraft_engine::store::dav_dir(&file);
+    let root = thoxmail_engine::store::dav_dir(&file);
     let stuck = |n: usize| root.join(format!("{n}.gone-1-2-3"));
     std::fs::create_dir_all(root.join("probe")).unwrap();
     std::fs::set_permissions(root.join("probe"), std::fs::Permissions::from_mode(0o555)).unwrap();
@@ -96,16 +96,16 @@ fn however_the_refusals_arrive_at_most_thirty_two_folders_are_named_and_the_rest
     };
     for range in [0..20, 20..40] {
         refuse(range);
-        mailcraft_engine::dav_raw::retry_removals(&mailcraft_engine::dav_raw::place(&file));
-        mailcraft_engine::dav_raw::settle();
+        thoxmail_engine::dav_raw::retry_removals(&thoxmail_engine::dav_raw::place(&file));
+        thoxmail_engine::dav_raw::settle();
         a.note_refused_documents();
     }
     let lines = a.sync_problem_lines();
     let named = lines.iter().filter(|l| l.contains("gone-1-2-3")).count();
     assert_eq!(named, 32, "{lines:?}");
     assert!(lines.iter().any(|l| l.contains("8 more folders")), "{lines:?}");
-    mailcraft_engine::dav_raw::retry_removals(&mailcraft_engine::dav_raw::place(&file));
-    mailcraft_engine::dav_raw::settle();
+    thoxmail_engine::dav_raw::retry_removals(&thoxmail_engine::dav_raw::place(&file));
+    thoxmail_engine::dav_raw::settle();
     a.note_refused_documents();
     assert_eq!(a.sync_problem_lines(), lines, "the same folders refused again change nothing");
 }
@@ -115,9 +115,9 @@ fn with_a_refusal(scratch: &Scratch) -> (MailApp, std::path::PathBuf) {
     use std::os::unix::fs::PermissionsExt;
     let mut a = app(scratch);
     let file = a.session.path.clone().unwrap();
-    mailcraft_engine::store::save(&file, &a.session.mailbox).unwrap();
-    mailcraft_engine::store::save(&scratch.0.join("other.mailcraft"), &a.session.mailbox).unwrap();
-    let stuck = mailcraft_engine::store::dav_dir(&file).join("5.gone-1-2-3");
+    thoxmail_engine::store::save(&file, &a.session.mailbox).unwrap();
+    thoxmail_engine::store::save(&scratch.0.join("other.thoxmail"), &a.session.mailbox).unwrap();
+    let stuck = thoxmail_engine::store::dav_dir(&file).join("5.gone-1-2-3");
     std::fs::create_dir_all(&stuck).unwrap();
     std::fs::write(stuck.join("doc"), "d").unwrap();
     std::fs::set_permissions(&stuck, std::fs::Permissions::from_mode(0o555)).unwrap();
@@ -126,8 +126,8 @@ fn with_a_refusal(scratch: &Scratch) -> (MailApp, std::path::PathBuf) {
         std::fs::set_permissions(&stuck, std::fs::Permissions::from_mode(0o755)).unwrap();
         return (a, std::path::PathBuf::new());
     }
-    mailcraft_engine::dav_raw::retry_removals(&mailcraft_engine::dav_raw::place(&file));
-    mailcraft_engine::dav_raw::settle();
+    thoxmail_engine::dav_raw::retry_removals(&thoxmail_engine::dav_raw::place(&file));
+    thoxmail_engine::dav_raw::settle();
     a.note_refused_documents();
     assert!(a.has_sync_problems());
     (a, file)
@@ -140,7 +140,7 @@ fn another_mailbox_opened_takes_the_last_ones_refusals_off_the_list() {
     if file.as_os_str().is_empty() {
         return;
     }
-    a.execute("file.open", json!({"path": scratch.0.join("other.mailcraft").to_string_lossy()})).unwrap();
+    a.execute("file.open", json!({"path": scratch.0.join("other.thoxmail").to_string_lossy()})).unwrap();
     assert!(!a.has_sync_problems(), "a different mailbox starts with none of the last one's");
     let (mut b, file) = with_a_refusal(&Scratch::new("cleared-new"));
     assert!(!file.as_os_str().is_empty());
@@ -167,9 +167,9 @@ fn the_same_folder_refused_again_after_a_change_of_language_is_not_counted_again
         return;
     }
     let said = a.sync_problem_lines();
-    a.session.interface_language = mailcraft_i18n::Lang::French;
-    mailcraft_engine::dav_raw::retry_removals(&mailcraft_engine::dav_raw::place(&file));
-    mailcraft_engine::dav_raw::settle();
+    a.session.interface_language = thoxmail_i18n::Lang::French;
+    thoxmail_engine::dav_raw::retry_removals(&thoxmail_engine::dav_raw::place(&file));
+    thoxmail_engine::dav_raw::settle();
     a.note_refused_documents();
     assert_eq!(a.sync_problem_lines(), said, "the same folder is the same, in any language");
 }
@@ -194,8 +194,8 @@ fn a_frame_takes_a_refusal_found_after_the_last_one() {
             a,
         );
     h.step();
-    mailcraft_engine::dav_raw::retry_removals(&mailcraft_engine::dav_raw::place(&file));
-    mailcraft_engine::dav_raw::settle();
+    thoxmail_engine::dav_raw::retry_removals(&thoxmail_engine::dav_raw::place(&file));
+    thoxmail_engine::dav_raw::settle();
     h.step();
     assert!(h.state().has_sync_problems(), "the frame took it");
 }
@@ -215,8 +215,8 @@ fn the_same_folder_under_another_spelling_of_the_path_is_not_counted_again() {
     let relative = up.join(file.strip_prefix("/").unwrap());
     assert_ne!(relative, file);
     a.execute("file.open", json!({"path": relative.to_string_lossy()})).unwrap();
-    mailcraft_engine::dav_raw::retry_removals(&mailcraft_engine::dav_raw::place(&relative));
-    mailcraft_engine::dav_raw::settle();
+    thoxmail_engine::dav_raw::retry_removals(&thoxmail_engine::dav_raw::place(&relative));
+    thoxmail_engine::dav_raw::settle();
     a.note_refused_documents();
     assert_eq!(a.sync_problem_lines(), said, "the same folder, however its path is spelled");
 }

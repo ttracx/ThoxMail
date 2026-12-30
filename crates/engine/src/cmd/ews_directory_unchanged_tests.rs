@@ -5,11 +5,11 @@
 //! here, and where a calendar is at is kept from a run that went through, for this opening of the
 //! mailbox alone.
 
-use mailcraft_model::contact_sync::{EWS_CONTACT_READER, RemoteContactFolder};
-use mailcraft_model::remote::{CalendarsDownload, ContactsDownload, EventsDownload, RemoteCalendar, RemoteContact, RemoteEvent, RemoteEventKind};
-use mailcraft_model::sync::{EwsCalendarState, EwsFolderState};
-use mailcraft_model::{Labeled, Rights};
 use serde_json::json;
+use thoxmail_model::contact_sync::{EWS_CONTACT_READER, RemoteContactFolder};
+use thoxmail_model::remote::{CalendarsDownload, ContactsDownload, EventsDownload, RemoteCalendar, RemoteContact, RemoteEvent, RemoteEventKind};
+use thoxmail_model::sync::{EwsCalendarState, EwsFolderState};
+use thoxmail_model::{Labeled, Rights};
 
 use super::*;
 
@@ -142,7 +142,7 @@ fn a_run_that_didnt_go_through_or_another_opening_keeps_nothing() {
 fn a_change_still_looked_for_has_the_calendars_read() {
     let (mut s, account) = session();
     apply_ews_directory(&mut s, &result(account, false, "S1", 1_000, 9_000)).unwrap();
-    s.mailbox.event_checks.push(mailcraft_model::remote::EventCheck { account, made: s.now(), ..Default::default() });
+    s.mailbox.event_checks.push(thoxmail_model::remote::EventCheck { account, made: s.now(), ..Default::default() });
     let next = ews_directory_request(&s, account, Some(1_000), Some(9_000), Part::Whole, false).unwrap();
     assert!(next.calendar_states.is_empty());
     assert!(!next.contact_states.is_empty(), "the address book isn't the calendar's business");
@@ -156,7 +156,7 @@ fn a_change_still_looked_for_has_the_calendars_read() {
 /// its folder made after that: the folder is read whole, not found unchanged (#3027 review).
 #[test]
 fn a_new_contact_the_server_didnt_name_has_its_folder_read_whole() {
-    use mailcraft_model::contact_sync::{ContactChange, ContactChangeKind};
+    use thoxmail_model::contact_sync::{ContactChange, ContactChangeKind};
     let (mut s, account) = session();
     apply_ews_directory(&mut s, &result(account, false, "S1", 1_000, 9_000)).unwrap();
     let folder = s.mailbox.contact_folders.iter().find(|f| f.account == account && !f.delta.is_empty()).map(|f| f.id).unwrap();
@@ -186,7 +186,7 @@ fn a_send_receive_reads_the_same_stretch_all_day() {
     const DAY: i64 = 86_400;
     let (mut s, _) = session();
     // (The days on screen are well inside the stretch: it is the wide one alone.)
-    let morning = mailcraft_time::DateTime::at_midnight(s.view.date).to_timestamp(0) + 3_600;
+    let morning = thoxmail_time::DateTime::at_midnight(s.view.date).to_timestamp(0) + 3_600;
     s.clock.now = Some(morning);
     let stretch = send_receive_stretch(&s);
     assert!(stretch.0 <= morning - 31 * DAY && stretch.1 >= morning + 366 * DAY);
@@ -415,8 +415,8 @@ fn asks(s: &Session, account: Id) -> EwsDirectoryRequest {
 }
 
 /// `r`, saying the changes `asked` took up came to `outcome`.
-fn told(mut r: EwsDirectoryResult, asked: &EwsDirectoryRequest, outcome: mailcraft_model::remote::EventResult) -> EwsDirectoryResult {
-    use mailcraft_model::remote::{EventOutcome, EventsUploaded};
+fn told(mut r: EwsDirectoryResult, asked: &EwsDirectoryRequest, outcome: thoxmail_model::remote::EventResult) -> EwsDirectoryResult {
+    use thoxmail_model::remote::{EventOutcome, EventsUploaded};
     let ops = asked.changes.as_ref().expect("the edit goes up").ops.clone();
     assert_eq!(ops.len(), 1);
     let outcomes = ops.into_iter().map(|op| EventOutcome { op, result: outcome, ..Default::default() }).collect();
@@ -445,7 +445,7 @@ fn title(s: &Session, event: Id) -> String {
 /// server refuses the change, the newer version arrives (#3027 review).
 #[test]
 fn a_newer_version_passed_over_while_an_edit_waits_arrives_once_the_edit_is_refused() {
-    use mailcraft_model::remote::EventResult;
+    use thoxmail_model::remote::EventResult;
     let (mut s, account, event) = read_once();
     s.run("calendar.edit", &json!({"id": event, "title": "Budget and forecast"})).unwrap();
     // The upload gets a passing error, and the calendar is read all the same.
@@ -465,7 +465,7 @@ fn a_newer_version_passed_over_while_an_edit_waits_arrives_once_the_edit_is_refu
 /// The same with a change made while the calendar was being read: the run was asked for before it.
 #[test]
 fn a_newer_version_passed_over_for_an_edit_made_during_the_read_arrives_once_the_edit_is_refused() {
-    use mailcraft_model::remote::EventResult;
+    use thoxmail_model::remote::EventResult;
     let (mut s, account, event) = read_once();
     let asked = asks(&s, account);
     assert!(asked.changes.is_none());
@@ -481,7 +481,7 @@ fn a_newer_version_passed_over_for_an_edit_made_during_the_read_arrives_once_the
 /// with no change waiting any more, still reads it. So too when the owner takes the change back.
 #[test]
 fn a_newer_version_passed_over_arrives_with_a_later_run_when_no_edit_waits_any_more() {
-    use mailcraft_model::remote::EventResult;
+    use thoxmail_model::remote::EventResult;
     for refused in [true, false] {
         let (mut s, account, event) = read_once();
         s.run("calendar.edit", &json!({"id": event, "title": "Budget and forecast"})).unwrap();
@@ -510,7 +510,7 @@ fn a_newer_version_passed_over_arrives_with_a_later_run_when_no_edit_waits_any_m
 fn a_move_to_another_accounts_calendar_holds_where_the_calendar_is_read_up_to() {
     let (mut s, account, event) = read_once();
     let base = s.mailbox.event(event).cloned().map(Box::new);
-    s.mailbox.event_changes.push(mailcraft_model::remote::EventChange {
+    s.mailbox.event_changes.push(thoxmail_model::remote::EventChange {
         account: account + 1_000,
         replaces: "event-1".into(),
         base,
@@ -526,7 +526,7 @@ fn a_move_to_another_accounts_calendar_holds_where_the_calendar_is_read_up_to() 
 /// server when the deletion is refused, or taken back here (#3027 review).
 #[test]
 fn a_newer_version_of_a_deleted_contact_arrives_once_the_deletion_is_refused_or_undone() {
-    use mailcraft_model::contact_sync::{ContactOutcome, ContactResult, ContactsUploaded};
+    use thoxmail_model::contact_sync::{ContactOutcome, ContactResult, ContactsUploaded};
     let there = |change_key: &str, name: &str| {
         vec![RemoteContact { id: "contact-1".into(), display_name: name.into(), change_key: change_key.into(), ..Default::default() }]
     };
@@ -682,7 +682,7 @@ fn what_changed_beside_an_unchanged_part_is_taken_in_and_saved() {
 fn a_calendar_put_right_by_a_run_that_found_nothing_changed_is_saved() {
     let (mut s, account, _) = read_once();
     let id = s.mailbox.alloc_id();
-    s.mailbox.calendars.push(mailcraft_model::Calendar { id, name: "Calendar".into(), ..Default::default() });
+    s.mailbox.calendars.push(thoxmail_model::Calendar { id, name: "Calendar".into(), ..Default::default() });
     s.dirty = false;
     let rev = s.rev();
     let asked = asks(&s, account);
@@ -692,7 +692,7 @@ fn a_calendar_put_right_by_a_run_that_found_nothing_changed_is_saved() {
 }
 
 /// The one contacts folder of `account`.
-fn book(s: &mut Session, account: Id) -> &mut mailcraft_model::contact_sync::ContactFolder {
+fn book(s: &mut Session, account: Id) -> &mut thoxmail_model::contact_sync::ContactFolder {
     s.mailbox.contact_folders.iter_mut().find(|f| f.account == account).unwrap()
 }
 
@@ -708,7 +708,7 @@ fn a_folder_another_reader_read_is_read_again_though_nothing_in_it_changed() {
     apply_ews_directory(&mut s, &result(account, false, "S1", 1_000, 9_000)).unwrap();
     assert_eq!(states(&asks(&s, account).contact_states), ["S1"]);
     // (0: a file from before the reader was kept; the next one: a later version's, gone back from.)
-    for reader in [0, mailcraft_model::contact_sync::EWS_CONTACT_READER + 1] {
+    for reader in [0, thoxmail_model::contact_sync::EWS_CONTACT_READER + 1] {
         book(&mut s, account).read_as = reader;
         let asked = asks(&s, account);
         assert!(asked.contact_states.is_empty(), "read by {reader}: read again");
@@ -756,7 +756,7 @@ fn a_folder_a_partial_read_added_to_is_read_until_it_is_read_whole() {
 /// server read ever had room for it, stays (#3093 review, with #3444).
 #[test]
 fn a_run_cut_short_doesnt_send_a_number_the_server_let_go_back_up() {
-    use mailcraft_model::contact_sync::{ContactOutcome, ContactResult, ContactsUploaded};
+    use thoxmail_model::contact_sync::{ContactOutcome, ContactResult, ContactsUploaded};
     let (mut s, account) = session();
     // (Read whole: Kit Lee with one mobile number and two work numbers on the server.)
     let mobiles =
@@ -846,7 +846,7 @@ fn a_calendar_or_folder_to_read_anyway_is_asked_from_where_it_was() {
     assert_eq!(asked.calendar_places, at("S2"));
     // A change looked for.
     read(&mut s, "S3", true);
-    s.mailbox.event_checks.push(mailcraft_model::remote::EventCheck { account, made: s.now(), ..Default::default() });
+    s.mailbox.event_checks.push(thoxmail_model::remote::EventCheck { account, made: s.now(), ..Default::default() });
     let asked = asks(&s, account);
     assert!(asked.calendar_states.is_empty());
     assert_eq!(asked.calendar_places, at("S3"));
@@ -863,8 +863,8 @@ fn a_calendar_or_folder_to_read_anyway_is_asked_from_where_it_was() {
 /// folder stays at the position it was at (#3027 review).
 #[test]
 fn an_address_that_waits_for_room_in_the_queue_goes_up_though_nothing_more_changes_there() {
-    use mailcraft_model::Labeled;
-    use mailcraft_model::contact_sync::{ContactChange, MAX_CONTACT_CHANGES};
+    use thoxmail_model::Labeled;
+    use thoxmail_model::contact_sync::{ContactChange, MAX_CONTACT_CHANGES};
     let (mut s, account) = session();
     let addresses: Vec<String> = (1..=4).map(|n| format!("kit{n}@example.org")).collect();
     let there = |held: &[usize], key: &str| {
@@ -920,11 +920,11 @@ fn an_older_read_taken_in_after_a_newer_one_leaves_the_address_books_alone() {
 
         // One that made a contact, which the newer may have brought as well: read whole next.
         assert_eq!(states(&asks(&s, account).contact_states), ["S3"]);
-        let made = mailcraft_model::contact_sync::ContactOutcome::default();
+        let made = thoxmail_model::contact_sync::ContactOutcome::default();
         let mut sent = EwsDirectoryResult { events: Vec::new(), contacts: Vec::new(), calendars: None, ..late };
         sent.calendar_states.clear();
         sent.contacts_uploaded =
-            Some(mailcraft_model::contact_sync::ContactsUploaded { account, email: ME.into(), outcomes: vec![made], ..Default::default() });
+            Some(thoxmail_model::contact_sync::ContactsUploaded { account, email: ME.into(), outcomes: vec![made], ..Default::default() });
         apply_ews_directory(&mut s, &sent).unwrap();
         assert!(asks(&s, account).contact_states.is_empty());
 
@@ -997,7 +997,7 @@ fn an_older_read_is_still_taken_in_for_a_book_the_newer_one_never_reached() {
 /// whose changes come late, leave the order as it was.
 #[test]
 fn an_older_read_does_not_undo_what_a_later_run_sent_to_the_book() {
-    use mailcraft_model::contact_sync::{ContactOutcome, ContactsUploaded};
+    use thoxmail_model::contact_sync::{ContactOutcome, ContactsUploaded};
     for (result, stays) in [(ContactResult::Done, true), (ContactResult::Failed, false)] {
         let (mut s, account, _) = read_once();
         let kit = contact(&s, "contact-1").unwrap();
@@ -1114,7 +1114,7 @@ fn a_read_asked_before_another_answer_came_in_sweeps_no_card_that_answer_brought
 /// run's own note came after the request was given out (local review on #3093).
 #[test]
 fn a_run_owns_the_sweep_of_the_read_it_made_after_its_own_upload() {
-    use mailcraft_model::contact_sync::{ContactOutcome, ContactResult, ContactsUploaded};
+    use thoxmail_model::contact_sync::{ContactOutcome, ContactResult, ContactsUploaded};
     let (mut s, account, _) = read_once();
     let first = asks(&s, account);
     let both = vec![named("contact-1", "Kit Lee-Moss"), named("contact-9", "Di Fox-Lund")];
@@ -1140,7 +1140,7 @@ fn named(id: &str, name: &str) -> RemoteContact {
 }
 
 /// `result` as the answer to `asked`.
-fn of(asked: &mailcraft_model::sync::EwsDirectoryRequest, mut result: EwsDirectoryResult) -> EwsDirectoryResult {
+fn of(asked: &thoxmail_model::sync::EwsDirectoryRequest, mut result: EwsDirectoryResult) -> EwsDirectoryResult {
     result.turn = asked.turn;
     result.contacts.iter_mut().for_each(|c| c.read_at = asked.read_at);
     result
@@ -1153,9 +1153,9 @@ fn second(result: &EwsDirectoryResult, contacts: Vec<RemoteContact>) -> Contacts
 }
 
 /// The list of the account's address books: the main one and `others`.
-fn list(others: &[&str]) -> Vec<mailcraft_model::sync::JmapContactPlace> {
+fn list(others: &[&str]) -> Vec<thoxmail_model::sync::JmapContactPlace> {
     let books = std::iter::once("").chain(others.iter().copied()).map(str::to_owned).collect();
-    vec![mailcraft_model::sync::JmapContactPlace { owner: FolderOwner::Own, state: String::new(), books }]
+    vec![thoxmail_model::sync::JmapContactPlace { owner: FolderOwner::Own, state: String::new(), books }]
 }
 
 fn contact(s: &Session, remote: &str) -> Option<Id> {

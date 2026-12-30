@@ -7,8 +7,8 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use mailcraft_engine::Session;
 use serde_json::json;
+use thoxmail_engine::Session;
 
 use crate::{MailApp, Services};
 
@@ -90,7 +90,7 @@ fn escape() -> Vec<egui::Event> {
 /// A new message popped out, with Insert Link opened from its ribbon.
 fn link_over_a_pop_out() -> (egui::Context, MailApp, u64, Queue) {
     let (ctx, queue) = backend();
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     let compose = app.execute("mail.new", json!({})).unwrap()["compose"].as_u64().unwrap();
@@ -176,7 +176,7 @@ fn a_dialog_the_main_window_answers_lets_go_of_the_window_that_opened_it() {
 /// `module` in a window of the system.
 fn in_its_own_window(module: &str) -> (egui::Context, MailApp, u64, Queue) {
     let (ctx, queue) = backend();
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     let window = app.execute("view.newWindow", json!({"module": module})).unwrap()["window"].as_u64().unwrap();

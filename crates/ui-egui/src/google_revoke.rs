@@ -24,8 +24,8 @@
 
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use mailcraft_model::sync::Tokens;
-use mailcraft_model::{Account, OAuthProvider};
+use thoxmail_model::sync::Tokens;
+use thoxmail_model::{Account, OAuthProvider};
 
 use super::MailApp;
 
@@ -110,7 +110,7 @@ impl MailApp {
     /// Reconnect) answered after the account was removed: what it brought is revoked, as a
     /// called-off sign-in's is, unless an account in the mailbox signs in as the Google user it
     /// names (the account's `address` when it names none, #2427).
-    pub(crate) fn revoke_called_off_sign_in(&mut self, oauth: Option<mailcraft_model::OAuth>, address: &str, tokens: &Tokens) {
+    pub(crate) fn revoke_called_off_sign_in(&mut self, oauth: Option<thoxmail_model::OAuth>, address: &str, tokens: &Tokens) {
         let Some(oauth) = oauth.filter(|o| o.provider == OAuthProvider::Google) else { return };
         let removed = Account { email: address.to_string(), username: address.to_string(), oauth: Some(oauth), ..Account::default() };
         let signer = signer(&removed, &tokens.email);
@@ -228,7 +228,7 @@ fn signer(removed: &Account, email: &str) -> Account {
 }
 
 fn google_not_revoked_text() -> String {
-    tl!("The account is removed, but its sign-in could not be revoked at Google. In your Google Account, remove MailCraft under Third-party connections.")
+    tl!("The account is removed, but its sign-in could not be revoked at Google. In your Google Account, remove ThoxMail under Third-party connections.")
         .to_string()
 }
 

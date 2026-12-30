@@ -11,7 +11,7 @@ pub const WIDTH: f32 = 640.0;
 
 use crate::{MailApp, account_setup::AccountSetup};
 
-/// The GOA provider types whose setup MailCraft understands without guessing servers.
+/// The GOA provider types whose setup ThoxMail understands without guessing servers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Provider {
     Google,
@@ -28,7 +28,7 @@ pub struct Account {
     pub provider_name: String,
     pub provider: Provider,
     /// A mail configuration that GOA can manage through its public mail interfaces.
-    pub linked: Option<mailcraft_model::Account>,
+    pub linked: Option<thoxmail_model::Account>,
 }
 
 /// Discovery never exposes D-Bus error text, which may contain account details.
@@ -85,7 +85,7 @@ impl Import {
         Self::can_select(app, account).then(|| AccountSetup::from_gnome(app, account))
     }
 
-    fn link(&self, app: &mut MailApp) -> Result<mailcraft_model::Id, String> {
+    fn link(&self, app: &mut MailApp) -> Result<thoxmail_model::Id, String> {
         let selected = self
             .selected
             .and_then(|i| self.accounts.get(i))
@@ -115,7 +115,7 @@ impl Import {
             crate::icons::paint(ui.painter(), r.shrink(10.0), "mail", t.accent_text, t.accent_text);
             ui.vertical(|ui| {
                 ui.label(RichText::new(tl!("Choose your account")).font(semibold(22.0)).color(t.text));
-                ui.label(RichText::new(tl!("Bring mail from your GNOME accounts into MailCraft.")).color(t.text_dim));
+                ui.label(RichText::new(tl!("Bring mail from your GNOME accounts into ThoxMail.")).color(t.text_dim));
             });
         });
         ui.add_space(12.0);
@@ -189,8 +189,8 @@ impl Import {
                 if option_card(
                     separate_setup,
                     &t,
-                    tl!("Managed by MailCraft"),
-                    tl!("Sign in again to create a separate account in MailCraft."),
+                    tl!("Managed by ThoxMail"),
+                    tl!("Sign in again to create a separate account in ThoxMail."),
                     tl!("Set up separately"),
                     separate,
                     false,
@@ -201,7 +201,7 @@ impl Import {
                 }
             });
             if has_selected && !linkable {
-                ui.label(RichText::new(tl!("This account needs separate setup in this version of MailCraft.")).size(12.0).color(t.text_dim));
+                ui.label(RichText::new(tl!("This account needs separate setup in this version of ThoxMail.")).size(12.0).color(t.text_dim));
             }
         }
         if let Some(error) = &self.link_error {

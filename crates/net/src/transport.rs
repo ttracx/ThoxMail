@@ -15,12 +15,12 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use mailcraft_model::{Security, Server};
 use rustls::pki_types::ServerName;
 use rustls::{ClientConfig, ClientConnection, StreamOwned};
+use thoxmail_model::{Security, Server};
 
 use crate::NetError;
-use mailcraft_i18n::{Text, said};
+use thoxmail_i18n::{Text, said};
 
 /// How long connecting may take, over all of a server's addresses.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
@@ -542,7 +542,7 @@ fn handshake_step(connection: &mut ClientConnection, tcp: &mut TcpStream) -> std
 fn mid_connection(e: std::io::Error) -> std::io::Error {
     use rustls::Error;
     if matches!(e.get_ref().and_then(|inner| inner.downcast_ref::<Error>()), Some(Error::DecryptError)) {
-        return std::io::Error::new(ErrorKind::InvalidData, mailcraft_proto::DamagedStream);
+        return std::io::Error::new(ErrorKind::InvalidData, thoxmail_proto::DamagedStream);
     }
     e
 }
@@ -554,11 +554,11 @@ fn handshake_problem(e: &std::io::Error) -> Text {
         ErrorKind::UnexpectedEof | ErrorKind::ConnectionReset | ErrorKind::ConnectionAborted => said!("the server closed the connection"),
         // No suite in common: an old server that offers only CBC suites, which are not used here (#977).
         _ if no_suite_in_common(e) => {
-            said!("the server offers only older encryption (CBC suites) that MailCraft doesn't use; its administrator can turn on the AES-GCM suites")
+            said!("the server offers only older encryption (CBC suites) that ThoxMail doesn't use; its administrator can turn on the AES-GCM suites")
         }
         // The server's alert has other causes too (a version, a curve), so the suites are said as the likely one.
         _ if refused_handshake(e) => said!(
-            "the server and MailCraft found no encryption in common; often the server offers only older encryption (CBC suites) that MailCraft doesn't use, and its administrator can turn on the AES-GCM suites"
+            "the server and ThoxMail found no encryption in common; often the server offers only older encryption (CBC suites) that ThoxMail doesn't use, and its administrator can turn on the AES-GCM suites"
         ),
         // rustls says what is wrong with the certificate or the protocol, in its own words.
         _ => Text::verbatim(e.to_string().chars().filter(|c| !c.is_control()).take(200).collect::<String>()),

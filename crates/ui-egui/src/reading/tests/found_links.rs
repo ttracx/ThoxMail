@@ -8,9 +8,9 @@
 
 use std::sync::Arc;
 
-use mailcraft_engine::Session;
-use mailcraft_model::{FolderKind, Mailbox, Message};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::{FolderKind, Mailbox, Message};
 
 use super::{NOW, Window, button, gap, html_message, in_frame, window};
 use crate::reading::Place;
@@ -21,7 +21,7 @@ use crate::reading::view::{self, Doc};
 use crate::reading::warnings::mismatched;
 use crate::{MailApp, Services};
 
-/// Each link of `doc`: its address, and whether MailCraft made it.
+/// Each link of `doc`: its address, and whether ThoxMail made it.
 fn links(doc: &Doc) -> Vec<(String, bool)> {
     doc.blocks.iter().flat_map(|b| &b.spans).filter_map(|s| s.link.as_ref().map(|url| (url.to_string(), s.found))).collect()
 }
@@ -72,7 +72,7 @@ fn every_look_of_a_message_has_them() {
     let message = Arc::new(mail(html));
     in_frame(false, |ctx| {
         for (width, want) in [(1_000.0, "https://example.org/wide"), (320.0, "https://example.org/narrow"), (1_000.0, "https://example.org/wide")] {
-            let doc = view::doc_in(ctx, &message, Place::Pane, false, mailcraft_html::Env::for_pane(width, false));
+            let doc = view::doc_in(ctx, &message, Place::Pane, false, thoxmail_html::Env::for_pane(width, false));
             assert_eq!(links(&doc), [(want.to_string(), true)]);
         }
     });
@@ -110,7 +110,7 @@ fn laid_links(harness: &Window, id: u64) -> Vec<TextLink> {
 #[test]
 fn a_found_link_is_never_marked_and_the_senders_still_is() {
     // The sender's link says one place and goes to another; its real address stands in the text
-    // too, where MailCraft's link says what it opens.
+    // too, where ThoxMail's link says what it opens.
     let (mut harness, id) = open(
         "<p><a href=\"https://parcel.example/x\">bank.example/account</a> is not https://parcel.example/x</p><p>https://bank.example/account</p>",
     );
@@ -137,7 +137,7 @@ fn addresses_in_the_text_raise_no_warning_and_hide_none() {
     // More addresses than the check looks at links, before the one link that deceives.
     let html = format!(
         "<p>{}</p><p><a href=\"https://parcel.example/x\">bank.example/account</a></p>",
-        "https://example.org/a ".repeat(mailcraft_model::sender_warnings::MAX_LINKS + 10)
+        "https://example.org/a ".repeat(thoxmail_model::sender_warnings::MAX_LINKS + 10)
     );
     let (mut harness, id) = open(&html);
     let message = harness.state().session.mailbox.messages.get(&id).unwrap().clone();
@@ -153,13 +153,13 @@ fn a_paragraph_cut_for_its_length_keeps_its_links_and_its_text() {
         let (read, quoted) = (view::doc(ctx, &message, Place::Pane), view::doc(ctx, &message, Place::Quote));
         assert!(read.blocks.len() > 1);
         assert_eq!(read.blocks.iter().map(|b| b.text()).collect::<Vec<_>>(), quoted.blocks.iter().map(|b| b.text()).collect::<Vec<_>>());
-        assert_eq!(links(&read).len(), mailcraft_html::MAX_FOUND_LINKS.min(PIECE_CHARS / 10));
+        assert_eq!(links(&read).len(), thoxmail_html::MAX_FOUND_LINKS.min(PIECE_CHARS / 10));
         assert!(links(&quoted).is_empty());
     });
 }
 
 /// What is copied goes into mail the owner writes: it has the sender's links and look, and none of
-/// the links MailCraft made to read by.
+/// the links ThoxMail made to read by.
 #[test]
 fn a_copy_has_the_senders_links_alone() {
     let copy = |html: &str| {

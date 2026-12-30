@@ -1,16 +1,16 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Writing in rich text: the selection in the message being written, typing, formatting and
-//! undo inside the message (`mailcraft_model::rich`).
+//! undo inside the message (`thoxmail_model::rich`).
 //!
 //! These are pure commands: they change the message being written, never the mailbox, so they
 //! are not on the mailbox's undo history. The message has its own (`compose.undo`). While a
 //! signature is open in File › Signatures they work on it instead ([`Session::doc`]).
 //! Positions count characters of the body's text, a paragraph break being one.
 
-use mailcraft_model::rich::{Align, Font, Format, ListKind, MAX_SIZE, MIN_SIZE, Mark, Paragraph, Run, Style, safe_color};
-use mailcraft_model::{ModelError, RichBody, RichText};
 use serde_json::{Value, json};
+use thoxmail_model::rich::{Align, Font, Format, ListKind, MAX_SIZE, MIN_SIZE, Mark, Paragraph, Run, Style, safe_color};
+use thoxmail_model::{ModelError, RichBody, RichText};
 
 use super::{bad, fail, needs_compose};
 use crate::Doc;
@@ -164,7 +164,7 @@ pub(crate) fn spelling_stop(s: &Session) -> usize {
     }
 }
 
-/// A reply or forward MailCraft wrote, so the plain-text opening line in the body is its quoted
+/// A reply or forward ThoxMail wrote, so the plain-text opening line in the body is its quoted
 /// original. A new message is not one. An HTML original is not in the body.
 fn spelling_cuts_at_plain_quote(s: &Session) -> bool {
     let Some(c) = &s.compose else { return false };
@@ -178,7 +178,7 @@ fn spelling_cuts_at_plain_quote(s: &Session) -> bool {
     }
 }
 
-/// A draft reopened from one MailCraft saved of a reply or forward. Reopening drops `source`.
+/// A draft reopened from one ThoxMail saved of a reply or forward. Reopening drops `source`.
 /// A reply still carries `In-Reply-To`; a forward does not, and the saved draft records what it
 /// answers or forwards.
 fn draft_continues_reply_or_forward(s: &Session, c: &Compose) -> bool {
@@ -440,10 +440,10 @@ pub fn symbol_ok(c: char) -> bool {
     let private = (0xe000..=0xf8ff).contains(&n) || n >= 0xf_0000;
     let nonchar = (0xfdd0..=0xfdef).contains(&n) || n & 0xfffe == 0xfffe;
     !(c.is_control()
-        || mailcraft_names::is_format(c)
+        || thoxmail_names::is_format(c)
         || private
         || nonchar
-        || c == mailcraft_model::rich::OBJECT
+        || c == thoxmail_model::rich::OBJECT
         || (c.is_whitespace() && c != '\u{a0}'))
 }
 
@@ -596,7 +596,7 @@ fn clipboard(s: &mut Session, v: &Value) -> Result<Value, CmdError> {
         return Err(fail("nothing is selected in the message"));
     }
     let part = d.body.text().slice(sel.start(), sel.end()).map_err(model)?;
-    let html = (!d.plain).then(|| mailcraft_mime_model::rich::to_html(&part));
+    let html = (!d.plain).then(|| thoxmail_mime_model::rich::to_html(&part));
     Ok(json!({"text": part.to_plain(), "html": html}))
 }
 
@@ -620,7 +620,7 @@ pub(crate) const MAX_PASTE: usize = 4 << 20;
 ///
 /// A run that is already a link, a picture, a table or a horizontal line is left as it is, and an address never
 /// reaches across one. The unlinked text between them is read as one with
-/// [`mailcraft_html::autolink`], so an address whose formatting changes part way is one link, and
+/// [`thoxmail_html::autolink`], so an address whose formatting changes part way is one link, and
 /// each run it covers keeps its own formatting. [`RichText::from_paragraphs`] then cleans styles
 /// and keeps the document within its caps.
 fn autolink_rich(text: RichText) -> RichText {
@@ -642,9 +642,9 @@ fn autolink_rich(text: RichText) -> RichText {
 
 /// `text` with each horizontal line, an object character in it, as dashes on a line of their own.
 fn lines_as_dashes(text: &str) -> String {
-    let breaks = ['\n', mailcraft_model::rich::LINE_BREAK];
+    let breaks = ['\n', thoxmail_model::rich::LINE_BREAK];
     let mut out = String::new();
-    for (i, part) in text.split(mailcraft_model::rich::OBJECT).enumerate() {
+    for (i, part) in text.split(thoxmail_model::rich::OBJECT).enumerate() {
         if i > 0 {
             if !out.is_empty() && !out.ends_with(breaks) {
                 out.push('\n');
@@ -665,7 +665,7 @@ fn autolink_runs(runs: &[Run], out: &mut Vec<Run>) {
     let text: String = runs.iter().map(|run| run.text.as_str()).collect();
     let mut links = Vec::new();
     let mut at = 0;
-    for span in mailcraft_html::autolink(&text) {
+    for span in thoxmail_html::autolink(&text) {
         let end = at + span.text.len();
         if let Some(url) = span.link {
             links.push((at, end, url.to_string()));
@@ -727,9 +727,9 @@ fn paste(s: &mut Session, v: &Value) -> CmdResult {
                 kept_pictures = kept;
                 rich
             } else if !plain && s.signature_edit.is_none() {
-                mailcraft_mime_model::rich::from_html_for_compose(html)
+                thoxmail_mime_model::rich::from_html_for_compose(html)
             } else {
-                mailcraft_mime_model::rich::from_html(html)
+                thoxmail_mime_model::rich::from_html(html)
             };
             // (The only object this HTML gives a plain message is a horizontal line.)
             Some(if plain { RichText::from_plain(&lines_as_dashes(&rich.text())) } else { rich }).filter(|rich| !rich.is_empty())

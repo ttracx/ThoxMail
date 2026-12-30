@@ -9,7 +9,7 @@
 //! whether the list may be changed (`sync.categoryWrites`), what the server made of the changes
 //! (`sync.applyCategoryChanges`) and what it has (`sync.applyCategories`). The calendar's job
 //! reads the list too, every quarter of an hour, so Outlook's changes show here with it. The
-//! merge is the engine's ([`mailcraft_engine::cmd::categories_remote`]).
+//! merge is the engine's ([`thoxmail_engine::cmd::categories_remote`]).
 //!
 //! **The permission.** Changing the list takes `MailboxSettings.ReadWrite`, as the rules and the
 //! automatic replies do. Without it the list is read-only here, and the Categories window says so
@@ -20,10 +20,10 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::Receiver;
 
-use mailcraft_engine::cmd::categories_remote;
-use mailcraft_engine::sync_driver::Start;
-use mailcraft_model::remote::{CategoriesDownload, CategoriesUpload, CategoriesUploaded};
-use mailcraft_model::{Account, AccountKind, Id, Mailbox};
+use thoxmail_engine::cmd::categories_remote;
+use thoxmail_engine::sync_driver::Start;
+use thoxmail_model::remote::{CategoriesDownload, CategoriesUpload, CategoriesUploaded};
+use thoxmail_model::{Account, AccountKind, Id, Mailbox};
 
 use crate::task_sync::{Permission, fingerprint};
 use crate::{MailApp, Tokens, now_ms};
@@ -44,7 +44,7 @@ const SETTLING_TRIES: u32 = 3;
 pub struct CategoriesJob {
     pub account: Account,
     /// The account's sign-in settings, with the application id filled in.
-    pub oauth: mailcraft_model::OAuth,
+    pub oauth: thoxmail_model::OAuth,
     /// The account's refresh token: the job gets its own token for changing the list with it.
     pub refresh: String,
     /// What the server is to be told first.
@@ -75,7 +75,7 @@ pub struct CategorySync {
     /// The job under way: for which account, since when, the [`fingerprint`] of the refresh
     /// token it was given, and the answer to come.
     pub(crate) rx: Option<(Id, f64, u64, Receiver<CategoriesResult>)>,
-    /// Which mailbox the job under way is for ([`mailcraft_engine::Session::openings`]), and the
+    /// Which mailbox the job under way is for ([`thoxmail_engine::Session::openings`]), and the
     /// account's address then: its answer is for that mailbox and that address alone.
     opening: u64,
     address: String,
@@ -350,7 +350,7 @@ impl MailApp {
         if let Some(uploaded) = &result.uploaded {
             // A change the server couldn't take now (busy, or changed there meanwhile) goes again
             // after the wait, as a job that came to nothing does.
-            if uploaded.outcomes.iter().any(|o| o.result == mailcraft_model::remote::CategoryResult::Failed) {
+            if uploaded.outcomes.iter().any(|o| o.result == thoxmail_model::remote::CategoryResult::Failed) {
                 worked = false;
             }
             match self.session.mailbox.account(account).cloned() {
@@ -372,7 +372,7 @@ impl MailApp {
             }
         }
         if let Some(download) = &result.download
-            && let Err(e) = mailcraft_engine::cmd::remote::apply_categories(&mut self.session, download)
+            && let Err(e) = thoxmail_engine::cmd::remote::apply_categories(&mut self.session, download)
         {
             errors.push(crate::i18n::fmt(tl!("The categories couldn't be taken in: {error}"), &[("error", &e.to_string())]));
             worked = false;
@@ -465,11 +465,11 @@ impl MailApp {
         let (said, allow) = match self.category_sync.perm.get(&owner) {
             // No job has said yet in this session (the host has none in the browser).
             None if self.services.graph_categories.is_some() && !self.offline() => {
-                (line(tl!("Categories from {address}'s server. Checking whether MailCraft may change them…")), false)
+                (line(tl!("Categories from {address}'s server. Checking whether ThoxMail may change them…")), false)
             }
             // Offline: nothing is known yet, as File › Info says.
             None if host => {
-                (line(tl!("Categories from {address}'s server. Read-only here until MailCraft can check whether it may change them")), false)
+                (line(tl!("Categories from {address}'s server. Read-only here until ThoxMail can check whether it may change them")), false)
             }
             Some(Permission::Asking) => (line(tl!("Categories from {address}'s server. Asking for your permission to change them…")), false),
             Some(Permission::Refused(why)) => (
@@ -498,17 +498,17 @@ impl MailApp {
         Some(match self.category_sync.perm.get(&account) {
             Some(Permission::Given) => (tl!("Categories: kept in step with Outlook").to_string(), false, Perm::Fine),
             Some(Permission::Needed | Permission::Declined | Permission::Denied) => {
-                (tl!("Categories: read-only here (MailCraft may not change them)").to_string(), true, Perm::Waits)
+                (tl!("Categories: read-only here (ThoxMail may not change them)").to_string(), true, Perm::Waits)
             }
             Some(Permission::Asking) => (tl!("Categories: asking for your permission…").to_string(), false, Perm::Asking),
             Some(Permission::Refused(why)) => {
                 (crate::i18n::fmt(tl!("Categories: read-only here ({why})"), &[("why", shown(why).as_str())]), true, Perm::Waits)
             }
             Some(Permission::SignInOver(_)) => (tl!("Categories: Microsoft no longer takes the sign-in").to_string(), true, Perm::Waits),
-            // (Offline, or before the first look: a list MailCraft may not change yet is read-only
+            // (Offline, or before the first look: a list ThoxMail may not change yet is read-only
             // until it is known.)
             None if self.session.mailbox.categories_read_only(account).is_some() => {
-                (tl!("Categories: read-only here until MailCraft can check whether it may change them").to_string(), false, Perm::Waits)
+                (tl!("Categories: read-only here until ThoxMail can check whether it may change them").to_string(), false, Perm::Waits)
             }
             None => (tl!("Categories: checking…").to_string(), false, Perm::Fine),
         })

@@ -7,9 +7,9 @@
 use std::sync::Arc;
 
 use egui::Event;
-use mailcraft_model::rich::{Paragraph, Run};
-use mailcraft_model::signature::Picture;
 use serde_json::json;
+use thoxmail_model::rich::{Paragraph, Run};
+use thoxmail_model::signature::Picture;
 
 use super::*;
 use crate::compose::tests::{Window, app, window};

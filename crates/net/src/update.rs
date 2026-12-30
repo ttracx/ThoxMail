@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Whether a new version of MailCraft is out: one question to GitHub's API about the newest
+//! Whether a new version of ThoxMail is out: one question to GitHub's API about the newest
 //! release of the repository under its new owner ([`RENAMED`]), and, only when GitHub has no
 //! such repository yet, the same question about the one the build names (`CARGO_PKG_REPOSITORY`).
 //!
-//! The request is a GET over HTTPS with the crate's fixed `User-Agent` (`MailCraft`, no version)
+//! The request is a GET over HTTPS with the crate's fixed `User-Agent` (`ThoxMail`, no version)
 //! and an `Accept` header: no account, address, mailbox detail, identifier or version of this
 //! program goes with it. Nothing is downloaded here: the release's list of files is read
 //! (names, sizes, and addresses that must be that release's own on `github.com`), and a copy
@@ -19,13 +19,13 @@
 
 use std::time::Duration;
 
-use mailcraft_model::update::{Asset, Release, Version, is_file_name};
 use serde_json::Value;
+use thoxmail_model::update::{Asset, Release, Version, is_file_name};
 
 use crate::NetError;
 use crate::http::{self, Request, Url};
 
-/// The public keys of MailCraft's release signature, in base64 (32 bytes each): the key the
+/// The public keys of ThoxMail's release signature, in base64 (32 bytes each): the key the
 /// release workflow signs `SHA256SUMS.txt` with, and a spare whose private half is kept offline
 /// until the first is lost or stolen. A release signed by either is one of the project's; a copy
 /// that updates itself takes nothing that isn't (`update_download`). An empty one is no key:
@@ -40,9 +40,9 @@ pub const REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
 /// this answers and the old name, which GitHub only redirects, is never asked. Each answer is
 /// checked against the repository asked, so one owner's release never passes as the other's.
 /// lean: two names for one move; the next release after the rename names only `UCSLabs`.
-pub const RENAMED: &str = "https://github.com/UCSLabs/mailcraft";
+pub const RENAMED: &str = "https://github.com/ttracx/ThoxMail";
 /// What [`latest_at`] says when GitHub has no such repository or no release of it.
-const NO_RELEASE: &str = "GitHub has no release of MailCraft";
+const NO_RELEASE: &str = "GitHub has no release of ThoxMail";
 /// GitHub's API.
 const API: &str = "https://api.github.com";
 /// How long connecting may take, and so may the answer: ten seconds together at most.
@@ -216,7 +216,7 @@ mod tests {
     use super::*;
     use crate::fake::{FakeHttp, json_answer};
 
-    const REPO: &str = "https://github.com/UCS-Care-Group/mailcraft";
+    const REPO: &str = "https://github.com/ttracx/ThoxMail";
 
     fn answer(release: &Value) -> Vec<u8> {
         json_answer("200 OK", &release.to_string())
@@ -229,12 +229,12 @@ mod tests {
     fn release_of(tag: &str) -> Value {
         serde_json::json!({
             "tag_name": tag,
-            "name": format!("MailCraft {tag}"),
+            "name": format!("ThoxMail {tag}"),
             "prerelease": false,
             "draft": false,
-            "html_url": format!("https://github.com/UCS-Care-Group/mailcraft/releases/tag/{tag}"),
+            "html_url": format!("https://github.com/ttracx/ThoxMail/releases/tag/{tag}"),
             "body": "What's new: faster search.",
-            "assets": [{"name": "mailcraft.dmg", "browser_download_url": "https://github.com/x"}],
+            "assets": [{"name": "thoxmail.dmg", "browser_download_url": "https://github.com/x"}],
         })
     }
 
@@ -251,7 +251,7 @@ mod tests {
             let server = FakeHttp::answering(answer(&release_of(tag)));
             let got = ask(&server, false).unwrap();
             assert_eq!(got.version, Version::parse(tag).unwrap(), "{tag}");
-            assert_eq!(got.page, format!("https://github.com/UCS-Care-Group/mailcraft/releases/tag/{tag}"));
+            assert_eq!(got.page, format!("https://github.com/ttracx/ThoxMail/releases/tag/{tag}"));
             assert!(!got.security);
         }
     }
@@ -263,11 +263,11 @@ mod tests {
         assert_eq!(server.asked(), 1);
         let sent = server.request(0);
         let mut lines = sent.split("\r\n");
-        assert_eq!(lines.next(), Some("GET /repos/UCS-Care-Group/mailcraft/releases/latest HTTP/1.1"));
+        assert_eq!(lines.next(), Some("GET /repos/ttracx/ThoxMail/releases/latest HTTP/1.1"));
         // Exactly these headers, and no body.
         let headers: Vec<&str> = lines.take_while(|l| !l.is_empty()).collect();
         let host = format!("Host: 127.0.0.1:{}", server.port);
-        assert_eq!(headers, [host.as_str(), "User-Agent: MailCraft", "Accept: application/vnd.github+json", "Connection: close"]);
+        assert_eq!(headers, [host.as_str(), "User-Agent: ThoxMail", "Accept: application/vnd.github+json", "Connection: close"]);
         assert!(sent.ends_with("\r\n\r\n"), "{sent:?}");
         // No version of this program, no query, nothing of an account.
         let version = env!("CARGO_PKG_VERSION");
@@ -312,7 +312,7 @@ mod tests {
         }
         // What isn't a 200 is no release either, and a redirect is not followed.
         for (status, why) in [
-            ("404 Not Found", "GitHub has no release of MailCraft"),
+            ("404 Not Found", "GitHub has no release of ThoxMail"),
             ("403 Forbidden", "GitHub asked to be asked later"),
             ("500 Oops", "GitHub answered 500"),
         ] {
@@ -343,13 +343,13 @@ mod tests {
         (url, served)
     }
 
-    const RENAMED_REPO: &str = "https://github.com/UCSLabs/mailcraft";
+    const RENAMED_REPO: &str = "https://github.com/ttracx/ThoxMail";
 
     fn release_under(owner: &str, tag: &str) -> Vec<u8> {
         let mut release = release_of(tag);
-        release["html_url"] = Value::String(format!("https://github.com/{owner}/mailcraft/releases/tag/{tag}"));
-        release["assets"] = serde_json::json!([{"name": "mailcraft.msi", "size": 1,
-            "browser_download_url": format!("https://github.com/{owner}/mailcraft/releases/download/{tag}/mailcraft.msi")}]);
+        release["html_url"] = Value::String(format!("https://github.com/{owner}/thoxmail/releases/tag/{tag}"));
+        release["assets"] = serde_json::json!([{"name": "thoxmail.msi", "size": 1,
+            "browser_download_url": format!("https://github.com/{owner}/thoxmail/releases/download/{tag}/thoxmail.msi")}]);
         answer(&release)
     }
 
@@ -358,18 +358,18 @@ mod tests {
         // After the rename: the new name answers, and the old is never asked.
         let (url, served) = answering_in_turn(vec![release_under("UCSLabs", "v0.9.0")]);
         let got = latest_of(&url, &[RENAMED_REPO, REPO], false).unwrap();
-        assert_eq!(got.page, "https://github.com/UCSLabs/mailcraft/releases/tag/v0.9.0");
+        assert_eq!(got.page, "https://github.com/ttracx/ThoxMail/releases/tag/v0.9.0");
         assert_eq!(got.assets.len(), 1);
-        assert_eq!(served.join().unwrap(), ["GET /repos/UCSLabs/mailcraft/releases/latest HTTP/1.1"]);
+        assert_eq!(served.join().unwrap(), ["GET /repos/ttracx/ThoxMail/releases/latest HTTP/1.1"]);
 
         // Before it: no such repository under the new name, so the old one is asked.
         let (url, served) = answering_in_turn(vec![json_answer("404 Not Found", "{}"), release_under("UCS-Care-Group", "v0.9.0")]);
         let got = latest_of(&url, &[RENAMED_REPO, REPO], false).unwrap();
-        assert_eq!(got.page, "https://github.com/UCS-Care-Group/mailcraft/releases/tag/v0.9.0");
+        assert_eq!(got.page, "https://github.com/ttracx/ThoxMail/releases/tag/v0.9.0");
         assert_eq!(got.assets.len(), 1);
         assert_eq!(
             served.join().unwrap(),
-            ["GET /repos/UCSLabs/mailcraft/releases/latest HTTP/1.1", "GET /repos/UCS-Care-Group/mailcraft/releases/latest HTTP/1.1",]
+            ["GET /repos/ttracx/ThoxMail/releases/latest HTTP/1.1", "GET /repos/ttracx/ThoxMail/releases/latest HTTP/1.1",]
         );
 
         // Neither has one: GitHub has no release.
@@ -393,7 +393,7 @@ mod tests {
         let (url, served) = answering_in_turn(vec![json_answer("404 Not Found", "{}"), release_under("UCSLabs", "v0.9.0")]);
         let got = latest_of(&url, &[RENAMED_REPO, REPO], false).unwrap();
         assert!(got.assets.is_empty());
-        assert_eq!(got.page, "https://github.com/UCS-Care-Group/mailcraft/releases/tag/v0.9.0");
+        assert_eq!(got.page, "https://github.com/ttracx/ThoxMail/releases/tag/v0.9.0");
         served.join().unwrap();
     }
 
@@ -440,15 +440,15 @@ mod tests {
 
     #[test]
     fn a_wrong_link_is_replaced_by_the_one_made_from_the_tag() {
-        let made = "https://github.com/UCS-Care-Group/mailcraft/releases/tag/v0.9.0";
+        let made = "https://github.com/ttracx/ThoxMail/releases/tag/v0.9.0";
         for wrong in [
-            "https://evil.example/UCS-Care-Group/mailcraft/releases/tag/v0.9.0",
-            "http://github.com/UCS-Care-Group/mailcraft/releases/tag/v0.9.0",
-            "https://github.com/someone-else/mailcraft/releases/tag/v0.9.0",
-            "https://github.com/UCS-Care-Group/mailcraft/releases/tag/v0.9.1",
-            "https://github.com/UCS-Care-Group/mailcraft/releases/tag/V0.9.0",
-            "https://github.com/UCS-Care-Group/mailcraft/releases/tag/v0.9.0?download=1",
-            "https://github.com/UCS-Care-Group/mailcraft/releases/download/v0.9.0/setup.exe",
+            "https://evil.example/ttracx/ThoxMail/releases/tag/v0.9.0",
+            "http://github.com/ttracx/ThoxMail/releases/tag/v0.9.0",
+            "https://github.com/someone-else/thoxmail/releases/tag/v0.9.0",
+            "https://github.com/ttracx/ThoxMail/releases/tag/v0.9.1",
+            "https://github.com/ttracx/ThoxMail/releases/tag/V0.9.0",
+            "https://github.com/ttracx/ThoxMail/releases/tag/v0.9.0?download=1",
+            "https://github.com/ttracx/ThoxMail/releases/download/v0.9.0/setup.exe",
             "javascript:alert(1)",
             "",
         ] {
@@ -463,9 +463,9 @@ mod tests {
         assert_eq!(ask(&server, false).unwrap().page, made);
         // The repository's name in another case is the same page.
         let mut release = release_of("v0.9.0");
-        release["html_url"] = Value::String("https://github.com/ucs-care-group/MailCraft/releases/tag/v0.9.0".into());
+        release["html_url"] = Value::String("https://github.com/ttracx/ThoxMail/releases/tag/v0.9.0".into());
         let server = FakeHttp::answering(answer(&release));
-        assert_eq!(ask(&server, false).unwrap().page, "https://github.com/ucs-care-group/MailCraft/releases/tag/v0.9.0");
+        assert_eq!(ask(&server, false).unwrap().page, "https://github.com/ttracx/ThoxMail/releases/tag/v0.9.0");
     }
 
     #[test]
@@ -500,22 +500,22 @@ mod tests {
 
     #[test]
     fn the_files_of_the_release_are_read_and_checked() {
-        let download = |name: &str| format!("https://github.com/UCS-Care-Group/mailcraft/releases/download/v0.9.0/{name}");
+        let download = |name: &str| format!("https://github.com/ttracx/ThoxMail/releases/download/v0.9.0/{name}");
         let mut release = release_of("v0.9.0");
         release["assets"] = serde_json::json!([
             {"name": "SHA256SUMS.txt", "size": 2000, "browser_download_url": download("SHA256SUMS.txt")},
             {"name": "SHA256SUMS.txt.sig", "size": 89, "browser_download_url": download("SHA256SUMS.txt.sig")},
-            {"name": "mailcraft-0.9.0-linux-x86_64.AppImage", "size": 40_000_000u64, "browser_download_url": download("mailcraft-0.9.0-linux-x86_64.AppImage")},
+            {"name": "thoxmail-0.9.0-linux-x86_64.AppImage", "size": 40_000_000u64, "browser_download_url": download("thoxmail-0.9.0-linux-x86_64.AppImage")},
             // Another case of the repository's name is the same repository.
-            {"name": "mailcraft-0.9.0-windows-x64.msi", "size": 9, "browser_download_url": "https://github.com/ucs-care-group/MailCraft/releases/download/v0.9.0/mailcraft-0.9.0-windows-x64.msi"},
+            {"name": "thoxmail-0.9.0-windows-x64.msi", "size": 9, "browser_download_url": "https://github.com/ttracx/ThoxMail/releases/download/v0.9.0/thoxmail-0.9.0-windows-x64.msi"},
             // Left out: another host, another repository, another tag, another name, no size, a bad name.
-            {"name": "evil.msi", "size": 9, "browser_download_url": "https://evil.example/UCS-Care-Group/mailcraft/releases/download/v0.9.0/evil.msi"},
-            {"name": "other.msi", "size": 9, "browser_download_url": "https://github.com/someone/mailcraft/releases/download/v0.9.0/other.msi"},
-            {"name": "old.msi", "size": 9, "browser_download_url": "https://github.com/UCS-Care-Group/mailcraft/releases/download/v0.1.0/old.msi"},
+            {"name": "evil.msi", "size": 9, "browser_download_url": "https://evil.example/ttracx/ThoxMail/releases/download/v0.9.0/evil.msi"},
+            {"name": "other.msi", "size": 9, "browser_download_url": "https://github.com/someone/thoxmail/releases/download/v0.9.0/other.msi"},
+            {"name": "old.msi", "size": 9, "browser_download_url": "https://github.com/ttracx/ThoxMail/releases/download/v0.1.0/old.msi"},
             {"name": "named.msi", "size": 9, "browser_download_url": download("renamed.msi")},
             {"name": "sizeless.msi", "browser_download_url": download("sizeless.msi")},
             {"name": "../up.msi", "size": 9, "browser_download_url": download("../up.msi")},
-            {"name": "http.msi", "size": 9, "browser_download_url": "http://github.com/UCS-Care-Group/mailcraft/releases/download/v0.9.0/http.msi"},
+            {"name": "http.msi", "size": 9, "browser_download_url": "http://github.com/ttracx/ThoxMail/releases/download/v0.9.0/http.msi"},
             {"name": "query.msi", "size": 9, "browser_download_url": format!("{}?x=1", download("query.msi"))},
             // A name that comes twice is neither.
             {"name": "twice.dmg", "size": 9, "browser_download_url": download("twice.dmg")},
@@ -525,9 +525,9 @@ mod tests {
         let server = FakeHttp::answering(answer(&release));
         let got = ask(&server, false).unwrap();
         let names: Vec<&str> = got.assets.iter().map(|a| a.name.as_str()).collect();
-        assert_eq!(names, ["SHA256SUMS.txt", "SHA256SUMS.txt.sig", "mailcraft-0.9.0-linux-x86_64.AppImage", "mailcraft-0.9.0-windows-x64.msi"]);
+        assert_eq!(names, ["SHA256SUMS.txt", "SHA256SUMS.txt.sig", "thoxmail-0.9.0-linux-x86_64.AppImage", "thoxmail-0.9.0-windows-x64.msi"]);
         assert_eq!(got.assets[2].size, 40_000_000);
-        assert_eq!(got.assets[2].url, download("mailcraft-0.9.0-linux-x86_64.AppImage"));
+        assert_eq!(got.assets[2].url, download("thoxmail-0.9.0-linux-x86_64.AppImage"));
         // Not a list at all: no files.
         let mut release = release_of("v0.9.0");
         release["assets"] = serde_json::json!({"name": "x"});
@@ -546,13 +546,13 @@ mod tests {
     #[test]
     fn the_shipped_release_keys_are_keys() {
         for key in RELEASE_KEYS {
-            assert!(mailcraft_charset::base64::STANDARD.decode(key).is_ok_and(|k| k.len() == 32), "{key}");
+            assert!(thoxmail_charset::base64::STANDARD.decode(key).is_ok_and(|k| k.len() == 32), "{key}");
         }
     }
 
     #[test]
     fn only_a_repository_on_github_is_asked_about() {
-        assert_eq!(owner_and_repo(REPO), Some(("UCS-Care-Group", "mailcraft")));
+        assert_eq!(owner_and_repo(REPO), Some(("UCS-Care-Group", "thoxmail")));
         assert_eq!(owner_and_repo("https://github.com/a/b.git"), Some(("a", "b")));
         assert_eq!(owner_and_repo("https://github.com/a/b/"), Some(("a", "b")));
         for bad in [

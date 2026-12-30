@@ -4,8 +4,8 @@
 //! down as its header and the start of its text, without `\Seen`; everything newer, and Drafts,
 //! whole.
 
-use mailcraft_model::sync::{FolderState, SyncRequest};
-use mailcraft_model::{Account, AccountKind, FolderKind, Message, Security, Server};
+use thoxmail_model::sync::{FolderState, SyncRequest};
+use thoxmail_model::{Account, AccountKind, FolderKind, Message, Security, Server};
 
 use super::{START_BYTES, internal_date};
 use crate::fake::{Fake, FakeImap, FakeMailbox, FakeMessage, ImapWorld};

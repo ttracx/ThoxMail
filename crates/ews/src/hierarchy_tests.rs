@@ -7,7 +7,7 @@
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
-use mailcraft_model::sync::{EwsMailRequest, EwsMailResult};
+use thoxmail_model::sync::{EwsMailRequest, EwsMailResult};
 
 use super::*;
 use crate::delete_check_end_tests::{Rewritten, SUCCESS, WARNING};
@@ -224,7 +224,7 @@ fn a_folder_list_whose_first_page_says_0_is_read_to_its_end() {
 #[test]
 fn a_folder_list_read_afresh_that_isnt_whole_removes_nothing() {
     let calendars = |many| format!("<m:Changes>{}", "<t:Create><t:CalendarFolder/></t:Create>".repeat(many));
-    let most = mailcraft_model::sync::MAX_LISTED_FOLDERS;
+    let most = thoxmail_model::sync::MAX_LISTED_FOLDERS;
     let cases = [
         ("whole", "", "", true),
         // (The stand-in has a few of its own.)
@@ -394,7 +394,7 @@ fn of_a_folder_that_a_list_read_afresh_names_again_the_last_counts() {
 /// missing, not which: else the engine would refuse the whole list, run after run (CodeRabbit on #3241).
 #[test]
 fn a_folder_list_that_names_more_folders_than_are_taken_in_is_still_taken_in() {
-    let most = mailcraft_model::sync::MAX_LISTED_FOLDERS;
+    let most = thoxmail_model::sync::MAX_LISTED_FOLDERS;
     for (names, whole) in [(most, true), (most + 1, false)] {
         let stand_in = with_mail();
         let list = Flagged::new(&stand_in, &["true"]);
@@ -452,10 +452,10 @@ fn a_folder_list_longer_than_is_taken_in_is_read_no_further() {
     }
     let server = Flagged::new(&stand_in, &["false"]);
     let all = run_from(&StartsOver(&server), "");
-    assert_eq!(server.answers(), mailcraft_model::sync::MAX_LISTED_FOLDERS / 2_600 + 1);
+    assert_eq!(server.answers(), thoxmail_model::sync::MAX_LISTED_FOLDERS / 2_600 + 1);
     let list = all.folders.unwrap();
     assert!(!list.afresh && all.hierarchy.is_empty() && !all.whole);
     let ids: std::collections::HashSet<&str> = list.changed.iter().map(|f| f.id.as_str()).collect();
     assert!(ids.len() == list.changed.len() && ids.len() > 2_600, "{}", ids.len());
-    assert!(all.errors.iter().any(|line| line.contains("more folders than MailCraft lists")), "{:?}", all.errors);
+    assert!(all.errors.iter().any(|line| line.contains("more folders than ThoxMail lists")), "{:?}", all.errors);
 }

@@ -24,10 +24,10 @@ fn the_repositorys_workflows_pass() {
 #[test]
 fn a_signing_job_that_compiles_its_tool_fails() {
     let text = job(
-        "      - run: cargo build --locked --release --package xtask\n      - name: Sign the checksums\n        env:\n          MAILCRAFT_RELEASE_KEY: ${{ secrets.MAILCRAFT_RELEASE_KEY }}\n          MAILCRAFT_XTASK: ${{ github.workspace }}/target/release/xtask\n        run: packaging/sign-sums.sh artifacts",
+        "      - run: cargo build --locked --release --package xtask\n      - name: Sign the checksums\n        env:\n          THOXMAIL_RELEASE_KEY: ${{ secrets.THOXMAIL_RELEASE_KEY }}\n          THOXMAIL_XTASK: ${{ github.workspace }}/target/release/xtask\n        run: packaging/sign-sums.sh artifacts",
     );
     let p = problems(&text);
-    assert!(p.iter().any(|p| p.contains("job `sign`") && p.contains("runs `cargo`") && p.contains("MAILCRAFT_RELEASE_KEY")), "{p:#?}");
+    assert!(p.iter().any(|p| p.contains("job `sign`") && p.contains("runs `cargo`") && p.contains("THOXMAIL_RELEASE_KEY")), "{p:#?}");
     assert!(p.iter().any(|p| p.contains("target/")), "{p:#?}");
     // The job without a key may compile.
     assert!(!p.iter().any(|p| p.contains("job `other`")), "{p:#?}");
@@ -44,11 +44,11 @@ fn build_then_sign_in_one_job_fails() {
     assert!(p.iter().any(|p| p.contains("without -SkipBuild -NoRun")), "{p:#?}");
 
     let macos = job(
-        "      - run: bash packaging/macos/package.sh --arch universal --build-only\n      - run: bash packaging/macos/import-cert.sh\n      - run: bash packaging/macos/package.sh --arch universal --skip-build\n      - run: |\n          \"$app/Contents/MacOS/MailCraft\" --version",
+        "      - run: bash packaging/macos/package.sh --arch universal --build-only\n      - run: bash packaging/macos/import-cert.sh\n      - run: bash packaging/macos/package.sh --arch universal --skip-build\n      - run: |\n          \"$app/Contents/MacOS/ThoxMail\" --version",
     );
     let p = problems(&macos);
     assert!(p.iter().filter(|p| p.contains("without --skip-build --no-run")).count() == 2, "{p:#?}");
-    assert!(p.iter().any(|p| p.contains("MacOS/MailCraft")), "{p:#?}");
+    assert!(p.iter().any(|p| p.contains("MacOS/ThoxMail")), "{p:#?}");
 }
 
 #[test]
@@ -75,15 +75,15 @@ fn what_makes_a_job_keyed() {
     // The token every job has, and the Google desktop client, are not signing material.
     for not_keyed in [
         "${{ secrets.GITHUB_TOKEN }}",
-        "${{ secrets.MAILCRAFT_GOOGLE_CLIENT_ID }}",
-        "${{ secrets.MAILCRAFT_GOOGLE_CLIENT_SECRET }}",
+        "${{ secrets.THOXMAIL_GOOGLE_CLIENT_ID }}",
+        "${{ secrets.THOXMAIL_GOOGLE_CLIENT_SECRET }}",
         "${{ mysecrets.X }}",
     ] {
         let text = job(&format!("      - run: echo {not_keyed}\n      - run: cargo build"));
         assert!(problems(&text).is_empty(), "{not_keyed}: {:#?}", problems(&text));
     }
     // A secret in the workflow's own env reaches every job.
-    let top = "env:\n  K: ${{ secrets.MAILCRAFT_RELEASE_KEY }}\njobs:\n  a:\n    steps:\n      - run: cargo test\n";
+    let top = "env:\n  K: ${{ secrets.THOXMAIL_RELEASE_KEY }}\njobs:\n  a:\n    steps:\n      - run: cargo test\n";
     assert!(problems(top).iter().any(|p| p.contains("job `a`")));
     // Through a reusable workflow: the caller inherits every secret.
     let inherit = "jobs:\n  a:\n    uses: ./.github/workflows/x.yml\n    secrets: inherit\n  b:\n    steps:\n      - run: cargo test\n";
@@ -93,7 +93,7 @@ fn what_makes_a_job_keyed() {
 #[test]
 fn comments_and_longer_names_are_not_commands() {
     let text = job(
-        "      # cargo, rustup and target/release/xtask never run here\n      - name: Sign  # not cargo\n        env:\n          K: ${{ secrets.MAILCRAFT_RELEASE_KEY }}\n          CARGO_TARGET_DIR: ${{ github.workspace }}/prebuilt\n        run: |\n          . ~/.cargo-free/env\n          cargo-deny-like-tool\n          ./packaging/windows/package.ps1 -Arch x64 -SkipBuild -NoRun\n          bash packaging/macos/package.sh --arch universal --skip-build --no-run",
+        "      # cargo, rustup and target/release/xtask never run here\n      - name: Sign  # not cargo\n        env:\n          K: ${{ secrets.THOXMAIL_RELEASE_KEY }}\n          CARGO_TARGET_DIR: ${{ github.workspace }}/prebuilt\n        run: |\n          . ~/.cargo-free/env\n          cargo-deny-like-tool\n          ./packaging/windows/package.ps1 -Arch x64 -SkipBuild -NoRun\n          bash packaging/macos/package.sh --arch universal --skip-build --no-run",
     );
     assert!(problems(&text).is_empty(), "{:#?}", problems(&text));
 }
@@ -150,12 +150,12 @@ fn handoff(dir: &Path, args: &[&str]) -> (bool, String) {
 #[cfg(unix)]
 #[test]
 fn handoff_checks_digests_and_refuses_names_outside_the_folder() {
-    let base = std::env::temp_dir().join(format!("mailcraft-handoff-{}", std::process::id()));
+    let base = std::env::temp_dir().join(format!("thoxmail-handoff-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     let made = base.join("made");
     std::fs::create_dir_all(made.join("x86_64/release")).unwrap();
-    std::fs::write(made.join("x86_64/release/mailcraft.exe"), "one").unwrap();
-    std::fs::write(made.join("mailcraft-1.dmg"), "two").unwrap();
+    std::fs::write(made.join("x86_64/release/thoxmail.exe"), "one").unwrap();
+    std::fs::write(made.join("thoxmail-1.dmg"), "two").unwrap();
     let (ok, digest) = handoff(&base, &["seal", "made", "build-a"]);
     assert!(ok, "{digest}");
     let digest = digest.trim().to_string();
@@ -163,7 +163,7 @@ fn handoff_checks_digests_and_refuses_names_outside_the_folder() {
     let copy = |name: &str| {
         let to = base.join(name);
         std::fs::create_dir_all(to.join("x86_64/release")).unwrap();
-        for f in ["x86_64/release/mailcraft.exe", "mailcraft-1.dmg", "build-a.sha256"] {
+        for f in ["x86_64/release/thoxmail.exe", "thoxmail-1.dmg", "build-a.sha256"] {
             std::fs::copy(made.join(f), to.join(f)).unwrap();
         }
         to
@@ -180,14 +180,14 @@ fn handoff_checks_digests_and_refuses_names_outside_the_folder() {
     assert!(!handoff(&base, &["check", "extra", &pair]).0);
 
     let changed = copy("changed");
-    std::fs::write(changed.join("mailcraft-1.dmg"), "evil").unwrap();
+    std::fs::write(changed.join("thoxmail-1.dmg"), "evil").unwrap();
     assert!(!handoff(&base, &["check", "changed", &pair]).0);
 
     copy("empty");
     assert!(!handoff(&base, &["check", "empty", "build-a="]).0);
 
     // A list whose digest is given but whose names leave the folder, or don't start with ./.
-    for (case, line) in [("up", "./x/../../outside"), ("bare", "mailcraft-1.dmg"), ("abs", "/etc/passwd"), ("tail", "./x/..")] {
+    for (case, line) in [("up", "./x/../../outside"), ("bare", "thoxmail-1.dmg"), ("abs", "/etc/passwd"), ("tail", "./x/..")] {
         let dir = base.join(case);
         std::fs::create_dir_all(&dir).unwrap();
         let list = format!("{}  {line}\n", "0".repeat(64));
@@ -219,7 +219,7 @@ fn sha256_hex(bytes: &[u8]) -> String {
 
 /// A job with a key in it, with `steps` after the key.
 fn keyed_job(steps: &str) -> String {
-    job(&format!("      - run: echo signing\n        env:\n          K: ${{{{ secrets.MAILCRAFT_RELEASE_KEY }}}}\n{steps}"))
+    job(&format!("      - run: echo signing\n        env:\n          K: ${{{{ secrets.THOXMAIL_RELEASE_KEY }}}}\n{steps}"))
 }
 
 fn flagged(steps: &str) -> bool {
@@ -267,7 +267,7 @@ fn a_build_tool_by_path_or_with_exe_counts() {
 fn trunk_cross_and_built_programs_count() {
     assert!(flagged("      - run: trunk build --release"));
     assert!(flagged("      - run: cross build --target aarch64-unknown-linux-gnu"));
-    assert!(flagged("      - run: ./dist/x86_64-pc-windows-msvc/release/mailcraft --version"));
+    assert!(flagged("      - run: ./dist/x86_64-pc-windows-msvc/release/thoxmail --version"));
     assert!(!flagged("      - run: echo crossing trunks"));
 }
 
@@ -293,7 +293,7 @@ fn only_the_handed_on_uploader_runs_beside_the_play_key_alone() {
     assert_eq!(problems(play), Vec::<String>::new());
     let built = play.replace("chmod +x uploader/xtask", "cargo run --package xtask -- play-upload aab/a.aab");
     assert!(problems(&built).iter().any(|p| p.contains("runs `cargo`")), "{:#?}", problems(&built));
-    let other = play.replace("uploader/xtask play-upload", "target/release/mailcraft-cli --version; uploader/xtask play-upload");
+    let other = play.replace("uploader/xtask play-upload", "target/release/thoxmail-cli --version; uploader/xtask play-upload");
     assert!(problems(&other).iter().any(|p| p.contains("target/")), "{:#?}", problems(&other));
     let keyed = play.replace("      - run: chmod", "      - env:\n          K: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}\n        run: chmod");
     assert!(problems(&keyed).iter().any(|p| p.contains("`xtask`")), "{:#?}", problems(&keyed));
@@ -342,7 +342,7 @@ fn gate_problems(text: &str) -> Vec<String> {
 
 /// A release workflow as it should be: started by hand, a `version` job that checks the run, and a
 /// draft job that waits for it, runs the gate first and deletes the artifacts.
-const STARTED: &str = "on:\n  workflow_dispatch:\n    inputs:\n      kind:\n        type: choice\n        options: [dry-run, release]\njobs:\n  version:\n    outputs:\n      release: ${{ steps.v.outputs.release }}\n    steps:\n      - uses: actions/checkout@0000000000000000000000000000000000000000\n      - run: gh api \"repos/r/commits/s/check-runs?check_name=ci-ok\" --jq '.check_runs[] | select(.conclusion == \"success\")' && test \"$from\" = '.github/workflows/ci.yml push'\n      - env:\n          SIGN: ${{ github.event.inputs.kind == 'release' }}\n        run: bash packaging/ci/release-gate.sh\n      - id: v\n        run: echo release=true >>\"$GITHUB_OUTPUT\"\n  package:\n    needs: [version]\n    if: needs.version.outputs.release == 'true'\n    uses: ./.github/workflows/package.yml\n    with:\n      sign: true\n  publish:\n    needs: [version, package]\n    if: \"!cancelled() && needs.version.outputs.release == 'true' && needs.package.result == 'success'\"\n    environment: release\n    permissions:\n      contents: write\n      actions: write\n    steps:\n      - uses: actions/checkout@0000000000000000000000000000000000000000\n      - run: bash packaging/ci/release-gate.sh\n      - env:\n          K: ${{ secrets.MAILCRAFT_RELEASE_KEY }}\n        run: packaging/sign-sums.sh artifacts\n      - run: gh release create v1 --draft --target \"$GITHUB_SHA\"\n      - run: gh api -X DELETE \"repos/r/actions/artifacts/$id\"\n";
+const STARTED: &str = "on:\n  workflow_dispatch:\n    inputs:\n      kind:\n        type: choice\n        options: [dry-run, release]\njobs:\n  version:\n    outputs:\n      release: ${{ steps.v.outputs.release }}\n    steps:\n      - uses: actions/checkout@0000000000000000000000000000000000000000\n      - run: gh api \"repos/r/commits/s/check-runs?check_name=ci-ok\" --jq '.check_runs[] | select(.conclusion == \"success\")' && test \"$from\" = '.github/workflows/ci.yml push'\n      - env:\n          SIGN: ${{ github.event.inputs.kind == 'release' }}\n        run: bash packaging/ci/release-gate.sh\n      - id: v\n        run: echo release=true >>\"$GITHUB_OUTPUT\"\n  package:\n    needs: [version]\n    if: needs.version.outputs.release == 'true'\n    uses: ./.github/workflows/package.yml\n    with:\n      sign: true\n  publish:\n    needs: [version, package]\n    if: \"!cancelled() && needs.version.outputs.release == 'true' && needs.package.result == 'success'\"\n    environment: release\n    permissions:\n      contents: write\n      actions: write\n    steps:\n      - uses: actions/checkout@0000000000000000000000000000000000000000\n      - run: bash packaging/ci/release-gate.sh\n      - env:\n          K: ${{ secrets.THOXMAIL_RELEASE_KEY }}\n        run: packaging/sign-sums.sh artifacts\n      - run: gh release create v1 --draft --target \"$GITHUB_SHA\"\n      - run: gh api -X DELETE \"repos/r/actions/artifacts/$id\"\n";
 
 #[test]
 fn the_release_workflow_as_it_should_be_passes() {
@@ -789,7 +789,7 @@ fn the_same_meaning_passes_the_same() {
 /// The two security reviews of #2609: what a plausible unsafe edit could slip past.
 #[test]
 fn the_gates_hold_against_the_reviews_edits() {
-    let ok = "on:\n  workflow_call:\njobs:\n  sign:\n    environment: ${{ inputs.sign && 'release' || '' }}\n    steps:\n      - uses: actions/checkout@0000000000000000000000000000000000000000\n        with:\n          persist-credentials: false\n      - env:\n          SIGN: ${{ inputs.sign }}\n        run: bash packaging/ci/release-gate.sh\n      - env:\n          K: ${{ secrets.MAILCRAFT_RELEASE_KEY }}\n        run: packaging/sign-sums.sh artifacts\n";
+    let ok = "on:\n  workflow_call:\njobs:\n  sign:\n    environment: ${{ inputs.sign && 'release' || '' }}\n    steps:\n      - uses: actions/checkout@0000000000000000000000000000000000000000\n        with:\n          persist-credentials: false\n      - env:\n          SIGN: ${{ inputs.sign }}\n        run: bash packaging/ci/release-gate.sh\n      - env:\n          K: ${{ secrets.THOXMAIL_RELEASE_KEY }}\n        run: packaging/sign-sums.sh artifacts\n";
     assert_eq!(gate_problems(ok), Vec::<String>::new());
     let has = |text: &str, what: &str| gate_problems(text).iter().any(|p| p.contains(what));
 
@@ -834,13 +834,13 @@ fn the_gates_hold_against_the_reviews_edits() {
         let text = ok.replace("      - env:\n          K:", &format!("      - if: {cond}\n        env:\n          K:"));
         assert!(has(&text, "runs after the gate refused"), "{cond}: {:#?}", gate_problems(&text));
     }
-    let script = ok.replace("      - env:\n          K: ${{ secrets.MAILCRAFT_RELEASE_KEY }}\n", "      - if: always()\n");
+    let script = ok.replace("      - env:\n          K: ${{ secrets.THOXMAIL_RELEASE_KEY }}\n", "      - if: always()\n");
     assert!(has(&script, "runs after the gate refused"), "{:#?}", gate_problems(&script));
     // Clean-up that holds nothing may run always.
     let clean = format!("{ok}      - if: always()\n        run: rm -f -- \"$RUNNER_TEMP/upload.keystore\"\n");
     assert_eq!(gate_problems(&clean), Vec::<String>::new());
     // ...unless the job puts a secret in every step's environment.
-    let wide = clean.replace("    steps:\n", "    env:\n      K: ${{ secrets.MAILCRAFT_RELEASE_KEY }}\n    steps:\n");
+    let wide = clean.replace("    steps:\n", "    env:\n      K: ${{ secrets.THOXMAIL_RELEASE_KEY }}\n    steps:\n");
     assert!(has(&wide, "runs after the gate refused"), "{:#?}", gate_problems(&wide));
 
     // An environment named by any other expression holds signing material and is refused.
@@ -848,7 +848,7 @@ fn the_gates_hold_against_the_reviews_edits() {
     assert!(has(&vars, "by the expression"), "{:#?}", gate_problems(&vars));
     let bare = vars
         .replace("      - env:\n          SIGN: ${{ inputs.sign }}\n        run: bash packaging/ci/release-gate.sh\n", "")
-        .replace("${{ secrets.MAILCRAFT_RELEASE_KEY }}", "x");
+        .replace("${{ secrets.THOXMAIL_RELEASE_KEY }}", "x");
     assert!(has(&bare, "doesn't run `packaging/ci/release-gate.sh`"), "{:#?}", gate_problems(&bare));
     let named = ok.replace("    environment: ${{ inputs.sign && 'release' || '' }}\n", "    environment:\n      name: ${{ vars.X }}\n");
     assert!(has(&named, "by the expression"), "{:#?}", gate_problems(&named));
@@ -879,7 +879,7 @@ fn the_gates_hold_against_the_reviews_edits() {
 #[test]
 fn the_gates_follow_up_2609() {
     let has = |text: &str, what: &str| gate_problems(text).iter().any(|p| p.contains(what));
-    let ok = "on:\n  workflow_call:\njobs:\n  sign:\n    environment: ${{ inputs.sign && 'release' || '' }}\n    steps:\n      - uses: actions/checkout@0000000000000000000000000000000000000000\n        with:\n          persist-credentials: false\n      - env:\n          SIGN: ${{ inputs.sign }}\n        run: bash packaging/ci/release-gate.sh\n      - env:\n          K: ${{ secrets.MAILCRAFT_RELEASE_KEY }}\n        run: packaging/sign-sums.sh artifacts\n";
+    let ok = "on:\n  workflow_call:\njobs:\n  sign:\n    environment: ${{ inputs.sign && 'release' || '' }}\n    steps:\n      - uses: actions/checkout@0000000000000000000000000000000000000000\n        with:\n          persist-credentials: false\n      - env:\n          SIGN: ${{ inputs.sign }}\n        run: bash packaging/ci/release-gate.sh\n      - env:\n          K: ${{ secrets.THOXMAIL_RELEASE_KEY }}\n        run: packaging/sign-sums.sh artifacts\n";
     assert_eq!(gate_problems(ok), Vec::<String>::new());
 
     // A REST release in any quoting, or gh's implicit POST, is a release; its assets are not.
@@ -974,7 +974,7 @@ fn the_macos_scripts_run_under_bash_3_2() {
 #[test]
 fn the_gate_sees_an_inherited_sign() {
     let has = |text: &str, what: &str| gate_problems(text).iter().any(|p| p.contains(what));
-    let ok = "on:\n  workflow_call:\njobs:\n  sign:\n    environment: ${{ inputs.sign && 'release' || '' }}\n    steps:\n      - uses: actions/checkout@0000000000000000000000000000000000000000\n        with:\n          persist-credentials: false\n      - env:\n          SIGN: ${{ inputs.sign }}\n        run: bash packaging/ci/release-gate.sh\n      - env:\n          K: ${{ secrets.MAILCRAFT_RELEASE_KEY }}\n        run: packaging/sign-sums.sh artifacts\n";
+    let ok = "on:\n  workflow_call:\njobs:\n  sign:\n    environment: ${{ inputs.sign && 'release' || '' }}\n    steps:\n      - uses: actions/checkout@0000000000000000000000000000000000000000\n        with:\n          persist-credentials: false\n      - env:\n          SIGN: ${{ inputs.sign }}\n        run: bash packaging/ci/release-gate.sh\n      - env:\n          K: ${{ secrets.THOXMAIL_RELEASE_KEY }}\n        run: packaging/sign-sums.sh artifacts\n";
     assert_eq!(gate_problems(ok), Vec::<String>::new());
     let bare = |t: &str| t.replace("      - env:\n          SIGN: ${{ inputs.sign }}\n        run: bash", "      - run: bash");
     // The gate step sets none; the job or the workflow sets `false`, in any form.

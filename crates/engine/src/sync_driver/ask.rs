@@ -8,7 +8,7 @@
 
 use std::collections::HashSet;
 
-use mailcraft_model::{Id, LocalTasks};
+use thoxmail_model::{Id, LocalTasks};
 
 use crate::Session;
 
@@ -69,7 +69,7 @@ impl Session {
         if !window.is_free() {
             return None;
         }
-        let waits = |a: &&mailcraft_model::Account| !put_off.contains(&a.id) && crate::cmd::account::categories_wait(&self.mailbox, a);
+        let waits = |a: &&thoxmail_model::Account| !put_off.contains(&a.id) && crate::cmd::account::categories_wait(&self.mailbox, a);
         self.mailbox.accounts.iter().find(waits).map(|a| a.id)
     }
 

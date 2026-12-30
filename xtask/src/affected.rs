@@ -38,24 +38,24 @@ const GLOBAL: &[&str] =
 
 /// Test data one package keeps that another reads without depending on it: a change there selects
 /// the reader too.
-const ALSO_READ_BY: &[(&str, &str)] = &[("crates/smime/testdata/", "mailcraft-mime")];
+const ALSO_READ_BY: &[(&str, &str)] = &[("crates/smime/testdata/", "thoxmail-mime")];
 
 /// Tests that read the source of the whole tree (a word nobody may write, a header nobody may
 /// read): they run on every pull request whatever it changed, since a change in a package that
 /// doesn't depend on theirs can still fail them. `xtask/src/affected_tests.rs` keeps the list
 /// complete.
 pub const TREE_WIDE: &[(&str, &str)] = &[
-    ("crates/engine/tests/files_mark.rs", "binary_id(mailcraft-engine::files_mark)"),
-    ("crates/model/src/headers_tests.rs", "(package(mailcraft-model) & test(/every_name_the_program_reads_stays_on_the_message$/))"),
-    ("crates/engine/src/cmd/senders_tests.rs", "(package(mailcraft-engine) & test(/a_new_reader_of_sender_addresses_is_looked_at$/))"),
+    ("crates/engine/tests/files_mark.rs", "binary_id(thoxmail-engine::files_mark)"),
+    ("crates/model/src/headers_tests.rs", "(package(thoxmail-model) & test(/every_name_the_program_reads_stays_on_the_message$/))"),
+    ("crates/engine/src/cmd/senders_tests.rs", "(package(thoxmail-engine) & test(/a_new_reader_of_sender_addresses_is_looked_at$/))"),
     (
-        "apps/mailcraft-cli/tests/graph_changes.rs",
-        "(binary_id(mailcraft-cli::graph_changes) & test(/graphs_delete_past_the_retention_period_is_nowhere_in_the_code$/))",
+        "apps/thoxmail-cli/tests/graph_changes.rs",
+        "(binary_id(thoxmail-cli::graph_changes) & test(/graphs_delete_past_the_retention_period_is_nowhere_in_the_code$/))",
     ),
 ];
 
 /// The phone binding, which the `android` job checks for Android.
-const MOBILE: &str = "mailcraft-mobile";
+const MOBILE: &str = "thoxmail-mobile";
 
 /// What the Android app's job (`android-app`) is built from, besides the app itself.
 const ANDROID_APP_FROM: &[&str] = &["crates/mobile/", "crates/host/", "xtask/src/mobile", ".github/workflows/ci.yml"];
@@ -76,7 +76,7 @@ pub struct Package {
 enum Kind {
     /// Documentation, fragments, `.github/` but the workflows: nothing the build or tests read.
     Doc,
-    /// A translation catalogue (inside `mailcraft-i18n`).
+    /// A translation catalogue (inside `thoxmail-i18n`).
     Translation,
     /// The Android app's own files: no workspace crate reads them.
     AndroidApp,
@@ -170,7 +170,7 @@ fn classify(path: &str, packages: &[Package]) -> Kind {
     if path.starts_with("crates/i18n/po/") {
         return Kind::Translation;
     }
-    if path.starts_with("apps/mailcraft-android/") {
+    if path.starts_with("apps/thoxmail-android/") {
         return if is_rust_file(path) { Kind::Outside } else { Kind::AndroidApp };
     }
     let best = packages
@@ -217,7 +217,7 @@ pub fn plan(event: &str, label: bool, changed: Option<&[String]>, packages: &[Pa
     if changed.is_empty() {
         return full("the pull request's diff is empty".into(), true);
     }
-    let android_app = changed.iter().any(|f| f.starts_with("apps/mailcraft-android/") || ANDROID_APP_FROM.iter().any(|p| f.starts_with(p)));
+    let android_app = changed.iter().any(|f| f.starts_with("apps/thoxmail-android/") || ANDROID_APP_FROM.iter().any(|p| f.starts_with(p)));
 
     let mut selected = BTreeSet::new();
     let mut why = Vec::new();

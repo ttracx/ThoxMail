@@ -41,10 +41,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::TryRecvError;
 
-use mailcraft_engine::cmd::jmap_mail::apply_jmap_mail;
-use mailcraft_model::Id;
-use mailcraft_model::sync::{JmapFetchRequest, JmapMailRequest, SyncPhase};
 use serde_json::{Value, json};
+use thoxmail_engine::cmd::jmap_mail::apply_jmap_mail;
+use thoxmail_model::Id;
+use thoxmail_model::sync::{JmapFetchRequest, JmapMailRequest, SyncPhase};
 
 use crate::{MailApp, MailRun, dialogs};
 
@@ -53,7 +53,7 @@ pub struct JmapJob {
     pub request: JmapMailRequest,
     /// The password, or the bearer token when [`JmapMailRequest::bearer`] says so; empty when the
     /// host holds the credential itself.
-    pub secret: mailcraft_model::secret::Secret,
+    pub secret: thoxmail_model::secret::Secret,
     /// Set when the owner stops the run (Cancel): it stops before its next request.
     pub cancel: Arc<AtomicBool>,
 }
@@ -62,7 +62,7 @@ pub struct JmapJob {
 pub struct JmapFetchJob {
     pub request: JmapFetchRequest,
     /// As for a run ([`JmapJob::secret`]).
-    pub secret: mailcraft_model::secret::Secret,
+    pub secret: thoxmail_model::secret::Secret,
     pub cancel: Arc<AtomicBool>,
 }
 
@@ -74,7 +74,7 @@ pub struct JmapPictureJob {
     pub session: String,
     pub bearer: bool,
     /// As for a run ([`JmapJob::secret`]); empty also when none was typed yet.
-    pub secret: mailcraft_model::secret::Secret,
+    pub secret: thoxmail_model::secret::Secret,
     /// The picture's address, as the message gave it.
     pub url: String,
     /// Whether the host may look in and keep it in its picture cache ([`crate::Services::pictures`]).
@@ -167,7 +167,7 @@ impl MailApp {
     pub(crate) fn say_turned_down(&mut self, account: Id) {
         // As names are shown (#454).
         let name = self.session.mailbox.account(account).map(|a| a.shown_name(200)).unwrap_or_default();
-        let said = mailcraft_i18n::said!("The server turned down the sign-in for {name}: sign in again", name);
+        let said = thoxmail_i18n::said!("The server turned down the sign-in for {name}: sign in again", name);
         self.status(said.in_lang(crate::i18n::current()));
         self.note_said_problems(account, vec![said], true);
     }
@@ -195,7 +195,7 @@ impl MailApp {
         let cancel = self.services.sync_cancel.begin();
         self.remote_pictures.run_started(account, &secret);
         // What it sends is marked so, on disk, before it leaves (AU3-26).
-        let secret_sent: mailcraft_model::secret::Secret = secret.as_str().into();
+        let secret_sent: thoxmail_model::secret::Secret = secret.as_str().into();
         let pieces = self.hand_jmap(account, JmapJob { request, secret: secret.into(), cancel })?;
         self.sync_refused = false;
         self.sync_signer = self.signer(account);
@@ -218,7 +218,7 @@ impl MailApp {
     pub(crate) fn jmap_send_pressed(&mut self, sent: Id) {
         let mb = &self.session.mailbox;
         let Some(account) = mb.message(sent).map(|m| m.account) else { return };
-        let jmap = mb.account(account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Jmap);
+        let jmap = mb.account(account).is_some_and(|a| a.kind == thoxmail_model::AccountKind::Jmap);
         if jmap && self.services.jmap.is_some() && !self.can_send_jmap_quietly(account) {
             self.jmap_send_asks.insert(account);
         }
@@ -237,7 +237,7 @@ impl MailApp {
     pub(crate) fn ask_for_jmap_send(&mut self) -> bool {
         let Some(account) = self.jmap_send_asks.iter().next().copied() else { return false };
         self.jmap_send_asks.remove(&account);
-        let waits = mailcraft_engine::cmd::graph_send::waiting(&self.session, account) > 0;
+        let waits = thoxmail_engine::cmd::graph_send::waiting(&self.session, account) > 0;
         waits && !self.can_send_jmap_quietly(account) && self.start_sync(&json!({"account": account})).is_ok()
     }
 

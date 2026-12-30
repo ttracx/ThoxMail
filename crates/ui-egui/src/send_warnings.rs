@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! **Send warnings** in the window (#509): before the owner's message goes, a question when a
 //! recipient looks like somebody they write to but isn't, or when people outside their
-//! organisation would see each other's addresses (`mailcraft_engine::send_warnings`). Send Anyway
+//! organisation would see each other's addresses (`thoxmail_engine::send_warnings`). Send Anyway
 //! goes ahead (`"confirmed": true`); Move to Bcc, offered for the outsiders, moves them first; Cancel,
 //! which Escape answers (Enter never sends), leaves the message as it is being written. An agent's send is
 //! asked about in the agent's question ([`crate::agent_gate`]), and an agent can't answer either
 //! for the owner.
 
-use mailcraft_engine::send_warnings::{CONFIRMED, Lines, MOVE_TO_BCC, said};
-use mailcraft_model::send_warnings::{SendWarning, has_outsiders};
 use serde_json::{Value, json};
+use thoxmail_engine::send_warnings::{CONFIRMED, Lines, MOVE_TO_BCC, said};
+use thoxmail_model::send_warnings::{SendWarning, has_outsiders};
 
 use crate::MailApp;
 use crate::dialogs::Question;
@@ -39,8 +39,8 @@ pub(crate) fn lines(warnings: &[SendWarning]) -> Vec<String> {
             ),
             SendWarning::TooManyRecipients { checked } => tln!(
                 *checked,
-                "This message has more recipients than MailCraft checks: only the first one was looked at.",
-                "This message has more recipients than MailCraft checks: only the first {n} were looked at."
+                "This message has more recipients than ThoxMail checks: only the first one was looked at.",
+                "This message has more recipients than ThoxMail checks: only the first {n} were looked at."
             ),
         })
         .collect()

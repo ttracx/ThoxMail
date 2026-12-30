@@ -7,8 +7,8 @@
 use super::paste;
 use crate::Session;
 use crate::time::{Date, DateTime};
-use mailcraft_model::{Calendar, Event, Id, Origin, Rgb};
 use serde_json::{Value, json};
+use thoxmail_model::{Calendar, Event, Id, Origin, Rgb};
 
 /// Wednesday 2026-10-14 16:00 UTC: the fixed clock the engine's calendar tests use.
 const NOW: i64 = 1_791_993_600;

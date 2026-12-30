@@ -8,10 +8,10 @@
 
 mod support;
 
-use mailcraft_jmap_types::{
+use support::round_trip;
+use thoxmail_jmap_types::{
     CAPABILITY_CORE, CAPABILITY_MAIL, CoreCapability, Invocation, MethodError, Request, RequestError, Response, ResultReference, Session, StateChange,
 };
-use support::round_trip;
 
 /// RFC 8620 §2.1. Edits: the comma after the mail capability's `{}`, the two `...` in the accounts'
 /// mail capabilities and the `...` of the contacts capability removed, and the wrapped `downloadUrl`

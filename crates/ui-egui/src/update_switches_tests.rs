@@ -4,8 +4,8 @@
 //! none (#488).
 
 use egui_kittest::Harness;
-use mailcraft_engine::Session;
 use serde_json::json;
+use thoxmail_engine::Session;
 
 use crate::{MailApp, Services};
 
@@ -22,7 +22,7 @@ fn window() -> Harness<'static, MailApp> {
         })),
         ..Default::default()
     };
-    let session = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), 1_791_993_600, 0);
+    let session = Session::at(thoxmail_model::Mailbox::with_local_account("", ""), 1_791_993_600, 0);
     let mut window = crate::testing::TestWindow::new(1200.0, 800.0).open(session, services, |_| {});
     window.run_steps(3);
     window

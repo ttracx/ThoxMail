@@ -8,7 +8,7 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use mailcraft_model::Id;
+use thoxmail_model::Id;
 
 /// How often a run under way is looked at for something the owner did meanwhile.
 pub const RUN_LOOK_MS: f64 = 3_000.0;
@@ -219,7 +219,7 @@ pub fn waiting_to_go_at(s: &crate::Session, account: Id, now: i64) -> usize {
     let outbox = if s.shared_send_waits(account) {
         0
     } else {
-        mb.folder_of_kind(account, mailcraft_model::FolderKind::Outbox)
+        mb.folder_of_kind(account, thoxmail_model::FolderKind::Outbox)
             .map_or(0, |f| mb.messages_in(f).filter(|m| m.held.is_empty() && !m.waits_until(now)).count())
     };
     outbox + crate::cmd::account::unpushed(s, account)
@@ -242,10 +242,10 @@ pub(crate) fn outbox_goes(s: &crate::Session, account: Id) -> usize {
 }
 
 /// The messages in `account`'s Outbox that wait for a run, neither held nor for their Send time.
-pub(crate) fn outbox(s: &crate::Session, account: Id) -> impl Iterator<Item = &mailcraft_model::Message> {
+pub(crate) fn outbox(s: &crate::Session, account: Id) -> impl Iterator<Item = &thoxmail_model::Message> {
     let (mb, now) = (&s.mailbox, s.now());
-    let folder = mb.folder_of_kind(account, mailcraft_model::FolderKind::Outbox);
-    let here: Vec<&mailcraft_model::Message> = match (folder, s.fresh_counts()) {
+    let folder = mb.folder_of_kind(account, thoxmail_model::FolderKind::Outbox);
+    let here: Vec<&thoxmail_model::Message> = match (folder, s.fresh_counts()) {
         (Some(f), Some(counts)) => counts.ids(f).iter().filter_map(|id| mb.message(*id)).collect(),
         (Some(f), None) => mb.messages_in(f).map(std::sync::Arc::as_ref).collect(),
         (None, _) => Vec::new(),

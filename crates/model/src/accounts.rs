@@ -34,9 +34,9 @@
 //! whether something has been read from the server yet, is the caller's to check:
 //!
 //! ```
-//! # let mailbox = mailcraft_model::Mailbox::default();
-//! # let in_view: Option<mailcraft_model::Id> = None;
-//! use mailcraft_model::AccountRow;
+//! # let mailbox = thoxmail_model::Mailbox::default();
+//! # let in_view: Option<thoxmail_model::Id> = None;
+//! use thoxmail_model::AccountRow;
 //! let names: Vec<&str> = mailbox.account_rows().into_iter().map(|row| row.account().name.as_str()).collect();
 //! let default = mailbox.account_rows().into_iter().find(|row| row.is_default());
 //! // The accounts with to-dos kept by their server.
@@ -357,7 +357,7 @@ impl<'a> AccountRow<'a> {
 
     /// Whether it has rules of its own, shown and changed here: not a shared mailbox (whose mail
     /// the rules leave alone), nor an online archive (whose rules are its owner's,
-    /// [`Mailbox::rules_owner`]), nor an account a newer MailCraft added
+    /// [`Mailbox::rules_owner`]), nor an account a newer ThoxMail added
     /// ([`AccountKind::Unknown`]), whose rules this version can't tell.
     /// To move here (#775): `has_rules` of the Rules dialog in `crates/ui-egui/src/forms.rs`, asked
     /// through `rule_accounts` and `first_with_rules`, also when Create Rule… and Always Move
@@ -366,13 +366,13 @@ impl<'a> AccountRow<'a> {
     /// (`crates/ui-egui/src/ribbon.rs`), which grey them for a shared mailbox's message, and
     /// `rule_account` and `rule_from_message` in `crates/engine/src/cmd/rules.rs`. The menu items
     /// and the engine's commands treat a shared mailbox in their own ways, and refuse no account a
-    /// newer MailCraft added. `has_rules` takes an online archive, which `rule_accounts` leaves out
+    /// newer ThoxMail added. `has_rules` takes an online archive, which `rule_accounts` leaves out
     /// through [`Mailbox::accounts_in_order`] and `first_with_rules` doesn't.
     pub fn can_have_rules(&self) -> bool {
         !self.account.is_shared() && !self.account.is_archive() && self.account.kind != AccountKind::Unknown
     }
 
-    /// Whether its signatures can be chosen here: not for an account a newer MailCraft added
+    /// Whether its signatures can be chosen here: not for an account a newer ThoxMail added
     /// ([`AccountKind::Unknown`]), which keeps them as its file has them.
     /// To move here (#775): the `kind != AccountKind::Unknown` tests in
     /// `crates/engine/src/cmd/signature.rs` and in `crates/ui-egui/src/signatures.rs` (`defaults`).
@@ -382,7 +382,7 @@ impl<'a> AccountRow<'a> {
 
     /// Whether its settings can be changed here: not for an online archive, which has none to
     /// change here (File › Info doesn't list one, and `account.edit` finds its address taken by
-    /// its account), nor for an account a newer MailCraft added ([`AccountKind::Unknown`]), whose
+    /// its account), nor for an account a newer ThoxMail added ([`AccountKind::Unknown`]), whose
     /// settings are written back as its file has them.
     /// To move here (#775): `edit` in `crates/engine/src/cmd/account.rs`, and in the window
     /// `AccountSetup::edit` (`crates/ui-egui/src/account_setup.rs`, where `newer` also says why)
@@ -423,14 +423,14 @@ impl<'a> AccountRow<'a> {
     /// Microsoft Graph, Exchange Web Services). A JMAP account sends, but nothing signs what it
     /// sends yet; one of this computer's sends nothing off this computer. Whether it has a key is
     /// the caller's to check.
-    /// To move here (#775): `mailcraft_engine::cmd::signing::can_sign`, and its callers in the
+    /// To move here (#775): `thoxmail_engine::cmd::signing::can_sign`, and its callers in the
     /// engine and in `crates/ui-egui/src/account_setup.rs` and `digital_signatures.rs`.
     pub fn can_sign(&self) -> bool {
         matches!(self.account.kind, AccountKind::Imap | AccountKind::Microsoft | AccountKind::Exchange)
     }
 
     /// Whether a message it sends can be Encrypted: as [`AccountRow::can_sign`].
-    /// To move here (#775): `mailcraft_engine::cmd::encrypting::can_encrypt` and its callers.
+    /// To move here (#775): `thoxmail_engine::cmd::encrypting::can_encrypt` and its callers.
     pub fn can_encrypt(&self) -> bool {
         self.can_sign()
     }
@@ -490,10 +490,10 @@ impl<'a> AccountRow<'a> {
     /// Whether its new mail is the owner's new mail, for new-mail alerts and the tray's unread
     /// mark. An account of the owner's own whose mail a server keeps: not a shared mailbox, not
     /// an online archive, which only holds mail moved there ([`Mailbox::counts_as_new_mail`]), not
-    /// one of this computer's, nor one a newer MailCraft added. Whether the owner has turned its
+    /// one of this computer's, nor one a newer ThoxMail added. Whether the owner has turned its
     /// alerts off, or down to Gmail's Primary mail, is the caller's to check.
     /// To move here (#775): `own` in `crates/engine/src/arrivals.rs` and `has_unread` in
-    /// `apps/mailcraft/src/tray.rs`, which ask the same with [`Mailbox::counts_as_new_mail`]; and
+    /// `apps/thoxmail/src/tray.rs`, which ask the same with [`Mailbox::counts_as_new_mail`]; and
     /// the Desktop mail alerts switch in `AccountSetup::edit`
     /// (`crates/ui-egui/src/account_setup.rs`), which an online archive's settings show too.
     pub fn can_alert_new_mail(&self) -> bool {

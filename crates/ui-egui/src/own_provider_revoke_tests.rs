@@ -10,9 +10,9 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
-use mailcraft_model::{Account, AccountKind, Mailbox, OAuth, OAuthProvider};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::{Account, AccountKind, Mailbox, OAuth, OAuthProvider};
 
 use super::*;
 use crate::{SecretStore, Services};
@@ -33,7 +33,7 @@ impl SecretStore for Store {
     fn get(&self, key: &str) -> Option<String> {
         self.0.lock().unwrap().get(key).cloned()
     }
-    fn set(&self, key: &str, secret: &str) -> Result<(), mailcraft_host::SecretError> {
+    fn set(&self, key: &str, secret: &str) -> Result<(), thoxmail_host::SecretError> {
         self.0.lock().unwrap().insert(key.into(), secret.into());
         Ok(())
     }
@@ -47,7 +47,7 @@ struct Temp(PathBuf);
 
 impl Temp {
     fn new(name: &str) -> Temp {
-        let dir = std::env::temp_dir().join(format!("mailcraft-own-provider-revoke-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("thoxmail-own-provider-revoke-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Temp(dir)
@@ -84,7 +84,7 @@ fn revoked_on_removal(name: &str, add: Value) -> Vec<(String, String)> {
     let id = file.run("account.add", &add).unwrap()["id"].as_u64().unwrap();
     file.mailbox.account_mut(id).unwrap().oauth = Some(own_provider());
     let file_key = MailApp::secret_key("refresh", file.mailbox.account(id).unwrap());
-    let path = dir.0.join("from-someone.mailcraft");
+    let path = dir.0.join("from-someone.thoxmail");
     file.run("file.saveAs", &json!({"path": path.to_string_lossy()})).unwrap();
 
     // The owner's window: their own Microsoft account, its sign-in remembered, and one still

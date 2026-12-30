@@ -4,8 +4,8 @@
 //! row's left edge in place of the dot; read messages wear neither. It is off from the start, so
 //! the list looks as before, with the dot, until the owner turns it on.
 
-use mailcraft_engine::Session;
 use serde_json::json;
+use thoxmail_engine::Session;
 
 use super::*;
 use crate::Services;
@@ -36,7 +36,7 @@ fn window(app: MailApp) -> Window {
 }
 
 fn app() -> MailApp {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     app.overlay_scroll_bars = false;
@@ -106,11 +106,11 @@ fn the_unread_bar_stays_clear_of_the_selection_bar() {
     assert!(unread.max.x < text.min.x, "unread bar {unread:?} runs into the sender {text:?}");
 }
 
-/// The pictures for the pull request, in both themes, when `MAILCRAFT_SHOTS_DIR` names a folder:
+/// The pictures for the pull request, in both themes, when `THOXMAIL_SHOTS_DIR` names a folder:
 /// the list as it is, and with View › Highlight Unread Messages on.
 #[test]
 fn shots() {
-    let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") else { return };
+    let Ok(dir) = std::env::var("THOXMAIL_SHOTS_DIR") else { return };
     let dir = std::path::Path::new(&dir);
     let mut w = window(app());
     for (name, on) in [("unread-dot", false), ("unread-bar", true)] {

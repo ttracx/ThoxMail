@@ -4,17 +4,17 @@
 
 use std::collections::BTreeSet;
 
-use mailcraft_model::contact_sync::{ContactField, ContactOp};
-use mailcraft_model::remote::RemoteContact;
-use mailcraft_model::{Labeled, PostalAddress};
-use mailcraft_time::Date;
 use proptest::prelude::*;
 use serde_json::{Value, json};
+use thoxmail_model::contact_sync::{ContactField, ContactOp};
+use thoxmail_model::remote::RemoteContact;
+use thoxmail_model::{Labeled, PostalAddress};
+use thoxmail_time::Date;
 
 use super::card::{made, patch, read, with_those_that_came};
 use crate::connection::tests::any_json;
 
-/// A card as another program wrote it, with what MailCraft doesn't show beside what it does.
+/// A card as another program wrote it, with what ThoxMail doesn't show beside what it does.
 fn ada() -> Value {
     json!({
         "@type": "Card", "version": "1.0", "id": "CC1", "uid": "urn:uuid:ada", "kind": "individual",
@@ -92,7 +92,7 @@ fn a_change_patches_only_the_properties_of_the_fields_changed_and_keeps_what_isn
     let p = patch(&server, &values, &fields);
     let keys: BTreeSet<&str> = p.keys().map(String::as_str).collect();
     assert_eq!(keys, ["emails", "name", "notes", "phones"].into());
-    // The name keeps its title part and its full name; only the parts MailCraft keeps change.
+    // The name keeps its title part and its full name; only the parts ThoxMail keeps change.
     assert_eq!(p["name"]["full"], "Ada Lovelace");
     let parts = p["name"]["components"].as_array().unwrap();
     assert!(parts.contains(&json!({"kind": "title", "value": "Countess"})));
@@ -130,7 +130,7 @@ fn emptied_fields_take_their_entries_away_and_others_stay() {
 
 #[test]
 fn a_new_contact_is_a_whole_card_in_its_address_book() {
-    let values = mailcraft_model::remote::RemoteContact {
+    let values = thoxmail_model::remote::RemoteContact {
         first: "Bo".into(),
         last: "Park".into(),
         emails: vec![Labeled::new("work", "bo@example.org")],
@@ -162,7 +162,7 @@ proptest! {
 }
 
 #[test]
-fn a_relabelled_entry_keeps_the_contexts_and_features_mailcraft_does_not_label_with() {
+fn a_relabelled_entry_keeps_the_contexts_and_features_thoxmail_does_not_label_with() {
     let mut server = ada();
     server["emails"]["e1"]["contexts"] = json!({"work": true, "billing": true});
     server["phones"]["p1"]["features"] = json!({"mobile": true, "text": true});
@@ -227,7 +227,7 @@ fn an_organisation_with_neither_name_nor_units_goes() {
 }
 
 #[test]
-fn an_edited_address_keeps_the_parts_mailcraft_does_not_show() {
+fn an_edited_address_keeps_the_parts_thoxmail_does_not_show() {
     let server = ada();
     let mut values = read(&server).unwrap();
     values.addresses[0].street = "14 Engine Row".into();
@@ -242,7 +242,7 @@ fn an_edited_address_keeps_the_parts_mailcraft_does_not_show() {
 }
 
 /// A card with addresses at home in Kingston upon Hull: each a street, a postcode and an apartment
-/// MailCraft doesn't show (an empty street or postcode left out), keyed `a1`, `a2`… in order.
+/// ThoxMail doesn't show (an empty street or postcode left out), keyed `a1`, `a2`… in order.
 fn at_home(addresses: &[(&str, &str, &str)]) -> Value {
     let at = |(street, postcode, flat): &(&str, &str, &str)| {
         let mut parts = vec![json!({"kind": "locality", "value": "Kingston upon Hull"}), json!({"kind": "apartment", "value": flat})];
@@ -255,7 +255,7 @@ fn at_home(addresses: &[(&str, &str, &str)]) -> Value {
     json!({"id": "CC1", "addressBookIds": {"AB1": true}, "name": {"full": "Ada"}, "addresses": all})
 }
 
-/// A card with two addresses in one town, each with an apartment MailCraft doesn't show.
+/// A card with two addresses in one town, each with an apartment ThoxMail doesn't show.
 fn two_addresses(contexts: [&str; 2]) -> Value {
     let at = |street: &str, flat: &str, context: &str| {
         json!({"components": [{"kind": "name", "value": street}, {"kind": "locality", "value": "Kingston upon Hull"},
@@ -533,7 +533,7 @@ fn an_edit_waiting_while_another_device_gave_its_key_to_another_address_edits_no
     let p = patch(&now, &undone, &[ContactField::Addresses].into());
     let got: Vec<_> = p["addresses"].as_object().unwrap().iter().map(|(k, a)| (k.clone(), flat_of(a))).collect();
     assert_eq!(got, [is("a1", "A"), is("a3", "")]);
-    // Only a part MailCraft doesn't show changed there: still the same entry, with the new part.
+    // Only a part ThoxMail doesn't show changed there: still the same entry, with the new part.
     let mut now = then.clone();
     now["addresses"]["a2"]["components"][2] = json!({"kind": "apartment", "value": "B2"});
     let p = patch(&now, &values, &[ContactField::Addresses].into());
@@ -952,7 +952,7 @@ fn a_corrected_birthday_keeps_its_place() {
 }
 
 /// #3036: an address sent up and taken reads as the text it was sent with until the next download
-/// (MailCraft's own copy, not the card's words for it: a label `Business` the card writes as the
+/// (ThoxMail's own copy, not the card's words for it: a label `Business` the card writes as the
 /// `work` context, a street with spaces around it). A second edit still edits that entry, keeping
 /// its hidden parts.
 #[test]
@@ -972,7 +972,7 @@ fn an_address_edited_twice_before_a_download_is_still_its_own_entry() {
 }
 
 /// #3036: an entry whose label is the card's own word for it ("Home", " Office ", not trimmed or
-/// lower-cased as MailCraft writes one) keeps its key, and its hidden parts, when its street is
+/// lower-cased as ThoxMail writes one) keeps its key, and its hidden parts, when its street is
 /// edited: what it read as is matched as read.
 #[test]
 fn an_entry_labelled_in_its_own_words_keeps_its_key_when_edited() {

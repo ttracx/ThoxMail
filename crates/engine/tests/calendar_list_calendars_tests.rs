@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! `calendar.list` names its calendars and says each event's calendar, UID and marks (#1092).
 
-use mailcraft_engine::Session;
-use mailcraft_model::{Address, Attendee, Calendar, Event, Response};
-use mailcraft_time::{Date, DateTime};
 use serde_json::{Value, json};
+use thoxmail_engine::Session;
+use thoxmail_model::{Address, Attendee, Calendar, Event, Response};
+use thoxmail_time::{Date, DateTime};
 
 const NOW: i64 = 1_791_993_600;
 
@@ -15,7 +15,7 @@ fn at(hour: u8) -> DateTime {
 
 /// Two calendars, the second hidden; one event in each.
 fn session() -> (Session, u64, u64) {
-    let mut s = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let mut s = Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0);
     let shown = s.mailbox.default_calendar().unwrap();
     let hidden = s.mailbox.calendars.iter().map(|c| c.id).max().unwrap_or(0) + 1;
     s.mailbox.calendars.push(Calendar { id: hidden, name: "Hidden, synthetic".into(), visible: false, ..Default::default() });

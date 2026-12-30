@@ -6,9 +6,9 @@
 
 use std::sync::Arc;
 
-use mailcraft_model::messages::CHUNK;
-use mailcraft_model::{Body, Mailbox, Message, Messages};
 use proptest::prelude::*;
+use thoxmail_model::messages::CHUNK;
+use thoxmail_model::{Body, Mailbox, Message, Messages};
 
 use super::tests::{Temp, found};
 use super::*;
@@ -47,7 +47,7 @@ proptest! {
         let file = temp.file().with_extension("");
         let mut mb = Mailbox::with_local_account("avery@mail.example", "Avery");
         let account = mb.accounts.first().map(|a| a.id).unwrap_or_default();
-        let folder = mb.folder_of_kind(account, mailcraft_model::FolderKind::Inbox).unwrap();
+        let folder = mb.folder_of_kind(account, thoxmail_model::FolderKind::Inbox).unwrap();
         let mut copy = Messages::new();
         let mut words = Words::open(&file, Vec::new());
         words.wait();

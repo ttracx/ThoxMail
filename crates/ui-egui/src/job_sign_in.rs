@@ -13,14 +13,14 @@
 //! note is not kept either: every start notes one. The others hold an account of their own and are
 //! checked where they are, by the same rule: the sign-in page's answer, a server search's renewal,
 //! the calendar's job and its check (`CalendarSync::job_signer` and `check_signer`, #2328), and the
-//! to-dos' job, by the host ([`mailcraft_host::tasks_job::TasksJobs::poll`], #2525).
+//! to-dos' job, by the host ([`thoxmail_host::tasks_job::TasksJobs::poll`], #2525).
 //!
 //! Where a token may be kept is listed in `job_sign_in_tests.rs`, which fails for a place it doesn't
 //! know and for a kind of job it has no answer for.
 
 use std::collections::HashMap;
 
-use mailcraft_model::{Account, Id};
+use thoxmail_model::{Account, Id};
 
 use crate::MailApp;
 use crate::jobs::JobKind;

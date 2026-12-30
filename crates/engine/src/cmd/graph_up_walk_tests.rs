@@ -6,7 +6,7 @@
 //! `cargo test`:
 //!
 //! ```text
-//! cargo test --release -p mailcraft-engine message_changes_bench -- --ignored --nocapture
+//! cargo test --release -p thoxmail-engine message_changes_bench -- --ignored --nocapture
 //! ```
 //!
 //! Measured on 2026-12-18 (32 threads, release build), the walk as it was and the count now
@@ -15,8 +15,8 @@
 
 use std::time::Instant;
 
-use mailcraft_model::sync::ServerMessage;
-use mailcraft_model::{Account, AccountKind, Folder, FolderKind, Mailbox, Message, ServerFolder};
+use thoxmail_model::sync::ServerMessage;
+use thoxmail_model::{Account, AccountKind, Folder, FolderKind, Mailbox, Message, ServerFolder};
 
 use super::*;
 
@@ -122,7 +122,7 @@ fn the_changes_found_are_those_found_before() {
 #[test]
 #[ignore]
 fn message_changes_bench() {
-    let n: usize = std::env::var("MAILCRAFT_CHANGES_BENCH_MESSAGES").ok().and_then(|v| v.parse().ok()).unwrap_or(212_000);
+    let n: usize = std::env::var("THOXMAIL_CHANGES_BENCH_MESSAGES").ok().and_then(|v| v.parse().ok()).unwrap_or(212_000);
     let (s, account) = session(300, n, false);
     let time = |f: &dyn Fn() -> usize| {
         let start = Instant::now();

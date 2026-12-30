@@ -13,11 +13,11 @@
 //!
 //! Plain data, like [`crate::remote`]: the engine checks an address as text ([`check_address`])
 //! and says what a look at the web should ask ([`SubscriptionAsk`]); a host with sockets
-//! (`mailcraft-net`) does the asking and brings back a [`SubscriptionOutcome`], which the engine
+//! (`thoxmail-net`) does the asking and brings back a [`SubscriptionOutcome`], which the engine
 //! takes in (`sync.applySubscription`). All of it is hostile: it is somebody else's file.
 
-use mailcraft_time::Timestamp;
 use serde::{Deserialize, Serialize};
+use thoxmail_time::Timestamp;
 
 use crate::Id;
 
@@ -56,7 +56,7 @@ pub struct Subscription {
     pub etag: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub last_modified: String,
-    /// Which version of the reader of calendar documents read the copy (`mailcraft_ical::READER`);
+    /// Which version of the reader of calendar documents read the copy (`thoxmail_ical::READER`);
     /// 0 for one that didn't say.
     #[serde(skip_serializing_if = "crate::sync::is_zero_u32")]
     pub reader: u32,
@@ -258,7 +258,7 @@ impl AddressProblem {
             AddressProblem::TooLong => "That address is too long to be a calendar's.",
             AddressProblem::NotWeb => "A calendar's address starts with https:// or webcal://.",
             AddressProblem::Plain => {
-                "MailCraft reads calendars over an encrypted connection only: an address starting with http:// is refused. Try the same address with https://."
+                "ThoxMail reads calendars over an encrypted connection only: an address starting with http:// is refused. Try the same address with https://."
             }
             AddressProblem::UserInfo => "An address with a user name in it isn't taken: a calendar that needs a sign-in can't be subscribed to here.",
             AddressProblem::Malformed => "That doesn't look like a web address.",

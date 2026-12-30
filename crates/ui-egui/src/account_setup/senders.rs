@@ -8,8 +8,8 @@
 //! Send/Receive.
 
 use egui::{RichText, TextEdit, Ui};
-use mailcraft_model::{Account, Id, MAX_ADDRESS, MAX_NAME, MAX_SENDER_ADDRESSES, SenderAddress, SenderKind, SenderProblem, clean_sender_addresses};
 use serde_json::{Value, json};
+use thoxmail_model::{Account, Id, MAX_ADDRESS, MAX_NAME, MAX_SENDER_ADDRESSES, SenderAddress, SenderKind, SenderProblem, clean_sender_addresses};
 
 use super::{FIELD_MARGIN, caption, field_id};
 use crate::forms::kit::shown;
@@ -226,7 +226,7 @@ impl Senders {
         if self.rows.len() >= MAX_SENDER_ADDRESSES {
             ui.label(
                 RichText::new(fmt(
-                    tl!("MailCraft offers at most {n} of the addresses the server lists; any after them are left out."),
+                    tl!("ThoxMail offers at most {n} of the addresses the server lists; any after them are left out."),
                     &[("n", &MAX_SENDER_ADDRESSES.to_string())],
                 ))
                 .color(t.text_dim),

@@ -6,8 +6,8 @@
 
 use std::borrow::Cow;
 
-use mailcraft_model::Contact;
 use proptest::prelude::*;
+use thoxmail_model::Contact;
 
 use crate::lines::text_from_bytes;
 use crate::{mended, parse, parse_bytes};
@@ -273,7 +273,7 @@ proptest! {
         card.extend_from_slice(b"\r\nEND:VCARD\r\n");
         let whole = mended(&card);
         prop_assert!(std::str::from_utf8(&whole).is_ok());
-        prop_assert_eq!(&*whole, &*mailcraft_charset::fold::mended(&card));
+        prop_assert_eq!(&*whole, &*thoxmail_charset::fold::mended(&card));
     }
 
     #[test]

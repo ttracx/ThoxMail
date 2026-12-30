@@ -32,7 +32,7 @@ fn a_confirmed_legacy_alias_keeps_the_custom_domain_address() {
         assert_eq!(addresses(&h), [""]);
         assert!(h.state().tokens.is_empty());
         assert!(says(&h, "Only keep the address you typed if both addresses are aliases"));
-        if let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") {
+        if let Ok(dir) = std::env::var("THOXMAIL_SHOTS_DIR") {
             h.render().unwrap().save(std::path::Path::new(&dir).join(format!("legacy-alias-{theme}.png"))).unwrap();
         }
         click(&mut h, "Keep noor@example.org");
@@ -92,7 +92,7 @@ fn an_outlook_com_address_is_kept_when_microsoft_names_the_custom_domain_alias()
         assert_eq!(page(&h), Some(Page::SomeoneElse));
         assert!(says(&h, "already set up") && says(&h, "not noor@outlook.com"));
         assert!(says(&h, "Only keep the address you typed if both addresses are aliases"));
-        if let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") {
+        if let Ok(dir) = std::env::var("THOXMAIL_SHOTS_DIR") {
             h.render().unwrap().save(std::path::Path::new(&dir).join(format!("outlook-alias-{theme}.png"))).unwrap();
         }
         click(&mut h, "Keep noor@outlook.com");

@@ -5,8 +5,8 @@
 
 use egui::{Color32, Shape, vec2};
 use egui_kittest::kittest::Queryable;
-use mailcraft_model::{Account, AccountKind, FolderKind, Id, Message};
 use serde_json::json;
+use thoxmail_model::{Account, AccountKind, FolderKind, Id, Message};
 
 use crate::MailApp;
 use crate::dialogs::{Dialog, Question, confirmation};
@@ -54,7 +54,7 @@ fn only_a_question_that_deletes_for_good_has_the_red_button() {
     let kept = mail(app, bin);
     assert!(ask(app, "mail.delete", json!({"id": kept})).unwrap().permanent, "Delete in Deleted Items");
     for in_browser in [false, true] {
-        assert!(crate::data_removal::question(in_browser).permanent, "Remove MailCraft's Data, in the browser {in_browser}");
+        assert!(crate::data_removal::question(in_browser).permanent, "Remove ThoxMail's Data, in the browser {in_browser}");
     }
     // Not red: to Deleted Items, or not a deletion.
     let to_bin = ask(app, "folder.empty", json!({"id": clients})).unwrap();
@@ -215,7 +215,7 @@ fn emptying_deleted_items_says_which_standard_folders_with_mail_stay() {
     assert_eq!(text, "Everything in \"Deleted Items\" will be permanently deleted: 1 message, 1 folder. \"Archive\" and the mail in it stay.");
     // Another one that stays: one sentence each.
     let theirs = folder(app, bin, "Theirs");
-    app.session.mailbox.folder_mut(theirs).unwrap().server = Some(mailcraft_model::ServerFolder { well_known: true, ..Default::default() });
+    app.session.mailbox.folder_mut(theirs).unwrap().server = Some(thoxmail_model::ServerFolder { well_known: true, ..Default::default() });
     mail(app, theirs);
     let text = ask(app, "folder.empty", json!({"id": bin})).unwrap().text;
     assert!(text.ends_with("1 folder. \"Archive\" and the mail in it stay. \"Theirs\" and the mail in it stay."), "{text}");
@@ -226,11 +226,11 @@ fn emptying_deleted_items_says_which_standard_folders_with_mail_stay() {
     assert!(!ask(app, "folder.delete", json!({"id": clients})).unwrap().text.contains("stay"));
 }
 
-/// A shot of Empty Folder on Deleted Items with an Archive that stays, when `MAILCRAFT_SHOTS_DIR`
+/// A shot of Empty Folder on Deleted Items with an Archive that stays, when `THOXMAIL_SHOTS_DIR`
 /// says where (no command puts a standard folder there: a server's listing does).
 #[test]
 fn shots_of_emptying_with_a_folder_that_stays() {
-    let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") else { return };
+    let Ok(dir) = std::env::var("THOXMAIL_SHOTS_DIR") else { return };
     for theme in ["light", "dark"] {
         let mut w = window();
         w.state_mut().execute("ui.theme", json!({"value": theme})).unwrap();

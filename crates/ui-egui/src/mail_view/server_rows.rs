@@ -9,7 +9,7 @@
 use std::collections::HashSet;
 
 use egui::{Align2, Rect, Sense, Stroke, Ui, pos2, vec2};
-use mailcraft_model::{FlagStatus, Id, Importance};
+use thoxmail_model::{FlagStatus, Id, Importance};
 
 use super::{GROUP_H, GROUP_TEXT, LIST_TEXT, PREVIEW_TOP, ROW_INSET, SENDER_TEXT, SENDER_Y, SUBJECT_Y, TEXT_LEFT, TIME_GAP};
 use crate::server_search::Link;
@@ -51,7 +51,7 @@ fn lines(app: &MailApp, local: &HashSet<Id>) -> Vec<Line> {
         return Vec::new();
     }
     let search = &app.session.server_search;
-    let held = mailcraft_engine::cmd::search_server::is_current(&app.session);
+    let held = thoxmail_engine::cmd::search_server::is_current(&app.session);
     if !held || !search.asked() {
         return vec![Line::Link(link)];
     }
@@ -172,7 +172,7 @@ fn link_line(app: &mut MailApp, ui: &mut Ui, rect: Rect, link: Link) {
 fn result_row(app: &mut MailApp, ui: &mut Ui, index: usize, rect: Rect, shade: bool, in_columns: bool) {
     let t = Tokens::get(ui.ctx());
     let Some(r) = app.session.server_search.results.get(index).cloned() else { return };
-    let m = mailcraft_engine::cmd::search_server::as_message(r.account, r.folder, &r.found);
+    let m = thoxmail_engine::cmd::search_server::as_message(r.account, r.folder, &r.found);
     let resp = ui.interact(rect, ui.scope_id().with(("server_result", index)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
     app.hit.add("serverResult", index as u64, rect);
     let p = ui.painter();
@@ -217,7 +217,7 @@ fn result_row(app: &mut MailApp, ui: &mut Ui, index: usize, rect: Rect, shade: b
         }
         let lines = app.session.prefs.preview_lines;
         let preview_y = rect.min.y + PREVIEW_TOP + 7.0;
-        let when = mailcraft_engine::list::when(&m);
+        let when = thoxmail_engine::list::when(&m);
         // Whole date and time (#2868): the time under the date, where there is a line for it.
         let (date, time) = if compact || lines > 0 {
             crate::dates::list_date_split(&app.session, m.account, when)
@@ -252,7 +252,7 @@ fn result_row(app: &mut MailApp, ui: &mut Ui, index: usize, rect: Rect, shade: b
             Importance::Low => marker("lowImportance", t.icon),
             Importance::Normal => {}
         }
-        let who = m.from.shown_name(mailcraft_engine::columns::SHOWN_NAME);
+        let who = m.from.shown_name(thoxmail_engine::columns::SHOWN_NAME);
         let who_font = if unread { semibold(SENDER_TEXT) } else { regular(SENDER_TEXT) };
         paint_clipped(p, pos2(left, line1), (text_end.min(x - 4.0) - left).max(0.0), &who, who_font, t.text);
         // In a search of every mailbox the folder it is in, under the time (or before it, with no
@@ -284,7 +284,7 @@ fn result_row(app: &mut MailApp, ui: &mut Ui, index: usize, rect: Rect, shade: b
     // Read out as the row shows it, in columns or not: "(no subject)" for a message without one.
     let subject = if m.subject.trim().is_empty() { tl!("(no subject)") } else { m.subject.as_str() };
     resp.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::Role::Button, true, format!("{}, {subject}", m.from.shown_name(mailcraft_engine::columns::SHOWN_NAME)))
+        egui::WidgetInfo::labeled(egui::Role::Button, true, format!("{}, {subject}", m.from.shown_name(thoxmail_engine::columns::SHOWN_NAME)))
     });
     if resp.clicked() {
         app.open_server_result(index);

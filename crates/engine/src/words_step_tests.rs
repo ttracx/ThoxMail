@@ -6,7 +6,7 @@
 //! account that became an online archive. With a bench, ignored by `cargo test`:
 //!
 //! ```text
-//! cargo test --release -p mailcraft-engine words_step_bench -- --ignored --nocapture
+//! cargo test --release -p thoxmail-engine words_step_bench -- --ignored --nocapture
 //! ```
 //!
 //! Measured on 2026-12-18 (32 threads, release build), 212,000 messages, the index holding them
@@ -16,7 +16,7 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use mailcraft_model::{Account, Address, Body, Mailbox, Message};
+use thoxmail_model::{Account, Address, Body, Mailbox, Message};
 
 use super::tests::Temp;
 use super::*;
@@ -26,7 +26,7 @@ use super::*;
 fn mailbox(n: usize) -> (Mailbox, Id) {
     let mut mb = Mailbox::with_local_account("avery@mail.example", "Avery");
     let account = mb.add_account(Account { email: "kit@mail.example".into(), ..Default::default() });
-    let inbox = mb.folder_of_kind(account, mailcraft_model::FolderKind::Inbox).unwrap_or_default();
+    let inbox = mb.folder_of_kind(account, thoxmail_model::FolderKind::Inbox).unwrap_or_default();
     for i in 0..n {
         let m = Message {
             account,
@@ -65,7 +65,7 @@ fn the_index_follows_each_change_as_a_look_at_every_message_would() {
     let temp = Temp::new("step");
     let (mut mb, account) = mailbox(5_000);
     let mut words = opened(&temp, &mb);
-    let none = |m: &Message, _: &mut mailcraft_model::shown::ShownBudget<'_>| Some(m.body.text.clone());
+    let none = |m: &Message, _: &mut thoxmail_model::shown::ShownBudget<'_>| Some(m.body.text.clone());
     let first = words.in_step(&mb, &none);
     assert_eq!((first.read, first.removed, first.left), (0, 0, 0));
     as_a_look_at_every_message_leaves(&words, &mb, "at first");
@@ -78,7 +78,7 @@ fn the_index_follows_each_change_as_a_look_at_every_message_would() {
     assert_eq!((step.read, step.removed), (1, 0), "only the message changed is read");
     as_a_look_at_every_message_leaves(&words, &mb, "a message changed");
     // Mail that came, mail that went.
-    let inbox = mb.folder_of_kind(account, mailcraft_model::FolderKind::Inbox).unwrap();
+    let inbox = mb.folder_of_kind(account, thoxmail_model::FolderKind::Inbox).unwrap();
     for i in 0..20 {
         let m = Message { account, folder: inbox, subject: format!("New {i}"), ..Default::default() };
         mb.add_message(m).unwrap();
@@ -101,11 +101,11 @@ fn the_index_follows_each_change_as_a_look_at_every_message_would() {
 #[ignore]
 fn words_step_bench() {
     let temp = Temp::new("step-bench");
-    let n: usize = std::env::var("MAILCRAFT_WORDS_BENCH_MESSAGES").ok().and_then(|v| v.parse().ok()).unwrap_or(212_000);
+    let n: usize = std::env::var("THOXMAIL_WORDS_BENCH_MESSAGES").ok().and_then(|v| v.parse().ok()).unwrap_or(212_000);
     let (mut mb, _) = mailbox(n);
-    assert!(!mb.messages.is_empty(), "MAILCRAFT_WORDS_BENCH_MESSAGES gives no messages");
+    assert!(!mb.messages.is_empty(), "THOXMAIL_WORDS_BENCH_MESSAGES gives no messages");
     let mut words = opened(&temp, &mb);
-    let none = |m: &Message, _: &mut mailcraft_model::shown::ShownBudget<'_>| Some(m.body.text.clone());
+    let none = |m: &Message, _: &mut thoxmail_model::shown::ShownBudget<'_>| Some(m.body.text.clone());
     words.in_step(&mb, &none);
     let ms = |f: &mut dyn FnMut()| {
         let start = Instant::now();
@@ -139,7 +139,7 @@ fn words_step_bench() {
 fn a_message_the_background_writes_after_its_chunk_was_held_is_looked_at_again() {
     let temp = Temp::new("step-written");
     let (mb, _) = mailbox(3_000);
-    let none = |m: &Message, _: &mut mailcraft_model::shown::ShownBudget<'_>| Some(m.body.text.clone());
+    let none = |m: &Message, _: &mut thoxmail_model::shown::ShownBudget<'_>| Some(m.body.text.clone());
     let mut words = opened(&temp, &mb);
     words.in_step(&mb, &none);
     drop(words);
@@ -155,7 +155,7 @@ fn a_message_the_background_writes_after_its_chunk_was_held_is_looked_at_again()
     words.shared.building.store(true, Ordering::Relaxed);
     words.in_step(&mb, &none);
     words.shared.building.store(false, Ordering::Relaxed);
-    assert!(words.held.contains_key(&mailcraft_model::Messages::chunk_key(id)));
+    assert!(words.held.contains_key(&thoxmail_model::Messages::chunk_key(id)));
     // The background then writes what it had.
     build(&words.shared, &file, vec![Arc::new(had)], false);
     let step = words.in_step(&mb, &none);

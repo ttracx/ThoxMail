@@ -6,8 +6,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use mailcraft_time::{DateTime, Timestamp};
 use serde::{Deserialize, Serialize};
+use thoxmail_time::{DateTime, Timestamp};
 
 use crate::sync::ImapFetchKey;
 use crate::{AccountKind, FolderKind, Id, Mailbox, Message};
@@ -127,7 +127,7 @@ impl KeepOffline {
 }
 
 /// The largest IMAP message that is downloaded whole, as its server says its size; of a larger
-/// one only the header is, and a note takes the place of its text (`mailcraft-net`).
+/// one only the header is, and a note takes the place of its text (`thoxmail-net`).
 pub const MAX_IMAP_MESSAGE: u64 = 25 * 1024 * 1024;
 
 /// Which mail of a mailbox is within its **mail to keep offline** at one time, worked out once
@@ -360,8 +360,8 @@ mod tests {
         assert_eq!(KeepOffline::Days3.since(NOW), Some(NOW - 3 * 86_400));
         assert_eq!(KeepOffline::All.since(NOW), None);
         // 31 March 2026 12:00 UTC, a month back: 28 February.
-        let march = DateTime { date: mailcraft_time::Date::new(2026, 3, 31).unwrap(), hour: 12, minute: 0, second: 0 }.to_timestamp(0);
-        let feb = DateTime { date: mailcraft_time::Date::new(2026, 2, 28).unwrap(), hour: 12, minute: 0, second: 0 }.to_timestamp(0);
+        let march = DateTime { date: thoxmail_time::Date::new(2026, 3, 31).unwrap(), hour: 12, minute: 0, second: 0 }.to_timestamp(0);
+        let feb = DateTime { date: thoxmail_time::Date::new(2026, 2, 28).unwrap(), hour: 12, minute: 0, second: 0 }.to_timestamp(0);
         assert_eq!(KeepOffline::Month1.since(march), Some(feb));
         assert!(KeepOffline::Years10.since(NOW).unwrap() < KeepOffline::Years5.since(NOW).unwrap());
     }

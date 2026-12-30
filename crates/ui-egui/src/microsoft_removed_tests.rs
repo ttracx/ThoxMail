@@ -5,8 +5,8 @@
 //! Addresses are invented.
 
 use egui_kittest::kittest::Queryable as _;
-use mailcraft_model::sync::Tokens;
 use serde_json::{Value, json};
+use thoxmail_model::sync::Tokens;
 
 use super::{PERSONAL_PAGE, WORK_PAGE};
 use crate::MailApp;
@@ -101,7 +101,7 @@ fn a_personal_account_offers_its_app_permissions_page() {
 fn a_personal_directory_named_by_the_sign_in_is_believed_over_the_address() {
     let mut w = testing::window("view.mail");
     let id = add(&mut w, microsoft("someone@family.example"));
-    let tenant = mailcraft_model::Directory::PERSONAL_TENANT.to_string();
+    let tenant = thoxmail_model::Directory::PERSONAL_TENANT.to_string();
     w.state_mut().tokens.insert(id, Tokens { access: "a".into(), refresh: "r".into(), tenant, ..Default::default() });
     remove(&mut w, id);
     assert_eq!(page(w.state()), Some(PERSONAL_PAGE));
@@ -127,7 +127,7 @@ fn google_password_and_own_provider_accounts_say_nothing_of_microsoft() {
     let own = add(
         &mut w,
         json!({"email": "three@example.org", "incoming": {"host": "mail.example.org"}, "outgoing": {"host": "mail.example.org"},
-            "auth": "oauth2", "provider": "custom", "clientId": "mailcraft", "issuer": issuer,
+            "auth": "oauth2", "provider": "custom", "clientId": "thoxmail", "issuer": issuer,
             "authorizeUrl": format!("{issuer}/auth"), "tokenUrl": format!("{issuer}/token")}),
     );
     remove(&mut w, google);
@@ -282,7 +282,7 @@ fn a_later_removal_of_the_same_sign_in_updates_the_line_owed() {
     assert_eq!(addresses, vec!["alias@outlook.com", "owner@contoso.example"], "kept in order, not added again");
     // The same address as a work account is another identity: a line of its own.
     if let Some(oauth) = gone.oauth.as_mut() {
-        oauth.directory = mailcraft_model::Directory::Organisation;
+        oauth.directory = thoxmail_model::Directory::Organisation;
     }
     w.state_mut().note_microsoft_removed(&gone);
     let pages: Vec<_> = w.state().microsoft_removed.iter().map(|r| r.page).collect();
@@ -480,7 +480,7 @@ fn a_sign_in_seen_in_another_mailbox_says_nothing_of_this_ones_account() {
     if let Some(a) = other.accounts.iter_mut().find(|a| a.id == id)
         && let Some(oauth) = a.oauth.as_mut()
     {
-        oauth.directory = mailcraft_model::Directory::Organisation;
+        oauth.directory = thoxmail_model::Directory::Organisation;
     }
     app.session.replace_mailbox(other, None);
     app.drop_secrets_if_replaced();
@@ -532,7 +532,7 @@ fn a_work_account_can_be_signed_out_everywhere_after_a_question() {
     w.get_by_label_contains("Sign out everywhere").click();
     w.run_steps(3);
     let question = super::question(w.state()).unwrap();
-    assert!(question.text.contains("not only MailCraft") && question.text.contains("owner@contoso.example"));
+    assert!(question.text.contains("not only ThoxMail") && question.text.contains("owner@contoso.example"));
     assert!(asked.lock().unwrap().is_empty(), "nothing before the yes");
     w.state_mut().set_dialog(None);
     w.state_mut().end_microsoft_sessions().unwrap();

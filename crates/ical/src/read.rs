@@ -4,9 +4,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use mailcraft_model::zoned::{instant_at, own_zones, wall_at};
-use mailcraft_model::{Address, Attendee, Event, Importance, OnlineMeeting, OnlineProvider, Response, ResponseOptions, ShowAs, Task};
-use mailcraft_time::{Date, DateTime, Timestamp, Zone};
+use thoxmail_model::zoned::{instant_at, own_zones, wall_at};
+use thoxmail_model::{Address, Attendee, Event, Importance, OnlineMeeting, OnlineProvider, Response, ResponseOptions, ShowAs, Task};
+use thoxmail_time::{Date, DateTime, Timestamp, Zone};
 
 use crate::IcsFile;
 use crate::lines::{ContentLine, Lines, prefix};
@@ -51,7 +51,7 @@ type OffsetAt<'a> = &'a dyn Fn(Timestamp) -> i32;
 /// in the same text midnight UTC of the day. One that names no organizer's address has its series'
 /// organizer. A component that lacks its
 /// `END` is still read; an event without a `DTSTART` is skipped. An event whose `RRULE` the model
-/// can't hold comes with the part of it that it can ([`mailcraft_model::Recurrence::partly`]), else
+/// can't hold comes with the part of it that it can ([`thoxmail_model::Recurrence::partly`]), else
 /// without a rule, on the day it starts ([`Event::first_only`]).
 ///
 /// Work is bounded: at most 20 000 events and to-dos are read, 500 attendees and 5 000 excluded
@@ -837,8 +837,8 @@ impl TodoBuilder {
 
 #[cfg(test)]
 mod tests {
-    use mailcraft_model::{Freq, Recurrence};
-    use mailcraft_time::Weekday;
+    use thoxmail_model::{Freq, Recurrence};
+    use thoxmail_time::Weekday;
 
     use super::*;
 

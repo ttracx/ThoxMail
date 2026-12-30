@@ -8,10 +8,10 @@ use std::sync::{Arc, Mutex};
 
 use egui::Key;
 use egui_kittest::kittest::Queryable as _;
-use mailcraft_engine::Session;
-use mailcraft_model::remote::{RemoteEvent, RemoteProposal};
-use mailcraft_model::{Address, Attendee, Id, Importance};
 use serde_json::{Value, json};
+use thoxmail_engine::Session;
+use thoxmail_model::remote::{RemoteEvent, RemoteProposal};
+use thoxmail_model::{Address, Attendee, Id, Importance};
 
 use super::*;
 use crate::Services;
@@ -50,7 +50,7 @@ fn planning() -> RemoteEvent {
 /// The sample mailbox with an account whose server (the stand-in) has `events`, brought down,
 /// in the whole window.
 fn served(events: Vec<RemoteEvent>) -> (Harness, Arc<Mutex<Server>>) {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     let server = serve(&mut app);
     microsoft_account(&mut app);
@@ -122,7 +122,7 @@ fn dialog(harness: &Harness) -> Option<&'static str> {
     harness.state().dialog.as_ref().map(|d| d.name())
 }
 
-fn named(harness: &Harness, title: &str) -> mailcraft_model::Event {
+fn named(harness: &Harness, title: &str) -> thoxmail_model::Event {
     let found = harness.state().session.mailbox.events.values().find(|e| e.title == title);
     found.map(|e| (**e).clone()).unwrap_or_else(|| panic!("no event called {title}"))
 }
@@ -293,9 +293,9 @@ fn on_a_calendar_server(harness: &mut Harness, event: Id) -> Id {
     let (calendar, account) = mailbox.event(event).map(|e| (e.calendar, e.origin.account)).unwrap();
     let href = "https://dav.example.org/cal/ada/work/";
     let have = mailbox.calendars.iter_mut().find(|c| c.id == calendar).unwrap();
-    (have.origin.id, have.rights) = (href.into(), mailcraft_model::Rights::Read);
-    let collection = mailcraft_model::DavCollectionState { href: href.into(), read_only: false, ..Default::default() };
-    mailbox.account_mut(account).unwrap().dav = Some(mailcraft_model::DavServer { collections: vec![collection], ..Default::default() });
+    (have.origin.id, have.rights) = (href.into(), thoxmail_model::Rights::Read);
+    let collection = thoxmail_model::DavCollectionState { href: href.into(), read_only: false, ..Default::default() };
+    mailbox.account_mut(account).unwrap().dav = Some(thoxmail_model::DavServer { collections: vec![collection], ..Default::default() });
     calendar
 }
 
@@ -308,7 +308,7 @@ fn a_change_a_calendar_server_cannot_take_is_refused_before_anything_is_asked() 
     let calendar = on_a_calendar_server(&mut harness, board);
     let local = harness.state().session.mailbox.events.values().find(|e| e.title.starts_with("Design review")).map(|e| e.id).unwrap();
     harness.state_mut().session.mailbox.event_mut(local).unwrap().attendees = vec![invite("Cy", "cy@example.org")];
-    let weekly = mailcraft_model::Recurrence::default();
+    let weekly = thoxmail_model::Recurrence::default();
     harness.state_mut().session.mailbox.event_mut(planning).unwrap().recurrence = Some(weekly);
     let day = harness.state().session.mailbox.event(planning).unwrap().start.date;
     let (start, to) = ("2026-10-21T10:00", json!("bo@example.org"));
@@ -356,7 +356,7 @@ fn deleting_a_calendar_servers_series_asks_which_while_changes_go_up() {
     app.session.switch_dav(None);
     app.session.mailbox.accounts.iter_mut().filter_map(|a| a.dav.as_mut()).for_each(|d| d.send_calendars = Some(true));
     let event = app.session.mailbox.event_mut(planning).unwrap();
-    (event.attendees, event.recurrence) = (Vec::new(), Some(mailcraft_model::Recurrence::default()));
+    (event.attendees, event.recurrence) = (Vec::new(), Some(thoxmail_model::Recurrence::default()));
     let day = event.start.date;
     (app.session.sel.event, app.session.sel.event_day) = (Some(planning), Some(day));
     let said = app.run("calendar.delete", json!({"id": planning}));
@@ -394,17 +394,17 @@ fn one_occurrence_with_a_calendar_that_is_only_read_is_still_asked_about() {
     let calendar = on_a_calendar_server(&mut harness, board);
     let mailbox = &mut harness.state_mut().session.mailbox;
     // The meetings are in another calendar of the account, which can be changed.
-    let own = mailcraft_model::Calendar { id: mailbox.alloc_id(), name: "Mine".into(), visible: true, ..mailbox.calendar(calendar).unwrap().clone() };
-    let own = mailcraft_model::Calendar {
-        origin: mailcraft_model::Origin { id: "mine".into(), ..own.origin.clone() },
-        rights: mailcraft_model::Rights::Edit,
+    let own = thoxmail_model::Calendar { id: mailbox.alloc_id(), name: "Mine".into(), visible: true, ..mailbox.calendar(calendar).unwrap().clone() };
+    let own = thoxmail_model::Calendar {
+        origin: thoxmail_model::Origin { id: "mine".into(), ..own.origin.clone() },
+        rights: thoxmail_model::Rights::Edit,
         ..own
     };
     let mine = own.id;
     mailbox.calendars.push(own);
     for id in [board, planning] {
         let event = mailbox.event_mut(id).unwrap();
-        (event.calendar, event.recurrence) = (mine, Some(mailcraft_model::Recurrence::default()));
+        (event.calendar, event.recurrence) = (mine, Some(thoxmail_model::Recurrence::default()));
     }
     for (id, asks) in [(board, "Change Your Copy of This Meeting?"), (planning, "Change This Meeting?")] {
         let app = harness.state_mut();
@@ -442,7 +442,7 @@ fn another_time_is_not_offered_for_a_calendar_servers_meeting() {
         let home = crate::ribbon::describe_tab(harness.state(), "Home");
         home.groups.iter().flat_map(|g| &g.items).any(|item| item.command.as_ref().is_some_and(|(id, _)| *id == "calendar.propose"))
     };
-    harness.state_mut().session.view.module = mailcraft_engine::Module::Calendar;
+    harness.state_mut().session.view.module = thoxmail_engine::Module::Calendar;
     harness.state_mut().execute("calendar.select", json!({"id": board})).unwrap();
     assert!(offered(&harness));
     on_a_calendar_server(&mut harness, board);
@@ -475,7 +475,7 @@ fn a_jmap_accounts_meeting_is_said_to_go_as_mail_and_does() {
     let budget = id_of(&harness, "Budget review");
     let mailbox = &mut harness.state_mut().session.mailbox;
     let account = mailbox.event(budget).map(|e| e.origin.account).unwrap();
-    mailbox.account_mut(account).unwrap().kind = mailcraft_model::AccountKind::Jmap;
+    mailbox.account_mut(account).unwrap().kind = thoxmail_model::AccountKind::Jmap;
     harness.state_mut().execute("calendar.select", json!({"id": budget})).unwrap();
     harness.state_mut().run("calendar.forward", json!({"id": budget})).unwrap();
     harness.run_steps(4);
@@ -652,7 +652,7 @@ fn the_window_bar_sets_importance_response_options_and_teams() {
         // hold in its place is no link, and Join says so instead of opening anything.
         let id = launch.id;
         if let Ok(event) = harness.state_mut().session.mailbox.event_mut(id) {
-            event.online = Some(mailcraft_model::OnlineMeeting { join_url: "javascript:alert(1)".into(), ..Default::default() });
+            event.online = Some(thoxmail_model::OnlineMeeting { join_url: "javascript:alert(1)".into(), ..Default::default() });
         }
         assert!(harness.state_mut().execute("ui.joinMeeting", json!({"event": id})).is_err());
     }
@@ -670,9 +670,9 @@ fn right_click(harness: &mut Harness, pos: egui::Pos2) {
 
 #[test]
 fn the_menu_of_an_item_offers_what_can_be_done_with_a_meeting() {
-    use mailcraft_model::remote::{CalendarsDownload, RemoteCalendar};
+    use thoxmail_model::remote::{CalendarsDownload, RemoteCalendar};
     let link = "https://teams.example.org/l/meetup-join/g-1";
-    let online = mailcraft_model::OnlineMeeting { join_url: link.into(), ..Default::default() };
+    let online = thoxmail_model::OnlineMeeting { join_url: link.into(), ..Default::default() };
     let (mut harness, server) = served(vec![RemoteEvent { online: Some(online), ..board() }, event("e-1", "Physio", NOW + 18 * HOUR)]);
     // The account's server has a second calendar.
     let account = harness.state().session.mailbox.accounts.iter().find(|a| a.email == "avery@mail.example").map(|a| a.id).unwrap();
@@ -686,7 +686,7 @@ fn the_menu_of_an_item_offers_what_can_be_done_with_a_meeting() {
         ],
         ..Default::default()
     };
-    mailcraft_engine::cmd::remote::apply_calendars(&mut harness.state_mut().session, &list).unwrap();
+    thoxmail_engine::cmd::remote::apply_calendars(&mut harness.state_mut().session, &list).unwrap();
     harness.state_mut().execute("view.calendar", json!({})).unwrap();
     harness.state_mut().execute("view.week", json!({})).unwrap();
     harness.run_steps(8);

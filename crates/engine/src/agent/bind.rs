@@ -28,9 +28,9 @@ use std::collections::{HashMap, HashSet};
 use std::hash::{BuildHasher, Hash, Hasher, RandomState};
 use std::sync::Arc;
 
-use mailcraft_model::{Id, Message, Rule};
-use mailcraft_time::Date;
 use serde_json::Value;
+use thoxmail_model::{Id, Message, Rule};
+use thoxmail_time::Date;
 
 use crate::cmd::calendar::Part;
 use crate::{Compose, Selection, Session, ViewState, p};
@@ -290,7 +290,7 @@ struct Held {
     /// what the question was about.
     as_shown: AsShown,
     /// And the zone the rules read the days mail came by ([`Session::zone`]).
-    zone: mailcraft_time::Zone,
+    zone: thoxmail_time::Zone,
     /// And the rules for its account, in the order they run, in what they read and do: one
     /// rewritten, switched on or off or moved meanwhile (a category renamed rewrites them,
     /// unasked) may take other mail.
@@ -299,7 +299,7 @@ struct Held {
 
 /// Messages as a question showed them, held as they were (the same in memory while nothing
 /// changes them). What only a server changes (what it last said, its stamps, a read mark) is no
-/// change to the rules ([`mailcraft_model::Mailbox::rules_read_alike`]).
+/// change to the rules ([`thoxmail_model::Mailbox::rules_read_alike`]).
 #[derive(Clone, Default, PartialEq, Eq)]
 struct AsShown(HashMap<Id, Arc<Message>>);
 
@@ -805,7 +805,7 @@ fn legacy_state(keys: &RandomState, s: &Session, id: &str, params: &Value, plann
 /// contacts server's homes, user name, trusted certificate and password flag among them). A
 /// colour, a name, a signature or how much mail is kept offline routes nothing, and hashing the
 /// account whole would retract the owner's yes for an edit that never reached a server.
-fn routing(out: &mut Digest, account: &mailcraft_model::Account) -> Option<()> {
+fn routing(out: &mut Digest, account: &thoxmail_model::Account) -> Option<()> {
     written(out, &account.id)?;
     written(out, &account.email)?;
     written(out, &account.kind)?;

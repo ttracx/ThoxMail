@@ -5,8 +5,8 @@
 
 use std::sync::atomic::AtomicBool;
 
-use mailcraft_model::FolderKind;
-use mailcraft_model::sync::{ZimbraFetchRequest, ZimbraMailRequest, ZimbraMailResult};
+use thoxmail_model::FolderKind;
+use thoxmail_model::sync::{ZimbraFetchRequest, ZimbraMailRequest, ZimbraMailResult};
 
 use crate::http::Secret;
 use crate::standin::{PASSWORD, StandIn, TOKEN, USER, block_on};
@@ -103,7 +103,7 @@ fn a_first_read_lists_the_folders_of_mail_and_reads_each_from_its_start() {
     assert_eq!((m.subject.as_str(), m.from.email.as_str(), m.server.folder.as_str()), ("Second", "bob@example.org", "2"));
     assert_eq!(
         (m.server.read, m.server.flag, m.message_id.as_str()),
-        (Some(true), mailcraft_model::FlagStatus::Flagged, format!("{second}@example.org").as_str())
+        (Some(true), thoxmail_model::FlagStatus::Flagged, format!("{second}@example.org").as_str())
     );
     assert!(!inbox.iter().flat_map(|p| &p.messages).any(|m| m.subject == "A chat"));
     // Every page went on from the token the run asked from, and the password went once.
@@ -342,7 +342,7 @@ fn what_is_to_go_up_is_refused_not_passed_over() {
     // must say so and move no token, not read mail down over what it left unsent. (Refused before
     // the server is asked anything: the wrong password is never tried.)
     let up = [
-        ZimbraMailRequest { messages: vec![mailcraft_model::sync::MessageChange::Delete { id: "257".into() }], ..request("") },
+        ZimbraMailRequest { messages: vec![thoxmail_model::sync::MessageChange::Delete { id: "257".into() }], ..request("") },
         ZimbraMailRequest { drafts: vec![Default::default()], ..request("") },
         ZimbraMailRequest { sends: vec![Default::default()], ..request("") },
     ];
@@ -522,7 +522,7 @@ fn a_folder_left_half_read_starts_over_without_a_token() {
     // A cursor made under a token the request can't name answers for nothing: what changed
     // before it is no longer covered by a delta, so the folder is read from its start again.
     let mut req = request("");
-    req.resume = vec![mailcraft_model::sync::ZimbraResume { folder: "2".into(), cursor: newer.to_string(), sort }];
+    req.resume = vec![thoxmail_model::sync::ZimbraResume { folder: "2".into(), cursor: newer.to_string(), sort }];
     let all = whole(&run(&server, &req, PASSWORD));
     assert_eq!(all.errors, Vec::<String>::new());
     let folder = all.pages.iter().filter(|p| p.folder == "2").collect::<Vec<_>>();
@@ -541,7 +541,7 @@ fn a_half_read_folder_with_no_cursor_is_read_from_its_start_though_nothing_chang
     // Nothing changes on the server; the folder is asked for with no place to go on from (what
     // the engine asks when the place it had kept is none).
     let mut req = request(&token);
-    req.resume = vec![mailcraft_model::sync::ZimbraResume { folder: "2".into(), ..Default::default() }];
+    req.resume = vec![thoxmail_model::sync::ZimbraResume { folder: "2".into(), ..Default::default() }];
     let all = whole(&run(&server, &req, PASSWORD));
     assert_eq!(all.errors, Vec::<String>::new());
     assert!(all.whole && !all.token.is_empty());
@@ -564,7 +564,7 @@ fn a_run_on_a_token_finishes_a_folder_left_half_read() {
     let token = whole(&run(&server, &request(""), PASSWORD)).token;
     server.deliver(2, "Fresh", "");
     let mut req = request(&token);
-    req.resume = vec![mailcraft_model::sync::ZimbraResume { folder: "2".into(), cursor: newer.to_string(), sort }];
+    req.resume = vec![thoxmail_model::sync::ZimbraResume { folder: "2".into(), cursor: newer.to_string(), sort }];
     let all = whole(&run(&server, &req, PASSWORD));
     assert_eq!(all.errors, Vec::<String>::new());
     let folder = all.pages.iter().filter(|p| p.folder == "2").collect::<Vec<_>>();
@@ -1034,7 +1034,7 @@ fn resumed_folders_are_checked_against_the_latest_complete_listing() {
     server.change(moved, |item| item.folder = new);
     let mut request = request(&token);
     let old_id = old.to_string();
-    request.resume.push(mailcraft_model::sync::ZimbraResume { folder: old_id.clone(), cursor: String::new(), sort: 0 });
+    request.resume.push(thoxmail_model::sync::ZimbraResume { folder: old_id.clone(), cursor: String::new(), sort: 0 });
     let all = whole(&run(&server, &request, PASSWORD));
     assert!(all.errors.is_empty() && all.whole);
     assert!(all.pages.iter().all(|page| page.folder != old_id));
@@ -1166,8 +1166,8 @@ fn resumed_folders_stop_at_the_first_that_reaches_the_cap_again() {
     let token = whole(&run(&server, &request(""), PASSWORD)).token;
     let mut req = request(&token);
     req.resume = vec![
-        mailcraft_model::sync::ZimbraResume { folder: "2".into(), ..Default::default() },
-        mailcraft_model::sync::ZimbraResume { folder: projects.to_string(), ..Default::default() },
+        thoxmail_model::sync::ZimbraResume { folder: "2".into(), ..Default::default() },
+        thoxmail_model::sync::ZimbraResume { folder: projects.to_string(), ..Default::default() },
     ];
     let all = whole(&run(&server, &req, PASSWORD));
     assert_eq!(all.errors, Vec::<String>::new());
@@ -1182,11 +1182,11 @@ fn resumed_folders_stop_at_the_first_that_reaches_the_cap_again() {
 /// is left out; a page with none is one piece still.
 #[test]
 fn a_deltas_messages_are_split_by_bytes_in_order() {
-    use mailcraft_model::sync::{GraphMessage, MAX_ZIMBRA_PIECE_BYTES, zimbra_message_bytes};
+    use thoxmail_model::sync::{GraphMessage, MAX_ZIMBRA_PIECE_BYTES, zimbra_message_bytes};
     let message = |n: usize| {
         let mut m = GraphMessage::default();
         m.server.id = n.to_string();
-        m.to = vec![mailcraft_model::Address { name: "n".repeat(8 * 1024), email: "e".repeat(8 * 1024) }; 1000];
+        m.to = vec![thoxmail_model::Address { name: "n".repeat(8 * 1024), email: "e".repeat(8 * 1024) }; 1000];
         m
     };
     let parts = crate::run::by_bytes((0..10).map(message).collect());

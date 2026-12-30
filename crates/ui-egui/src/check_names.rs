@@ -17,10 +17,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use egui::Ui;
-use mailcraft_engine::cmd::ews_mail::ews_resolve_request;
-use mailcraft_model::Id;
-use mailcraft_model::sync::{EwsResolveRequest, EwsResolveResult, MAX_CHECK_NAMES, MAX_RESOLVE_TEXT, one_line};
 use serde_json::{Map, Value, json};
+use thoxmail_engine::cmd::ews_mail::ews_resolve_request;
+use thoxmail_model::Id;
+use thoxmail_model::sync::{EwsResolveRequest, EwsResolveResult, MAX_CHECK_NAMES, MAX_RESOLVE_TEXT, one_line};
 
 use crate::MailApp;
 use crate::dialogs::{Dialog, buttons};
@@ -36,7 +36,7 @@ const MAX_ROWS: usize = 100;
 pub struct EwsResolveJob {
     pub request: EwsResolveRequest,
     /// As for a run ([`crate::ews_mail::EwsJob::secret`]).
-    pub secret: mailcraft_model::secret::Secret,
+    pub secret: thoxmail_model::secret::Secret,
     /// Set when the answer is no longer wanted: it stops before its next request.
     pub cancel: Arc<AtomicBool>,
 }

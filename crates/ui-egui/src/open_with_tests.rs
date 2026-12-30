@@ -10,8 +10,8 @@ use std::sync::{Arc, Mutex};
 
 use egui::{PointerButton, accesskit::Role};
 use egui_kittest::kittest::{NodeT, Queryable};
-use mailcraft_model::Attachment;
 use serde_json::json;
+use thoxmail_model::Attachment;
 
 use crate::people_view::testing::{self, Window, click};
 use crate::reading::attachment_key;
@@ -111,7 +111,7 @@ fn where_the_system_has_no_window_for_it_nothing_is_opened_and_the_owner_is_told
     let app = h.state_mut();
     let why = app.run("mail.openAttachmentWith", json!({"id": A, "index": 0})).unwrap_err();
     assert!(why.contains("no window"), "{why}");
-    let why = app.run("ui.openPicture", json!({"data": mailcraft_engine::cmd::base64_encode(&png()), "with": true})).unwrap_err();
+    let why = app.run("ui.openPicture", json!({"data": thoxmail_engine::cmd::base64_encode(&png()), "with": true})).unwrap_err();
     assert!(why.contains("no window"), "{why}");
     assert!(seen(&plain).is_empty(), "the default program is not started instead");
 }
@@ -120,13 +120,13 @@ fn where_the_system_has_no_window_for_it_nothing_is_opened_and_the_owner_is_told
 fn a_picture_is_opened_as_a_picture_by_its_own_bytes() {
     let (mut h, plain, picked) = window(&["notes.pdf"], true);
     let app = h.state_mut();
-    let data = mailcraft_engine::cmd::base64_encode(&png());
+    let data = thoxmail_engine::cmd::base64_encode(&png());
     app.run("ui.openPicture", json!({"data": &data})).unwrap();
     assert_eq!(seen(&plain), vec![("picture.png".to_string(), png())]);
     app.run("ui.openPicture", json!({"data": &data, "with": true})).unwrap();
     assert_eq!(seen(&picked), vec![("picture.png".to_string(), png())]);
     // Bytes that are not a picture are refused, whatever the owner asked for.
-    let junk = mailcraft_engine::cmd::base64_encode(b"MZ\x90\x00 a program");
+    let junk = thoxmail_engine::cmd::base64_encode(b"MZ\x90\x00 a program");
     assert!(app.run("ui.openPicture", json!({"data": junk})).is_err());
     assert!(app.run("ui.openPicture", json!({"data": "not base64!"})).is_err());
     assert!(app.run("ui.openPicture", json!({})).is_err());
@@ -136,7 +136,7 @@ fn a_picture_is_opened_as_a_picture_by_its_own_bytes() {
 #[test]
 fn no_agent_can_ask_for_any_of_it() {
     for id in ["mail.openAttachmentWith", "ui.openPicture"] {
-        assert_eq!(mailcraft_engine::agent::access(id), Some(mailcraft_engine::agent::Access::Never), "{id}");
+        assert_eq!(thoxmail_engine::agent::access(id), Some(thoxmail_engine::agent::Access::Never), "{id}");
     }
 }
 
@@ -159,7 +159,7 @@ fn the_question_about_a_file_keeps_the_message_it_was_asked_about() {
 fn encrypted(h: &mut Window) -> u64 {
     let bytes = b"From: alice@smime.example\r\nTo: bob@smime.example\r\nSubject: Vault\r\nMIME-Version: 1.0\r\nContent-Type: application/pkcs7-mime; smime-type=enveloped-data; name=smime.p7m\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=smime.p7m\r\n\r\nMA8GCSqGSIb3DQEHA6ACMAA=\r\n";
     let app = h.state_mut();
-    let mut m = mailcraft_mime_model::parse_fetched(bytes);
+    let mut m = thoxmail_mime_model::parse_fetched(bytes);
     m.folder = app.session.mailbox.inbox().unwrap();
     app.session.mailbox.add_message(m).unwrap()
 }
@@ -172,7 +172,7 @@ fn a_picture_of_an_encrypted_message_is_asked_about_first() {
     let (mut h, plain, picked) = window(&["notes.pdf"], true);
     let id = encrypted(&mut h);
     let app = h.state_mut();
-    let data = mailcraft_engine::cmd::base64_encode(&png());
+    let data = thoxmail_engine::cmd::base64_encode(&png());
     for with in [false, true] {
         let p = json!({"id": id, "data": &data, "with": with});
         let ask = crate::dialogs::confirmation(app, crate::attachment_open::OPEN_PICTURE, &p).expect("asked first");

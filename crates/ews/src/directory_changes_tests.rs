@@ -9,7 +9,7 @@ use std::future::Future;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
-use mailcraft_model::sync::{EwsCalendarState, EwsDirectoryRequest, EwsDirectoryResult, EwsFolderState};
+use thoxmail_model::sync::{EwsCalendarState, EwsDirectoryRequest, EwsDirectoryResult, EwsFolderState};
 
 use super::*;
 
@@ -240,7 +240,7 @@ fn a_place_the_server_wont_answer_from_is_not_asked_from_again() {
 }
 
 /// What is asked for of a contact, by the reader that asks for it. When this fails, what a contact
-/// is read as has changed: raise [`mailcraft_model::contact_sync::EWS_CONTACT_READER`] with it (for
+/// is read as has changed: raise [`thoxmail_model::contact_sync::EWS_CONTACT_READER`] with it (for
 /// a change in how an answer is read or merged too, which this can't see), or a contacts folder
 /// nothing changes in keeps what the reader before made of it (#3027 review).
 #[test]
@@ -251,5 +251,5 @@ fn another_field_asked_for_of_a_contact_is_another_reader() {
     let of_reader_1 = "item:Body item:Categories item:LastModifiedTime contacts:DisplayName contacts:GivenName contacts:MiddleName \
         contacts:Surname contacts:Nickname contacts:CompanyName contacts:JobTitle contacts:Department contacts:EmailAddresses \
         contacts:PhoneNumbers contacts:PhysicalAddresses contacts:Birthday contacts:BusinessHomePage";
-    assert_eq!((mailcraft_model::contact_sync::EWS_CONTACT_READER, fields.join(" ")), (1, of_reader_1.to_owned()));
+    assert_eq!((thoxmail_model::contact_sync::EWS_CONTACT_READER, fields.join(" ")), (1, of_reader_1.to_owned()));
 }

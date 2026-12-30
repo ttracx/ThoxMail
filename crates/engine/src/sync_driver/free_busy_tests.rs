@@ -3,11 +3,11 @@
 
 use std::collections::HashSet;
 
-use mailcraft_i18n::Lang;
-use mailcraft_model::remote::{BusyTime, FreeBusy, PersonSchedule};
-use mailcraft_model::{AccountKind, Directory, Id, ShowAs};
-use mailcraft_time::Date;
 use serde_json::json;
+use thoxmail_i18n::Lang;
+use thoxmail_model::remote::{BusyTime, FreeBusy, PersonSchedule};
+use thoxmail_model::{AccountKind, Directory, Id, ShowAs};
+use thoxmail_time::Date;
 
 use super::free_busy::*;
 use super::{Busy, Start};
@@ -92,7 +92,7 @@ fn nothing_is_asked_while_something_goes_first_and_nobody_with_an_address_is_nob
     assert!(ask.is_none());
     let crowd: Vec<String> = (0..400).map(|n| format!("p{n}@lumen.example")).collect();
     let (_, ask) = s.free_busy_look(calendar, &crowd, day(), &facts(None), 0.0);
-    assert_eq!(ask.unwrap().key.people.len(), mailcraft_model::remote::MAX_SCHEDULES, "no more than one question carries");
+    assert_eq!(ask.unwrap().key.people.len(), thoxmail_model::remote::MAX_SCHEDULES, "no more than one question carries");
 }
 
 #[test]

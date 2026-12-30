@@ -3,7 +3,7 @@
 //! A contact's picture on a card: read from every version's form when its bytes are a picture
 //! within the cap, never fetched, written back as itself.
 
-use mailcraft_model::{Contact, ContactPicture};
+use thoxmail_model::{Contact, ContactPicture};
 
 use crate::{parse, write};
 
@@ -11,7 +11,7 @@ const PNG: &[u8] = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x06\0
 const JPEG: &[u8] = b"\xff\xd8\xff\xe0\0\x10JFIF\0\x01\x01\0\0\x01\0\x01\0\0";
 
 fn b64(bytes: &[u8]) -> String {
-    mailcraft_charset::base64::STANDARD.encode(bytes)
+    thoxmail_charset::base64::STANDARD.encode(bytes)
 }
 
 /// The one contact of a card of `properties` in `version`.

@@ -8,10 +8,10 @@
 
 #![no_main]
 
-use mailcraft_model::Security;
+use thoxmail_model::Security;
 
 libfuzzer_sys::fuzz_target!(|data: &[u8]| {
-    let Some((incoming, outgoing, username)) = mailcraft_net::read_autoconfig_for_fuzzing(data, "example.org") else { return };
+    let Some((incoming, outgoing, username)) = thoxmail_net::read_autoconfig_for_fuzzing(data, "example.org") else { return };
     assert!(incoming.is_some() || outgoing.is_some());
     for server in incoming.iter().chain(&outgoing) {
         assert!(!server.host.is_empty() && server.host.len() <= 253, "{}", server.host);

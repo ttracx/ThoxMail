@@ -10,11 +10,11 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, mpsc};
 
-use mailcraft_engine::Session;
-use mailcraft_engine::cmd::ews_mail::apply_ews_mail;
-use mailcraft_model::sync::{EwsFolderDeltas, EwsMailResult, EwsMessagePage, GraphFolder, GraphMessage, ServerMessage};
-use mailcraft_model::{Address, FolderKind, Id, Mailbox};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_engine::cmd::ews_mail::apply_ews_mail;
+use thoxmail_model::sync::{EwsFolderDeltas, EwsMailResult, EwsMessagePage, GraphFolder, GraphMessage, ServerMessage};
+use thoxmail_model::{Address, FolderKind, Id, Mailbox};
 
 use crate::{MailApp, Services};
 
@@ -28,15 +28,15 @@ type Pipes = Arc<Mutex<HashMap<Id, mpsc::Sender<EwsMailResult>>>>;
 #[derive(Clone, Default)]
 struct Saver(Arc<Mutex<Vec<(std::path::PathBuf, u64)>>>);
 
-impl mailcraft_engine::io::BackgroundSave for Saver {
+impl thoxmail_engine::io::BackgroundSave for Saver {
     fn follow(&self, _: &std::path::Path) {}
     fn submit(&self, path: &std::path::Path, _: &Mailbox, rev: u64) {
         self.0.lock().unwrap().push((path.to_path_buf(), rev));
     }
-    fn reports(&self) -> Vec<mailcraft_engine::io::SaveReport> {
+    fn reports(&self) -> Vec<thoxmail_engine::io::SaveReport> {
         std::mem::take(&mut *self.0.lock().unwrap())
             .into_iter()
-            .map(|(path, rev)| mailcraft_engine::io::SaveReport { path, rev, result: Ok(()) })
+            .map(|(path, rev)| thoxmail_engine::io::SaveReport { path, rev, result: Ok(()) })
             .collect()
     }
     fn flush(&self) {}
@@ -105,7 +105,7 @@ fn three_accounts() -> (MailApp, Jobs, Pipes, [Id; 3]) {
     let third = account(&mut a, "cy@example.org", "M3");
     // The mailbox is kept by the background saver: a run that sends waits for its marks.
     a.services.saver = Some(Box::new(Saver::default()));
-    a.session.path = Some(std::path::PathBuf::from("kept.mailcraft"));
+    a.session.path = Some(std::path::PathBuf::from("kept.thoxmail"));
     a.autosave = true;
     (a, jobs, pipes, [first, second, third])
 }

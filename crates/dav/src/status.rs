@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! What a response's status means to a DAV client (RFC 4918, 4791, 6578, 9110 §13/§15).
 
-use mailcraft_model::provider::is_icloud_dav;
+use thoxmail_model::provider::is_icloud_dav;
 
 use crate::answer::{AnswerError, Multistatus};
 use crate::href::Origin;
@@ -153,10 +153,10 @@ pub fn basic_may_answer(response: &HttpResponse, origin: &Origin) -> bool {
     challenges(response).iter().any(|scheme| scheme == "basic" || (icloud && scheme == "x-mobileme-authtoken"))
 }
 
-/// Most compliance classes read from a response's `DAV` headers: the cap `mailcraft_net` keeps them
+/// Most compliance classes read from a response's `DAV` headers: the cap `thoxmail_net` keeps them
 /// at, so that a class it kept is a class that is read.
-// Must match `MAX_DAV` in `mailcraft_net::http` (64) and its 96-character class cap: a test in
-// `mailcraft_net` (`dav_tests`) holds the two together.
+// Must match `MAX_DAV` in `thoxmail_net::http` (64) and its 96-character class cap: a test in
+// `thoxmail_net` (`dav_tests`) holds the two together.
 pub const MAX_DAV_CLASSES: usize = 64;
 
 /// The compliance classes a `DAV` header names (RFC 4918 §10.1), lower-cased: the comma-separated

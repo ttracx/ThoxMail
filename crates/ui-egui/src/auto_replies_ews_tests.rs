@@ -9,10 +9,10 @@ use std::collections::VecDeque;
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
-use mailcraft_model::Id;
-use mailcraft_model::auto_replies::{AutoReplies, AutoReplyStatus, EwsAutoRepliesRequest, ExternalAudience};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::Id;
+use thoxmail_model::auto_replies::{AutoReplies, AutoReplyStatus, EwsAutoRepliesRequest, ExternalAudience};
 
 use egui_kittest::kittest::Queryable as _;
 
@@ -27,7 +27,7 @@ type Jobs = Arc<Mutex<Vec<(EwsAutoRepliesRequest, String)>>>;
 type Answers = Arc<Mutex<VecDeque<AutoRepliesResult>>>;
 
 fn window() -> (MailApp, Id, Answers, Jobs) {
-    let mut app = MailApp::new(Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_model::Mailbox::with_local_account("", ""), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(true);
     let added = app.execute("account.add", json!({"email": OWNER, "kind": "exchange", "ews": {"url": URL, "username": "CORP\\ada"}})).unwrap();
@@ -144,7 +144,7 @@ fn the_organisation_s_no_is_said() {
     });
     app.execute("account.setAutomaticReplies", json!({"account": owner, "status": "disabled"})).unwrap();
     app.poll_auto_replies();
-    assert!(said(&app).contains("your organisation doesn't let MailCraft change them"), "{}", said(&app));
+    assert!(said(&app).contains("your organisation doesn't let ThoxMail change them"), "{}", said(&app));
 }
 
 #[test]

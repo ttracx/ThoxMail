@@ -12,8 +12,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use egui::ViewportId;
-use mailcraft_engine::Session;
 use serde_json::{Value, json};
+use thoxmail_engine::Session;
 
 use super::super::{CLIP_ID, Clip};
 use crate::{MailApp, Services};
@@ -37,7 +37,7 @@ fn clipboard(ctx: &egui::Context) -> Option<Clip> {
 }
 
 fn app() -> MailApp {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     app.execute("view.calendar", json!({})).unwrap();
@@ -110,7 +110,7 @@ fn copy_is_refused_only_while_another_window_of_the_system_has_the_keyboard() {
     assert!(ran.get() > 0, "the window's own pass ran");
     let open = crate::windows::inspect(&app);
     assert_eq!((&open[0]["kind"], &open[0]["embedded"]), (&json!("event"), &json!(false)), "{open}");
-    assert_eq!(app.session.view.module, mailcraft_engine::Module::Calendar);
+    assert_eq!(app.session.view.module, thoxmail_engine::Module::Calendar);
     assert!(app.dialog.is_none() && app.asking.is_empty() && !app.ui.backstage);
     assert!(!egui::Popup::is_any_open(&ctx));
     // Fixture: the model says exactly what this frame set — the guard's input arrived as input.
@@ -123,7 +123,7 @@ fn copy_is_refused_only_while_another_window_of_the_system_has_the_keyboard() {
     // (a) An unfocused appointment merely exists: the main window still copies.
     assert_eq!(frame(&ctx, &mut app, &root, &child).unwrap(), json!({ "items": 2, "cut": false }));
 
-    // (b) No MailCraft window has the keyboard (a terminal does); the last MailCraft context was
+    // (b) No ThoxMail window has the keyboard (a terminal does); the last ThoxMail context was
     // the main window: local control still copies.
     root.set(false);
     child.set(false);
@@ -303,8 +303,8 @@ mod reminder_viewport_regression {
         // module holds the only `show_viewport_deferred` in this crate (`reminders.rs:319`). The
         // test names the id only to say the viewport it found is that window; it never reaches
         // into the module, and the id itself was discovered from the pass's output above.
-        assert_eq!(reminder_id, ViewportId::from_hash_of("mailcraft_reminders"), "the deferred viewport is the Reminders window");
-        assert_eq!(app.session.view.module, mailcraft_engine::Module::Calendar, "fixture: the Calendar is the module");
+        assert_eq!(reminder_id, ViewportId::from_hash_of("thoxmail_reminders"), "the deferred viewport is the Reminders window");
+        assert_eq!(app.session.view.module, thoxmail_engine::Module::Calendar, "fixture: the Calendar is the module");
         assert_eq!(crate::windows::inspect(&app), json!([]), "fixture: no appointment or message window is open");
         assert!(!app.reminders.showing.is_empty(), "the manual window lists the reminders still due");
 
@@ -318,7 +318,7 @@ mod reminder_viewport_regression {
         let _ = pass(&ctx, &mut app, false, Some((reminder_id, true)), false);
         // Fixture: the only child window is the Reminders one, the main window is the active
         // layer, and none of the command's existing guards is the one that could refuse.
-        assert_eq!(focused_of(&ctx, ViewportId::ROOT), Some(false), "no MailCraft main window has the keyboard");
+        assert_eq!(focused_of(&ctx, ViewportId::ROOT), Some(false), "no ThoxMail main window has the keyboard");
         assert_eq!(focused_of(&ctx, reminder_id), Some(true), "the backend reports the Reminders window focused");
         assert_eq!(crate::keys::active(&ctx), crate::keys::main_layer(), "fixture: the root Calendar is the active layer");
         assert!(app.dialog.is_none(), "fixture: no dialog");
@@ -353,7 +353,7 @@ mod reminder_viewport_regression {
             "the prior clipboard still points at the same source events"
         );
 
-        // (d) The same live window, unfocused: no MailCraft window has the keyboard (a terminal
+        // (d) The same live window, unfocused: no ThoxMail window has the keyboard (a terminal
         // does), and local control still copies.
         let allowed = pass(&ctx, &mut app, false, Some((reminder_id, false)), true).answer.expect("the pass asks for Copy");
         assert_eq!(allowed, Ok(json!({ "items": 2, "cut": false })), "an unfocused Reminders window does not veto Copy");
@@ -372,7 +372,7 @@ mod reminder_viewport_regression {
         assert!(!app.reminders.snoozed.is_empty(), "they are snoozed, as closing a reminder window does");
         let stale = pass(&ctx, &mut app, false, Some((reminder_id, true)), true);
         assert_eq!(focused_of(&ctx, reminder_id), Some(true), "fixture: the backend still reports the closed viewport focused");
-        assert_eq!(stale.deferred.len(), 0, "fixture: MailCraft has no such window open now");
+        assert_eq!(stale.deferred.len(), 0, "fixture: ThoxMail has no such window open now");
         assert_eq!(
             stale.answer.expect("the pass asks for Copy"),
             Ok(json!({ "items": 2, "cut": false })),

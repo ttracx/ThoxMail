@@ -4,8 +4,8 @@
 //! place in them, half of what a row gave up above and half below. Classic Light's rows (#1203)
 //! are shorter again, on top of it, in the same way.
 
-use mailcraft_engine::Session;
 use serde_json::json;
+use thoxmail_engine::Session;
 
 use super::*;
 use crate::Services;
@@ -21,7 +21,7 @@ fn window(tight: bool, one_line: bool) -> Window {
 
 /// The window in the interface theme `theme` (`ui.theme`).
 fn window_in(theme: &str, tight: bool, one_line: bool) -> Window {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     app.overlay_scroll_bars = false;

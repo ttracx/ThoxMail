@@ -5,9 +5,9 @@
 
 use std::sync::Arc;
 
-use mailcraft_engine::Session;
-use mailcraft_model::{Address, Attachment, Body, Mailbox, Message};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::{Address, Attachment, Body, Mailbox, Message};
 
 use super::images::{CACHE_BYTES, CACHE_PICTURES, Done, Picture, Pictures};
 use crate::{MailApp, Services};

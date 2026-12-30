@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Undo and redo put back the events their step changed and nothing else (#1674): what a
 //! download brought for the other events since the step stays, and the server is told nothing
-//! of them. The server's side is written out by hand, as `mailcraft-net` brings it from
+//! of them. The server's side is written out by hand, as `thoxmail-net` brings it from
 //! Microsoft Graph, and goes in through `sync.applyEvents` as a host's download does.
 
-use mailcraft_model::remote::{EventChangeKind, EventsDownload, RemoteEvent};
-use mailcraft_model::{Address, Attendee, Event, Id};
-use mailcraft_time::{Date, DateTime, Timestamp, Zone};
 use serde_json::{Value, json};
+use thoxmail_model::remote::{EventChangeKind, EventsDownload, RemoteEvent};
+use thoxmail_model::{Address, Attendee, Event, Id};
+use thoxmail_time::{Date, DateTime, Timestamp, Zone};
 
 use super::event_upload;
 use crate::Session;
@@ -238,15 +238,15 @@ fn what_a_download_confirmed_is_not_asked_for_again_after_an_undo() {
     // "Dentist" moved here and told: the server said yes, and a download is to show it.
     run(&mut s, "calendar.move", json!({"id": second, "start": "2026-10-14T09:00"}));
     let upload = event_upload(&s, account).unwrap();
-    let outcomes = mailcraft_model::remote::EventsUploaded {
+    let outcomes = thoxmail_model::remote::EventsUploaded {
         account,
         email: "ada@example.org".into(),
         outcomes: upload
             .ops
             .iter()
-            .map(|op| mailcraft_model::remote::EventOutcome {
+            .map(|op| thoxmail_model::remote::EventOutcome {
                 op: op.clone(),
-                result: mailcraft_model::remote::EventResult::Done,
+                result: thoxmail_model::remote::EventResult::Done,
                 remote: op.remote.clone(),
                 change_key: "ck-e-2-2".into(),
                 ..Default::default()
@@ -572,7 +572,7 @@ fn an_agent_allowed_nothing_is_asked_before_an_undo_after_an_unsettled_zone_move
     // In its zone, the undo keeps "Standup", and nothing is asked.
     assert_eq!(crate::agent::check(&s, "edit.undo", &json!({}), &[]), Verdict::Run);
     // Carried to London, with no command or frame since: the gate is asked first, as
-    // `mailcraft-cli mcp` and the window ask it, and the undo would take "Standup" away.
+    // `thoxmail-cli mcp` and the window ask it, and the undo would take "Standup" away.
     s.clock.zone = Zone::named("Europe/London");
     assert!(s.undo_removes(false, brought));
     match crate::agent::check(&s, "edit.undo", &json!({}), &[]) {

@@ -6,10 +6,10 @@
 //! The people, hosts and addresses are invented.
 
 use egui_kittest::kittest::Queryable as _;
-use mailcraft_engine::Session;
-use mailcraft_model::sync::{FolderDelta, SyncResult};
-use mailcraft_model::{Address, Body, FolderKind, Message};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::sync::{FolderDelta, SyncResult};
+use thoxmail_model::{Address, Body, FolderKind, Message};
 
 use crate::{MailApp, Services};
 
@@ -36,7 +36,7 @@ fn mail(name: &str, email: &str, subject: &str, results: Option<&str>, html: Opt
 /// Avery's window on an IMAP account at Lumen, with Maya at Lumen and Lin at Harbor Works as
 /// contacts, and the Inbox holding a message for each warning.
 fn window() -> Window {
-    let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0);
+    let mut s = Session::at(thoxmail_model::Mailbox::with_local_account("", ""), NOW, 0);
     let a = s
         .run("account.add", &json!({"email": "avery@lumen.example", "displayName": "Avery Quinn", "incoming": {"host": "imap.lumen.example"}}))
         .unwrap()["id"]
@@ -271,11 +271,11 @@ fn an_address_keeps_its_end_and_a_name_its_start() {
     assert_eq!(short(&name), format!("{}…", "B".repeat(59)));
 }
 
-/// The picture for the pull request, in both themes, when `MAILCRAFT_SHOTS_DIR` names a folder:
+/// The picture for the pull request, in both themes, when `THOXMAIL_SHOTS_DIR` names a folder:
 /// the banner over the message from a long address (#2842).
 #[test]
 fn shots() {
-    let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") else { return };
+    let Ok(dir) = std::env::var("THOXMAIL_SHOTS_DIR") else { return };
     let dir = std::path::Path::new(&dir);
     let mut harness = window();
     let long = open(&mut harness, "Long");

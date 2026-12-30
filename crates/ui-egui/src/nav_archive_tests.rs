@@ -4,8 +4,8 @@
 //! owner's mailbox and before its shared mailboxes, saying it is loading (or needs a connection)
 //! until its folders come, and never dragged by itself.
 
-use mailcraft_engine::Session;
-use mailcraft_model::{Account, AccountKind, EwsServer};
+use thoxmail_engine::Session;
+use thoxmail_model::{Account, AccountKind, EwsServer};
 
 use super::*;
 use crate::Services;
@@ -15,7 +15,7 @@ const NOW: i64 = 1_791_993_600;
 
 /// A window with an Exchange server account (after the sample's) that has an online archive.
 fn app() -> (MailApp, Id, Id) {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     let mb = &mut app.session.mailbox;
     let server = EwsServer { url: "https://mail.example.org/EWS/Exchange.asmx".into(), ..Default::default() };
@@ -110,7 +110,7 @@ fn a_folder_of_the_archive_is_read_each_time_it_comes_on_screen() {
     app.passwords.insert(owner, "an invented password".into());
     let year = app.session.mailbox.add_folder(archive, None, "2019").unwrap();
     app.archive_reads.insert(archive, year);
-    let inbox = app.session.mailbox.folder_of_kind(owner, mailcraft_model::FolderKind::Inbox).unwrap();
+    let inbox = app.session.mailbox.folder_of_kind(owner, thoxmail_model::FolderKind::Inbox).unwrap();
     app.session.view.folder = inbox;
     app.read_archive(archive);
     assert_eq!(app.archive_reads.get(&archive), Some(&0), "leaving its folders reads nothing");
@@ -131,7 +131,7 @@ fn a_folder_of_the_archive_on_screen_is_read_with_its_heading_folded() {
     let year = app.session.mailbox.add_folder(archive, None, "2019").unwrap();
     app.ui.collapsed_folders.push(archive);
     // No folder of it on screen: nothing is read.
-    let inbox = app.session.mailbox.folder_of_kind(owner, mailcraft_model::FolderKind::Inbox).unwrap();
+    let inbox = app.session.mailbox.folder_of_kind(owner, thoxmail_model::FolderKind::Inbox).unwrap();
     app.session.view.folder = inbox;
     let _ = texts(&mut app);
     app.archive_tick();
@@ -164,7 +164,7 @@ fn leaving_the_archive_with_its_heading_folded_is_noted() {
     let year = app.session.mailbox.add_folder(archive, None, "2019").unwrap();
     app.ui.collapsed_folders.push(archive);
     app.archive_reads.insert(archive, year);
-    let inbox = app.session.mailbox.folder_of_kind(owner, mailcraft_model::FolderKind::Inbox).unwrap();
+    let inbox = app.session.mailbox.folder_of_kind(owner, thoxmail_model::FolderKind::Inbox).unwrap();
     app.session.view.folder = inbox;
     app.archive_tick();
     assert_eq!(app.archive_reads.get(&archive), Some(&0), "leaving its folders reads nothing");
@@ -184,14 +184,14 @@ fn another_module_or_file_in_front_leaves_the_archive() {
     let year = app.session.mailbox.add_folder(archive, None, "2019").unwrap();
     app.session.view.folder = year;
     app.archive_reads.insert(archive, year);
-    for module in [mailcraft_engine::Module::Calendar, mailcraft_engine::Module::People, mailcraft_engine::Module::Tasks] {
+    for module in [thoxmail_engine::Module::Calendar, thoxmail_engine::Module::People, thoxmail_engine::Module::Tasks] {
         app.session.view.module = module;
         app.archive_tick();
         assert_eq!(app.archive_reads.get(&archive), Some(&0), "{module:?} in front leaves it");
         assert!(!app.archive_failed.contains(&archive), "nothing read with {module:?} in front");
         app.archive_reads.insert(archive, year);
     }
-    app.session.view.module = mailcraft_engine::Module::Mail;
+    app.session.view.module = thoxmail_engine::Module::Mail;
     app.ui.backstage = true;
     app.archive_tick();
     assert_eq!(app.archive_reads.get(&archive), Some(&0), "File in front leaves it");
@@ -305,7 +305,7 @@ fn hidden_its_owners_menu_brings_it_back() {
     h.state_mut().passwords.insert(owner, "an invented password".into());
     let asked: std::sync::Arc<std::sync::Mutex<Vec<(Id, bool)>>> = Default::default();
     let seen = asked.clone();
-    let held: std::sync::Arc<std::sync::Mutex<Vec<std::sync::mpsc::Sender<mailcraft_model::sync::EwsMailResult>>>> = Default::default();
+    let held: std::sync::Arc<std::sync::Mutex<Vec<std::sync::mpsc::Sender<thoxmail_model::sync::EwsMailResult>>>> = Default::default();
     let keep = held.clone();
     h.state_mut().services.ews = Some(Box::new(move |job: crate::ews_mail::EwsJob| {
         seen.lock().unwrap().push((job.request.account, job.request.probe_archive));
@@ -326,7 +326,7 @@ fn hidden_its_owners_menu_brings_it_back() {
     h.run_steps(3);
     let app = h.state_mut();
     assert!(!offers_archive(&app.session.mailbox, owner));
-    let request = mailcraft_engine::cmd::ews_mail::ews_mail_request(&app.session, owner, false).unwrap();
+    let request = thoxmail_engine::cmd::ews_mail::ews_mail_request(&app.session, owner, false).unwrap();
     assert!(request.probe_archive, "the server is asked again");
     // And a run of the owner's starts at once, as Refresh starts one, asking the server about
     // the archive (#1834 review).
@@ -344,15 +344,15 @@ fn the_folder_menus_offer_the_archive_only_where_mail_may_go() {
     let mb = &mut app.session.mailbox;
     let year = mb.add_folder(archive, None, "2019").unwrap();
     // Mail of the owner's mailbox, as a run brings it.
-    let inbox = mb.folder_of_kind(owner, mailcraft_model::FolderKind::Inbox).unwrap();
-    mb.folder_mut(inbox).unwrap().server = Some(mailcraft_model::ServerFolder { id: "INBOX-ID".into(), ..Default::default() });
+    let inbox = mb.folder_of_kind(owner, thoxmail_model::FolderKind::Inbox).unwrap();
+    mb.folder_mut(inbox).unwrap().server = Some(thoxmail_model::ServerFolder { id: "INBOX-ID".into(), ..Default::default() });
     let owners = mb.alloc_id();
-    let server = mailcraft_model::sync::ServerMessage { id: "ITEM-1".into(), folder: "INBOX-ID".into(), ..Default::default() };
+    let server = thoxmail_model::sync::ServerMessage { id: "ITEM-1".into(), folder: "INBOX-ID".into(), ..Default::default() };
     mb.messages
-        .insert(owners, Arc::new(mailcraft_model::Message { id: owners, account: owner, folder: inbox, server: Some(server), ..Default::default() }));
+        .insert(owners, Arc::new(thoxmail_model::Message { id: owners, account: owner, folder: inbox, server: Some(server), ..Default::default() }));
     // Mail in the archive.
     let archived = mb.alloc_id();
-    mb.messages.insert(archived, Arc::new(mailcraft_model::Message { id: archived, account: archive, folder: year, ..Default::default() }));
+    mb.messages.insert(archived, Arc::new(thoxmail_model::Message { id: archived, account: archive, folder: year, ..Default::default() }));
     // Mail of another account (the sample's).
     let other = mb.messages.values().find(|m| m.account != owner && m.account != archive).unwrap().id;
     let offered = |app: &MailApp, scope: FolderScope, folder: Id| folder_rows(app, scope).0.iter().any(|row| row.id == folder);
@@ -396,7 +396,7 @@ fn an_archive_folder_named_like_its_owners_is_told_apart_by_the_archives_name() 
     let (mut app, owner, archive) = app();
     app.session.mailbox.accounts.iter_mut().find(|a| a.id == archive).unwrap().name = "Kept under this name".into();
     let inbox = app.session.mailbox.add_folder(archive, None, "Inbox").unwrap();
-    assert!(app.session.mailbox.folder_of_kind(owner, mailcraft_model::FolderKind::Inbox).is_some());
+    assert!(app.session.mailbox.folder_of_kind(owner, thoxmail_model::FolderKind::Inbox).is_some());
     let mb = &app.session.mailbox;
     assert_eq!(result_folder_label(mb, mb.folder(inbox).unwrap()), "Inbox - Online Archive – ada@corp.example");
     // As a Favorite, drawn in the pane.
@@ -407,7 +407,7 @@ fn an_archive_folder_named_like_its_owners_is_told_apart_by_the_archives_name() 
 }
 
 /// #2276: Always Move Messages From with a folder of the archive in view offers its owner's
-/// folders, whose rule it makes, not the archive's: those are read anew each time MailCraft
+/// folders, whose rule it makes, not the archive's: those are read anew each time ThoxMail
 /// starts, and a rule would lose one.
 #[test]
 fn always_move_from_the_archive_offers_its_owners_folders() {
@@ -415,7 +415,7 @@ fn always_move_from_the_archive_offers_its_owners_folders() {
     let (mut app, owner, archive) = app();
     let mb = &mut app.session.mailbox;
     let year = mb.add_folder(archive, None, "2019").unwrap();
-    let inbox = mb.folder_of_kind(owner, mailcraft_model::FolderKind::Inbox).unwrap();
+    let inbox = mb.folder_of_kind(owner, thoxmail_model::FolderKind::Inbox).unwrap();
     app.session.view.folder = year;
     let ids = |scope: FolderScope| folder_rows(&app, scope).0.iter().map(|row| row.id).collect::<Vec<_>>();
     let (theirs, own) = (ids(FolderScope::RulesOwner(None)), ids(FolderScope::ThisAccount));
@@ -429,7 +429,7 @@ fn always_move_from_the_archive_offers_its_owners_folders() {
 #[test]
 fn always_move_offers_the_folders_of_the_focused_messages_rules_owner() {
     use crate::ribbon::{FolderScope, folder_rows};
-    use mailcraft_model::{FolderKind, Message};
+    use thoxmail_model::{FolderKind, Message};
     let (mut app, owner, archive) = app();
     let mb = &mut app.session.mailbox;
     let year = mb.add_folder(archive, None, "2019").unwrap();
@@ -452,7 +452,7 @@ fn always_move_offers_the_folders_of_the_focused_messages_rules_owner() {
 #[test]
 fn always_move_offers_the_folders_of_the_message_it_is_for() {
     use crate::ribbon::{FolderScope, folder_rows};
-    use mailcraft_model::{FolderKind, Message};
+    use thoxmail_model::{FolderKind, Message};
     let (mut app, owner, archive) = app();
     let mb = &mut app.session.mailbox;
     let other = mb.accounts[0].id;

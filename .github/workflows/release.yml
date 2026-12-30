@@ -2,11 +2,11 @@ name: Release
 
 # Started by hand on main (Actions › Release › Run workflow, or `gh workflow run release.yml -f
 # kind=release`), it builds and signs every platform (package.yml) and makes ONE draft GitHub
-# release, "MailCraft vX.Y.Z" for the version in Cargo.toml, at the commit the run built, holding
-# all the files plus SHA256SUMS.txt (`sha256sum` format) and SHA256SUMS.txt.sig (MailCraft's own
-# ed25519 signature over it, which a copy of MailCraft checks before it takes an update): the
+# release, "ThoxMail vX.Y.Z" for the version in Cargo.toml, at the commit the run built, holding
+# all the files plus SHA256SUMS.txt (`sha256sum` format) and SHA256SUMS.txt.sig (ThoxMail's own
+# ed25519 signature over it, which a copy of ThoxMail checks before it takes an update): the
 # layout of the Craft apps' releases, so ArtCraft Launcher and anything else that reads those
-# releases finds MailCraft's files by the same names. The draft has no tag: GitHub makes the tag
+# releases finds ThoxMail's files by the same names. The draft has no tag: GitHub makes the tag
 # when an admin publishes it, so neither the tag nor the notes are public before then (the run's
 # log and summary are, and its artifacts for at most a day: docs/releasing.md). Its notes are the
 # release notes with every fragment joined in, built from the same commit. See docs/releasing.md.
@@ -36,7 +36,7 @@ name: Release
 #
 # This workflow is self-contained on purpose. The Craft apps inside the storytold organisation
 # call a shared one (storytold/craft-common-actions) that needs that organisation's runners and
-# release environment; if MailCraft's repository ever moves there, call that one instead.
+# release environment; if ThoxMail's repository ever moves there, call that one instead.
 
 on:
   workflow_dispatch:
@@ -248,9 +248,9 @@ jobs:
           cargo run --locked --quiet --package xtask -- release-key new "$keys"
           cp artifacts/SHA256SUMS.txt "$scratch/openssl/"
           cp artifacts/SHA256SUMS.txt "$scratch/xtask/"
-          key="$(cat "$keys/mailcraft-release-key-in-use.pkcs8.b64")"
-          MAILCRAFT_RELEASE_KEY="$key" packaging/sign-sums.sh "$scratch/openssl"
-          MAILCRAFT_RELEASE_KEY="$key" cargo run --locked --quiet --package xtask -- release-key sign "$scratch/xtask/SHA256SUMS.txt"
+          key="$(cat "$keys/thoxmail-release-key-in-use.pkcs8.b64")"
+          THOXMAIL_RELEASE_KEY="$key" packaging/sign-sums.sh "$scratch/openssl"
+          THOXMAIL_RELEASE_KEY="$key" cargo run --locked --quiet --package xtask -- release-key sign "$scratch/xtask/SHA256SUMS.txt"
           if ! cmp "$scratch/openssl/SHA256SUMS.txt.sig" "$scratch/xtask/SHA256SUMS.txt.sig"; then
             echo "::error::OpenSSL's signature isn't the one cargo xtask release-key sign makes"
             exit 1
@@ -310,8 +310,8 @@ jobs:
       AZURE_SIGNING_ENDPOINT: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
       AZURE_SIGNING_ACCOUNT: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
       AZURE_CERT_PROFILE: ${{ secrets.AZURE_CERT_PROFILE }}
-      MAILCRAFT_GOOGLE_CLIENT_ID: ${{ secrets.MAILCRAFT_GOOGLE_CLIENT_ID }}
-      MAILCRAFT_GOOGLE_CLIENT_SECRET: ${{ secrets.MAILCRAFT_GOOGLE_CLIENT_SECRET }}
+      THOXMAIL_GOOGLE_CLIENT_ID: ${{ secrets.THOXMAIL_GOOGLE_CLIENT_ID }}
+      THOXMAIL_GOOGLE_CLIENT_SECRET: ${{ secrets.THOXMAIL_GOOGLE_CLIENT_SECRET }}
 
   # The Android app of the same release run: built without secrets, then signed with the upload key in the
   # `release` environment, and the signed AAB sent to Google Play's internal track. Without the
@@ -444,25 +444,25 @@ jobs:
       # key neither is made, and that is said.
       - name: Sign the .deb packages (GPG)
         env:
-          MAILCRAFT_GPG_KEY: ${{ secrets.MAILCRAFT_GPG_KEY }}
+          THOXMAIL_GPG_KEY: ${{ secrets.THOXMAIL_GPG_KEY }}
         run: packaging/sign-gpg.sh debs artifacts
       - name: Checksums
         working-directory: artifacts
         run: |
           rm -f SHA256SUMS.txt SHA256SUMS.txt.sig SHA256SUMS.txt.asc
           sha256sum -- * | tee SHA256SUMS.txt
-      # MailCraft's own release signature over the checksums (SHA256SUMS.txt.sig): what a copy of
-      # MailCraft checks before it installs an update. Made by the runner's OpenSSL 3, checked
+      # ThoxMail's own release signature over the checksums (SHA256SUMS.txt.sig): what a copy of
+      # ThoxMail checks before it installs an update. Made by the runner's OpenSSL 3, checked
       # against its package's file list first; nothing is compiled or downloaded in this job, and
       # no program built from this repository runs with the key. Without the key the release is
       # unsigned and says so.
       - name: Sign the checksums
         env:
-          MAILCRAFT_RELEASE_KEY: ${{ secrets.MAILCRAFT_RELEASE_KEY }}
+          THOXMAIL_RELEASE_KEY: ${{ secrets.THOXMAIL_RELEASE_KEY }}
         run: packaging/sign-sums.sh artifacts
       - name: Sign the checksums (GPG)
         env:
-          MAILCRAFT_GPG_KEY: ${{ secrets.MAILCRAFT_GPG_KEY }}
+          THOXMAIL_GPG_KEY: ${{ secrets.THOXMAIL_GPG_KEY }}
         run: packaging/sign-gpg.sh sums artifacts
       - name: Attest build provenance
         id: attest
@@ -475,7 +475,7 @@ jobs:
         env:
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
           VERSION: ${{ needs.version.outputs.version }}
-        run: cp -- "$BUNDLE" "artifacts/mailcraft-$VERSION.intoto.jsonl"
+        run: cp -- "$BUNDLE" "artifacts/thoxmail-$VERSION.intoto.jsonl"
       # Always a draft, with no tag: someone checks it and an admin publishes it, and Publish makes
       # the tag. Each run makes a new draft and works on it by its id alone (never by tag, which a
       # draft and a published release of one version share): it uploads every file to it and
@@ -501,7 +501,7 @@ jobs:
             exit 1
           fi
           tag="v$VERSION"
-          title="MailCraft v$VERSION"
+          title="ThoxMail v$VERSION"
           api="repos/$GITHUB_REPOSITORY/releases"
           # Every release of this version, drafts included: a draft has no tag to look it up by.
           found="$(gh api --paginate "$api?per_page=100" \
@@ -526,7 +526,7 @@ jobs:
           # The SHA-256 of the web build's manifest.json (inside the archive this run has just
           # checked against its job's digest; read, never unpacked): whoever rebuilds the tag
           # compares it (docs/releasing.md, "The browser build").
-          manifest="$(tar -xzOf "mailcraft-web-$VERSION.tar.gz" "mailcraft-web-$VERSION/manifest.json" | sha256sum | cut -d' ' -f1)"
+          manifest="$(tar -xzOf "thoxmail-web-$VERSION.tar.gz" "thoxmail-web-$VERSION/manifest.json" | sha256sum | cut -d' ' -f1)"
           if ! [[ "$manifest" =~ ^[0-9a-f]{64}$ ]]; then
             echo "::error::couldn't read manifest.json from the web archive"
             exit 1
@@ -540,7 +540,7 @@ jobs:
             fi
             body="$RUNNER_TEMP/old-body.md"
             # Named apart from the earlier draft, which stays as it is.
-            title="MailCraft v$VERSION (new draft, run $GITHUB_RUN_NUMBER at ${GITHUB_SHA::9})"
+            title="ThoxMail v$VERSION (new draft, run $GITHUB_RUN_NUMBER at ${GITHUB_SHA::9})"
           fi
           # The web manifest line is this run's own: one a copied-back earlier release or an earlier
           # draft carries is dropped, and the line goes last; nothing else of the notes is touched.
@@ -592,7 +592,7 @@ jobs:
             echo "Draft release **$title** at \`${GITHUB_SHA::9}\`, no tag yet: check it, then an admin publishes it."
             echo
             if [ -n "$old" ]; then
-              echo "An earlier draft of $tag (id $old) is left as it was. Compare its notes with this draft's (they were copied when this run began, so an edit made since is only in the earlier one), bring any edit across, delete the earlier draft by hand, and rename this one \`MailCraft v$VERSION\` before publishing."
+              echo "An earlier draft of $tag (id $old) is left as it was. Compare its notes with this draft's (they were copied when this run began, so an edit made since is only in the earlier one), bring any edit across, delete the earlier draft by hand, and rename this one \`ThoxMail v$VERSION\` before publishing."
               echo
             fi
             sed 's/^/    /' SHA256SUMS.txt

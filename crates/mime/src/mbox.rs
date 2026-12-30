@@ -6,7 +6,7 @@
 use std::io::{BufRead, Read as _};
 
 use crate::Message;
-use mailcraft_time::{DateTime, month_short};
+use thoxmail_time::{DateTime, month_short};
 
 use crate::{WriteOptions, header, parse_fetched, write};
 

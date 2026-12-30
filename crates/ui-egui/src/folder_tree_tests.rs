@@ -6,7 +6,7 @@
 //! and a mailbox of thousands of folders is looked through a few thousand a frame. Every name is
 //! invented.
 
-use mailcraft_model::{Id, Mailbox};
+use thoxmail_model::{Id, Mailbox};
 
 use crate::folder_tree::{FolderTree, Opened};
 
@@ -393,7 +393,7 @@ fn enter_with_a_click_that_closes_a_folder_never_chooses_a_hidden_one() {
 /// four and a half thousand cases in a hundred years, each case with its letters: more folders
 /// than a search looks through in two frames.
 fn two_accounts() -> (Mailbox, Id) {
-    use mailcraft_model::Account;
+    use thoxmail_model::Account;
     let mut mb = Mailbox::with_local_account("", "");
     let local = mb.accounts[0].id;
     let kept = mb.add_folder(local, None, "Kept cases").unwrap();
@@ -468,7 +468,7 @@ fn a_search_never_goes_through_every_folder_at_each_frame() {
 #[test]
 fn accounts_of_the_same_name_have_their_addresses_in_their_headings() {
     use egui_kittest::kittest::Queryable as _;
-    use mailcraft_model::Account;
+    use thoxmail_model::Account;
     let mut mb = Mailbox::with_local_account("", "");
     for (name, email) in [("Work", "anna@one.example"), ("Work", "anna@two.example"), ("", "anna@three.example")] {
         let account = mb.add_account(Account { name: name.into(), email: email.into(), ..Default::default() });

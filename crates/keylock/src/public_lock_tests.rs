@@ -368,12 +368,12 @@ fn known_answer() {
 
 const LOCKED_FINGERPRINT: &str = "ff3b2b45ede891cbce09e43999da43a5ba6d9131c98554566f375c3b0ae28b0c";
 
-/// Writes the fixtures `known_answer` reads, once: `cargo test -p mailcraft-keylock -- --ignored
-/// write_fixtures` with MAILCRAFT_KEYLOCK_WRITE_FIXTURES set.
+/// Writes the fixtures `known_answer` reads, once: `cargo test -p thoxmail-keylock -- --ignored
+/// write_fixtures` with THOXMAIL_KEYLOCK_WRITE_FIXTURES set.
 #[test]
 #[ignore]
 fn write_fixtures() {
-    if std::env::var_os("MAILCRAFT_KEYLOCK_WRITE_FIXTURES").is_none() {
+    if std::env::var_os("THOXMAIL_KEYLOCK_WRITE_FIXTURES").is_none() {
         return;
     }
     let t = three(399);
@@ -386,12 +386,12 @@ fn write_fixtures() {
 }
 
 /// Writes the fuzz target's seed files (`fuzz/seeds/keylock/`) from the fixtures:
-/// `cargo test -p mailcraft-keylock -- --ignored write_fuzz_seeds` with
-/// MAILCRAFT_KEYLOCK_WRITE_FUZZ_SEEDS set, so a general `--ignored` run never rewrites them.
+/// `cargo test -p thoxmail-keylock -- --ignored write_fuzz_seeds` with
+/// THOXMAIL_KEYLOCK_WRITE_FUZZ_SEEDS set, so a general `--ignored` run never rewrites them.
 #[test]
 #[ignore]
 fn write_fuzz_seeds() {
-    if std::env::var_os("MAILCRAFT_KEYLOCK_WRITE_FUZZ_SEEDS").is_none() {
+    if std::env::var_os("THOXMAIL_KEYLOCK_WRITE_FUZZ_SEEDS").is_none() {
         return;
     }
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fuzz/seeds/keylock");

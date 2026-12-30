@@ -3,7 +3,7 @@
 //! What the calendar operations read and write: the shapes of `FindItem`, `FindFolder` and a
 //! calendar item, held to what the model keeps.
 
-use mailcraft_model::remote::{EventFields, EventTime, EventZones, RemoteEventKind};
+use thoxmail_model::remote::{EventFields, EventTime, EventZones, RemoteEventKind};
 
 use super::*;
 use crate::reply::Reply;
@@ -78,8 +78,8 @@ fn a_calendar_item_is_read_as_an_event() {
     let event = &page.items[0];
     assert_eq!(event.id, "event-1");
     assert_eq!(event.title, "Budget review");
-    assert_eq!(event.start, mailcraft_time::iso_to_timestamp("2026-10-12T13:00:00Z", 0).unwrap());
-    assert_eq!(event.end, mailcraft_time::iso_to_timestamp("2026-10-12T14:00:00Z", 0).unwrap());
+    assert_eq!(event.start, thoxmail_time::iso_to_timestamp("2026-10-12T13:00:00Z", 0).unwrap());
+    assert_eq!(event.end, thoxmail_time::iso_to_timestamp("2026-10-12T14:00:00Z", 0).unwrap());
     assert_eq!(event.organizer, None);
     assert_eq!(event.attendees.len(), 1);
     assert_eq!(event.attendees[0].address.email, "cy@example.org");
@@ -99,7 +99,7 @@ fn a_folder_listing_keeps_its_class_and_rights() {
     assert!(page.last);
     assert_eq!(page.folders[0].display_name, "Team");
     assert_eq!(page.folders[0].class, "IPF.Appointment");
-    assert_eq!(page.folders[0].rights, mailcraft_model::Rights::Read);
+    assert_eq!(page.folders[0].rights, thoxmail_model::Rights::Read);
 }
 
 /// Rights the server says, that grant nothing at all, are not taken for the right to change the
@@ -117,10 +117,10 @@ fn rights_that_grant_nothing_are_no_right_to_change() {
         crate::folder::FindFolder::new(crate::folder::DistinguishedFolder::MessageRoot, true, 0, 100).answer(&reply).unwrap().folders[0].rights
     };
     let none = "<t:EffectiveRights><t:Read>false</t:Read><t:Modify>false</t:Modify><t:CreateContents>false</t:CreateContents><t:Delete>false</t:Delete></t:EffectiveRights>";
-    assert_eq!(rights(none), mailcraft_model::Rights::Read);
-    assert_eq!(rights("<t:EffectiveRights/>"), mailcraft_model::Rights::Read);
-    assert_eq!(rights("<t:EffectiveRights><t:Modify>true</t:Modify></t:EffectiveRights>"), mailcraft_model::Rights::Edit);
-    assert_eq!(rights(""), mailcraft_model::Rights::Edit);
+    assert_eq!(rights(none), thoxmail_model::Rights::Read);
+    assert_eq!(rights("<t:EffectiveRights/>"), thoxmail_model::Rights::Read);
+    assert_eq!(rights("<t:EffectiveRights><t:Modify>true</t:Modify></t:EffectiveRights>"), thoxmail_model::Rights::Edit);
+    assert_eq!(rights(""), thoxmail_model::Rights::Edit);
 }
 
 #[test]
@@ -638,7 +638,7 @@ fn an_empty_dictionary_member_is_deleted_not_written_empty() {
 
 /// #2302: a second mobile or pager isn't sent as a business number — the server would give it back
 /// labelled "business". A new contact leaves it out; a change clears the business keys rather
-/// than put it there. It stays on this computer ([`mailcraft_model::contact_sync::keep_ews_overflow`]).
+/// than put it there. It stays on this computer ([`thoxmail_model::contact_sync::keep_ews_overflow`]).
 #[test]
 fn a_second_mobile_or_pager_is_not_sent_as_a_business_number() {
     let contact = RemoteContact {

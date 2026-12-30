@@ -5,9 +5,9 @@
 //! written in a message window. The emoji are drawn with the window's own fonts (#832).
 
 use egui::{Button, Ui, vec2};
-use mailcraft_engine::cmd::react::{REACTIONS, recipient, refusal, text};
-use mailcraft_model::Message;
 use serde_json::json;
+use thoxmail_engine::cmd::react::{REACTIONS, recipient, refusal, text};
+use thoxmail_model::Message;
 
 use crate::MailApp;
 use crate::theme::regular;
@@ -25,7 +25,7 @@ const NAME_LIMIT: usize = 40;
 
 /// `Name <address>` as the row shows it: the name as names are shown (#454), at most
 /// [`NAME_LIMIT`] characters, the address whole; the address alone when the name shows nothing.
-pub(crate) fn shown(a: &mailcraft_model::Address) -> String {
+pub(crate) fn shown(a: &thoxmail_model::Address) -> String {
     let name = crate::forms::kit::shown(&a.name, NAME_LIMIT);
     if name.is_empty() { a.email.clone() } else { format!("{name} <{}>", a.email) }
 }

@@ -23,10 +23,10 @@
 use std::sync::{Arc, Mutex};
 
 use egui::{Align2, Color32, Rect, Response, Sense, Stroke, Ui, pos2, vec2};
-use mailcraft_model::{Id, MeetingMail, Message, ShowAs};
-use mailcraft_time::{Date, DateTime};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use thoxmail_model::{Id, MeetingMail, Message, ShowAs};
+use thoxmail_time::{Date, DateTime};
 
 use super::Place;
 use crate::dialogs::Question;
@@ -58,7 +58,7 @@ const STRIP_HOURS: i64 = 5;
 const PEOPLE_CHARS: usize = 600;
 
 /// What somebody answered: `none`, `accepted`, `tentative`, `declined`.
-type Said = mailcraft_model::Response;
+type Said = thoxmail_model::Response;
 
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -182,7 +182,7 @@ impl Info {
 
 /// A wall-clock time as the engine writes it (`2026-10-15T10:00:00`).
 fn time_of(text: &str) -> Option<DateTime> {
-    mailcraft_time::parse_iso(text).map(|(at, _)| at)
+    thoxmail_time::parse_iso(text).map(|(at, _)| at)
 }
 
 /// When a meeting is: from `start` up to `end` (for whole days, the midnight after the last).
@@ -235,13 +235,13 @@ struct Kept {
 
 impl Store {
     fn of(ctx: &egui::Context) -> Arc<Mutex<Store>> {
-        ctx.data_mut(|d| d.get_temp_mut_or_default::<Arc<Mutex<Store>>>(egui::Id::unique("mailcraft-reading-invitations")).clone())
+        ctx.data_mut(|d| d.get_temp_mut_or_default::<Arc<Mutex<Store>>>(egui::Id::unique("thoxmail-reading-invitations")).clone())
     }
 }
 
 /// Whether an attachment is a calendar part: what the engine looks for a meeting in. (Asked of
 /// every row of the message list in every frame: nothing is copied to tell.)
-fn is_calendar(part: &mailcraft_model::Attachment) -> bool {
+fn is_calendar(part: &thoxmail_model::Attachment) -> bool {
     let kind = part.mime.trim().as_bytes();
     let starts = |with: &[u8]| kind.get(..with.len()).is_some_and(|head| head.eq_ignore_ascii_case(with));
     let name = part.name.as_bytes();
@@ -251,9 +251,9 @@ fn is_calendar(part: &mailcraft_model::Attachment) -> bool {
 
 /// What the engine says of the meeting a message carries, asked now; or why it can't say: the
 /// message carries none, or isn't downloaded yet.
-fn engine_says(app: &mut MailApp, message: Id) -> Result<Info, mailcraft_engine::CmdError> {
+fn engine_says(app: &mut MailApp, message: Id) -> Result<Info, thoxmail_engine::CmdError> {
     let said = app.session.run("calendar.invitation", &json!({"message": message}))?;
-    serde_json::from_value::<Info>(said).map_err(|e| mailcraft_engine::CmdError::Failed(e.to_string()))
+    serde_json::from_value::<Info>(said).map_err(|e| thoxmail_engine::CmdError::Failed(e.to_string()))
 }
 
 /// The meeting a message carries, as the engine reads it: asked once for each state of the
@@ -272,7 +272,7 @@ pub(super) fn info(app: &mut MailApp, ctx: &egui::Context, m: &Message) -> Optio
         }
     }
     // (Asked with the store let go of: the command is the engine's, and may take its time.)
-    let began = mailcraft_time::Stopwatch::start();
+    let began = thoxmail_time::Stopwatch::start();
     let info = engine_says(app, m.id).ok().map(Arc::new);
     let slow = began.so_far() > SLOW;
     let mut store = store.lock().unwrap_or_else(|e| e.into_inner());
@@ -290,19 +290,19 @@ pub(super) fn info(app: &mut MailApp, ctx: &egui::Context, m: &Message) -> Optio
 /// cancellation, an answer), and whether it has files besides the calendar part that makes it so
 /// (the engine's rule, which arranging by attachments goes by too).
 pub(crate) fn list_marks(m: &Message) -> (Option<&'static str>, bool) {
-    let meeting = m.attachments.iter().find(|part| is_calendar(part)).and_then(mailcraft_engine::columns::meeting_mail).map(|kind| match kind {
+    let meeting = m.attachments.iter().find(|part| is_calendar(part)).and_then(thoxmail_engine::columns::meeting_mail).map(|kind| match kind {
         MeetingMail::Request => "meetingRequest",
         MeetingMail::Cancelled => "meetingCancelled",
         MeetingMail::Accepted => "meetingAccepted",
         MeetingMail::Declined => "meetingDeclined",
         MeetingMail::Tentative => "meetingTentative",
     });
-    (meeting, mailcraft_engine::columns::has_files(m))
+    (meeting, thoxmail_engine::columns::has_files(m))
 }
 
 /// [`list_marks`] of the message `m` of the list. One whose server stores every message encrypted goes
 /// by what it opened to, and has no marks until it is open (#1520).
-pub(crate) fn row_marks(session: &mailcraft_engine::Session, m: &Message) -> (Option<&'static str>, bool) {
+pub(crate) fn row_marks(session: &thoxmail_engine::Session, m: &Message) -> (Option<&'static str>, bool) {
     session.row_view(m).map_or_else(|| list_marks(m), |opened| list_marks(&opened))
 }
 
@@ -320,7 +320,7 @@ fn look_for(app: &mut MailApp, ctx: &egui::Context, message: Id, info: &Info, as
     let Some(when) = info.when() else { return Err(tl!("This invitation doesn't say when the meeting is.").to_string()) };
     // A shared mailbox's calendar is read once the owner has ticked it (#70), and this meeting
     // is in its main one.
-    if app.session.mailbox.account(info.account).is_some_and(mailcraft_model::Account::is_shared) {
+    if app.session.mailbox.account(info.account).is_some_and(thoxmail_model::Account::is_shared) {
         let ticked = app.session.mailbox.calendars.iter().any(|c| c.origin.account == info.account && c.origin.id.is_empty() && c.visible);
         if !ticked {
             return Err(tl!("Tick this shared mailbox's calendar in the calendar's folder pane to answer its meeting requests.").to_string());
@@ -412,7 +412,7 @@ fn person_text(who: &Person) -> String {
 /// A person's name as the bar shows it, as names are shown (#454): the address when the name
 /// shows nothing.
 fn shown_name(who: &Person, max: usize) -> String {
-    mailcraft_model::Address { name: who.name.clone(), email: who.email.clone() }.shown_name(max)
+    thoxmail_model::Address { name: who.name.clone(), email: who.email.clone() }.shown_name(max)
 }
 
 // ---- the question a plain click on an answer asks ----
@@ -686,7 +686,7 @@ fn headlines(app: &MailApp, info: &Info) -> Vec<(&'static str, String, bool)> {
                 // (What a calendar server's calendar shows, #209, is on the calendar, and only read here.)
                 let mailbox = &app.session.mailbox;
                 let calendar = info.event.and_then(|id| mailbox.event(id)).and_then(|event| mailbox.calendar(event.calendar));
-                lines.push(if calendar.is_some_and(|c| mailcraft_engine::cmd::remote::from_dav(mailbox, c)) {
+                lines.push(if calendar.is_some_and(|c| thoxmail_engine::cmd::remote::from_dav(mailbox, c)) {
                     ("private", tl!("This meeting is in a calendar that can't be changed from here.").to_string(), false)
                 } else {
                     ("calendar", tl!("It is not on your calendar.").to_string(), false)

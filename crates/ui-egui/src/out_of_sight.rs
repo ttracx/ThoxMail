@@ -6,9 +6,9 @@
 //! sight for [`AFTER`] seconds, what is kept only to show things quickly again goes: the bodies
 //! laid out, the pictures' textures and bytes, the pictures from the web, senders' pictures, the
 //! faces read for messages, the content read from disk, the bodies and attachments brought
-//! into messages, from their Undo steps too ([`mailcraft_engine::Session::let_go_of_content`]),
+//! into messages, from their Undo steps too ([`thoxmail_engine::Session::let_go_of_content`]),
 //! except those of messages open in a window of their own or being written, and the in-memory
-//! mailbox word index ([`mailcraft_engine::Session::let_go_of_words`]). Everything is read again
+//! mailbox word index ([`thoxmail_engine::Session::let_go_of_words`]). Everything is read again
 //! from disk when it is next shown or searched.
 //!
 //! Nothing goes while a Send/Receive, a download of messages, a save, an import or a sending is
@@ -18,12 +18,12 @@
 //! ([`MailApp::logic`]) and asks for the logic to run again when the time is up. A texture let go
 //! of leaves the graphics card at the next frame painted.
 //!
-//! `MAILCRAFT_FLUSH_AFTER_SECS` sets another wait, in seconds (for measuring,
+//! `THOXMAIL_FLUSH_AFTER_SECS` sets another wait, in seconds (for measuring,
 //! `docs/control-protocol.md`).
 
 use std::collections::HashSet;
 
-use mailcraft_model::Id;
+use thoxmail_model::Id;
 
 use crate::MailApp;
 
@@ -58,10 +58,10 @@ impl OutOfSight {
     }
 }
 
-/// The wait: [`AFTER`], or `MAILCRAFT_FLUSH_AFTER_SECS` where that is a number of seconds.
+/// The wait: [`AFTER`], or `THOXMAIL_FLUSH_AFTER_SECS` where that is a number of seconds.
 fn after() -> f64 {
     static AFTER_SET: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
-    *AFTER_SET.get_or_init(|| wait_from(std::env::var("MAILCRAFT_FLUSH_AFTER_SECS").ok().as_deref()))
+    *AFTER_SET.get_or_init(|| wait_from(std::env::var("THOXMAIL_FLUSH_AFTER_SECS").ok().as_deref()))
 }
 
 /// The wait `set` asks for: a number of seconds, at most a day; [`AFTER`] otherwise.
@@ -78,7 +78,7 @@ pub fn window_out_of_sight(ctx: &egui::Context, hidden: bool) -> bool {
 /// What is at work with what would be let go of, if anything: then nothing goes yet.
 fn busy(app: &MailApp) -> Option<&'static str> {
     let at_work = [
-        (app.job_busy() != mailcraft_engine::sync_driver::Busy::default(), "a job"),
+        (app.job_busy() != thoxmail_engine::sync_driver::Busy::default(), "a job"),
         (app.syncing(), "Send/Receive"),
         (app.fetching.busy(), "a download of messages"),
         (app.save_progress.is_some(), "a save"),
@@ -119,7 +119,7 @@ pub(crate) fn tick_at(app: &mut MailApp, ctx: &egui::Context, now: f64, wait: f6
     if app.out_of_sight.done {
         // What came back since is let go of again: an account removed has its words taken off
         // the disk now, not once the window is back (#2883 review).
-        if app.session.word_index() == mailcraft_engine::WordIndex::Off && app.session.let_go_of_words() {
+        if app.session.word_index() == thoxmail_engine::WordIndex::Off && app.session.let_go_of_words() {
             return;
         }
         app.out_of_sight.done = false;
@@ -150,7 +150,7 @@ pub(crate) fn tick_at(app: &mut MailApp, ctx: &egui::Context, now: f64, wait: f6
             None => {
                 app.out_of_sight.bodies_done = true;
                 #[cfg(not(target_arch = "wasm32"))]
-                mailcraft_engine::store::clear_cache();
+                thoxmail_engine::store::clear_cache();
             }
         }
     }
@@ -162,7 +162,7 @@ pub(crate) fn tick_at(app: &mut MailApp, ctx: &egui::Context, now: f64, wait: f6
     // Clear the content cache again after word-index maintenance finishes: updating a changed
     // message inside `let_go_of_words` fetches its body back through `store::fetch`.
     #[cfg(not(target_arch = "wasm32"))]
-    mailcraft_engine::store::clear_cache();
+    thoxmail_engine::store::clear_cache();
     app.out_of_sight.done = true;
     log::info!("the window is out of sight: what was kept to show things again quickly was let go of");
 }

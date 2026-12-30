@@ -6,9 +6,9 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use mailcraft_model::sync::{GraphSearchRequest, GraphSearchResult, SharedRefusal};
 use proptest::prelude::*;
 use serde_json::json;
+use thoxmail_model::sync::{GraphSearchRequest, GraphSearchResult, SharedRefusal};
 
 use super::search::{search_messages_with, search_value};
 use crate::fake::{FakeHttp, json_answer};
@@ -91,10 +91,10 @@ fn an_address_is_searched_on_the_server_as_it_is_here() {
         assert_eq!(param.as_deref(), Some(sent), "{query}");
         // What the server finds, once what is checked here has looked at it, is what a search
         // here finds; and with nothing left to check, by itself.
-        let parsed = mailcraft_model::search::Query::parse(query);
+        let parsed = thoxmail_model::search::Query::parse(query);
         let local = parsed.for_server().local;
         let message =
-            |from: &str| mailcraft_model::Message { from: mailcraft_model::Address::new("", from), subject: from.into(), ..Default::default() };
+            |from: &str| thoxmail_model::Message { from: thoxmail_model::Address::new("", from), subject: from.into(), ..Default::default() };
         let mut by_here: Vec<&str> = senders.into_iter().filter(|from| parsed.matches(&message(from), 0)).collect();
         by_here.sort();
         let mut by_server: Vec<&str> = subjects(&found);
@@ -310,7 +310,7 @@ fn an_address_starting_with_a_mark_is_sent_quoted() {
 
 #[test]
 fn a_received_period_filters_the_mailbox_before_asking_for_the_page() {
-    use mailcraft_time::iso_to_timestamp;
+    use thoxmail_time::iso_to_timestamp;
 
     let server = FakeHttp::answering(json_answer("200 OK", r#"{"value":[]}"#));
     let mut request = request(SHARED, true, "AQMk-in", "received:2026-10-12");

@@ -4,8 +4,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use mailcraft_time::{Date, Timestamp};
 use serde::{Deserialize, Serialize};
+use thoxmail_time::{Date, Timestamp};
 
 use crate::{Freq, Id, Importance, Origin, Recurrence};
 

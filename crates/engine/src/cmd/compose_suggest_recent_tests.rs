@@ -3,9 +3,9 @@
 //! Recipient suggestions are ranked by recent use (#3178): a send counts 1, halved for every 90
 //! days since it, so an address no longer written to goes down however often it once was.
 
-use mailcraft_model::{Address, Contact, FolderKind, Labeled, Message};
-use mailcraft_time::{Date, DateTime};
 use serde_json::json;
+use thoxmail_model::{Address, Contact, FolderKind, Labeled, Message};
+use thoxmail_time::{Date, DateTime};
 
 use crate::Session;
 
@@ -16,7 +16,7 @@ fn now() -> i64 {
 }
 
 fn session() -> Session {
-    Session::at(mailcraft_model::Mailbox::with_local_account("Avery Quinn", "avery@lumen.example"), now(), 0)
+    Session::at(thoxmail_model::Mailbox::with_local_account("Avery Quinn", "avery@lumen.example"), now(), 0)
 }
 
 /// A message to `email` in Sent Items, sent at `date`.

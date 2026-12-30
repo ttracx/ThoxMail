@@ -170,9 +170,9 @@ pub struct Drawing {
     pub max_pixels: u64,
 }
 
-/// Whether bytes are an SVG drawing by how they begin ([`mailcraft_html::looks_like_svg`]).
+/// Whether bytes are an SVG drawing by how they begin ([`thoxmail_html::looks_like_svg`]).
 pub fn is_svg(data: &[u8]) -> bool {
-    mailcraft_html::looks_like_svg(data)
+    thoxmail_html::looks_like_svg(data)
 }
 
 /// What a drawing is, read and checked; `None` when it is not one that is shown.

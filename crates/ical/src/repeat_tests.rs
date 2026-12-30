@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The days a repeating event falls on are the ones RFC 5545 gives its rule (section 3.3.10), also
-//! once MailCraft has written it again; and a rule whose days can't be kept puts it on no others.
+//! once ThoxMail has written it again; and a rule whose days can't be kept puts it on no others.
 
-use mailcraft_model::{Event, Freq, Recurrence};
-use mailcraft_time::{Date, DateTime, Timestamp, Weekday, Zone};
 use proptest::prelude::*;
+use thoxmail_model::{Event, Freq, Recurrence};
+use thoxmail_time::{Date, DateTime, Timestamp, Weekday, Zone};
 
 use crate::{IcsFile, WriteOptions, parse, write, write_in};
 
@@ -76,7 +76,7 @@ fn a_rule_for_the_last_day_is_on_the_last_day() {
     assert_eq!(on("20240229", "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1;COUNT=3"), ["2024-02-29", "2025-02-28", "2026-02-28"]);
 }
 
-/// A series made in MailCraft (or kept by an Exchange server) for the 31st is on the last day of a
+/// A series made in ThoxMail (or kept by an Exchange server) for the 31st is on the last day of a
 /// short month: it is written so that a program that goes by RFC 5545 has it on the same days.
 #[test]
 fn a_series_made_here_for_the_31st_is_written_with_its_last_days() {

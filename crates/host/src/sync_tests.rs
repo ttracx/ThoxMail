@@ -8,14 +8,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use mailcraft_engine::Session;
-use mailcraft_engine::cmd::graph_mail::{apply_graph_fetch, apply_graph_mail};
-use mailcraft_engine::sync_driver::ClientIds;
-use mailcraft_model::sync::{
+use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_engine::cmd::graph_mail::{apply_graph_fetch, apply_graph_mail};
+use thoxmail_engine::sync_driver::ClientIds;
+use thoxmail_model::sync::{
     FolderListing, GraphFetchResult, GraphFetched, GraphFolder, GraphMailResult, GraphMessage, MessagePage, ServerMessage, Tokens,
 };
-use mailcraft_model::{AccountKind, Address, FolderKind, Mailbox, OAuth, OAuthProvider};
-use serde_json::json;
+use thoxmail_model::{AccountKind, Address, FolderKind, Mailbox, OAuth, OAuthProvider};
 
 use crate::graph::{GraphRequest, GraphResult};
 use crate::secrets::{SecretError, SecretStore, secret_key};
@@ -368,7 +368,7 @@ fn a_busy_calendar_job_makes_the_account_wait_and_another_kind_is_the_front_ends
 
 #[test]
 fn something_made_here_during_a_long_run_calls_it_off_and_it_goes_first_again() {
-    use mailcraft_model::{Address, FolderKind, Message};
+    use thoxmail_model::{Address, FolderKind, Message};
     let (mut s, id, store) = one_with_a_sign_in();
     let flag: Arc<Mutex<Option<Arc<AtomicBool>>>> = Arc::default();
     let (release, gate) = std::sync::mpsc::channel::<()>();
@@ -401,7 +401,7 @@ fn something_made_here_during_a_long_run_calls_it_off_and_it_goes_first_again() 
 
 #[test]
 fn an_explicit_stop_after_a_call_off_never_puts_the_run_back() {
-    use mailcraft_model::{Address, FolderKind, Message};
+    use thoxmail_model::{Address, FolderKind, Message};
     let (mut s, id, store) = one_with_a_sign_in();
     let (release, gate) = std::sync::mpsc::channel::<()>();
     let gate = Mutex::new(gate);
@@ -479,7 +479,7 @@ fn a_refresh_token_another_job_got_is_kept_and_leaves_the_mail_token_alone() {
 
 #[test]
 fn an_account_held_back_is_in_no_round_until_let_go() {
-    let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), 1_791_993_600, 0);
+    let mut s = Session::at(thoxmail_model::Mailbox::with_local_account("", ""), 1_791_993_600, 0);
     let added = s.run("account.add", &serde_json::json!({"email": "ada@example.org", "kind": "microsoft"})).unwrap();
     let a = added["id"].as_u64().unwrap();
     for mut sr in [SendReceive::default(), SendReceive::default().own_kinds_only()] {
@@ -511,9 +511,9 @@ fn a_run_refused_for_its_sign_in_still_takes_in_what_went_with_the_accounts_own(
     // A run whose sign-in turned out somebody else's part-way: the message that went before, with
     // the account's own token, is filed as sent and never sent again; the tokens are not kept.
     let (mut s, id) = session(AccountKind::Microsoft);
-    let outbox = s.mailbox.folder_of_kind(id, mailcraft_model::FolderKind::Outbox).unwrap();
+    let outbox = s.mailbox.folder_of_kind(id, thoxmail_model::FolderKind::Outbox).unwrap();
     let message =
-        s.mailbox.add_message(mailcraft_model::Message { folder: outbox, account: id, subject: "Invoice".into(), ..Default::default() }).unwrap();
+        s.mailbox.add_message(thoxmail_model::Message { folder: outbox, account: id, subject: "Invoice".into(), ..Default::default() }).unwrap();
     let store = Store::default();
     let key = secret_key("refresh", s.mailbox.account(id).unwrap());
     store.set(&key, "mine").unwrap();

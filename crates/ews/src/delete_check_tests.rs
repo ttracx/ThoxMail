@@ -7,7 +7,7 @@
 use std::future::Future;
 use std::sync::atomic::AtomicBool;
 
-use mailcraft_model::sync::{ChangeOutcome, EwsMailRequest, EwsMailResult, FolderChange, GraphFolder, Shown};
+use thoxmail_model::sync::{ChangeOutcome, EwsMailRequest, EwsMailResult, FolderChange, GraphFolder, Shown};
 
 use crate::hierarchy::hierarchy_tests::{Flagged, UNSAID};
 use crate::items_tests::{ItemFlags, StartsOver};
@@ -778,7 +778,7 @@ fn a_folder_is_deleted_on_a_server_that_never_says_which_page_is_the_last() {
 /// comes to an empty page are read up to the cap.
 #[test]
 fn a_check_of_a_list_that_never_ends_stops_and_keeps_the_folder() {
-    let most = mailcraft_model::sync::MAX_SHOWN_MESSAGES / crate::run::PAGE as usize + 1;
+    let most = thoxmail_model::sync::MAX_SHOWN_MESSAGES / crate::run::PAGE as usize + 1;
     for archive in [false, true] {
         let made = standin_in(archive);
         let deletion = EwsMailRequest { archive, push_only: true, ..request(vec![delete(&made.1, &[&made.1, &made.2], &made.3)]) };

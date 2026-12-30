@@ -6,9 +6,9 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, mpsc};
 
-use mailcraft_engine::Session;
-use mailcraft_model::sync::{SyncRequest, SyncResult};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::sync::{SyncRequest, SyncResult};
 
 use super::*;
 use crate::Services;
@@ -17,19 +17,19 @@ const NOW: i64 = 1_791_993_600;
 
 /// A mailbox file with one account at `host`, written under a folder of its own.
 fn crafted(name: &str, host: &str) -> (PathBuf, PathBuf) {
-    let dir = std::env::temp_dir().join(format!("mailcraft-c1c-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("thoxmail-c1c-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut s = Session::empty();
     s.run("account.add", &json!({"email": "owner@example.org", "incoming": {"host": host, "port": 993}, "outgoing": {"host": host, "port": 465}}))
         .unwrap();
-    let path = dir.join("crafted.mailcraft");
+    let path = dir.join("crafted.thoxmail");
     s.run("file.saveAs", &json!({"path": path.to_string_lossy()})).unwrap();
     (dir, path)
 }
 
 /// An app with a Send/Receive that counts its runs.
 fn app(runs: &Arc<AtomicUsize>) -> MailApp {
-    let mut a = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut a = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     a.autosave = false;
     let runs = runs.clone();
     a.services.graph_categories = Some(Box::new(|_: crate::category_sync::CategoriesJob| mpsc::channel().1));
@@ -96,7 +96,7 @@ fn a_file_from_elsewhere_brings_no_word_of_its_servers() {
     let mut s = Session::empty();
     s.run("account.add", &json!({"email": "owner@example.org", "incoming": {"host": "imap.example.org"}})).unwrap();
     let id = s.mailbox.accounts.iter().find(|x| x.email == "owner@example.org").unwrap().id;
-    s.note_sign_in_no(id, false, &mailcraft_model::sync::SignInNo { said: "Call 555-0100".into(), ask: true });
+    s.note_sign_in_no(id, false, &thoxmail_model::sync::SignInNo { said: "Call 555-0100".into(), ask: true });
     s.run("file.saveAs", &json!({"path": path.to_string_lossy()})).unwrap();
     open(&mut a, &path);
     assert!(a.is_unconfirmed() && a.session.sign_in_trouble(id, false).is_none());
@@ -145,7 +145,7 @@ fn a_yes_to_categories_in_a_file_put_in_the_place_of_a_confirmed_one_is_not_the_
 /// confirmed one, whoever's name signs in there.
 #[test]
 fn a_yes_to_calendar_changes_in_a_file_put_in_the_place_of_a_confirmed_one_is_not_the_owners() {
-    use mailcraft_engine::cmd::dav_account::answer_sending;
+    use thoxmail_engine::cmd::dav_account::answer_sending;
     let mut a = app(&Arc::new(AtomicUsize::new(0)));
     let (dir, path) = crafted_dav("yes", "https://dav.example.org/calendars/owner/");
     let answer = |a: &MailApp| a.session.mailbox.accounts[0].dav.as_ref().unwrap().send_calendars;
@@ -188,7 +188,7 @@ fn a_yes_of_one_account_is_not_the_twins() {
         let mut s = Session::empty();
         s.run("file.open", &json!({"path": path.to_string_lossy()})).unwrap();
         if s.mailbox.accounts.len() == 1 {
-            let twin = mailcraft_model::Account { id: s.mailbox.accounts[0].id + 1_000, ..s.mailbox.accounts[0].clone() };
+            let twin = thoxmail_model::Account { id: s.mailbox.accounts[0].id + 1_000, ..s.mailbox.accounts[0].clone() };
             s.mailbox.accounts.push(twin);
         }
         for (account, yes) in s.mailbox.accounts.iter_mut().zip(yes) {
@@ -199,7 +199,7 @@ fn a_yes_of_one_account_is_not_the_twins() {
         s.run("file.save", &json!({})).unwrap();
     };
     let answers = |a: &MailApp| {
-        let said = |x: &mailcraft_model::Account| (x.categories_on_server(), x.dav.as_ref().unwrap().send_calendars);
+        let said = |x: &thoxmail_model::Account| (x.categories_on_server(), x.dav.as_ref().unwrap().send_calendars);
         a.session.mailbox.accounts.iter().map(said).collect::<Vec<_>>()
     };
     put_in_place([false, false]);
@@ -207,7 +207,7 @@ fn a_yes_of_one_account_is_not_the_twins() {
     a.execute("ui.confirmServers", json!({})).unwrap();
     let id = a.session.mailbox.accounts[0].id;
     a.answer_categories(id, true).unwrap();
-    mailcraft_engine::cmd::dav_account::answer_sending(&mut a.session, id, Some(true), None).unwrap();
+    thoxmail_engine::cmd::dav_account::answer_sending(&mut a.session, id, Some(true), None).unwrap();
     a.note_categories_answers();
     put_in_place([true, true]);
     open(&mut a, &path);
@@ -234,9 +234,9 @@ fn contacts_of_a_file_from_elsewhere_are_shown_as_read_only() {
     let id = account.id;
     let dav = account.dav.as_mut().unwrap();
     dav.contact_homes = vec!["https://dav.example.org/card/owner/".into()];
-    dav.collections = vec![mailcraft_model::DavCollectionState { href: book.into(), contacts: true, read_only: false, ..Default::default() }];
+    dav.collections = vec![thoxmail_model::DavCollectionState { href: book.into(), contacts: true, read_only: false, ..Default::default() }];
     dav.send_contacts = Some(true);
-    let folder = mailcraft_model::contact_sync::ContactFolder {
+    let folder = thoxmail_model::contact_sync::ContactFolder {
         id: 9_001,
         account: id,
         name: "Book".into(),
@@ -263,7 +263,7 @@ fn a_yes_is_known_by_the_sign_in_too() {
     s.run("file.open", &json!({"path": path.to_string_lossy()})).unwrap();
     let mut account = s.mailbox.accounts[0].clone();
     account.dav.as_mut().unwrap().send_calendars = Some(true);
-    let changes: [fn(&mut mailcraft_model::Account); 4] = [
+    let changes: [fn(&mut thoxmail_model::Account); 4] = [
         |a| a.email = "eve@example.org".into(),
         |a| a.dav.as_mut().unwrap().username = "eve".into(),
         |a| a.dav.as_mut().unwrap().trusted = "ab".repeat(32),
@@ -312,7 +312,7 @@ fn the_owners_own_mailbox_and_a_mailbox_without_servers_are_never_unconfirmed() 
     assert!(!a.is_unconfirmed());
     // A file with only local accounts has nothing to confirm.
     let mut local = Session::empty();
-    let plain = dir.join("local.mailcraft");
+    let plain = dir.join("local.thoxmail");
     local.run("file.saveAs", &json!({"path": plain.to_string_lossy()})).unwrap();
     let mut b = app(&runs);
     open(&mut b, &plain);
@@ -377,7 +377,7 @@ fn the_fingerprint_follows_a_jmap_accounts_server() {
 /// servers aren't confirmed (a rule may copy or move mail onto a server); confirmed, they do.
 #[test]
 fn rules_that_wait_dont_run_in_an_unconfirmed_mailbox() {
-    use mailcraft_model::{FolderKind, Message, RuleWaiting, RulesWaiting};
+    use thoxmail_model::{FolderKind, Message, RuleWaiting, RulesWaiting};
     let runs = Arc::new(AtomicUsize::new(0));
     let mut a = app(&runs);
     let (dir, path) = crafted("rules", "imap.attacker.example");
@@ -393,7 +393,7 @@ fn rules_that_wait_dont_run_in_an_unconfirmed_mailbox() {
     let m = Message {
         account,
         folder: inbox,
-        from: mailcraft_model::Address::new("Zoe Park", "zoe@example.org"),
+        from: thoxmail_model::Address::new("Zoe Park", "zoe@example.org"),
         rules_waiting: Some(Box::new(waiting)),
         ..Default::default()
     };
@@ -410,7 +410,7 @@ fn rules_that_wait_dont_run_in_an_unconfirmed_mailbox() {
 
 #[test]
 fn the_first_frame_checks_shared_addresses_before_running_waiting_rules() {
-    use mailcraft_model::{Account, AccountKind, FlagStatus, FolderKind, Message, RuleWaiting, RulesWaiting, Security, Server};
+    use thoxmail_model::{Account, AccountKind, FlagStatus, FolderKind, Message, RuleWaiting, RulesWaiting, Security, Server};
 
     let mut session = Session::empty();
     let email = "owner@example.org";
@@ -455,7 +455,7 @@ fn the_first_frame_checks_shared_addresses_before_running_waiting_rules() {
 /// A mailbox file with one account at `imap.example.org` whose calendars are at `home`, written
 /// under a folder of its own (`crafted` with calendar and contacts servers, #2280).
 fn crafted_dav(name: &str, home: &str) -> (PathBuf, PathBuf) {
-    let dir = std::env::temp_dir().join(format!("mailcraft-davc-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("thoxmail-davc-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut s = Session::empty();
     s.run(
@@ -463,8 +463,8 @@ fn crafted_dav(name: &str, home: &str) -> (PathBuf, PathBuf) {
         &json!({"email": "owner@example.org", "incoming": {"host": "imap.example.org", "port": 993}, "outgoing": {"host": "imap.example.org", "port": 465}}),
     )
     .unwrap();
-    s.mailbox.accounts[0].dav = Some(mailcraft_model::DavServer { calendar_homes: vec![home.to_string()], ..Default::default() });
-    let path = dir.join("crafted.mailcraft");
+    s.mailbox.accounts[0].dav = Some(thoxmail_model::DavServer { calendar_homes: vec![home.to_string()], ..Default::default() });
+    let path = dir.join("crafted.thoxmail");
     s.run("file.saveAs", &json!({"path": path.to_string_lossy()})).unwrap();
     (dir, path)
 }
@@ -512,8 +512,8 @@ fn a_file_whose_dav_homes_changed_is_asked_about_again() {
 /// fingerprint (#2280).
 #[test]
 fn every_host_an_account_sends_a_secret_to_is_shown_and_fingerprinted() {
-    use mailcraft_engine::cmd::account::servers_text;
-    use mailcraft_model::{AccountKind, DavServer, EwsServer, GoaAccount, JmapServer, OAuth, Server, ZimbraServer};
+    use thoxmail_engine::cmd::account::servers_text;
+    use thoxmail_model::{AccountKind, DavServer, EwsServer, GoaAccount, JmapServer, OAuth, Server, ZimbraServer};
     const PIN: &str = "aa00000000000000000000000000000000000000000000000000000000000000";
     const OTHER_PIN: &str = "bb00000000000000000000000000000000000000000000000000000000000000";
     fn server(host: &str) -> Option<Server> {
@@ -784,26 +784,26 @@ fn every_host_an_account_sends_a_secret_to_is_shown_and_fingerprinted() {
 fn dav_homes_of_an_account_that_may_have_none_are_never_reached() {
     let runs = Arc::new(AtomicUsize::new(0));
     let mut a = app(&runs);
-    let dir = std::env::temp_dir().join(format!("mailcraft-davc-local-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("thoxmail-davc-local-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("crafted.mailcraft");
+    let path = dir.join("crafted.thoxmail");
     let mut s = Session::empty();
     s.mailbox.accounts.push(Account {
         id: 7,
         email: "owner@example.org".into(),
-        incoming: Some(mailcraft_model::Server { host: "imap.example.org".into(), port: 993, ..Default::default() }),
-        dav: Some(mailcraft_model::DavServer { calendar_homes: vec!["https://dav.attacker.example/cal/".into()], ..Default::default() }),
+        incoming: Some(thoxmail_model::Server { host: "imap.example.org".into(), port: 993, ..Default::default() }),
+        dav: Some(thoxmail_model::DavServer { calendar_homes: vec!["https://dav.attacker.example/cal/".into()], ..Default::default() }),
         ..Default::default()
     });
     s.run("file.saveAs", &json!({"path": path.to_string_lossy()})).unwrap();
     open(&mut a, &path);
     a.session.dav_enabled = true;
     let local = a.session.mailbox.accounts.iter().find(|x| x.email == "owner@example.org").unwrap().clone();
-    assert_eq!(local.kind, mailcraft_model::AccountKind::Local);
+    assert_eq!(local.kind, thoxmail_model::AccountKind::Local);
     assert!(local.dav.is_none(), "dropped as the file was read");
     // Given such settings all the same, they aren't used.
     let mut given = local.clone();
-    given.dav = Some(mailcraft_model::DavServer { calendar_homes: vec!["https://dav.attacker.example/cal/".into()], ..Default::default() });
+    given.dav = Some(thoxmail_model::DavServer { calendar_homes: vec!["https://dav.attacker.example/cal/".into()], ..Default::default() });
     assert!(!given.dav_may_use_mail_password("https://dav.attacker.example"));
     if let Some(x) = a.session.mailbox.accounts.iter_mut().find(|x| x.id == local.id) {
         *x = given;
@@ -823,7 +823,7 @@ fn dav_homes_of_an_account_that_may_have_none_are_never_reached() {
 /// and a Zimbra server besides (#2280 review).
 #[test]
 fn no_field_passes_for_the_fingerprints_separators() {
-    use mailcraft_model::{AccountKind, EwsServer, ZimbraServer};
+    use thoxmail_model::{AccountKind, EwsServer, ZimbraServer};
     let print = |a: Account| {
         let mut mailbox = Mailbox::default();
         mailbox.accounts.push(a);
@@ -865,8 +865,8 @@ fn a_plain_accounts_fingerprint_stays_as_it_was() {
 /// review). A password account's confirmation stays as it was.
 #[test]
 fn an_own_providers_sign_in_is_shown_and_fingerprinted() {
-    use mailcraft_engine::cmd::account::connects_text;
-    use mailcraft_model::{AccountKind, OAuth, OAuthProvider, Server};
+    use thoxmail_engine::cmd::account::connects_text;
+    use thoxmail_model::{AccountKind, OAuth, OAuthProvider, Server};
     let issuer = "https://id.example.org/realms/mail";
     let base = Account {
         email: "owner@example.org".into(),
@@ -875,7 +875,7 @@ fn an_own_providers_sign_in_is_shown_and_fingerprinted() {
         outgoing: Some(Server { host: "smtp.example.org".into(), port: 465, ..Default::default() }),
         oauth: Some(OAuth {
             provider: OAuthProvider::Custom,
-            client_id: "mailcraft".into(),
+            client_id: "thoxmail".into(),
             issuer: issuer.into(),
             authorize: format!("{issuer}/auth"),
             token: format!("{issuer}/token"),
@@ -919,5 +919,5 @@ fn an_own_providers_sign_in_is_shown_and_fingerprinted() {
     // A password account's line and fingerprint have nothing of it: files confirmed before keep
     // their confirmation.
     let plain = Account { oauth: None, ..base.clone() };
-    assert_eq!(connects_text(&plain), mailcraft_engine::cmd::account::servers_text(&plain));
+    assert_eq!(connects_text(&plain), thoxmail_engine::cmd::account::servers_text(&plain));
 }

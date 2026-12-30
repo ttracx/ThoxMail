@@ -6,11 +6,11 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use mailcraft_model::{
+use serde_json::{Value, json};
+use thoxmail_model::{
     Account, DavAsk, DavCalendar, DavChange, DavDownload, DavListing, DavPutOver, DavRead, DavReadState, DavUpdate, DavUpdated, FolderKind, Id,
     Mailbox, Message,
 };
-use serde_json::{Value, json};
 
 use crate::agent::Class;
 use crate::{CmdError, CommandSpec, Registry, Session};
@@ -47,13 +47,13 @@ impl Drop for Desk {
 }
 
 fn desk(name: &str) -> Desk {
-    let dir = std::env::temp_dir().join(format!("mailcraft-dav-aside-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("thoxmail-dav-aside-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let mut s = Session::empty();
     s.switch_dav(Some("1"));
     s.clock.offset = Some(0);
-    s.path = Some(dir.join("mailbox.mailcraft"));
+    s.path = Some(dir.join("mailbox.thoxmail"));
     let mut add = |email: &str| {
         let servers = json!({"email": email, "incoming": {"host": "imap.example.org"}, "outgoing": {"host": "smtp.example.org"}});
         s.run("account.add", &servers).unwrap()["id"].as_u64().unwrap()
@@ -137,7 +137,7 @@ impl Desk {
     /// Whether the collection's document is kept beside the mailbox.
     fn has(&self, collection: &str) -> bool {
         crate::dav_raw::settle();
-        let file = self.dir.join("mailbox.mailcraft");
+        let file = self.dir.join("mailbox.thoxmail");
         if collection == BOOK {
             crate::dav_cards::Cards::open(&file, self.account).has(&one(collection))
         } else {
@@ -171,10 +171,10 @@ fn with_mail_waiting() -> Mailbox {
 /// `file.open` of that mailbox, handed over as bytes and from a file of its own.
 fn opens(dir: &Path) -> [Value; 2] {
     let mailbox = with_mail_waiting();
-    let other = dir.join("other.mailcraft");
+    let other = dir.join("other.thoxmail");
     crate::store::save(&other, &mailbox).unwrap();
-    let data = mailcraft_charset::base64::STANDARD.encode(crate::io::write_mailbox(&mailbox).unwrap());
-    [json!({"name": "other.mailcraft", "data": data}), json!({"path": other})]
+    let data = thoxmail_charset::base64::STANDARD.encode(crate::io::write_mailbox(&mailbox).unwrap());
+    [json!({"name": "other.thoxmail", "data": data}), json!({"path": other})]
 }
 
 #[test]
@@ -187,7 +187,7 @@ fn a_change_made_while_the_last_one_was_out_goes_up_after_a_refused_file_open() 
         assert!(up.len() == 1 && up[0].body.contains("SUMMARY:First"), "{up:?}");
         d.retitle(id, "Second");
         d.refused("file.open", &open, &[]);
-        assert_eq!(d.s.path, Some(d.dir.join("mailbox.mailcraft")), "the mailbox is still kept in its own file");
+        assert_eq!(d.s.path, Some(d.dir.join("mailbox.thoxmail")), "the mailbox is still kept in its own file");
         assert!(d.s.dirty, "which hasn't the second change yet");
         // The server took the first change; the second waits, and goes up over it.
         d.answer(false, |download| download.updated = vec![DavUpdated { href: one(WORK), outcome: DavPutOver::Done }]).unwrap();

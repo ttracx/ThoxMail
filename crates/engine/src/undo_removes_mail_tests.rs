@@ -6,8 +6,8 @@
 
 use std::sync::Arc;
 
-use mailcraft_model::{FolderKind, Id};
 use serde_json::json;
+use thoxmail_model::{FolderKind, Id};
 
 use crate::Session;
 use crate::agent::*;
@@ -249,7 +249,7 @@ fn an_answer_about_categories_since_a_step_is_no_change_of_the_accounts() {
     let mut s = sample();
     let (m, _) = message_and_other_folder(&s);
     s.run("mail.flag", &json!({"ids": [m]})).unwrap();
-    s.mailbox.accounts[0].keep_categories = Some(mailcraft_model::keywords::KeepCategories { server: "ada@imap.example.org".into(), keep: true });
+    s.mailbox.accounts[0].keep_categories = Some(thoxmail_model::keywords::KeepCategories { server: "ada@imap.example.org".into(), keep: true });
     assert_eq!(check(&s, "edit.undo", &json!({}), &[]), Verdict::Run);
 }
 
@@ -522,7 +522,7 @@ fn an_account_list_of_categories_the_step_lacks_is_taken_away_and_asked_about() 
     let account = s.mailbox.message(m).unwrap().account;
     s.run("mail.flag", &json!({"ids": [m]})).unwrap();
     assert!(!s.mailbox.account_categories.contains_key(&account));
-    let fresh = mailcraft_model::Category { name: "Fresh".into(), color: mailcraft_model::GREY_CATEGORY };
+    let fresh = thoxmail_model::Category { name: "Fresh".into(), color: thoxmail_model::GREY_CATEGORY };
     s.mailbox.account_categories.insert(account, vec![fresh]);
     assert!(!s.undo_removed_items(false).is_empty());
     assert!(asks_delete(&s, "edit.undo"));

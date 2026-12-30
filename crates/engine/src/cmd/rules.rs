@@ -5,30 +5,30 @@
 //! A rule is for one account's mail (#566); one from before rules had accounts is for every
 //! account's, on this computer. A rule of a Microsoft account is kept on its server when the
 //! server can do all of it ([`server_cannot`]): it is then sent there (`rules_remote`) and runs
-//! there, whether MailCraft is open or not. The rules of an account are in two lists, as they
+//! there, whether ThoxMail is open or not. The rules of an account are in two lists, as they
 //! run: those of its server first, then those of this computer; Move Up and Move Down move a rule
 //! within its list.
 
 use std::sync::Arc;
 
-use mailcraft_model::{
+use serde_json::{Value, json};
+use thoxmail_model::{
     Action, Condition, FlagDue, Id, Importance, Keep, MAX_NAME, MAX_WORD, MAX_WORDS_EACH, Mailbox, Message, Rule, RuleGone, Sensitivity, Words,
     clean_name,
 };
-use serde_json::{Value, json};
 
 use super::{bad, fail, needs_message};
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};
 
-use mailcraft_model::MAX_RULES;
+use thoxmail_model::MAX_RULES;
 
 pub fn specs() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("rules.add", "Create Rule", "Home › Move", add).params(
-            r#"{"name": string, "conditions": [condition] (at most 20, as exceptions and actions), "exceptions"?: [condition] (any one of them holding leaves the message alone), "actions": [{"type": "moveTo"|"copyTo", "value": folder id} | {"type": "categorize", "value": string} | {"type": "flag"} | {"type": "flagFor", "value": "today"|"tomorrow"|"thisWeek"|"nextWeek"} | {"type": "clearFlag"} | {"type": "clearCategories"} | {"type": "markRead"} | {"type": "setImportance", "value": string} | {"type": "delete"} (to Deleted Items; mail there already stays)], "stop"?: bool, "alert"?: bool (a desktop alert for the mail it acts on as it arrives), "account"?: number (whose arriving mail it is for, an online archive's owner for the archive; default: the account of the folder in view, a shared mailbox's or an online archive's owner's), "server"?: bool (false keeps it on this computer; true refuses a rule the server can't keep; default: on the server when it can)}, where a condition is {"type": "fromContains"|"toContains"|"subjectContains"|"bodyContains"|"subjectOrBodyContains"|"headerContains", "value": string or [string] (any one of the words)} | {"type": "from"|"sentTo", "value": address or [address]} | {"type": "category", "value": string or [string]} | {"type": "sentOnlyToMe"|"toMe"|"ccMe"|"toOrCcMe"|"notToMe"|"hasAttachment"|"meetingRequest"|"automaticReply"|"flagged"} | {"type": "importance", "value": "high"|"normal"|"low"} | {"type": "sensitivity", "value": "normal"|"personal"|"private"|"confidential"} | {"type": "sizeBetween", "value": {"min": KB, "max": KB}} | {"type": "receivedBetween", "value": {"from"?: "YYYY-MM-DD", "to"?: "YYYY-MM-DD"} (the days in the calendar's time zone, both included)} — on a Microsoft account the rule is kept on its server when the server can do all of it (it then runs there, whether MailCraft is open or not; the sender's and recipients' words are looked for in their addresses alone, as the server does); answers {"id", "keep": "server"|"here"}"#,
+            r#"{"name": string, "conditions": [condition] (at most 20, as exceptions and actions), "exceptions"?: [condition] (any one of them holding leaves the message alone), "actions": [{"type": "moveTo"|"copyTo", "value": folder id} | {"type": "categorize", "value": string} | {"type": "flag"} | {"type": "flagFor", "value": "today"|"tomorrow"|"thisWeek"|"nextWeek"} | {"type": "clearFlag"} | {"type": "clearCategories"} | {"type": "markRead"} | {"type": "setImportance", "value": string} | {"type": "delete"} (to Deleted Items; mail there already stays)], "stop"?: bool, "alert"?: bool (a desktop alert for the mail it acts on as it arrives), "account"?: number (whose arriving mail it is for, an online archive's owner for the archive; default: the account of the folder in view, a shared mailbox's or an online archive's owner's), "server"?: bool (false keeps it on this computer; true refuses a rule the server can't keep; default: on the server when it can)}, where a condition is {"type": "fromContains"|"toContains"|"subjectContains"|"bodyContains"|"subjectOrBodyContains"|"headerContains", "value": string or [string] (any one of the words)} | {"type": "from"|"sentTo", "value": address or [address]} | {"type": "category", "value": string or [string]} | {"type": "sentOnlyToMe"|"toMe"|"ccMe"|"toOrCcMe"|"notToMe"|"hasAttachment"|"meetingRequest"|"automaticReply"|"flagged"} | {"type": "importance", "value": "high"|"normal"|"low"} | {"type": "sensitivity", "value": "normal"|"personal"|"private"|"confidential"} | {"type": "sizeBetween", "value": {"min": KB, "max": KB}} | {"type": "receivedBetween", "value": {"from"?: "YYYY-MM-DD", "to"?: "YYYY-MM-DD"} (the days in the calendar's time zone, both included)} — on a Microsoft account the rule is kept on its server when the server can do all of it (it then runs there, whether ThoxMail is open or not; the sender's and recipients' words are looked for in their addresses alone, as the server does); answers {"id", "keep": "server"|"here"}"#,
         ),
         CommandSpec::new("rules.edit", "Edit Rule", "Home › Move", edit).params(
-            r#"{"id": number, "name"?: string, "conditions"?: [condition], "exceptions"?: [condition], "actions"?: [action], "stop"?: bool, "alert"?: bool, "account"?: number (the rule's own, an online archive's owner's for the archive; another's is refused), "server"?: bool (true: keep it on its Microsoft account's server, refused when the server can't do all of it; false: keep it on this computer, deleting it from the server or no longer sending it there)} — edit a rule; what isn't given stays, and conditions and actions are as for `rules.add`. A rule kept on the server is changed there, and an edit that adds what the server can't do is refused; one with parts MailCraft doesn't know is switched on or off, moved or deleted only, never rewritten; one whose making the server hasn't answered yet is edited once it has. Answers {"id"}"#,
+            r#"{"id": number, "name"?: string, "conditions"?: [condition], "exceptions"?: [condition], "actions"?: [action], "stop"?: bool, "alert"?: bool, "account"?: number (the rule's own, an online archive's owner's for the archive; another's is refused), "server"?: bool (true: keep it on its Microsoft account's server, refused when the server can't do all of it; false: keep it on this computer, deleting it from the server or no longer sending it there)} — edit a rule; what isn't given stays, and conditions and actions are as for `rules.add`. A rule kept on the server is changed there, and an edit that adds what the server can't do is refused; one with parts ThoxMail doesn't know is switched on or off, moved or deleted only, never rewritten; one whose making the server hasn't answered yet is edited once it has. Answers {"id"}"#,
         ),
         CommandSpec::new("rules.remove", "Delete Rule", "Home › Move", remove).params(r#"{"id": number} — a rule its server has is deleted there too"#),
         CommandSpec::new("rules.enable", "Enable Rule", "Home › Move", enable).params(r#"{"id": number, "value"?: bool (default: toggle)}"#),
@@ -52,10 +52,10 @@ pub fn specs() -> Vec<CommandSpec> {
 /// Why a rule can't be kept on an account's server (#566). Graph's rules know no flag, no
 /// clearing of categories, no day mail came on and no desktop alert; move and copy mail only to
 /// a folder of the same mailbox, and to one at most; and take several texts of one kind as "any
-/// of them", where MailCraft's conditions all have to hold.
+/// of them", where ThoxMail's conditions all have to hold.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NotOnServer {
-    /// MailCraft keeps no rules on the account's server (an account of this computer, IMAP).
+    /// ThoxMail keeps no rules on the account's server (an account of this computer, IMAP).
     NoServer,
     Flag,
     /// The folder the rule moves mail to is on this computer.
@@ -97,7 +97,7 @@ impl NotOnServer {
     /// Why, in words.
     pub fn said(self) -> &'static str {
         match self {
-            NotOnServer::NoServer => "MailCraft can't keep this account's rules on its server",
+            NotOnServer::NoServer => "ThoxMail can't keep this account's rules on its server",
             NotOnServer::Flag => "the server can't flag mail",
             NotOnServer::FolderHere => "the folder it moves mail to is on this computer",
             NotOnServer::FolderElsewhere => "the folder it moves mail to is in another account",
@@ -106,7 +106,7 @@ impl NotOnServer {
             NotOnServer::TwoOfAKind => "it has two conditions of one kind, and the server would take either of them rather than both",
             NotOnServer::TwoImportances => "it sets more than one importance",
             NotOnServer::Names => "it looks for a name, and the server looks at addresses only",
-            NotOnServer::NotInStep => "MailCraft reaches this account's rules on the server once it switches to Microsoft Graph",
+            NotOnServer::NotInStep => "ThoxMail reaches this account's rules on the server once it switches to Microsoft Graph",
             NotOnServer::CopyHere => "the folder it copies mail to is on this computer",
             NotOnServer::CopyElsewhere => "the folder it copies mail to is in another account",
             NotOnServer::CopyNotThere => "the folder it copies mail to isn't on the server",
@@ -230,7 +230,7 @@ fn words(v: &Value, what: &str) -> Result<Vec<String>, CmdError> {
 }
 
 /// [`words`], each of at most `cap` characters (a longer one is refused, not cut: a part of it is
-/// found in more mail), and kept once as [`mailcraft_model::same_word`] compares words of `kind`.
+/// found in more mail), and kept once as [`thoxmail_model::same_word`] compares words of `kind`.
 fn words_of(v: &Value, what: &str, cap: usize, kind: Words) -> Result<Vec<String>, CmdError> {
     let one = |w: &Value| -> Result<String, CmdError> {
         let t = w.as_str().ok_or_else(|| bad(format!("`value` is {what}: a text or a list of texts")))?.trim();
@@ -250,7 +250,7 @@ fn words_of(v: &Value, what: &str, cap: usize, kind: Words) -> Result<Vec<String
     };
     let mut kept: Vec<String> = Vec::new();
     for w in list {
-        if !kept.iter().any(|k| mailcraft_model::same_word(kind, k, &w)) {
+        if !kept.iter().any(|k| thoxmail_model::same_word(kind, k, &w)) {
             kept.push(w);
         }
     }
@@ -260,13 +260,13 @@ fn words_of(v: &Value, what: &str, cap: usize, kind: Words) -> Result<Vec<String
 /// Whether a sender's `email` is one whole address that a rule can look for as it is (`from`); a
 /// rule for any other has the sender's words looked for instead (`fromContains`).
 pub fn by_address(email: &str) -> bool {
-    email.chars().count() <= mailcraft_model::MAX_ADDRESS && mailcraft_model::search::is_address(email)
+    email.chars().count() <= thoxmail_model::MAX_ADDRESS && thoxmail_model::search::is_address(email)
 }
 
 /// The people under `value`, by their whole addresses (`name@domain`), each read whole: one cut
 /// short would be somebody else's, and one longer than an address can be is refused.
 fn people(v: &Value) -> Result<Vec<String>, CmdError> {
-    let list = words_of(v, "addresses", mailcraft_model::MAX_ADDRESS, Words::Addresses)?;
+    let list = words_of(v, "addresses", thoxmail_model::MAX_ADDRESS, Words::Addresses)?;
     match list.iter().find(|a| !by_address(a)) {
         Some(a) => Err(bad(format!("\"{a}\" isn't an address"))),
         None => Ok(list),
@@ -372,10 +372,10 @@ fn action(s: &Session, v: &Value) -> Result<Action, CmdError> {
 /// A category's name as a rule keeps it: one longer than a name can be is refused, not cut, as a
 /// category of that name would be another (#566).
 fn rule_category(name: &str) -> Result<String, CmdError> {
-    if mailcraft_model::remote::is_category_name_cut(name) {
+    if thoxmail_model::remote::is_category_name_cut(name) {
         return Err(bad(format!("a category's name is at most {MAX_NAME} characters")));
     }
-    mailcraft_model::remote::category_name(name).ok_or_else(|| bad("a category needs a name"))
+    thoxmail_model::remote::category_name(name).ok_or_else(|| bad("a category needs a name"))
 }
 
 /// A condition or an action that is a yes or no, which takes no `value`: one given `false` (or a
@@ -404,7 +404,7 @@ fn own_account(mb: &Mailbox, account: Id) -> Id {
 /// or else that of the folder in view (a shared mailbox's or an online archive's owner's), as the
 /// Rules window opens on it. A new rule is always for one account's mail (#566): one for every
 /// account's is only what a mailbox from before rules had accounts holds, or one made in a file
-/// with no account at all, which MailCraft never makes (it always keeps one, #313): that rule
+/// with no account at all, which ThoxMail never makes (it always keeps one, #313): that rule
 /// stays for every account.
 fn rule_account(s: &Session, v: &Value) -> Result<Id, CmdError> {
     let account = match p::id_strict(v, "account")? {
@@ -414,7 +414,7 @@ fn rule_account(s: &Session, v: &Value) -> Result<Id, CmdError> {
             let mb = &s.mailbox;
             // (Not an online archive whose owner is gone, nor one of a kind this version doesn't
             // know: the window shows the rules of neither.)
-            let fits = |a: &Id| mb.account(*a).is_some_and(|a| !a.is_shared() && !a.is_archive() && a.kind != mailcraft_model::AccountKind::Unknown);
+            let fits = |a: &Id| mb.account(*a).is_some_and(|a| !a.is_shared() && !a.is_archive() && a.kind != thoxmail_model::AccountKind::Unknown);
             match mb.folder(s.view.folder).map(|f| own_account(mb, f.account)).filter(fits) {
                 Some(account) => account,
                 // (No account at all: the default one falls back on the first, whatever it is.
@@ -459,7 +459,7 @@ pub(crate) fn rule_from_params(s: &Session, v: &Value) -> Result<Rule, CmdError>
     let conditions = condition_list(v, "conditions", true)?;
     // Kept as the server keeps them, so that a rule sent there is known again when it is read
     // back.
-    let exceptions = mailcraft_model::fold_exceptions(condition_list(v, "exceptions", false)?).map_err(|e| bad(e.to_string()))?;
+    let exceptions = thoxmail_model::fold_exceptions(condition_list(v, "exceptions", false)?).map_err(|e| bad(e.to_string()))?;
     let actions = v.get("actions").and_then(Value::as_array).ok_or_else(|| bad("`actions` (a list) is required"))?;
     if actions.len() > MOST_PARTS {
         return Err(bad(format!("`actions` has more than {MOST_PARTS}")));
@@ -515,7 +515,7 @@ pub fn server_cannot_draft(s: &Session, v: &Value) -> Option<NotOnServer> {
     // As `rules.add` keeps them; exceptions that can't be (more words of a kind than a rule keeps,
     // which `rules.add` refuses and the builder says) are looked at as they are.
     let exceptions: Vec<Condition> = parts("exceptions").into_iter().filter_map(|c| condition(c).ok()).collect();
-    let exceptions = mailcraft_model::fold_exceptions(exceptions.clone()).unwrap_or(exceptions);
+    let exceptions = thoxmail_model::fold_exceptions(exceptions.clone()).unwrap_or(exceptions);
     // As `rules.add` keeps them too.
     let actions = once_each(parts("actions").into_iter().filter_map(|a| action(s, a).ok()).collect());
     let alert = p::bool(v, "alert").unwrap_or(false);
@@ -535,7 +535,7 @@ pub fn server_cannot_edit_draft(s: &Session, v: &Value) -> Option<NotOnServer> {
 
 /// Where a rule being edited (`existing`, `rule` as the edit leaves it) is kept, by `v`'s
 /// `server`: taken to the server only when it can do all of it; kept there only when the edit adds
-/// nothing it can't do (a rule the server gave may have parts MailCraft wouldn't have put there,
+/// nothing it can't do (a rule the server gave may have parts ThoxMail wouldn't have put there,
 /// which the server keeps as they are); taken off it, when the owner says so, whether the server
 /// has it or it waits to go.
 fn place_edited(s: &Session, existing: &Rule, rule: &mut Rule, v: &Value) -> Result<(), CmdError> {
@@ -579,7 +579,7 @@ fn server_cannot_change(mb: &Mailbox, before: &Rule, after: &Rule) -> Option<Not
                     let had = there.iter().filter(|d| std::mem::discriminant(*d) == std::mem::discriminant(c)).filter_map(Condition::words);
                     let had: Vec<&String> = had.flatten().collect();
                     let new: Vec<String> =
-                        words.iter().filter(|w| !had.iter().any(|h| mailcraft_model::same_word(c.word_kind(), w, h))).cloned().collect();
+                        words.iter().filter(|w| !had.iter().any(|h| thoxmail_model::same_word(c.word_kind(), w, h))).cloned().collect();
                     (!new.is_empty()).then(|| c.with_words(new))
                 }
                 None => (!there.contains(c)).then(|| c.clone()),
@@ -589,8 +589,8 @@ fn server_cannot_change(mb: &Mailbox, before: &Rule, after: &Rule) -> Option<Not
     // The actions go to the server whole, with the stop flag: a move or copy they keep has to be
     // one the server can be told of, or the server's rule would lose it (#2430).
     let actions_go = after.actions != before.actions || after.stop != before.stop;
-    let unchanged = mailcraft_model::same_conditions(&after.conditions, &before.conditions)
-        && mailcraft_model::same_conditions(&after.exceptions, &before.exceptions)
+    let unchanged = thoxmail_model::same_conditions(&after.conditions, &before.conditions)
+        && thoxmail_model::same_conditions(&after.exceptions, &before.exceptions)
         && !actions_go
         && after.alert == before.alert;
     if unchanged {
@@ -659,7 +659,7 @@ fn update_rule_from_params(rule: &mut Rule, s: &Session, v: &Value) -> Result<()
 
     // Kept as the server keeps them, as `rules.add` keeps them.
     if v.get("exceptions").is_some() {
-        rule.exceptions = mailcraft_model::fold_exceptions(condition_list(v, "exceptions", false)?).map_err(|e| bad(e.to_string()))?;
+        rule.exceptions = thoxmail_model::fold_exceptions(condition_list(v, "exceptions", false)?).map_err(|e| bad(e.to_string()))?;
     }
 
     if let Some(alert) = p::opt_bool(v, "alert")? {
@@ -693,14 +693,14 @@ pub(crate) fn rule_for_edit(s: &Session, existing: &Rule, v: &Value) -> Result<R
         return Err(fail("the server doesn't let this rule be changed"));
     }
     if existing.on_server() && !existing.known() {
-        return Err(fail("this rule has parts the server knows but MailCraft doesn't: it can be switched on or off, moved or deleted only"));
+        return Err(fail("this rule has parts the server knows but ThoxMail doesn't: it can be switched on or off, moved or deleted only"));
     }
     // Its parts as the server has them aren't known yet (a mailbox from before they were kept): a
     // change couldn't be told from them, wouldn't go, and the next look would take it back.
     // (Taking it off the server alone changes none of it.)
     let content = ["name", "conditions", "exceptions", "actions", "stop", "alert"].iter().any(|k| v.get(*k).is_some());
     if content && existing.on_server() && existing.server.as_ref().is_some_and(|s| s.synced_conditions.is_empty()) {
-        return Err(fail("MailCraft hasn't read this rule from the server yet: change it after the next Send/Receive"));
+        return Err(fail("ThoxMail hasn't read this rule from the server yet: change it after the next Send/Receive"));
     }
     // The server may have made it as it went: changed now, it would be taken for another rule.
     if existing.unanswered {
@@ -745,7 +745,7 @@ fn remove(s: &mut Session, v: &Value) -> CmdResult {
     let rule = s.mailbox.rules.remove(i);
     // The server is told at the next look; until then, a download that still has it doesn't bring
     // it back. One the server was making, with no answer, is looked for by what it is.
-    if s.mailbox.rule_gone.len() < mailcraft_model::MAX_RULE_GONE {
+    if s.mailbox.rule_gone.len() < thoxmail_model::MAX_RULE_GONE {
         match rule.server.as_ref().filter(|s| !s.id.is_empty()) {
             Some(server) => s.mailbox.rule_gone.push(RuleGone { account: rule.account, id: server.id.clone(), made: None }),
             None if rule.unanswered => s.mailbox.rule_gone.push(RuleGone { account: rule.account, id: String::new(), made: Some(Box::new(rule)) }),
@@ -945,7 +945,7 @@ pub(crate) fn rule_from_message(s: &Session, v: &Value) -> Result<(Rule, Id), Cm
     }
     // (The sender as names are shown, #454, and the whole as a rule's name is kept, as
     // `rules.add` keeps one: a server's copy of it reads the same.)
-    let name = mailcraft_model::clean_name(&format!("{} to {target}", m.from.shown_name(mailcraft_model::MAX_NAME))).unwrap_or_default();
+    let name = thoxmail_model::clean_name(&format!("{} to {target}", m.from.shown_name(thoxmail_model::MAX_NAME))).unwrap_or_default();
     let email = m.from.email.trim();
     // (Looked for whole, as `rules.add` takes a word: one cut short is found in more mail.)
     let from = if by_address(email) {
@@ -1148,7 +1148,7 @@ fn edit(s: &mut Session, v: &Value) -> CmdResult {
         id: there.id.clone(),
         made: None,
     });
-    if gone.is_some() && s.mailbox.rule_gone.len() >= mailcraft_model::MAX_RULE_GONE {
+    if gone.is_some() && s.mailbox.rule_gone.len() >= thoxmail_model::MAX_RULE_GONE {
         return Err(fail("too many deleted rules wait to be deleted from the server: try again after the next Send/Receive"));
     }
     s.mailbox.rule_gone.extend(gone);

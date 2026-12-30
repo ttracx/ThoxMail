@@ -7,8 +7,8 @@
 //! event id climbs the path. Which groups the owner is a member of is asked in one request, and an
 //! answer that isn't one is no answer. Every address is invented.
 
-use mailcraft_model::remote::{EventReminder, opened_id};
-use mailcraft_time::Timestamp;
+use thoxmail_model::remote::{EventReminder, opened_id};
+use thoxmail_time::Timestamp;
 
 use super::people::member_of_at;
 use super::standin::{StandIn, TOKEN};

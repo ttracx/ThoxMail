@@ -216,7 +216,7 @@ fn a_certificate_with_an_oaep_key_is_encrypted_to_with_oaep() {
 }
 
 /// #2421: every OAEP certificate that is encrypted to is one this crate's own decrypt opens, so
-/// the owner's copy in Sent Items (and a MailCraft recipient) can always be read; the hashes it
+/// the owner's copy in Sent Items (and a ThoxMail recipient) can always be read; the hashes it
 /// can't read (SHA-224, SHA-384, SHA-512) are refused on encrypting, not written.
 #[test]
 fn every_oaep_hash_encrypted_to_is_one_decrypt_reads() {
@@ -366,7 +366,7 @@ proptest! {
 
 /// Writes the certificates other crates' tests encrypt to (`testdata/*.enc.der`: RSA, key
 /// encipherment, valid until 2060, for example.org-style addresses). Run on purpose:
-/// `cargo test -p mailcraft-smime -- --ignored make_the_testdata`.
+/// `cargo test -p thoxmail-smime -- --ignored make_the_testdata`.
 #[test]
 #[ignore = "writes files: run on purpose"]
 fn make_the_testdata() {

@@ -3,7 +3,7 @@
 //! An account that has to be signed in again (#1556): its server turned the sign-in down, or the
 //! sign-in ran out, and its mail stops arriving until the owner signs in.
 //!
-//! - **One mark for every kind of account**, [`mailcraft_model::Account::sign_in_needed`], kept in
+//! - **One mark for every kind of account**, [`thoxmail_model::Account::sign_in_needed`], kept in
 //!   the mailbox file so that a restart still says it. Each way of keeping an account in step sets
 //!   it where it already knew the sign-in was refused, and clears it at the first run or sign-in
 //!   that goes through: IMAP and SMTP (a password, or a Google or Microsoft token), Microsoft
@@ -16,8 +16,8 @@
 //!   the password or opens the provider's page, as it always did.
 
 use egui::{Align, Align2, Pos2, Rect, Sense, Stroke, Ui, pos2, vec2};
-use mailcraft_model::Id;
 use serde_json::json;
+use thoxmail_model::Id;
 
 use crate::chrome::{pill_font, pill_width};
 use crate::theme::{Tokens, regular, semibold};
@@ -31,21 +31,21 @@ const MENU_MOST: f32 = 360.0;
 
 impl MailApp {
     /// Note that `account` has to be signed in again (`needed`), or has just signed in: the
-    /// mark every kind of account shares ([`mailcraft_engine::cmd::account::note_sign_in_needed`]).
+    /// mark every kind of account shares ([`thoxmail_engine::cmd::account::note_sign_in_needed`]).
     /// (The log line names no account, as since #566.)
     pub(crate) fn note_sign_in_needed(&mut self, account: Id, needed: bool) {
-        if mailcraft_engine::cmd::account::note_sign_in_needed(&mut self.session, account, needed) {
+        if thoxmail_engine::cmd::account::note_sign_in_needed(&mut self.session, account, needed) {
             log::info!("sign-in: {}", if needed { "an account has to be signed in again" } else { "an account signed in again" });
         }
     }
 
-    /// Who `account` signs in as now ([`mailcraft_engine::cmd::account::signer`]), and through which
+    /// Who `account` signs in as now ([`thoxmail_engine::cmd::account::signer`]), and through which
     /// application when it names none of its own (the one in File › Options, or built in): whatever
     /// goes to its server records it when it starts, and what it finds of the sign-in counts only
     /// while it is the same.
     pub(crate) fn signer(&self, account: Id) -> Option<String> {
         let mb = &self.session.mailbox;
-        let signer = mailcraft_engine::cmd::account::signer(mb, account)?;
+        let signer = thoxmail_engine::cmd::account::signer(mb, account)?;
         let oauth = mb.owner_of(account).or_else(|| mb.account(account)).and_then(|a| a.oauth.clone());
         Some(match oauth {
             Some(oauth) => format!("{signer} {}", self.effective_oauth(oauth).client_id),
@@ -79,7 +79,7 @@ impl MailApp {
         }
         let tokens = self.tokens.get(&account);
         let kept = tokens.is_some_and(|t| !t.refresh.is_empty()) || self.remembered("refresh", account).is_some();
-        let renewed = self.token_retried.contains(&account) && tokens.is_some_and(|t| t.fresh(mailcraft_time::now()));
+        let renewed = self.token_retried.contains(&account) && tokens.is_some_and(|t| t.fresh(thoxmail_time::now()));
         kept && !renewed
     }
 
@@ -111,7 +111,7 @@ impl MailApp {
     /// The accounts that have to be signed in again, in the folder pane's order, with the name
     /// the folder pane gives each.
     pub(crate) fn to_sign_in(&self) -> Vec<(Id, String)> {
-        let named = |a: &mailcraft_model::Account| if a.name.trim().is_empty() { a.name_by_default() } else { a.name.clone() };
+        let named = |a: &thoxmail_model::Account| if a.name.trim().is_empty() { a.name_by_default() } else { a.name.clone() };
         self.session.mailbox.needing_sign_in().into_iter().map(|a| (a.id, named(a))).collect()
     }
 
@@ -195,7 +195,7 @@ pub(crate) fn indicator(app: &mut MailApp, ui: &mut Ui, h: f32, room: f32) {
 /// `accountSignInNeeded`, by account id), its left edge at `left` and centred on `y`: a click is
 /// Sign in again. Answers how wide it is (nothing for an account that is signed in).
 pub(crate) fn marker(app: &mut MailApp, ui: &mut Ui, account: Id, left: f32, y: f32) -> f32 {
-    if !app.session.mailbox.account(account).is_some_and(mailcraft_model::Account::needs_sign_in) {
+    if !app.session.mailbox.account(account).is_some_and(thoxmail_model::Account::needs_sign_in) {
         return 0.0;
     }
     let t = Tokens::get(ui.ctx());

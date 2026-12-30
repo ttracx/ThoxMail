@@ -6,7 +6,7 @@
 //! `cargo test`; run it with
 //!
 //! ```text
-//! cargo test --release -p mailcraft-engine search_view_bench -- --ignored --nocapture
+//! cargo test --release -p thoxmail-engine search_view_bench -- --ignored --nocapture
 //! ```
 //!
 //! Measured on 2026-12-18 (32 threads, release build), `main` (79ab6d2) before and after the
@@ -24,8 +24,8 @@
 
 use std::time::Instant;
 
-use mailcraft_model::{Body, FolderKind};
-use mailcraft_time::{Date, DateTime};
+use thoxmail_model::{Body, FolderKind};
+use thoxmail_time::{Date, DateTime};
 
 use crate::*;
 
@@ -80,7 +80,7 @@ fn type_and_take_back(s: &mut Session, scope: Scope) -> (f64, f64, f64, usize) {
 #[test]
 #[ignore]
 fn search_view_bench() {
-    let n: usize = std::env::var("MAILCRAFT_SEARCH_BENCH_MESSAGES").ok().and_then(|v| v.parse().ok()).unwrap_or(212_000);
+    let n: usize = std::env::var("THOXMAIL_SEARCH_BENCH_MESSAGES").ok().and_then(|v| v.parse().ok()).unwrap_or(212_000);
     let mut s = session(n);
     let (median, low, high, found) = type_and_take_back(&mut s, Scope::Folder);
     println!(
@@ -108,9 +108,9 @@ fn search_view_bench() {
     let mut s = session(n);
     let (_, _, _, without) = type_and_take_back(&mut s, Scope::Folder);
     let (_, _, _, without_everywhere) = type_and_take_back(&mut s, Scope::Everywhere);
-    let dir = std::env::temp_dir().join(format!("mailcraft-search-view-bench-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("thoxmail-search-view-bench-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("mailbox.mailcraft");
+    let path = dir.join("mailbox.thoxmail");
     crate::store::save(&path, &s.mailbox).unwrap();
     let inbox = s.view.folder;
     crate::store::clear_cache();

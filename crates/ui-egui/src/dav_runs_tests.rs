@@ -2,20 +2,20 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! What one run brings from a calendar server is bounded, so that taking it in doesn't hold the
 //! window (#209): the rest comes in the runs that follow, soon, and nothing looks gone meanwhile.
-//! The window, the engine and the real reader (`mailcraft_net::dav::run`) against the strict
-//! stand-in of `mailcraft-dav`.
+//! The window, the engine and the real reader (`thoxmail_net::dav::run`) against the strict
+//! stand-in of `thoxmail-dav`.
 
 use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-use mailcraft_dav::http::{HttpExchange, HttpRequest, HttpResponse, TransportError};
-use mailcraft_dav::standin::{Quirks, StandIn};
-use mailcraft_engine::Session;
-use mailcraft_model::dav_down::{MAX_RUN_CHANGES, MAX_RUN_RAW};
-use mailcraft_model::{DavDownload, DavProblem, Id};
-use mailcraft_net::dav::Limits;
 use serde_json::json;
+use thoxmail_dav::http::{HttpExchange, HttpRequest, HttpResponse, TransportError};
+use thoxmail_dav::standin::{Quirks, StandIn};
+use thoxmail_engine::Session;
+use thoxmail_model::dav_down::{MAX_RUN_CHANGES, MAX_RUN_RAW};
+use thoxmail_model::{DavDownload, DavProblem, Id};
+use thoxmail_net::dav::Limits;
 
 use crate::{DavDone, DavJob, MailApp, Services, now_ms};
 
@@ -72,7 +72,7 @@ fn world_with(calendars: &[&str], books: &[&str], limits: Limits) -> World {
         server.add_address_book(name, name, false);
     }
     let (server, left, runs) = (Arc::new(server), Arc::new(AtomicUsize::new(usize::MAX)), Arc::new(Mutex::new(Vec::new())));
-    let mut app = MailApp::new(Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_model::Mailbox::with_local_account("", ""), NOW, 0), Services::default());
     app.autosave = false;
     app.session.dav_enabled = true;
     let account = app.execute("account.add", json!({"email": USER, "incoming": {"host": "imap.example.org"}})).unwrap()["id"].as_u64().unwrap();
@@ -81,11 +81,11 @@ fn world_with(calendars: &[&str], books: &[&str], limits: Limits) -> World {
         homes["contactHomes"] = json!([format!("{ORIGIN}/dav/card/owner/")]);
     }
     app.execute("account.davSet", homes).unwrap();
-    mailcraft_engine::cmd::dav_account::answer_sending(&mut app.session, account, Some(true), Some(true)).unwrap();
+    thoxmail_engine::cmd::dav_account::answer_sending(&mut app.session, account, Some(true), Some(true)).unwrap();
     app.passwords.insert(account, "pw".into());
     let (line, seen) = (Line { server: server.clone(), left: left.clone() }, runs.clone());
     app.services.dav = Some(Box::new(move |job: DavJob| {
-        let download = mailcraft_net::dav::run(&job.ask, &|origin| job.passwords.get(origin).cloned(), &line, NOW, &limits);
+        let download = thoxmail_net::dav::run(&job.ask, &|origin| job.passwords.get(origin).cloned(), &line, NOW, &limits);
         seen.lock().unwrap().push(download.clone());
         let (send, receive) = std::sync::mpsc::channel();
         send.send(DavDone { download }).unwrap();
@@ -183,7 +183,7 @@ fn large_events_come_a_few_at_a_time_and_one_over_a_run_by_itself() {
 #[test]
 fn an_event_too_large_to_read_holds_nothing_up() {
     let mut w = world(&["work"], Limits::default());
-    put(&w.server, "work", [1], &format!("DESCRIPTION:{}\r\n", "x".repeat(mailcraft_model::dav_down::MAX_READ)));
+    put(&w.server, "work", [1], &format!("DESCRIPTION:{}\r\n", "x".repeat(thoxmail_model::dav_down::MAX_READ)));
     put(&w.server, "work", 2..5, "");
     w.finish(&["work"], 2);
     assert_eq!(w.here("work").len(), 3);

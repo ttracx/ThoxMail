@@ -9,7 +9,7 @@
 //! a picture would be lost (from the web, or one a reply cannot keep): Undo would not bring it
 //! back.
 //!
-//! The original is received mail made fit to quote (`mailcraft_html::quotable`): it is read as a
+//! The original is received mail made fit to quote (`thoxmail_html::quotable`): it is read as a
 //! paste is, its links held to what a reader follows, its own pictures (`cid:`) put in the text
 //! within a message's caps. A picture that can't be (on the web, past the caps, not there) is
 //! left out of the text and counted in the answer. On a forward, one the original draws that the
@@ -20,11 +20,11 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use mailcraft_model::pictures::{self as model, MAX_PICTURE_BYTES, MAX_PICTURES, MAX_PICTURES_BYTES};
-use mailcraft_model::rich::Mark;
-use mailcraft_model::shown::PartIndex;
-use mailcraft_model::{Attachment, RichText};
 use serde_json::{Value, json};
+use thoxmail_model::pictures::{self as model, MAX_PICTURE_BYTES, MAX_PICTURES, MAX_PICTURES_BYTES};
+use thoxmail_model::rich::Mark;
+use thoxmail_model::shown::PartIndex;
+use thoxmail_model::{Attachment, RichText};
 
 use super::{bad, fail, p};
 use crate::session::QuoteAway;
@@ -37,7 +37,7 @@ pub(super) const QUOTE_STEP: u32 = 0;
 /// Most different pictures of the original looked for; any others are left out.
 const MAX_LOOKED: usize = 1000;
 
-/// Tokens [`mailcraft_html::cid_sources`] may read when opening weighs a forward's pictures.
+/// Tokens [`thoxmail_html::cid_sources`] may read when opening weighs a forward's pictures.
 const MAX_CID_TOKENS: usize = 1 << 20;
 
 pub fn specs() -> Vec<CommandSpec> {
@@ -90,7 +90,7 @@ fn same_part(a: &Attachment, b: &Attachment) -> bool {
 /// A forward, or a draft reopened from one. A reply never kept the original's pictures as files.
 /// A reopened draft is [`ComposeMode::Draft`]; the saved message still says whether it forwards,
 /// and its quote still holds the pictures the original draws (#1632).
-fn keeps_forward_files(s: &Session, mode: ComposeMode, draft: Option<mailcraft_model::Id>) -> bool {
+fn keeps_forward_files(s: &Session, mode: ComposeMode, draft: Option<thoxmail_model::Id>) -> bool {
     match mode {
         ComposeMode::Forward => true,
         ComposeMode::Draft => draft.and_then(|id| s.mailbox.message(id)).and_then(|m| m.answers.as_ref()).is_some_and(|a| a.forward),
@@ -146,7 +146,7 @@ fn edit_quote(s: &mut Session, v: &Value) -> CmdResult {
     let mut looked: HashMap<String, Option<u32>> = HashMap::new();
     let mut taken: HashSet<usize> = HashSet::new();
     let mut kept_tags = 0usize;
-    let rich = match mailcraft_mime_model::rich::from_quote_with_pictures(&quote.html, &mut |img| {
+    let rich = match thoxmail_mime_model::rich::from_quote_with_pictures(&quote.html, &mut |img| {
         let id = match looked.get(&img.cid) {
             Some(id) => *id,
             None if looked.len() >= MAX_LOOKED => None,
@@ -223,7 +223,7 @@ fn remove_quote(s: &mut Session, _: &Value) -> CmdResult {
     let (c, quote) = the_quote(s)?;
     let own = quote.pictures.len();
     let parts = parts_of(c, &quote);
-    let drawn = mailcraft_mime_model::drawn_parts(&quote.html, &parts);
+    let drawn = thoxmail_mime_model::drawn_parts(&quote.html, &parts);
     let files: Vec<Attachment> = parts.into_iter().enumerate().filter(|(i, _)| *i >= own && drawn.contains(i)).map(|(_, a)| a).collect();
     c.body.push_mark(Mark { picture: QUOTE_STEP, width: None });
     take_out(c, quote, files, Vec::new());
@@ -263,7 +263,7 @@ fn pictures_lost_on_open(html: &str, parts: &[Attachment], taken: &HashSet<usize
         return left_out;
     }
     let index = PartIndex::new(parts);
-    let mut sources = mailcraft_html::cid_sources(html, MAX_CID_TOKENS);
+    let mut sources = thoxmail_html::cid_sources(html, MAX_CID_TOKENS);
     let as_files = sources.by_ref().filter(|src| index.find(src).is_some_and(|(i, _)| !taken.contains(&i))).count();
     // A cut read cannot prove every picture still goes, so opening leaves the original.
     if sources.cut() {

@@ -30,8 +30,8 @@ use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use mailcraft_model::sync::{GraphFetchResult, GraphFetched, JmapFetchRequest};
 use serde_json::Value;
+use thoxmail_model::sync::{GraphFetchResult, GraphFetched, JmapFetchRequest};
 
 use crate::connection::{busy_seconds, unusable};
 use crate::mail::{arguments, get, said, secrets_of};

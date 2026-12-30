@@ -13,9 +13,9 @@
 //! the event is put back on. And the redo an undo after a move leaves doesn't count the subscribed
 //! calendar's events among those it changes.
 
-use mailcraft_model::{Event, Id};
-use mailcraft_time::{Date, DateTime, Timestamp, Zone, format_iso_utc};
 use serde_json::{Value, json};
+use thoxmail_model::{Event, Id};
+use thoxmail_time::{Date, DateTime, Timestamp, Zone, format_iso_utc};
 
 use crate::Session;
 

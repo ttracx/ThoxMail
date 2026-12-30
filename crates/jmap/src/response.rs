@@ -6,8 +6,8 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use mailcraft_jmap_types::method_error;
 use serde_json::{Map, Value};
+use thoxmail_jmap_types::method_error;
 
 use crate::classify::parse_json;
 use crate::error::{Error, Unusable};

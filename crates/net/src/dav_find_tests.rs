@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The search for an account's calendar and contacts servers, as the host drives it, against the
-//! strict stand-in of `mailcraft-dav` (nothing here is a real account's).
+//! strict stand-in of `thoxmail-dav` (nothing here is a real account's).
 
 use std::sync::Mutex;
 
-use mailcraft_dav::href::Origin;
-use mailcraft_dav::http::{HttpExchange, HttpRequest, HttpResponse, TransportError};
-use mailcraft_dav::standin::StandIn;
-use mailcraft_model::{DavFindFailure, DavFindQuestion};
+use thoxmail_dav::href::Origin;
+use thoxmail_dav::http::{HttpExchange, HttpRequest, HttpResponse, TransportError};
+use thoxmail_dav::standin::StandIn;
+use thoxmail_model::{DavFindFailure, DavFindQuestion};
 
 use super::*;
 use crate::dns_srv::SrvTarget;

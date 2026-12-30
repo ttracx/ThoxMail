@@ -6,11 +6,11 @@
 //! What went is kept in Sent Items, as an Exchange server account's is, until Outlook.com's copy
 //! comes down and is taken for it (#2952).
 
-use mailcraft_model::sync::{
+use serde_json::json;
+use thoxmail_model::sync::{
     DraftOf, GraphMailResult, GraphMessage, MessageChange, MessagePage, SMTP_SENDING_OFF, SendDone, SendOutcome, ServerDraft, ServerMessage,
 };
-use mailcraft_model::{Address, Directory, FolderKind, Id, Message, OAuth, OAuthProvider, ServerFolder};
-use serde_json::json;
+use thoxmail_model::{Address, Directory, FolderKind, Id, Message, OAuth, OAuthProvider, ServerFolder};
 
 use crate::Session;
 
@@ -40,7 +40,7 @@ fn queue_reply(s: &mut Session, account: Id, server_draft: bool) -> Id {
     if server_draft {
         m.server = Some(ServerMessage { id: "AAMk-draft-1".into(), ..Default::default() });
         m.server_draft =
-            Some(ServerDraft { marker: "mailcraft-draft-t-1-1".into(), of: Some(DraftOf::default()), pending: true, ..Default::default() });
+            Some(ServerDraft { marker: "thoxmail-draft-t-1-1".into(), of: Some(DraftOf::default()), pending: true, ..Default::default() });
     }
     s.mailbox.add_message(m).unwrap()
 }
@@ -62,8 +62,8 @@ fn a_personal_accounts_outbox_goes_as_mime_and_its_server_draft_is_named_to_go_a
     assert!(never.draft.is_none() && never.mime.is_some() && never.discard.is_empty(), "{never:?}");
     // A reply threads: what goes says what it answers, and never who was Bcc'd.
     let m = saved.mime.unwrap();
-    let options = mailcraft_mime_model::WriteOptions { include_bcc: false, ..Default::default() };
-    let wire = String::from_utf8_lossy(&mailcraft_mime_model::write_to_send(&m, &options)).to_string();
+    let options = thoxmail_mime_model::WriteOptions { include_bcc: false, ..Default::default() };
+    let wire = String::from_utf8_lossy(&thoxmail_mime_model::write_to_send(&m, &options)).to_string();
     let header = wire.split("\r\n\r\n").next().unwrap_or_default();
     assert!(header.contains("In-Reply-To: <rota.1@example.net>"), "{header}");
     assert!(header.contains("References: <start@example.net> <rota.1@example.net>"), "{header}");
@@ -90,12 +90,12 @@ fn only_a_personal_microsoft_account_kept_in_step_through_graph_sends_over_smtp(
     let a = s.mailbox.account(account).unwrap().clone();
     assert!(super::graph_send::sends_by_smtp(&a));
     // Its shared mailbox, were it to have one; an IMAP account; a Google sign-in: never.
-    assert!(!super::graph_send::sends_by_smtp(&mailcraft_model::Account { shared_of: Some(1), ..a.clone() }));
-    assert!(!super::graph_send::sends_by_smtp(&mailcraft_model::Account { kind: mailcraft_model::AccountKind::Imap, ..a.clone() }));
+    assert!(!super::graph_send::sends_by_smtp(&thoxmail_model::Account { shared_of: Some(1), ..a.clone() }));
+    assert!(!super::graph_send::sends_by_smtp(&thoxmail_model::Account { kind: thoxmail_model::AccountKind::Imap, ..a.clone() }));
     let google = OAuth { provider: OAuthProvider::Google, directory: Directory::Personal, ..Default::default() };
-    assert!(!super::graph_send::sends_by_smtp(&mailcraft_model::Account { oauth: Some(google), ..a.clone() }));
+    assert!(!super::graph_send::sends_by_smtp(&thoxmail_model::Account { oauth: Some(google), ..a.clone() }));
     // An Outlook.com address whose directory isn't known yet is a personal account.
-    let unknown = mailcraft_model::Account { email: "ada@outlook.com".into(), oauth: Some(OAuth::default()), ..a };
+    let unknown = thoxmail_model::Account { email: "ada@outlook.com".into(), oauth: Some(OAuth::default()), ..a };
     assert!(super::graph_send::sends_by_smtp(&unknown));
 }
 
@@ -109,7 +109,7 @@ fn a_server_draft_whose_id_never_came_back_is_named_by_its_marker() {
     let request = super::graph_mail::graph_mail_request(&s, account).unwrap();
     let up = request.sends.iter().find(|up| up.message == id).cloned().unwrap();
     assert!(up.draft.is_none() && up.mime.is_some() && up.discard.is_empty(), "{up:?}");
-    assert_eq!(up.discard_marker, "mailcraft-draft-t-1-1");
+    assert_eq!(up.discard_marker, "thoxmail-draft-t-1-1");
 }
 
 #[test]
@@ -258,8 +258,8 @@ fn a_reply_made_on_the_server_is_kept_and_its_draft_still_goes() {
 
 #[test]
 fn a_message_sent_signed_over_smtp_is_not_kept_here_in_the_clear() {
-    use mailcraft_model::digital_signature::SignatureFormat;
-    use mailcraft_model::signing::SigningKey;
+    use thoxmail_model::digital_signature::SignatureFormat;
+    use thoxmail_model::signing::SigningKey;
     let (mut s, account) = personal();
     let id = queue_reply(&mut s, account, false);
     s.mailbox.message_mut(id).unwrap().sign_with =
@@ -375,8 +375,8 @@ fn the_copy_of_a_message_moved_here_stays_until_the_message_is_saved_and_can_be_
     s.note_saved();
     assert!(moves_out(&s, account, id, "AAkS1"));
     // A file kept outside memory that can't be read back: the server's copy is all there is of it.
-    let mut file = mailcraft_model::Attachment::new("plan.pdf", "application/pdf", Vec::new());
-    file.kept = Some(mailcraft_model::ContentRef { sha256: [7; 32], len: 4096 });
+    let mut file = thoxmail_model::Attachment::new("plan.pdf", "application/pdf", Vec::new());
+    file.kept = Some(thoxmail_model::ContentRef { sha256: [7; 32], len: 4096 });
     s.mailbox.message_mut(id).unwrap().attachments = vec![file];
     assert!(!goes(&s), "an attachment can't be read here");
 }
@@ -574,10 +574,10 @@ fn an_answer_that_a_message_went_taken_in_twice_changes_nothing() {
 
 /// A JMAP account beside the personal one, and its folder of `kind`.
 fn jmap_folder(s: &mut Session, kind: FolderKind) -> (Id, Id) {
-    let known = s.mailbox.accounts.iter().find(|a| a.kind == mailcraft_model::AccountKind::Jmap).map(|a| a.id);
+    let known = s.mailbox.accounts.iter().find(|a| a.kind == thoxmail_model::AccountKind::Jmap).map(|a| a.id);
     let account = known.unwrap_or_else(|| {
         let id = s.run("account.add", &json!({"email": "ada@jmap.example"})).unwrap()["id"].as_u64().unwrap();
-        s.mailbox.account_mut(id).unwrap().kind = mailcraft_model::AccountKind::Jmap;
+        s.mailbox.account_mut(id).unwrap().kind = thoxmail_model::AccountKind::Jmap;
         id
     });
     (account, s.mailbox.folder_of_kind(account, kind).unwrap())

@@ -54,7 +54,7 @@ pub(crate) fn read<'de, D: serde::Deserializer<'de>>(from: D) -> Result<Vec<Sign
     let mut waits: Vec<SignInWait> = crate::sync::lenient_list(from)?;
     waits.truncate(2);
     for w in &mut waits {
-        w.said = mailcraft_names::shown(&w.said, MOST_SAID);
+        w.said = thoxmail_names::shown(&w.said, MOST_SAID);
     }
     Ok(waits)
 }
@@ -99,7 +99,7 @@ impl Account {
         let wait = SignInWait {
             outgoing,
             server: self.sign_in_server(outgoing),
-            said: mailcraft_names::shown(&no.said, MOST_SAID),
+            said: thoxmail_names::shown(&no.said, MOST_SAID),
             ask: no.ask,
             tries: tries.saturating_add(1),
             since: now,

@@ -7,14 +7,14 @@
 //! (an IMAP preview has its UID and folder): the command itself refuses, for the CLI, MCP and
 //! scripts run it without the window's fetch first, which fetches and runs it again once whole.
 
-use mailcraft_model::sync::{FolderDelta, SyncResult};
-use mailcraft_model::{Address, Body, FolderKind, Id, Message};
 use serde_json::json;
+use thoxmail_model::sync::{FolderDelta, SyncResult};
+use thoxmail_model::{Address, Body, FolderKind, Id, Message};
 
 use crate::{Session, sample};
 
 fn session() -> Session {
-    let now = mailcraft_time::DateTime::new(mailcraft_time::Date::new(2026, 10, 14).unwrap(), 16, 0, 0).unwrap().to_timestamp(0);
+    let now = thoxmail_time::DateTime::new(thoxmail_time::Date::new(2026, 10, 14).unwrap(), 16, 0, 0).unwrap().to_timestamp(0);
     Session::at(sample::mailbox(now, 0), now, 0)
 }
 
@@ -122,7 +122,7 @@ fn a_microsoft_accounts_message_not_downloaded_yet_is_still_answered() {
     let mut s = session();
     let id = preview(&mut s);
     let account = s.mailbox.message(id).unwrap().account;
-    s.mailbox.accounts.iter_mut().find(|a| a.id == account).unwrap().kind = mailcraft_model::AccountKind::Microsoft;
+    s.mailbox.accounts.iter_mut().find(|a| a.id == account).unwrap().kind = thoxmail_model::AccountKind::Microsoft;
     s.run("mail.reply", &json!({"id": id})).unwrap();
     assert!(s.compose.is_some());
 }
@@ -134,7 +134,7 @@ fn a_jmap_accounts_message_not_downloaded_yet_is_still_answered() {
     let mut s = session();
     let id = preview(&mut s);
     let account = s.mailbox.message(id).unwrap().account;
-    s.mailbox.accounts.iter_mut().find(|a| a.id == account).unwrap().kind = mailcraft_model::AccountKind::Jmap;
+    s.mailbox.accounts.iter_mut().find(|a| a.id == account).unwrap().kind = thoxmail_model::AccountKind::Jmap;
     s.run("mail.reply", &json!({"id": id})).unwrap();
     assert!(s.compose.is_some());
 }

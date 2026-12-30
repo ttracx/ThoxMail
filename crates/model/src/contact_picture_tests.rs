@@ -45,7 +45,7 @@ fn a_picture_round_trips_as_base64() {
 
 #[test]
 fn what_a_file_holds_in_its_place_that_is_no_picture_is_left_out() {
-    let base64 = |bytes: &[u8]| mailcraft_charset::base64::STANDARD.encode(bytes);
+    let base64 = |bytes: &[u8]| thoxmail_charset::base64::STANDARD.encode(bytes);
     let too_large = base64(&[PNG, &vec![0u8; ContactPicture::MAX_BYTES]].concat());
     for picture in [
         "null".to_string(),
@@ -67,7 +67,7 @@ fn what_a_file_holds_in_its_place_that_is_no_picture_is_left_out() {
 
 #[test]
 fn the_kind_is_read_from_the_bytes_not_from_the_file() {
-    let json = format!(r#"{{"displayName":"Ada","picture":{{"mime":"text/html","data":"{}"}}}}"#, mailcraft_charset::base64::STANDARD.encode(JPEG));
+    let json = format!(r#"{{"displayName":"Ada","picture":{{"mime":"text/html","data":"{}"}}}}"#, thoxmail_charset::base64::STANDARD.encode(JPEG));
     let c: Contact = serde_json::from_str(&json).unwrap();
     assert_eq!(c.picture.map(|p| p.mime), Some("image/jpeg".to_string()));
 }

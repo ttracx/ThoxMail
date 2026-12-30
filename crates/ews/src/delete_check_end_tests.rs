@@ -5,7 +5,7 @@
 //! was read, or where a folder of the list lies in one that the list doesn't have. In the mailbox and in
 //! its online archive, against the strict stand-in as each kind of server. Every name and id is invented.
 
-use mailcraft_model::sync::{ChangeOutcome, EwsMailRequest, GraphFolder, MAX_SHOWN_MESSAGES};
+use thoxmail_model::sync::{ChangeOutcome, EwsMailRequest, GraphFolder, MAX_SHOWN_MESSAGES};
 
 use crate::delete_check::MAX_PLACE_ASKS;
 use crate::delete_check_tests::{

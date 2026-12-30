@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Closing MailCraft with a changed signature open in File › Signatures keeps the change, as
+//! Closing ThoxMail with a changed signature open in File › Signatures keeps the change, as
 //! leaving the page does (#1746); one that can't be kept holds the first close and says why.
 
 use egui_kittest::kittest::Queryable as _;
@@ -165,7 +165,7 @@ fn more_text_in_a_signature_too_long_to_save_is_held_again() {
         w.run_steps(3);
         on_the_page(w)
     };
-    w.state_mut().execute("compose.type", json!({"text": "a".repeat(mailcraft_model::signature::MAX_TEXT)})).unwrap();
+    w.state_mut().execute("compose.type", json!({"text": "a".repeat(thoxmail_model::signature::MAX_TEXT)})).unwrap();
     assert!(leave(&mut w), "it can't be saved");
     w.state_mut().execute("compose.type", json!({"text": " more"})).unwrap();
     assert!(leave(&mut w), "there is more to lose now");
@@ -207,7 +207,7 @@ fn a_held_close_ends_the_wait_of_an_earlier_one() {
 #[test]
 fn a_held_close_ends_the_wait_of_an_open() {
     let mut w = with_a_picture_from_a_file();
-    w.state_mut().after_save = Some(("file.open".into(), json!({"path": "other.mailcraft"})));
+    w.state_mut().after_save = Some(("file.open".into(), json!({"path": "other.thoxmail"})));
     assert!(!w.state_mut().close_requested());
     assert!(note(&w).contains("Close again"), "{}", note(&w));
     assert!(w.state().after_save.is_none(), "it doesn't open any more");

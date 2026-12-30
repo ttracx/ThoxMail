@@ -4,8 +4,8 @@
 //! line, without what shows nothing, and by the address when the name shows nothing. The people
 //! are made up.
 
-use mailcraft_model::{Address, Contact, FolderKind, Id, Message};
 use serde_json::json;
+use thoxmail_model::{Address, Contact, FolderKind, Id, Message};
 
 use crate::Session;
 use crate::print::Request;
@@ -32,7 +32,7 @@ fn message(s: &mut Session) -> Id {
             cc: vec![who("Cy\u{2066}Ro", "cy@example.org")],
             subject: "Plans".into(),
             date: 1_791_000_000,
-            body: mailcraft_model::Body { text: "Hello".into(), html: None },
+            body: thoxmail_model::Body { text: "Hello".into(), html: None },
             ..Default::default()
         })
         .unwrap()
@@ -126,9 +126,9 @@ fn a_contact_is_named_as_names_are_shown_in_a_line_of_a_run_and_in_an_agent_s_qu
 
 #[test]
 fn an_account_is_named_as_names_are_shown_in_what_is_said_of_its_server() {
-    let a = mailcraft_model::Account { name: "Work\n\u{200b}Mail".into(), email: "me@example.org".into(), ..Default::default() };
+    let a = thoxmail_model::Account { name: "Work\n\u{200b}Mail".into(), email: "me@example.org".into(), ..Default::default() };
     assert_eq!(crate::cmd::remote::who(&a), "Work Mail");
-    let hidden = mailcraft_model::Account { name: "\u{202e}".into(), ..Default::default() };
+    let hidden = thoxmail_model::Account { name: "\u{202e}".into(), ..Default::default() };
     assert_eq!(crate::cmd::remote::who(&hidden), "its account");
     let mut s = sample();
     let id = s.mailbox.accounts[0].id;

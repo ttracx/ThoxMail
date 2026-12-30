@@ -4,9 +4,9 @@
 //! do, on its message and not on the main window's selection (#2937).
 
 use egui_kittest::Harness;
-use mailcraft_engine::Session;
-use mailcraft_model::FolderKind;
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::FolderKind;
 
 use super::{actions, viewport_of};
 use crate::menubar::{self, Action};
@@ -58,7 +58,7 @@ fn choose(h: &mut Harness<'static, MailApp>, window: u64, id: &'static str) {
 }
 
 fn start() -> (Harness<'static, MailApp>, u64, u64, u64) {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     let rows: Vec<u64> = app.session.rows().iter().map(|r| r.id).collect();
@@ -187,7 +187,7 @@ fn the_queue_is_bounded_by_what_the_menu_bar_takes_in_a_frame() {
 /// having the keyboard (as after a frame in it), and a third in the reading pane when `pane`.
 /// Answers `(app, first, second, pane's)`.
 fn writing_two(pane: bool) -> (MailApp, u64, u64, Option<u64>) {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     let new = |app: &mut MailApp, subject: &str, window: bool| {

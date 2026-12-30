@@ -12,14 +12,14 @@
 //! Where the mailbox is kept by the background saver, the run waits for the saver to have written
 //! the marks ([`MailApp::send_gate_tick`]); a save that fails sends nothing. What is marked, when
 //! the marks come off and whether the run may go yet are the engine's
-//! ([`mailcraft_engine::sync_driver::sending`]); this writes the mailbox and hands the run over.
+//! ([`thoxmail_engine::sync_driver::sending`]); this writes the mailbox and hands the run over.
 
 use std::sync::mpsc::{Receiver, Sender, channel};
 
-use mailcraft_engine::sync_driver::GateStep;
-use mailcraft_model::Id;
-use mailcraft_model::sync::{EwsMailResult, JmapMailResult, SyncRequest, SyncResult};
 use serde_json::json;
+use thoxmail_engine::sync_driver::GateStep;
+use thoxmail_model::Id;
+use thoxmail_model::sync::{EwsMailResult, JmapMailResult, SyncRequest, SyncResult};
 
 use crate::ews_mail::EwsJob;
 use crate::jmap_mail::JmapJob;
@@ -51,9 +51,9 @@ fn not_saved(why: &str) -> String {
 impl MailApp {
     /// Mark `ids` of `account` as being sent, and write the mailbox, before they leave.
     fn saved_before_sending(&mut self, account: Id, ids: &[Id]) -> Saved {
-        // The window is going away ([`crate::leaving`]): what waits goes when MailCraft starts again.
+        // The window is going away ([`crate::leaving`]): what waits goes when ThoxMail starts again.
         if self.leaving {
-            log::info!("send/receive: MailCraft is closing; no other run starts");
+            log::info!("send/receive: ThoxMail is closing; no other run starts");
             return Saved::Failed(String::new());
         }
         // (What it goes with can be taken back while it is under way.)
@@ -81,7 +81,7 @@ impl MailApp {
             return Saved::Now;
         }
         let written = if let Some(persist) = &self.services.persist {
-            mailcraft_engine::io::write_mailbox(&self.session.mailbox).and_then(|bytes| persist(&bytes))
+            thoxmail_engine::io::write_mailbox(&self.session.mailbox).and_then(|bytes| persist(&bytes))
         } else if let (Some(saver), Some(path)) = (&self.services.saver, &self.session.path) {
             saver.follow(path);
             saver.submit(path, &self.session.mailbox, rev);

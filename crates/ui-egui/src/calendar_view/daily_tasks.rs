@@ -13,10 +13,10 @@
 use std::collections::BTreeMap;
 
 use egui::{Rect, Sense, Stroke, Ui, pos2, vec2};
-use mailcraft_engine::TaskFilter;
-use mailcraft_model::{Id, Importance, Mailbox, Task};
-use mailcraft_time::Date;
 use serde_json::json;
+use thoxmail_engine::TaskFilter;
+use thoxmail_model::{Id, Importance, Mailbox, Task};
+use thoxmail_time::Date;
 
 use super::{BAR_H, GUTTER_W, Grid, MAX_TITLE, NUM_H, clip_text, opens};
 use crate::theme::{paint_clipped, regular, semibold};

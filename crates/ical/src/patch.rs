@@ -173,7 +173,7 @@ fn value_at(line: &str) -> Option<usize> {
     })
 }
 
-/// The groups of the alarm of `groups` that MailCraft shows as the event's reminder: the first
+/// The groups of the alarm of `groups` that ThoxMail shows as the event's reminder: the first
 /// the reader takes one from. Each is read by itself, with the event's times and the zones.
 fn reminder_alarm(groups: &[Group<'_>], paths: &[Vec<String>], offset_at: &dyn Fn(i64) -> i32) -> Option<std::ops::Range<usize>> {
     let lines = |range: std::ops::Range<usize>| groups.get(range).into_iter().flatten().flat_map(|g| g.lines.iter().copied());
@@ -334,7 +334,7 @@ pub fn patch_event(raw: &str, fresh: &str, changed: &[&str], later: i64, offset_
     Some(out)
 }
 
-/// Whether MailCraft holds the whole rule of the series in `raw` (the server's document of one
+/// Whether ThoxMail holds the whole rule of the series in `raw` (the server's document of one
 /// event): written back, it says what it says there. Not when a part of it is ignored on reading
 /// (`BYSETPOS` beside several days, several `BYMONTHDAY`, …); a part that only restates the start, or
 /// the default, is nothing lost. Nor when it skips more days than are read: those beyond would be back.
@@ -372,15 +372,15 @@ fn held(raw: &str) -> Option<bool> {
     };
     let (there, here) = (parts(rule), parts(&crate::rrule::format_for(&read, start, false)));
     let is = |values: &[String], one: u32| matches!(values, [v] if v.parse() == Ok(one));
-    let month = matches!(read.freq, mailcraft_model::Freq::Monthly | mailcraft_model::Freq::Yearly);
+    let month = matches!(read.freq, thoxmail_model::Freq::Monthly | thoxmail_model::Freq::Yearly);
     let restates = |key: &str, values: &[String]| match key {
         "INTERVAL" => is(values, 1),
         // (The first day of the week is kept where the days hang on it.)
-        "WKST" => read.week_start == mailcraft_time::Weekday::Mon,
+        "WKST" => read.week_start == thoxmail_time::Weekday::Mon,
         // (Without its month, a yearly rule means that day of every month.)
-        "BYMONTHDAY" if read.freq == mailcraft_model::Freq::Yearly && !there.iter().any(|(k, _)| k == "BYMONTH") => false,
+        "BYMONTHDAY" if read.freq == thoxmail_model::Freq::Yearly && !there.iter().any(|(k, _)| k == "BYMONTH") => false,
         "BYMONTHDAY" => month && read.nth.is_none() && is(values, start.date.day.into()),
-        "BYMONTH" => read.freq == mailcraft_model::Freq::Yearly && is(values, start.date.month.into()),
+        "BYMONTH" => read.freq == thoxmail_model::Freq::Yearly && is(values, start.date.month.into()),
         _ => false,
     };
     let kept = there.iter().all(|(key, values)| match here.iter().find(|(k, _)| k == key) {
@@ -392,12 +392,12 @@ fn held(raw: &str) -> Option<bool> {
 }
 
 /// `doc` (a calendar server's document of one series) skipping the days `now` instead of `was`, as
-/// [`mailcraft_model::Event::exceptions`] names them for a series that starts on `start` here. Each
+/// [`thoxmail_model::Event::exceptions`] names them for a series that starts on `start` here. Each
 /// is named by the document's own `DTSTART`: its zone, its form and its time, or other programs
 /// would not find the occurrence. What it skips already stays as it is written, unless one of
 /// `was` is skipped no longer. `None` when it has no start that says how, or when they would all be
-/// named anew and MailCraft doesn't hold them all.
-pub fn skip_days(doc: &str, start: mailcraft_time::Date, was: &[mailcraft_time::Date], now: &[mailcraft_time::Date]) -> Option<String> {
+/// named anew and ThoxMail doesn't hold them all.
+pub fn skip_days(doc: &str, start: thoxmail_time::Date, was: &[thoxmail_time::Date], now: &[thoxmail_time::Date]) -> Option<String> {
     let groups = groups(doc)?;
     let paths = paths(&groups)?;
     let first = groups.iter().zip(&paths).find(|(g, p)| is_event(p) && g.name == "DTSTART").map(|(g, _)| unfolded(g))?;

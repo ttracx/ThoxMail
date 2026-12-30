@@ -9,10 +9,10 @@
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
-use mailcraft_model::sync::{EwsMailRequest, EwsMailResult, EwsMessagePage, EwsScope};
-use mailcraft_model::{Account, AccountKind, Address, EwsServer, FolderKind, Id, Mailbox, Message, ServerFolder};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::sync::{EwsMailRequest, EwsMailResult, EwsMessagePage, EwsScope};
+use thoxmail_model::{Account, AccountKind, Address, EwsServer, FolderKind, Id, Mailbox, Message, ServerFolder};
 
 use super::{AGAIN_MS, SETTLE_MS};
 use crate::{MailApp, Services};
@@ -203,7 +203,7 @@ fn a_run_of_its_own_account_under_way_reads_it_and_nothing_more_starts() {
     assert_eq!(app.folder_look_tick_at(T0 + 20_000.0), None, "it was read by that run");
     assert_eq!(count(&jobs), 1);
     // Another module: no folder on screen, and the runs are told so.
-    app.session.view.module = mailcraft_engine::Module::Calendar;
+    app.session.view.module = thoxmail_engine::Module::Calendar;
     let _ = app.folder_look_tick_at(T0 + 21_000.0);
     assert!(app.ews_on_screen.lock().unwrap().is_empty());
 }
@@ -545,7 +545,7 @@ fn a_change_that_called_off_the_look_goes_up_after_the_folder_is_left() {
     queue_one(&mut app, account);
     look_for_changes(&mut app);
     assert!(app.services.sync_cancel.load(std::sync::atomic::Ordering::Relaxed), "the look is called off");
-    app.session.view.module = mailcraft_engine::Module::Calendar;
+    app.session.view.module = thoxmail_engine::Module::Calendar;
     let _ = app.folder_look_tick_at(T0 + 3_000.0);
     finish(&mut app, &jobs, account);
     assert!(app.session.sync_status.is_empty(), "{}", app.session.sync_status);

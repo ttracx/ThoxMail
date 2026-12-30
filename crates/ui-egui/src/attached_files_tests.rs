@@ -5,9 +5,9 @@
 //!
 //! The people and files are invented.
 
-use mailcraft_engine::Session;
-use mailcraft_model::{Attachment, ContentRef, Mailbox, Message};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::{Attachment, ContentRef, Mailbox, Message};
 
 use super::*;
 use crate::attachment_open::{ASKED, bind};
@@ -48,7 +48,7 @@ fn a_long_name_keeps_its_kind_when_it_is_cut_short() {
     let file = |name: &str| AttachedFile {
         inner: 0,
         name: name.into(),
-        saved: mailcraft_engine::opening::save_name(name),
+        saved: thoxmail_engine::opening::save_name(name),
         mime: "text/html".into(),
         size: 1,
     };
@@ -95,8 +95,8 @@ fn why_the_files_cant_be_listed_is_said_in_the_interfaces_language() {
     let (mut app, id) = app();
     app.session.mailbox.message_mut(id).unwrap().attachments[0] = Attachment::new("plans.txt", "text/plain", b"The plans.".to_vec());
     let why = listing(&mut app, id, 0).unwrap_err();
-    assert_eq!(why.in_lang(mailcraft_i18n::Lang::German), "Anlage 0 ist keine angehängte Nachricht");
-    assert_eq!(why.in_lang(mailcraft_i18n::Lang::English), "attachment 0 isn't an attached message");
+    assert_eq!(why.in_lang(thoxmail_i18n::Lang::German), "Anlage 0 ist keine angehängte Nachricht");
+    assert_eq!(why.in_lang(thoxmail_i18n::Lang::English), "attachment 0 isn't an attached message");
 }
 
 /// What the window was asked to open: each file's name and bytes.

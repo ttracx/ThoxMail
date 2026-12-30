@@ -3,15 +3,15 @@
 //! What goes up from an Exchange server account (#252, E6), as the engine works it out from the
 //! difference with what the server last said and takes in what became of it, with results made by
 //! hand: the changes of messages and folders and their undo, drafts, sending and a send held,
-//! and the Safe and Blocked Senders lists on new mail. (Against `mailcraft-ews`'s stand-in:
-//! `apps/mailcraft/src/ews_up_flow.rs`.)
+//! and the Safe and Blocked Senders lists on new mail. (Against `thoxmail-ews`'s stand-in:
+//! `apps/thoxmail/src/ews_up_flow.rs`.)
 
-use mailcraft_model::sync::{
+use serde_json::{Value, json};
+use thoxmail_model::sync::{
     ChangeOutcome, DraftDone, EwsFolderDeltas, EwsMessagePage, FolderChange, FolderChangeDone, GraphFolder, GraphMessage, MessageChange,
     MessageChangeDone, MessageOutcome, SendDone, SendOutcome, ServerMessage,
 };
-use mailcraft_model::{Address, FolderKind, Id, Message, Queued};
-use serde_json::{Value, json};
+use thoxmail_model::{Address, FolderKind, Id, Message, Queued};
 
 use super::{apply_ews_mail, ews_inbox_request, ews_mail_request};
 use crate::Session;
@@ -23,8 +23,8 @@ fn folder(id: &str, name: &str, kind: FolderKind) -> GraphFolder {
     GraphFolder { id: id.into(), name: name.into(), kind, ..Default::default() }
 }
 
-pub(crate) fn piece(account: Id) -> mailcraft_model::sync::EwsMailResult {
-    mailcraft_model::sync::EwsMailResult { account, email: ME.into(), url: URL.into(), ..Default::default() }
+pub(crate) fn piece(account: Id) -> thoxmail_model::sync::EwsMailResult {
+    thoxmail_model::sync::EwsMailResult { account, email: ME.into(), url: URL.into(), ..Default::default() }
 }
 
 /// An Exchange server account with its folders listed and two messages in its Inbox.
@@ -40,7 +40,7 @@ pub(crate) fn setup() -> (Session, Id, Id, Id) {
         folder("F5", "Projects", FolderKind::Custom),
     ];
     let deltas = EwsFolderDeltas { changed: list, afresh: true, ..Default::default() };
-    apply_ews_mail(&mut s, mailcraft_model::sync::EwsMailResult { folders: Some(deltas), hierarchy: "H".into(), partial: true, ..piece(account) })
+    apply_ews_mail(&mut s, thoxmail_model::sync::EwsMailResult { folders: Some(deltas), hierarchy: "H".into(), partial: true, ..piece(account) })
         .unwrap();
     let message = |id: &str, from: &str, subject: &str| GraphMessage {
         server: ServerMessage { id: id.into(), folder: "F1".into(), change_key: "CK".into(), ..Default::default() },
@@ -61,7 +61,7 @@ pub(crate) fn setup() -> (Session, Id, Id, Id) {
         state: "S1".into(),
         ..Default::default()
     };
-    apply_ews_mail(&mut s, mailcraft_model::sync::EwsMailResult { pages: vec![page], partial: true, ..piece(account) }).unwrap();
+    apply_ews_mail(&mut s, thoxmail_model::sync::EwsMailResult { pages: vec![page], partial: true, ..piece(account) }).unwrap();
     let id = |server: &str| s.mailbox.messages.values().find(|m| m.server.as_ref().is_some_and(|x| x.id == server)).map(|m| m.id).unwrap();
     let (a, b) = (id("A1"), id("A2"));
     (s, account, a, b)
@@ -71,8 +71,8 @@ fn changes(s: &Session, account: Id) -> Vec<MessageChange> {
     ews_mail_request(s, account, false).unwrap().messages
 }
 
-pub(crate) fn took(s: &mut Session, account: Id, result: mailcraft_model::sync::EwsMailResult) -> Value {
-    apply_ews_mail(s, mailcraft_model::sync::EwsMailResult { account, ..result }).unwrap()
+pub(crate) fn took(s: &mut Session, account: Id, result: thoxmail_model::sync::EwsMailResult) -> Value {
+    apply_ews_mail(s, thoxmail_model::sync::EwsMailResult { account, ..result }).unwrap()
 }
 
 #[test]
@@ -114,7 +114,7 @@ fn a_move_takes_the_new_id_and_undo_is_another_change() {
             MessageChangeDone { change, outcome, there: None }
         })
         .collect();
-    let said = took(&mut s, account, mailcraft_model::sync::EwsMailResult { messages: done, partial: true, ..piece(account) });
+    let said = took(&mut s, account, thoxmail_model::sync::EwsMailResult { messages: done, partial: true, ..piece(account) });
     assert_eq!(said["pushed"], 2);
     let moved = s.mailbox.message(b).unwrap().server.as_ref().unwrap();
     assert_eq!((moved.id.as_str(), moved.folder.as_str()), ("B2-new", "F5"));
@@ -135,7 +135,7 @@ fn a_refusal_is_put_back_and_said() {
     let said = took(
         &mut s,
         account,
-        mailcraft_model::sync::EwsMailResult {
+        thoxmail_model::sync::EwsMailResult {
             messages: vec![MessageChangeDone { change, outcome: MessageOutcome::Refused { status: 403 }, there: None }],
             ..piece(account)
         },
@@ -153,8 +153,8 @@ fn folders_made_renamed_and_deleted_go_up_and_come_back_as_the_servers() {
     assert_eq!((name.as_str(), parent.as_str()), ("Apollo", "F5"));
     let change = request.changes[0].clone();
     let there = GraphFolder { id: "F9".into(), name: "Apollo".into(), parent: "F5".into(), kind: FolderKind::Custom, ..Default::default() };
-    let done = FolderChangeDone { change, outcome: mailcraft_model::sync::ChangeOutcome::Done { folder: there } };
-    took(&mut s, account, mailcraft_model::sync::EwsMailResult { changes: vec![done], partial: true, ..piece(account) });
+    let done = FolderChangeDone { change, outcome: thoxmail_model::sync::ChangeOutcome::Done { folder: there } };
+    took(&mut s, account, thoxmail_model::sync::EwsMailResult { changes: vec![done], partial: true, ..piece(account) });
     assert_eq!(s.mailbox.folder(*folder).unwrap().server.as_ref().unwrap().id, "F9");
     s.run("folder.rename", &json!({"id": *folder, "name": "Apollo 11"})).unwrap();
     let request = ews_mail_request(&s, account, false).unwrap();
@@ -182,13 +182,13 @@ fn mail_moved_into_the_archive_makes_it_on_the_server_once_and_the_move_follows(
         request.messages
     );
     let there = GraphFolder { id: "FA".into(), name: "Archive".into(), parent: String::new(), kind: FolderKind::Custom, ..Default::default() };
-    let made = FolderChangeDone { change: request.changes[0].clone(), outcome: mailcraft_model::sync::ChangeOutcome::Done { folder: there } };
+    let made = FolderChangeDone { change: request.changes[0].clone(), outcome: thoxmail_model::sync::ChangeOutcome::Done { folder: there } };
     let moved = MessageChangeDone {
         change: request.messages[0].clone(),
         outcome: MessageOutcome::Done { categories: None, flag: None, folder: "FA".into(), id: "A1-moved".into() },
         there: None,
     };
-    took(&mut s, account, mailcraft_model::sync::EwsMailResult { changes: vec![made], messages: vec![moved], partial: true, ..piece(account) });
+    took(&mut s, account, thoxmail_model::sync::EwsMailResult { changes: vec![made], messages: vec![moved], partial: true, ..piece(account) });
     let f = s.mailbox.folder(archive).unwrap();
     assert_eq!((f.kind, f.server.as_ref().map(|server| server.id.as_str())), (FolderKind::Archive, Some("FA")));
     assert_eq!(s.mailbox.message(a).unwrap().server.as_ref().unwrap().folder, "FA");
@@ -197,7 +197,7 @@ fn mail_moved_into_the_archive_makes_it_on_the_server_once_and_the_move_follows(
     assert!(next.changes.is_empty() && next.messages.is_empty(), "{:?} {:?}", next.changes, next.messages);
     // And the server's listing of it, as a folder like another, is the same folder.
     let deltas = EwsFolderDeltas { changed: vec![folder_at("FA", "Archive")], ..Default::default() };
-    took(&mut s, account, mailcraft_model::sync::EwsMailResult { folders: Some(deltas), hierarchy: "H2".into(), partial: true, ..piece(account) });
+    took(&mut s, account, thoxmail_model::sync::EwsMailResult { folders: Some(deltas), hierarchy: "H2".into(), partial: true, ..piece(account) });
     assert_eq!(s.mailbox.folders.iter().filter(|f| f.account == account && f.name == "Archive").count(), 1);
     assert!(ews_mail_request(&s, account, false).unwrap().changes.is_empty());
 }
@@ -210,7 +210,7 @@ pub(crate) fn folder_at(id: &str, name: &str) -> GraphFolder {
 fn an_archive_the_server_has_already_is_the_archive_and_is_not_made() {
     let (mut s, account, a, _) = setup();
     let deltas = EwsFolderDeltas { changed: vec![folder_at("FA", "Archive")], ..Default::default() };
-    took(&mut s, account, mailcraft_model::sync::EwsMailResult { folders: Some(deltas), hierarchy: "H2".into(), partial: true, ..piece(account) });
+    took(&mut s, account, thoxmail_model::sync::EwsMailResult { folders: Some(deltas), hierarchy: "H2".into(), partial: true, ..piece(account) });
     let archive = s.mailbox.folder_of_kind(account, FolderKind::Archive).unwrap();
     assert_eq!(s.mailbox.folder(archive).unwrap().server.as_ref().map(|server| server.id.as_str()), Some("FA"));
     assert_eq!(s.mailbox.folders.iter().filter(|f| f.account == account && f.name == "Archive").count(), 1);
@@ -239,7 +239,7 @@ fn a_draft_saved_goes_up_is_taken_in_and_a_send_is_held_when_its_answer_was_lost
         attachments: Some(vec![]),
         ..Default::default()
     };
-    took(&mut s, account, mailcraft_model::sync::EwsMailResult { drafts: vec![done], partial: true, ..piece(account) });
+    took(&mut s, account, thoxmail_model::sync::EwsMailResult { drafts: vec![done], partial: true, ..piece(account) });
     let m = s.mailbox.message(draft).unwrap();
     assert_eq!((m.server.as_ref().unwrap().id.as_str(), m.server_draft.as_ref().unwrap().pending), ("D1", false));
     assert_eq!(crate::cmd::account::unpushed(&s, account), 0);
@@ -261,7 +261,7 @@ fn a_draft_saved_goes_up_is_taken_in_and_a_send_is_held_when_its_answer_was_lost
         blind_sent: Vec::new(),
         filed_as: String::new(),
     };
-    let said = took(&mut s, account, mailcraft_model::sync::EwsMailResult { sent: vec![sent], partial: true, ..piece(account) });
+    let said = took(&mut s, account, thoxmail_model::sync::EwsMailResult { sent: vec![sent], partial: true, ..piece(account) });
     let held = &s.mailbox.message(lost).unwrap().held;
     assert!(held.contains("may have been sent") && held.contains("from the server") && !held.contains("Microsoft"), "{held}");
     assert!(said["errors"].to_string().contains("may have been sent"), "{said}");
@@ -278,7 +278,7 @@ fn a_draft_saved_goes_up_is_taken_in_and_a_send_is_held_when_its_answer_was_lost
         blind_sent: Vec::new(),
         filed_as: String::new(),
     };
-    let said = took(&mut s, account, mailcraft_model::sync::EwsMailResult { sent: vec![sent], ..piece(account) });
+    let said = took(&mut s, account, thoxmail_model::sync::EwsMailResult { sent: vec![sent], ..piece(account) });
     let sent_items = s.mailbox.folder_of_kind(account, FolderKind::Sent).unwrap();
     assert!(s.mailbox.message(went).is_some_and(|m| m.folder == sent_items) && said["errors"].as_array().is_some());
     // Send Again puts the held one back.
@@ -300,10 +300,10 @@ fn a_message_that_waits_for_a_limit_to_pass_is_offered_again_after_a_restart() {
     assert!(crate::cmd::graph_send::mark_sending(&mut s.mailbox, account, &handed));
     let waits = s.mailbox.messages.values().find(|m| m.subject == "Waits").unwrap().id;
     let told = SendDone { message: waits, outcome: SendOutcome::Waits, ..Default::default() };
-    took(&mut s, account, mailcraft_model::sync::EwsMailResult { sent: vec![told], partial: true, ..piece(account) });
+    took(&mut s, account, thoxmail_model::sync::EwsMailResult { sent: vec![told], partial: true, ..piece(account) });
     let kept = crate::io::write_mailbox(&s.mailbox).unwrap();
     let mut mailbox = crate::io::read_mailbox(&kept).unwrap();
-    crate::cmd::graph_send::hold_unanswered(&mut mailbox, account, mailcraft_i18n::Lang::default(), &mut Vec::new());
+    crate::cmd::graph_send::hold_unanswered(&mut mailbox, account, thoxmail_i18n::Lang::default(), &mut Vec::new());
     let s = Session::new(mailbox);
     let offered: Vec<_> = ews_mail_request(&s, account, false).unwrap().sends.iter().map(|send| send.message).collect();
     assert_eq!(offered, [waits]);
@@ -324,7 +324,7 @@ fn a_saved_draft_goes_as_its_mime_and_a_draft_left_after_the_send_is_deleted_by_
         attachments: Some(vec![]),
         ..Default::default()
     };
-    took(&mut s, account, mailcraft_model::sync::EwsMailResult { drafts: vec![done], partial: true, ..piece(account) });
+    took(&mut s, account, thoxmail_model::sync::EwsMailResult { drafts: vec![done], partial: true, ..piece(account) });
     s.run("compose.send", &json!({})).unwrap();
     let request = ews_mail_request(&s, account, false).unwrap();
     crate::cmd::graph_send::note_sends(&mut s, &request.sends);
@@ -343,7 +343,7 @@ fn a_saved_draft_goes_as_its_mime_and_a_draft_left_after_the_send_is_deleted_by_
         blind_sent: Vec::new(),
         filed_as: String::new(),
     };
-    took(&mut s, account, mailcraft_model::sync::EwsMailResult { sent: vec![sent], partial: true, ..piece(account) });
+    took(&mut s, account, thoxmail_model::sync::EwsMailResult { sent: vec![sent], partial: true, ..piece(account) });
     let sent_items = s.mailbox.folder_of_kind(account, FolderKind::Sent).unwrap();
     assert!(s.mailbox.message(queued).is_some_and(|m| m.folder == sent_items && m.server.is_none()), "kept in Sent Items, not the draft's server id");
     let next = ews_mail_request(&s, account, false).unwrap();
@@ -368,20 +368,20 @@ fn draft_taken_away_after_its_send(at_once: bool) {
     s.run("compose.saveDraft", &json!({})).unwrap();
     let up = ews_mail_request(&s, account, false).unwrap().drafts[0].clone();
     let done = DraftDone { change: up, id: "D1".into(), folder: "F3".into(), fields: true, attachments: Some(vec![]), ..Default::default() };
-    took(&mut s, account, mailcraft_model::sync::EwsMailResult { drafts: vec![done], partial: true, ..piece(account) });
+    took(&mut s, account, thoxmail_model::sync::EwsMailResult { drafts: vec![done], partial: true, ..piece(account) });
     s.run("compose.send", &json!({})).unwrap();
     let request = ews_mail_request(&s, account, false).unwrap();
     crate::cmd::graph_send::note_sends(&mut s, &request.sends);
     let message = request.sends[0].message;
     let sent = SendDone { message, outcome: SendOutcome::Sent, draft: None, draft_left: "D1".into(), ..Default::default() };
-    let mut told = mailcraft_model::sync::EwsMailResult { sent: vec![sent], partial: true, ..piece(account) };
+    let mut told = thoxmail_model::sync::EwsMailResult { sent: vec![sent], partial: true, ..piece(account) };
     if !at_once {
         took(&mut s, account, std::mem::take(&mut told));
         assert!(s.mailbox.message(message).is_some_and(|m| !m.sending));
     }
     let outcome = MessageOutcome::Gone;
     let messages = vec![MessageChangeDone { change: MessageChange::Delete { id: "D1".into() }, outcome, there: None }];
-    told.absorb(mailcraft_model::sync::EwsMailResult { messages, partial: true, ..piece(account) });
+    told.absorb(thoxmail_model::sync::EwsMailResult { messages, partial: true, ..piece(account) });
     took(&mut s, account, told);
     assert_eq!(ews_mail_request(&s, account, false).unwrap().messages, Vec::new());
     assert!(!s.mailbox.sent_draft_left(account, "", "D1"));
@@ -399,7 +399,7 @@ fn a_draft_left_on_the_server_after_its_send_does_not_come_back_as_a_draft() {
 /// and the listing has the server's own id.
 #[test]
 fn a_draft_known_only_by_its_marker_does_not_come_back_after_its_send() {
-    draft_left_after_send_stays_gone(&mailcraft_model::sync::marker_id("mark-9"), false);
+    draft_left_after_send_stays_gone(&thoxmail_model::sync::marker_id("mark-9"), false);
 }
 
 /// The server refused the delete: the queued delete is gone, and the draft still must not return.
@@ -434,7 +434,7 @@ fn a_released_copy_comes_down_though_its_message_went() {
         ..Default::default()
     };
     let page = EwsMessagePage { folder: "F3".into(), messages: vec![listed], afresh: true, last: true, state: "S3".into(), ..Default::default() };
-    took(&mut s, account, mailcraft_model::sync::EwsMailResult { pages: vec![page], partial: true, ..piece(account) });
+    took(&mut s, account, thoxmail_model::sync::EwsMailResult { pages: vec![page], partial: true, ..piece(account) });
     assert!(s.mailbox.messages.values().any(|m| m.subject == "Changed there"));
 }
 
@@ -454,7 +454,7 @@ fn draft_left_after_send_stays_gone(left: &str, refused: bool) {
         attachments: Some(vec![]),
         ..Default::default()
     };
-    took(&mut s, account, mailcraft_model::sync::EwsMailResult { drafts: vec![done], partial: true, ..piece(account) });
+    took(&mut s, account, thoxmail_model::sync::EwsMailResult { drafts: vec![done], partial: true, ..piece(account) });
     s.run("compose.send", &json!({})).unwrap();
     let request = ews_mail_request(&s, account, false).unwrap();
     crate::cmd::graph_send::note_sends(&mut s, &request.sends);
@@ -474,10 +474,10 @@ fn draft_left_after_send_stays_gone(left: &str, refused: bool) {
     let mut said = None;
     let mut sent = Some(sent);
     if refused {
-        took(&mut s, account, mailcraft_model::sync::EwsMailResult { sent: sent.take().into_iter().collect(), partial: true, ..piece(account) });
+        took(&mut s, account, thoxmail_model::sync::EwsMailResult { sent: sent.take().into_iter().collect(), partial: true, ..piece(account) });
         let change = MessageChange::Delete { id: left.into() };
         let messages = vec![MessageChangeDone { change, outcome: MessageOutcome::Refused { status: 400 }, there: None }];
-        said = Some(took(&mut s, account, mailcraft_model::sync::EwsMailResult { messages, partial: true, ..piece(account) }));
+        said = Some(took(&mut s, account, thoxmail_model::sync::EwsMailResult { messages, partial: true, ..piece(account) }));
     }
     let listed = GraphMessage {
         server: ServerMessage { id: "D1".into(), folder: "F3".into(), change_key: "CK2".into(), ..Default::default() },
@@ -494,7 +494,7 @@ fn draft_left_after_send_stays_gone(left: &str, refused: bool) {
     took(
         &mut s,
         account,
-        mailcraft_model::sync::EwsMailResult { sent: sent.into_iter().collect(), pages: vec![page], partial: true, ..piece(account) },
+        thoxmail_model::sync::EwsMailResult { sent: sent.into_iter().collect(), pages: vec![page], partial: true, ..piece(account) },
     );
     let drafts = s.mailbox.folder_of_kind(account, FolderKind::Drafts).unwrap();
     let back: Vec<(Id, String)> = s.mailbox.messages.values().filter(|m| m.folder == drafts).map(|m| (m.id, m.subject.clone())).collect();
@@ -534,7 +534,7 @@ fn a_blocked_sender_on_new_mail_goes_to_junk_and_that_move_goes_up() {
         ..Default::default()
     };
     let page = EwsMessagePage { folder: "F1".into(), messages: vec![late], from: "S1".into(), state: "S2".into(), last: true, ..Default::default() };
-    took(&mut s, account, mailcraft_model::sync::EwsMailResult { pages: vec![page], partial: true, ..piece(account) });
+    took(&mut s, account, thoxmail_model::sync::EwsMailResult { pages: vec![page], partial: true, ..piece(account) });
     let id = s.mailbox.messages.values().find(|m| m.subject == "Buy now").map(|m| m.id).unwrap();
     assert_eq!(s.mailbox.message(id).unwrap().folder, junk, "sorted by the Blocked Senders list as it arrives");
     assert!(changes(&s, account).iter().any(|c| matches!(c, MessageChange::Move { id, to, .. } if id == "A9" && to == "F6")));
@@ -554,7 +554,7 @@ fn delete_for_good_goes_up_and_is_not_undone_there() {
     assert_eq!(crate::cmd::account::unpushed(&s, account), 2);
     let outcome = MessageOutcome::Done { categories: None, flag: None, folder: String::new(), id: String::new() };
     let done = MessageChangeDone { change: delete, outcome, there: None };
-    took(&mut s, account, mailcraft_model::sync::EwsMailResult { messages: vec![done], partial: true, ..piece(account) });
+    took(&mut s, account, thoxmail_model::sync::EwsMailResult { messages: vec![done], partial: true, ..piece(account) });
     assert!(!changes(&s, account).iter().any(|c| matches!(c, MessageChange::Delete { .. })));
     // As for a Microsoft account, undo doesn't make it again on the server (it is said, and stays gone).
     s.run("edit.undo", &json!({})).unwrap();
@@ -574,7 +574,7 @@ fn a_copy_goes_up_and_takes_the_new_id() {
         outcome: MessageOutcome::Done { categories: None, flag: None, folder: "F5".into(), id: "A1-copy".into() },
         there: None,
     };
-    took(&mut s, account, mailcraft_model::sync::EwsMailResult { messages: vec![done], partial: true, ..piece(account) });
+    took(&mut s, account, thoxmail_model::sync::EwsMailResult { messages: vec![done], partial: true, ..piece(account) });
     let server = s.mailbox.message(copy).unwrap().server.as_ref().unwrap();
     assert_eq!((server.id.as_str(), server.folder.as_str()), ("A1-copy", "F5"));
     assert!(changes(&s, account).is_empty());
@@ -592,7 +592,7 @@ fn undo_of_a_copy_the_server_made_goes_to_deleted_items_and_is_no_removal() {
         outcome: MessageOutcome::Done { categories: None, flag: None, folder: "F5".into(), id: "A1-copy".into() },
         there: None,
     };
-    took(&mut s, account, mailcraft_model::sync::EwsMailResult { messages: vec![done], partial: true, ..piece(account) });
+    took(&mut s, account, thoxmail_model::sync::EwsMailResult { messages: vec![done], partial: true, ..piece(account) });
     assert_eq!(check(&s, "edit.undo", &json!({}), &[]), Verdict::Run);
     assert!(s.undo_taken(false).is_empty());
 }
@@ -635,7 +635,7 @@ fn a_refused_deletion_of_a_folder_that_is_gone_is_said_once_and_ends() {
     let mut asked = request.changes;
     asked.retain(|c| matches!(c, FolderChange::Delete { id, .. } if id == "F5"));
     let refused = FolderChangeDone { change: asked.remove(0), outcome: ChangeOutcome::Refused { why: "it couldn't be checked".into() } };
-    let said = took(&mut s, account, mailcraft_model::sync::EwsMailResult { changes: vec![refused], partial: true, ..piece(account) });
+    let said = took(&mut s, account, thoxmail_model::sync::EwsMailResult { changes: vec![refused], partial: true, ..piece(account) });
     assert_eq!(said["errors"], json!(["Couldn't delete a folder on the server: it couldn't be checked"]));
     // (The next run reads the folder list, and from its start: a folder kept comes back only there.)
     let request = ews_mail_request(&s, account, false).unwrap();
@@ -643,7 +643,7 @@ fn a_refused_deletion_of_a_folder_that_is_gone_is_said_once_and_ends() {
     let kinds =
         [("F1", FolderKind::Inbox), ("F2", FolderKind::Sent), ("F3", FolderKind::Drafts), ("F4", FolderKind::Deleted), ("F6", FolderKind::Junk)];
     let afresh = EwsFolderDeltas { changed: kinds.map(|(id, kind)| folder(id, id, kind)).to_vec(), afresh: true, ..Default::default() };
-    let said = took(&mut s, account, mailcraft_model::sync::EwsMailResult { folders: Some(afresh), hierarchy: "H2".into(), ..piece(account) });
+    let said = took(&mut s, account, thoxmail_model::sync::EwsMailResult { folders: Some(afresh), hierarchy: "H2".into(), ..piece(account) });
     // (The run's end says what the run said again, for the status line, #3303; the window tells each line once.)
     assert_eq!(said["errors"], json!(["Couldn't delete a folder on the server: it couldn't be checked"]));
     assert!(s.mailbox.folder_by_server(account, "F5").is_none() && s.mailbox.queued.is_empty());
@@ -660,7 +660,7 @@ fn a_refused_deletion_of_a_folder_that_is_gone_is_said_once_and_ends() {
 fn mail_only_here_in_the_servers_outbox_left_out_is_kept_on_this_computer_and_the_folder_is_not_made_again() {
     let (mut s, account, ..) = setup();
     let listed = EwsFolderDeltas { changed: vec![folder("FO", "Outbox", FolderKind::Custom)], ..Default::default() };
-    took(&mut s, account, mailcraft_model::sync::EwsMailResult { folders: Some(listed), partial: true, ..piece(account) });
+    took(&mut s, account, thoxmail_model::sync::EwsMailResult { folders: Some(listed), partial: true, ..piece(account) });
     let copy = s.mailbox.folder_by_server(account, "FO").unwrap();
     let local = s.mailbox.local_account();
     let notes = s.mailbox.add_folder(local, None, "Notes").unwrap();
@@ -669,7 +669,7 @@ fn mail_only_here_in_the_servers_outbox_left_out_is_kept_on_this_computer_and_th
     let moved = s.mailbox.messages.values().find(|m| m.subject == "Mine").unwrap();
     assert!(moved.folder == copy && moved.account == account && moved.server.is_none(), "only here: {moved:?}");
     let left_out = EwsFolderDeltas { deleted: vec!["FO".into()], left_out: vec!["FO".into()], ..Default::default() };
-    let said = took(&mut s, account, mailcraft_model::sync::EwsMailResult { folders: Some(left_out), partial: true, ..piece(account) });
+    let said = took(&mut s, account, thoxmail_model::sync::EwsMailResult { folders: Some(left_out), partial: true, ..piece(account) });
     let told = said["errors"].to_string();
     assert!(told.contains("1 message that was only on this computer") && told.contains("Kept from ada@example.org"), "the owner is told: {told}");
     assert!(s.mailbox.folder(copy).is_none(), "the server's Outbox is left out");
@@ -686,13 +686,13 @@ fn mail_only_here_in_the_servers_outbox_left_out_is_kept_on_this_computer_and_th
 /// always: put into `s` as the folder `FO`, with its local copy returned.
 pub(super) fn with_listed_outbox(s: &mut Session, account: Id) -> Id {
     let listed = EwsFolderDeltas { changed: vec![folder("FO", "Outbox", FolderKind::Custom)], ..Default::default() };
-    took(s, account, mailcraft_model::sync::EwsMailResult { folders: Some(listed), partial: true, ..piece(account) });
+    took(s, account, thoxmail_model::sync::EwsMailResult { folders: Some(listed), partial: true, ..piece(account) });
     s.mailbox.folder_by_server(account, "FO").unwrap()
 }
 
-pub(super) fn outbox_left_out() -> mailcraft_model::sync::EwsMailResult {
+pub(super) fn outbox_left_out() -> thoxmail_model::sync::EwsMailResult {
     let left_out = EwsFolderDeltas { deleted: vec!["FO".into()], left_out: vec!["FO".into()], ..Default::default() };
-    mailcraft_model::sync::EwsMailResult { folders: Some(left_out), partial: true, ..Default::default() }
+    thoxmail_model::sync::EwsMailResult { folders: Some(left_out), partial: true, ..Default::default() }
 }
 
 /// A draft that is here whole has not gone up yet: with the folder it is in left out it is kept on
@@ -712,7 +712,7 @@ fn a_draft_here_whole_is_kept_and_what_the_server_has_is_left_to_it() {
             ..Default::default()
         })
         .unwrap();
-    let said = took(&mut s, account, mailcraft_model::sync::EwsMailResult { account, ..outbox_left_out() });
+    let said = took(&mut s, account, thoxmail_model::sync::EwsMailResult { account, ..outbox_left_out() });
     let local = s.mailbox.local_account();
     let kept = s.mailbox.message(draft).unwrap();
     let there = s.mailbox.folder(kept.folder).unwrap();
@@ -734,7 +734,7 @@ fn a_draft_here_whole_whose_server_copy_is_in_another_folder_goes_back_there() {
         .mailbox
         .add_message(Message { account, folder: copy, subject: "Draft".into(), draft: true, server: Some(server), ..Default::default() })
         .unwrap();
-    let said = took(&mut s, account, mailcraft_model::sync::EwsMailResult { account, ..outbox_left_out() });
+    let said = took(&mut s, account, thoxmail_model::sync::EwsMailResult { account, ..outbox_left_out() });
     let back = s.mailbox.message(draft).unwrap();
     assert_eq!(back.account, account);
     assert_eq!(Some(back.folder), s.mailbox.folder_by_server(account, "F3"), "in Drafts again");
@@ -750,7 +750,7 @@ fn a_draft_here_whole_whose_server_copy_is_in_another_folder_goes_back_there() {
         .mailbox
         .add_message(Message { account, folder: copy, subject: "Draft there".into(), draft: true, server: Some(server), ..Default::default() })
         .unwrap();
-    took(&mut s, account, mailcraft_model::sync::EwsMailResult { account, ..outbox_left_out() });
+    took(&mut s, account, thoxmail_model::sync::EwsMailResult { account, ..outbox_left_out() });
     let local = s.mailbox.local_account();
     let kept = s.mailbox.message(there).unwrap();
     assert!(kept.account == local && kept.server.is_none(), "{kept:?}");
@@ -768,7 +768,7 @@ fn a_draft_whose_server_folder_is_deleted_by_the_same_list_is_kept_here() {
         .add_message(Message { account, folder: copy, subject: "Draft".into(), draft: true, server: Some(server), ..Default::default() })
         .unwrap();
     let deltas = EwsFolderDeltas { deleted: vec!["FO".into(), "F5".into()], left_out: vec!["FO".into()], ..Default::default() };
-    took(&mut s, account, mailcraft_model::sync::EwsMailResult { folders: Some(deltas), partial: true, ..piece(account) });
+    took(&mut s, account, thoxmail_model::sync::EwsMailResult { folders: Some(deltas), partial: true, ..piece(account) });
     let local = s.mailbox.local_account();
     let kept = s.mailbox.message(draft).unwrap();
     assert!(kept.account == local && kept.server.is_none(), "{kept:?}");
@@ -783,7 +783,7 @@ fn a_copy_not_yet_made_there_is_kept_here_and_no_longer_asked_of_the_server() {
     let copy = with_listed_outbox(&mut s, account);
     s.run("mail.copy", &json!({"ids": [a], "folder": copy})).unwrap();
     assert!(s.mailbox.queued.iter().any(|q| matches!(q, Queued::CopyMessage { .. })), "the copy waits to go up");
-    took(&mut s, account, mailcraft_model::sync::EwsMailResult { account, ..outbox_left_out() });
+    took(&mut s, account, thoxmail_model::sync::EwsMailResult { account, ..outbox_left_out() });
     assert!(!s.mailbox.queued.iter().any(|q| matches!(q, Queued::CopyMessage { .. })), "{:?}", s.mailbox.queued);
     let local = s.mailbox.local_account();
     assert_eq!(s.mailbox.messages.values().filter(|m| m.account == local).count(), 1, "the copy is kept here");
@@ -796,7 +796,7 @@ fn a_second_rescue_uses_the_same_kept_folder() {
     for subject in ["First", "Second"] {
         let copy = with_listed_outbox(&mut s, account);
         s.mailbox.add_message(Message { account, folder: copy, subject: subject.into(), draft: true, ..Default::default() }).unwrap();
-        took(&mut s, account, mailcraft_model::sync::EwsMailResult { account, ..outbox_left_out() });
+        took(&mut s, account, thoxmail_model::sync::EwsMailResult { account, ..outbox_left_out() });
     }
     let local = s.mailbox.local_account();
     let kept: Vec<_> = s.mailbox.folders.iter().filter(|f| f.account == local && f.name.starts_with("Kept from")).collect();
@@ -812,12 +812,12 @@ fn mail_moved_in_from_a_microsoft_account_keeps_its_move_out() {
     let (mut s, account, ..) = setup();
     let copy = with_listed_outbox(&mut s, account);
     let moving =
-        mailcraft_model::sync::MovingOut { account: account + 100, id: "G1".into(), folder: "GF".into(), read: None, left: false, listing: false };
+        thoxmail_model::sync::MovingOut { account: account + 100, id: "G1".into(), folder: "GF".into(), read: None, left: false, listing: false };
     let id = s
         .mailbox
         .add_message(Message { account, folder: copy, subject: "From Microsoft".into(), moving_out: Some(moving.clone()), ..Default::default() })
         .unwrap();
-    took(&mut s, account, mailcraft_model::sync::EwsMailResult { account, ..outbox_left_out() });
+    took(&mut s, account, thoxmail_model::sync::EwsMailResult { account, ..outbox_left_out() });
     let local = s.mailbox.local_account();
     let kept = s.mailbox.message(id).unwrap();
     assert_eq!(kept.account, local);
@@ -825,7 +825,7 @@ fn mail_moved_in_from_a_microsoft_account_keeps_its_move_out() {
 }
 
 /// A list that leaves out a folder of the server's by mistake (or an id that is the account's own
-/// Outbox) never sweeps MailCraft's own Outbox, which is sent from: only a folder that is the
+/// Outbox) never sweeps ThoxMail's own Outbox, which is sent from: only a folder that is the
 /// server's own custom folder can be kept from.
 #[test]
 fn the_accounts_own_outbox_is_never_swept() {
@@ -834,9 +834,9 @@ fn the_accounts_own_outbox_is_never_swept() {
     let held = s.mailbox.add_message(Message { account, folder: outbox, subject: "Waiting".into(), ..Default::default() }).unwrap();
     // (An id the Outbox could be given if a server's folder were ever mistaken for it.)
     if let Ok(server) = s.mailbox.folder_mut(outbox) {
-        server.server = Some(mailcraft_model::ServerFolder { id: "FO".into(), ..Default::default() });
+        server.server = Some(thoxmail_model::ServerFolder { id: "FO".into(), ..Default::default() });
     }
-    let said = took(&mut s, account, mailcraft_model::sync::EwsMailResult { account, ..outbox_left_out() });
+    let said = took(&mut s, account, thoxmail_model::sync::EwsMailResult { account, ..outbox_left_out() });
     let still = s.mailbox.message(held).unwrap();
     assert_eq!((still.account, still.folder), (account, outbox), "left in the Outbox it is sent from: {still:?}");
     assert!(!said["errors"].to_string().contains("only on this computer"), "{said}");
@@ -867,8 +867,8 @@ fn a_kept_encrypted_drafts_clear_copy_is_looked_for_on_an_exchange_server() {
     let (mut s, account, _, _) = setup();
     let drafts = s.mailbox.folder_of_kind(account, FolderKind::Drafts).unwrap();
     s.mailbox.draft_tag = "ab".into();
-    let sd = mailcraft_model::sync::ServerDraft { marker: "mailcraft-draft-ab-7-9".into(), ..Default::default() };
-    let m = mailcraft_model::Message {
+    let sd = thoxmail_model::sync::ServerDraft { marker: "thoxmail-draft-ab-7-9".into(), ..Default::default() };
+    let m = thoxmail_model::Message {
         folder: drafts,
         account,
         subject: "Rota".into(),
@@ -879,10 +879,10 @@ fn a_kept_encrypted_drafts_clear_copy_is_looked_for_on_an_exchange_server() {
     };
     let id = s.mailbox.add_message(m).unwrap();
     let request = ews_mail_request(&s, account, false).unwrap();
-    assert_eq!(request.clear_copies, ["mailcraft-draft-ab-7-9"]);
+    assert_eq!(request.clear_copies, ["thoxmail-draft-ab-7-9"]);
     assert!(request.drafts.is_empty(), "never uploaded");
-    let looked = mailcraft_model::sync::ClearCopies { marker: "mailcraft-draft-ab-7-9".into(), taken: vec!["X1".into()], ..Default::default() };
-    let answer = apply_ews_mail(&mut s, mailcraft_model::sync::EwsMailResult { cleared: vec![looked], ..piece(account) }).unwrap();
+    let looked = thoxmail_model::sync::ClearCopies { marker: "thoxmail-draft-ab-7-9".into(), taken: vec!["X1".into()], ..Default::default() };
+    let answer = apply_ews_mail(&mut s, thoxmail_model::sync::EwsMailResult { cleared: vec![looked], ..piece(account) }).unwrap();
     assert!(answer.to_string().contains("moved to its Deleted Items"), "{answer}");
     assert!(s.mailbox.message(id).unwrap().server_draft.as_ref().is_some_and(|sd| sd.clear_looked));
 }
@@ -895,14 +895,14 @@ fn a_send_that_couldnt_be_signed_is_held_with_its_reason_said_once() {
     s.run("mail.new", &json!({"account": account, "to": "kit@example.org", "subject": "Signed"})).unwrap();
     s.run("compose.send", &json!({})).unwrap();
     let id = ews_mail_request(&s, account, false).unwrap().sends[0].message;
-    let unsigned = vec![mailcraft_model::signing::Unsigned { message: id, why: "the smartcard needs its PIN".into(), encrypting: false }];
-    let said = took(&mut s, account, mailcraft_model::sync::EwsMailResult { unsigned, partial: true, ..piece(account) });
+    let unsigned = vec![thoxmail_model::signing::Unsigned { message: id, why: "the smartcard needs its PIN".into(), encrypting: false }];
+    let said = took(&mut s, account, thoxmail_model::sync::EwsMailResult { unsigned, partial: true, ..piece(account) });
     let m = s.mailbox.message(id).unwrap();
     assert_eq!(m.held, "It couldn't be Digitally signed: the smartcard needs its PIN. It wasn't sent; Send Again tries again.");
     assert!(m.sign_with.is_some(), "kept to be signed");
     assert!(said["errors"].to_string().contains("couldn't be Digitally signed"), "{said}");
     // A later piece ending the run says it too: the run is not Up to date.
-    let end = took(&mut s, account, mailcraft_model::sync::EwsMailResult { partial: false, ..piece(account) });
+    let end = took(&mut s, account, thoxmail_model::sync::EwsMailResult { partial: false, ..piece(account) });
     assert_eq!(end["errors"].to_string().matches("couldn't be Digitally signed").count(), 1, "{end}");
 }
 
@@ -910,7 +910,7 @@ fn a_send_that_couldnt_be_signed_is_held_with_its_reason_said_once() {
 /// run said of it while going up is what the owner is told at its end, not that all is up to date.
 #[test]
 fn a_send_that_waits_over_a_limit_is_told_at_the_end_of_a_run_that_read_everything() {
-    use mailcraft_model::sync::{EwsMailResult, SendDone};
+    use thoxmail_model::sync::{EwsMailResult, SendDone};
     let (mut s, account, ..) = setup();
     s.run("mail.new", &json!({"account": account, "to": "kit@example.org", "subject": "One too many"})).unwrap();
     s.run("compose.send", &json!({})).unwrap();
@@ -930,7 +930,7 @@ fn a_send_that_waits_over_a_limit_is_told_at_the_end_of_a_run_that_read_everythi
 /// is still told when its own run ends.
 #[test]
 fn a_send_that_waits_is_told_by_its_own_accounts_run_and_no_other() {
-    use mailcraft_model::sync::{EwsMailResult, SendDone};
+    use thoxmail_model::sync::{EwsMailResult, SendDone};
     let (mut s, account, ..) = setup();
     let (email, url) = ("second@example.org", "https://second.example.org/EWS/Exchange.asmx");
     let other = s.run("account.add", &json!({"email": email, "kind": "exchange", "ews": {"url": url}})).unwrap()["id"].as_u64().unwrap();
@@ -948,7 +948,7 @@ fn a_send_that_waits_is_told_by_its_own_accounts_run_and_no_other() {
 /// it ends without its last piece, and with its mailbox when another is opened.
 #[test]
 fn what_a_run_was_to_say_is_in_its_summary_and_is_not_the_next_runs() {
-    use mailcraft_model::sync::{EwsMailResult, SendDone};
+    use thoxmail_model::sync::{EwsMailResult, SendDone};
     let (mut s, account, ..) = setup();
     let why = "The server takes no more messages from this account for now";
     let waits = || {

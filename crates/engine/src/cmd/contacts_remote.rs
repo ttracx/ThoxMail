@@ -24,7 +24,7 @@
 //! **Kept only here.** What a server has no place for (another mobile number, a fourth address)
 //! stays on this computer. When the server lets a place go, an entry kept here takes it and goes
 //! up. Until the server has it, the contact records that it waits
-//! ([`mailcraft_model::contact_sync::Waiting`], #3113), so that no read takes it for one the
+//! ([`thoxmail_model::contact_sync::Waiting`], #3113), so that no read takes it for one the
 //! server deleted: while that change can't be noted (no room in the queue, or a folder that may
 //! only be read; [`note_waiting`] notes it as soon as it can be, whether or not the contact is read
 //! again), while it waits to go up, and after the server refused it. What the server deleted goes
@@ -40,15 +40,15 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-use mailcraft_model::contact_sync::{
+use serde_json::{Value, json};
+use thoxmail_model::contact_sync::{
     ContactChange, ContactChangeKind, ContactField, ContactFolder, ContactOp, ContactResult, ContactsUpload, ContactsUploaded, EWS_CONTACT_READER,
     LONGEST_WAIT, MAX_CONTACT_CHANGES, MAX_CONTACT_OPS, RemoteContactFolder, addresses_merged, delta, in_their_order, keep_unsent, same_value,
     wait_after, waiting_of, with_addresses_that_came,
 };
-use mailcraft_model::remote::{ContactsDownload, MAX_CONTACTS, RemoteContact, clean_key};
-use mailcraft_model::sync::JmapContactPlace;
-use mailcraft_model::{AccountChoice, Contact, Id, Mailbox, Origin};
-use serde_json::{Value, json};
+use thoxmail_model::remote::{ContactsDownload, MAX_CONTACTS, RemoteContact, clean_key};
+use thoxmail_model::sync::JmapContactPlace;
+use thoxmail_model::{AccountChoice, Contact, Id, Mailbox, Origin};
 
 use super::remote::{Merged, contact_from_remote, owner};
 use super::{bad, fail};
@@ -155,7 +155,7 @@ pub(crate) fn note_contact(mailbox: &mut Mailbox, id: Id, server: Option<Contact
             // (A contacts server had its card: it is made again.)
             let again = here
                 .as_ref()
-                .is_some_and(|c| !c.origin.id.is_empty() && mailbox.account(c.origin.account).is_some_and(mailcraft_model::Account::contacts_in_dav));
+                .is_some_and(|c| !c.origin.id.is_empty() && mailbox.account(c.origin.account).is_some_and(thoxmail_model::Account::contacts_in_dav));
             let change = ContactChange { account, kind: ContactChangeKind::Create, contact: id, folder, again, ..Default::default() };
             (Some(change), Some(Origin { account, ..Default::default() }))
         }
@@ -276,7 +276,7 @@ pub(crate) fn after_undo(mailbox: &mut Mailbox, now: &Mailbox, touched: &crate::
     mailbox.contact_folders.clone_from(&now.contact_folders);
     // (Those of a contacts server may only be read at once where the undo took the owner's yes to it
     // away, [`crate::undo::dav_sending_stays`].)
-    let no_yes = |a: &mailcraft_model::Account| a.contacts_in_dav() && a.dav.as_ref().is_some_and(|d| d.send_contacts != Some(true));
+    let no_yes = |a: &thoxmail_model::Account| a.contacts_in_dav() && a.dav.as_ref().is_some_and(|d| d.send_contacts != Some(true));
     let shut: Vec<Id> = mailbox.account_rows().iter().map(|r| r.account()).filter(|a| no_yes(a)).map(|a| a.id).collect();
     for folder in mailbox.contact_folders.iter_mut().filter(|f| shut.contains(&f.account)) {
         folder.writable = false;
@@ -311,7 +311,7 @@ pub(crate) fn after_undo(mailbox: &mut Mailbox, now: &Mailbox, touched: &crate::
         }
         // One the step only changed, which its contacts server deleted since (outside any step), stays
         // deleted: it isn't made there again for an undo. What the owner had written is kept apart.
-        let in_dav = |c: &Contact| mailbox.account(c.origin.account).is_some_and(mailcraft_model::Account::contacts_in_dav);
+        let in_dav = |c: &Contact| mailbox.account(c.origin.account).is_some_and(thoxmail_model::Account::contacts_in_dav);
         if touched.contact_fields(*id).is_some() && now.contact(*id).is_none() && mailbox.contact(*id).is_some_and(in_dav) {
             keep(mailbox, *id);
             continue;
@@ -372,7 +372,7 @@ pub fn default_contact_folder(s: &Session) -> Result<Id, Id> {
     // only be read.
     let place = |account: Id| {
         // A contacts server (CardDAV) has no main address book: the first by name that may be written.
-        if s.mailbox.account(account).is_some_and(mailcraft_model::Account::contacts_in_dav) {
+        if s.mailbox.account(account).is_some_and(thoxmail_model::Account::contacts_in_dav) {
             let books = s.mailbox.contact_folders.iter().filter(|f| f.account == account && f.writable);
             return books.min_by_key(|f| (f.name.to_lowercase(), f.id)).map(|f| Ok(f.id));
         }
@@ -488,7 +488,7 @@ fn same_person(a: &Contact, b: &Contact) -> bool {
 fn same_as_sent(sent: &Contact, theirs: &Contact, ews: bool) -> bool {
     // (The first address stands for the name of somebody with none: not the same one there.)
     let name = |c: &Contact| Contact { emails: Vec::new(), ..c.clone() }.name();
-    same_person(sent, theirs) || ews && name(sent) == name(theirs) && mailcraft_model::contact_sync::same_ews_emails(sent, theirs)
+    same_person(sent, theirs) || ews && name(sent) == name(theirs) && thoxmail_model::contact_sync::same_ews_emails(sent, theirs)
 }
 
 /// A new contact here that was sent and whose answer may have been lost, matching `fresh`:
@@ -602,7 +602,7 @@ pub(super) fn kept_from(mailbox: &mut Mailbox, id: Id) -> Vec<String> {
             error = "its card is gone from there".to_string();
         }
     }
-    give_up(mailbox, at, &mailcraft_model::contact_sync::ContactOutcome { error, ..Default::default() }, &mut applied);
+    give_up(mailbox, at, &thoxmail_model::contact_sync::ContactOutcome { error, ..Default::default() }, &mut applied);
     applied.messages
 }
 
@@ -704,7 +704,7 @@ pub fn merge_contacts(mailbox: &mut Mailbox, download: &ContactsDownload) -> Res
         fresh.folder = folder;
         // (An Exchange server is given the full name of one made here with name parts alone, and
         // says it back (#2747): no name the owner gave it.)
-        if ews && fresh.display_name == mailcraft_model::full_name(&fresh.first, &fresh.middle, &fresh.last) {
+        if ews && fresh.display_name == thoxmail_model::full_name(&fresh.first, &fresh.middle, &fresh.last) {
             let here = known.get(&remote.id).copied().or_else(|| twin(mailbox, account, folder, &fresh, ews));
             if here.and_then(|id| mailbox.contact(id)).is_some_and(|c| c.display_name.is_empty()) {
                 fresh.display_name.clear();
@@ -742,9 +742,9 @@ pub fn merge_contacts(mailbox: &mut Mailbox, download: &ContactsDownload) -> Res
                 // stays here; one of those with a place now waits for it (#3113). Told from the
                 // contact as it was before what the owner changed since.
                 if graph {
-                    mailcraft_model::contact_sync::keep_graph_overflow(&mut fresh, base.unwrap_or(&old));
+                    thoxmail_model::contact_sync::keep_graph_overflow(&mut fresh, base.unwrap_or(&old));
                 } else if ews {
-                    mailcraft_model::contact_sync::keep_ews_overflow(&mut fresh, base.unwrap_or(&old), unread);
+                    thoxmail_model::contact_sync::keep_ews_overflow(&mut fresh, base.unwrap_or(&old), unread);
                 }
                 let new = match &mine {
                     Some(fields) => {
@@ -812,7 +812,7 @@ pub fn merge_contacts(mailbox: &mut Mailbox, download: &ContactsDownload) -> Res
                     if let Some(note) = mailbox.contact_changes.iter_mut().find(|c| c.contact == twin) {
                         // (A contacts server's is deleted once its card was looked at, as somebody
                         // may have changed it since it was sent: with no version of it said yet.)
-                        let unsure = note.unsure.take().map(|u| Box::new(mailcraft_model::contact_sync::Unsure { arrived: true, ..*u }));
+                        let unsure = note.unsure.take().map(|u| Box::new(thoxmail_model::contact_sync::Unsure { arrived: true, ..*u }));
                         if unsure.is_some() {
                             fresh.origin.change_key.clear();
                         }
@@ -832,8 +832,8 @@ pub fn merge_contacts(mailbox: &mut Mailbox, download: &ContactsDownload) -> Res
                 }
                 Some(twin) => {
                     match mailbox.contact(twin).cloned() {
-                        Some(here) if graph => mailcraft_model::contact_sync::keep_graph_overflow(&mut fresh, &here),
-                        Some(here) if ews => mailcraft_model::contact_sync::keep_ews_overflow(&mut fresh, &here, unread),
+                        Some(here) if graph => thoxmail_model::contact_sync::keep_graph_overflow(&mut fresh, &here),
+                        Some(here) if ews => thoxmail_model::contact_sync::keep_ews_overflow(&mut fresh, &here, unread),
                         Some(here) if owner_in_dav => {
                             keep_local(&mut fresh, &here, false);
                             take_made(mailbox, &mut merged, &here, &fresh);
@@ -1098,7 +1098,7 @@ pub fn retry_contact_changes(s: &mut Session, account: Id) {
 }
 
 /// Whether a change to `account`'s contacts is due to go up at `now`.
-pub fn contacts_due(mailbox: &Mailbox, account: Id, now: mailcraft_time::Timestamp) -> bool {
+pub fn contacts_due(mailbox: &Mailbox, account: Id, now: thoxmail_time::Timestamp) -> bool {
     mailbox.contact_changes.iter().any(|c| c.account == account && c.next_try <= now)
 }
 
@@ -1331,7 +1331,7 @@ pub fn apply_contact_outcomes(s: &mut Session, uploaded: &ContactsUploaded) -> R
 /// now, so the address under that key in the server's copy (`base`), and in the contact here
 /// (`live`) where it is still the one sent, reads as that text. Else the next change sent before
 /// a download would find the entry changed under it, and make a new one in its place, losing what
-/// MailCraft doesn't show of it. A key sent twice edited no entry: it is left as it was.
+/// ThoxMail doesn't show of it. A key sent twice edited no entry: it is left as it was.
 fn reads_as_sent(base: &mut Contact, live: Option<&mut Contact>, sent: &Contact) {
     let once = |key: &str| sent.addresses.iter().filter(|a| a.key == key).count() == 1;
     let mut live = live;
@@ -1349,7 +1349,7 @@ fn reads_as_sent(base: &mut Contact, live: Option<&mut Contact>, sent: &Contact)
 pub(super) fn give_up(
     mailbox: &mut Mailbox,
     at: Option<usize>,
-    outcome: &mailcraft_model::contact_sync::ContactOutcome,
+    outcome: &thoxmail_model::contact_sync::ContactOutcome,
     applied: &mut ContactsApplied,
 ) {
     let Some(at) = at.filter(|at| *at < mailbox.contact_changes.len()) else { return };

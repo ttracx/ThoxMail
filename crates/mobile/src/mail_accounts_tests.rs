@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Accounts over IMAP and SMTP with a password through the binding (#2804), against the fake
-//! servers of `mailcraft-net` on this machine. Every address and password is invented, and nothing
+//! servers of `thoxmail-net` on this machine. Every address and password is invented, and nothing
 //! here leaves the machine.
 
 use std::future::Future;
@@ -9,12 +9,12 @@ use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use mailcraft_engine::Session;
-use mailcraft_host::sync::SendReceive;
-use mailcraft_model::provider::{Discovered, FoundServer, Via};
-use mailcraft_model::{FolderKind, KeepOffline, Mailbox, Security, Server};
-use mailcraft_net::fake::{Fake, FakeImap, FakeMailbox, FakeMessage, FakeSmtp, ImapWorld, SmtpWorld};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_host::sync::SendReceive;
+use thoxmail_model::provider::{Discovered, FoundServer, Via};
+use thoxmail_model::{FolderKind, KeepOffline, Mailbox, Security, Server};
+use thoxmail_net::fake::{Fake, FakeImap, FakeMailbox, FakeMessage, FakeSmtp, ImapWorld, SmtpWorld};
 
 use crate::fake_tests::{FakePlatform, block_on, now};
 use crate::fetch_tests::{eventually, until};
@@ -47,8 +47,8 @@ pub(crate) fn discovered(domain: &str) -> Option<Discovered> {
 
 /// `at` with `between` the day, the month and the year: a message's date, or a server's.
 fn date(at: i64, between: &str) -> String {
-    let t = mailcraft_time::DateTime::from_timestamp(at, 0);
-    let month = &mailcraft_time::month_name(t.date.month)[..3];
+    let t = thoxmail_time::DateTime::from_timestamp(at, 0);
+    let month = &thoxmail_time::month_name(t.date.month)[..3];
     format!("{:02}{between}{month}{between}{:04} {:02}:{:02}:{:02} +0000", t.date.day, t.date.year, t.hour, t.minute, t.second)
 }
 
@@ -142,7 +142,7 @@ fn run(core: &Core, command: &'static str, params: serde_json::Value) -> serde_j
 /// Each message of the folders of `kind`: subject, whether only its start is here.
 fn listed(core: &Core, kind: FolderKind) -> Vec<(String, bool)> {
     let mut all: Vec<(String, bool)> = block_on(core.call(move |s| {
-        let of = |m: &mailcraft_model::Message| s.mailbox.folder(m.folder).is_some_and(|f| f.kind == kind);
+        let of = |m: &thoxmail_model::Message| s.mailbox.folder(m.folder).is_some_and(|f| f.kind == kind);
         Ok(s.mailbox.messages.values().filter(|m| of(m)).map(|m| (m.subject.clone(), m.unfetched)).collect())
     }))
     .unwrap();
@@ -155,7 +155,7 @@ fn id_of(core: &Core, subject: &'static str) -> u64 {
 }
 
 fn accounts(core: &Core) -> usize {
-    block_on(core.call(|s| Ok(s.mailbox.accounts.iter().filter(|a| a.kind == mailcraft_model::AccountKind::Imap).count()))).unwrap()
+    block_on(core.call(|s| Ok(s.mailbox.accounts.iter().filter(|a| a.kind == thoxmail_model::AccountKind::Imap).count()))).unwrap()
 }
 
 /// The secrets kept but the index of their names.
@@ -413,7 +413,7 @@ fn keeping_within_the_phones_limits_takes_nothing_off_the_server_and_brings_noth
         // (The least the cap can be is 2,000: as many local ones as leave room for two.)
         let folder = s.mailbox.accounts.first().and_then(|a| s.mailbox.folder_of_kind(a.id, FolderKind::Inbox)).unwrap();
         for _ in 0..1_998 {
-            s.mailbox.add_message(mailcraft_model::Message { folder, received: now(), ..Default::default() }).unwrap();
+            s.mailbox.add_message(thoxmail_model::Message { folder, received: now(), ..Default::default() }).unwrap();
         }
         s.run("account.trimDevice", &json!({})).map_err(crate::CoreError::from)
     }))
@@ -580,7 +580,7 @@ fn a_message_with_a_category_only_this_phone_knows_does_not_leave() {
         s.mailbox.device_limits.as_mut().unwrap().messages = 2_000;
         let folder = s.mailbox.accounts.first().and_then(|a| s.mailbox.folder_of_kind(a.id, FolderKind::Inbox)).unwrap();
         for _ in 0..2_000 {
-            s.mailbox.add_message(mailcraft_model::Message { folder, received: now(), ..Default::default() }).unwrap();
+            s.mailbox.add_message(thoxmail_model::Message { folder, received: now(), ..Default::default() }).unwrap();
         }
         s.run("account.trimDevice", &json!({})).map_err(crate::CoreError::from)
     }))
@@ -921,10 +921,10 @@ fn r2_mail_held_by_an_outgoing_wait_is_still_said() {
     block_on(core.call(move |s| {
         let folder = s.mailbox.folder_of_kind(account, FolderKind::Outbox).unwrap();
         s.mailbox
-            .add_message(mailcraft_model::Message {
+            .add_message(thoxmail_model::Message {
                 account,
                 folder,
-                to: vec![mailcraft_model::Address::new("Bob", "bob@example.org")],
+                to: vec![thoxmail_model::Address::new("Bob", "bob@example.org")],
                 subject: "Waiting".into(),
                 ..Default::default()
             })
@@ -1055,7 +1055,7 @@ fn only_the_outgoing_server_is_asked_while_the_incoming_one_says_no() {
     let (core, platform) = core();
     let account = added(&core, &imap, &smtp);
     round(&core);
-    let no = mailcraft_model::sync::SignInNo { said: "LOGIN failed.".into(), ask: true };
+    let no = thoxmail_model::sync::SignInNo { said: "LOGIN failed.".into(), ask: true };
     block_on(core.call(move |s| {
         s.note_sign_in_no(account, false, &no);
         Ok(())
@@ -1072,8 +1072,8 @@ fn only_the_outgoing_server_is_asked_while_the_incoming_one_says_no() {
     let delivered = smtp.world().delivered.len();
     block_on(core.call(move |s| {
         let folder = s.mailbox.folder_of_kind(account, FolderKind::Outbox).unwrap();
-        let to = vec![mailcraft_model::Address::new("Bob", "bob@example.org")];
-        let m = mailcraft_model::Message { account, folder, to, subject: "Goes".into(), ..Default::default() };
+        let to = vec![thoxmail_model::Address::new("Bob", "bob@example.org")];
+        let m = thoxmail_model::Message { account, folder, to, subject: "Goes".into(), ..Default::default() };
         s.mailbox.add_message(m).map(|_| ()).map_err(|_| crate::CoreError::Internal)
     }))
     .unwrap();
@@ -1130,7 +1130,7 @@ fn a_set_up_that_fails_at_the_store_costs_no_step_to_undo() {
     assert!(matches!(add(&core, form, PASSWORD), MailAccountOutcome::Failed { .. }));
     assert!(state(&core) == before);
     let folders = |core: &Core| {
-        let named = |f: &&mailcraft_model::Folder| ["Plans", "Notes"].contains(&f.name.as_str());
+        let named = |f: &&thoxmail_model::Folder| ["Plans", "Notes"].contains(&f.name.as_str());
         block_on(core.call(move |s| Ok(s.mailbox.folders.iter().filter(named).count()))).unwrap()
     };
     run(&core, "edit.redo", json!({}));
@@ -1212,7 +1212,7 @@ fn a_fetch_refused_before_the_password_was_typed_again_does_not_cost_it() {
     core.sync.set_fetch_runner(Arc::new(move |access, work, flag| {
         let Some(wait) = wait.lock().unwrap().take() else { return real(access, work, flag) };
         let _ = wait.recv_timeout(Duration::from_secs(20));
-        let refused = mailcraft_model::sync::GraphFetchResult { account, auth_refused: true, ..Default::default() };
+        let refused = thoxmail_model::sync::GraphFetchResult { account, auth_refused: true, ..Default::default() };
         crate::fetch::FetchDone { answer: Some(crate::fetch::Answer::Messages(refused)), renewal: Default::default() }
     }));
     let recent = id_of(&core, "Recent");
@@ -1238,12 +1238,12 @@ fn a_round_of_the_apps_that_joins_another_keeps_the_wait() {
     (form.email, form.username) = ("bea@example.org".into(), "bea@example.org".into());
     let MailAccountOutcome::Ready { account: bea } = add(&core, form, PASSWORD) else { panic!("not added") };
     round(&core);
-    let no = mailcraft_model::sync::SignInNo { said: "LOGIN failed.".into(), ask: true };
+    let no = thoxmail_model::sync::SignInNo { said: "LOGIN failed.".into(), ask: true };
     block_on(core.call(move |s| {
         s.note_sign_in_no(bea, false, &no);
         let folder = s.mailbox.folder_of_kind(bea, FolderKind::Outbox).unwrap();
-        let to = vec![mailcraft_model::Address::new("Bob", "bob@example.org")];
-        let m = mailcraft_model::Message { account: bea, folder, to, subject: "Goes".into(), ..Default::default() };
+        let to = vec![thoxmail_model::Address::new("Bob", "bob@example.org")];
+        let m = thoxmail_model::Message { account: bea, folder, to, subject: "Goes".into(), ..Default::default() };
         s.mailbox.add_message(m).map(|_| ()).map_err(|_| crate::CoreError::Internal)
     }))
     .unwrap();
@@ -1330,7 +1330,7 @@ fn a_pull_during_a_run_that_only_sends_asks_the_incoming_server() {
     let (core, _) = core();
     let account = added(&core, &imap, &smtp);
     round(&core);
-    let no = mailcraft_model::sync::SignInNo { said: "LOGIN failed.".into(), ask: true };
+    let no = thoxmail_model::sync::SignInNo { said: "LOGIN failed.".into(), ask: true };
     block_on(core.call(move |s| {
         s.note_sign_in_no(account, false, &no);
         Ok(())
@@ -1356,8 +1356,8 @@ fn a_pull_during_a_run_that_only_sends_asks_the_incoming_server() {
 fn waits_in_the_outbox(core: &Core, account: u64) {
     block_on(core.call(move |s| {
         let folder = s.mailbox.folder_of_kind(account, FolderKind::Outbox).unwrap();
-        let to = vec![mailcraft_model::Address::new("Bob", "bob@example.org")];
-        let m = mailcraft_model::Message { account, folder, to, subject: "Goes".into(), ..Default::default() };
+        let to = vec![thoxmail_model::Address::new("Bob", "bob@example.org")];
+        let m = thoxmail_model::Message { account, folder, to, subject: "Goes".into(), ..Default::default() };
         s.mailbox.add_message(m).map(|_| ()).map_err(|_| crate::CoreError::Internal)
     }))
     .unwrap();
@@ -1421,12 +1421,12 @@ fn a_busy_outgoing_server_does_not_cost_the_password_typed_again() {
 /// What the servers said is about the sign-in they were asked with: not about another outgoing one.
 #[test]
 fn a_check_is_not_about_another_outgoing_sign_in() {
-    let before = mailcraft_model::Account { id: 1, email: "ada@example.org".into(), kind: mailcraft_model::AccountKind::Imap, ..Default::default() };
-    assert!(checked_as(&before, &mailcraft_model::Account { display_name: "Ada".into(), ..before.clone() }));
+    let before = thoxmail_model::Account { id: 1, email: "ada@example.org".into(), kind: thoxmail_model::AccountKind::Imap, ..Default::default() };
+    assert!(checked_as(&before, &thoxmail_model::Account { display_name: "Ada".into(), ..before.clone() }));
     for now in [
-        mailcraft_model::Account { outgoing_username: "relay".into(), ..before.clone() },
-        mailcraft_model::Account { outgoing_own_sign_in: true, ..before.clone() },
-        mailcraft_model::Account { outgoing_without_sign_in: true, ..before.clone() },
+        thoxmail_model::Account { outgoing_username: "relay".into(), ..before.clone() },
+        thoxmail_model::Account { outgoing_own_sign_in: true, ..before.clone() },
+        thoxmail_model::Account { outgoing_without_sign_in: true, ..before.clone() },
     ] {
         assert!(!checked_as(&before, &now));
     }

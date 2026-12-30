@@ -11,22 +11,22 @@
 use std::fs;
 use std::path::PathBuf;
 
-use mailcraft_engine::test_support::{Limits, with_limits};
+use thoxmail_engine::test_support::{Limits, with_limits};
 
 /// A directory of this process's own for the file, emptied after each input.
 fn dir() -> PathBuf {
-    std::env::temp_dir().join(format!("mailcraft-fuzz-mailbox-{}", std::process::id()))
+    std::env::temp_dir().join(format!("thoxmail-fuzz-mailbox-{}", std::process::id()))
 }
 
 /// An encrypted mailbox, whose key this process has.
 fn sealed() -> &'static [u8] {
-    use mailcraft_engine::store::{convert, save, seal};
+    use thoxmail_engine::store::{convert, save, seal};
     static SEALED: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
     SEALED.get_or_init(|| {
         let dir = dir();
-        let path = dir.join("sealed.mailcraft");
+        let path = dir.join("sealed.thoxmail");
         let _ = fs::create_dir_all(&dir);
-        let made = save(&path, &mailcraft_model::Mailbox::with_local_account("", "")).ok().and_then(|_| {
+        let made = save(&path, &thoxmail_model::Mailbox::with_local_account("", "")).ok().and_then(|_| {
             let (id, key) = (seal::MailboxId::random().ok()?, seal::MailboxKey::random().ok()?);
             convert::encrypt(&path, id, &key, &Default::default(), &Default::default()).ok()?;
             fs::read(&path).ok()
@@ -38,40 +38,40 @@ fn sealed() -> &'static [u8] {
 libfuzzer_sys::fuzz_target!(|data: &[u8]| {
     let whole = Limits { element_bytes: 8 << 20, stream: false };
     let stream = Limits { stream: true, ..whole };
-    let read = with_limits(whole, || mailcraft_engine::io::read_mailbox(data));
+    let read = with_limits(whole, || thoxmail_engine::io::read_mailbox(data));
     let dir = dir();
     if fs::create_dir_all(&dir).is_err() {
         return;
     }
-    let path = dir.join("fuzz.mailcraft");
+    let path = dir.join("fuzz.thoxmail");
     if fs::write(&path, data).is_ok() {
-        let _ = with_limits(whole, || mailcraft_engine::store::open(&path));
-        let _ = with_limits(stream, || mailcraft_engine::store::open(&path));
+        let _ = with_limits(whole, || thoxmail_engine::store::open(&path));
+        let _ = with_limits(stream, || thoxmail_engine::store::open(&path));
         // The same bytes as a pack of header blocks beside it (#1376), and whatever the file names
         // read back from it.
-        let blobs = mailcraft_engine::store::blob_dir(&path);
+        let blobs = thoxmail_engine::store::blob_dir(&path);
         if fs::create_dir_all(&blobs).is_ok()
             && fs::write(blobs.join("headers-1.pack"), data).is_ok()
-            && let Ok(mut opened) = with_limits(whole, || mailcraft_engine::store::open(&path))
+            && let Ok(mut opened) = with_limits(whole, || thoxmail_engine::store::open(&path))
         {
-            let _ = mailcraft_engine::store::load_all(&path, &mut opened.mailbox);
+            let _ = thoxmail_engine::store::load_all(&path, &mut opened.mailbox);
         }
     }
-    let path = dir.join("sealed.mailcraft");
+    let path = dir.join("sealed.thoxmail");
     let header = sealed().get(..120).unwrap_or(&[]);
     for before in [header, sealed()] {
         if fs::create_dir_all(&dir).is_ok() && fs::write(&path, [before, data].concat()).is_ok() {
-            let _ = with_limits(whole, || mailcraft_engine::store::open(&path));
+            let _ = with_limits(whole, || thoxmail_engine::store::open(&path));
         }
     }
     if let Ok(typed) = std::str::from_utf8(data) {
-        let _ = mailcraft_engine::store::seal::MailboxKey::from_recovery(typed);
+        let _ = thoxmail_engine::store::seal::MailboxKey::from_recovery(typed);
     }
     // What read as a mailbox, in the form with a log of records.
     if let Ok(mailbox) = read {
-        let saved = dir.join("saved.mailcraft");
-        if mailcraft_engine::store::save(&saved, &mailbox).is_ok() {
-            let _ = with_limits(whole, || mailcraft_engine::store::open(&saved));
+        let saved = dir.join("saved.thoxmail");
+        if thoxmail_engine::store::save(&saved, &mailbox).is_ok() {
+            let _ = with_limits(whole, || thoxmail_engine::store::open(&saved));
         }
     }
     let _ = fs::remove_dir_all(&dir);

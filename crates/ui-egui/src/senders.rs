@@ -11,8 +11,8 @@
 use std::collections::{BTreeSet, HashSet};
 
 use egui::{RichText, Ui, vec2};
-use mailcraft_model::Id;
 use serde_json::{Value, json};
+use thoxmail_model::Id;
 
 use crate::MailApp;
 use crate::dialogs::button_row;
@@ -111,7 +111,7 @@ impl Senders {
 
     /// The account the folder is of: whose outcomes its rows say (each account's address has
     /// its own unsubscribe link).
-    fn account(&self, app: &MailApp) -> mailcraft_model::Id {
+    fn account(&self, app: &MailApp) -> thoxmail_model::Id {
         app.session.mailbox.folder(self.folder).map_or(0, |f| f.account)
     }
 
@@ -119,7 +119,7 @@ impl Senders {
         self.rows.iter().filter(|r| self.ticked.contains(&r.sender))
     }
 
-    /// The newest message of each ticked sender that offers a way MailCraft takes itself (one
+    /// The newest message of each ticked sender that offers a way ThoxMail takes itself (one
     /// click, or by mail; a page is opened from a message), and isn't unsubscribed from already
     /// in this folder's account (taken, or a request in the Outbox): what Unsubscribe goes ahead
     /// with. A failed one is tried again, and one whose page was only opened (nothing says it
@@ -133,12 +133,12 @@ impl Senders {
     }
 
     /// Every message in the folder of the ticked senders: what Delete All and Move All act on.
-    /// More than one command takes ([`MAX_IDS`](mailcraft_engine::p::MAX_IDS)) is refused here,
+    /// More than one command takes ([`MAX_IDS`](thoxmail_engine::p::MAX_IDS)) is refused here,
     /// with why, before anything is done: never a part of them, never a command that fails
     /// after the dialog has closed.
     pub(crate) fn their_messages(&self, app: &MailApp) -> Result<Vec<Id>, String> {
         let senders: HashSet<String> = self.ticked.iter().cloned().collect();
-        let ids = mailcraft_engine::cmd::unsubscribe::of_senders(&app.session.mailbox, self.folder, &senders);
+        let ids = thoxmail_engine::cmd::unsubscribe::of_senders(&app.session.mailbox, self.folder, &senders);
         whole(ids)
     }
 
@@ -204,7 +204,7 @@ impl Senders {
                     Err(why) => self.refused = Some(why),
                 }
             }
-            let tip = tl!("Each ticked sender's newest message says how: MailCraft asks first.");
+            let tip = tl!("Each ticked sender's newest message says how: ThoxMail asks first.");
             // One unsubscribe at a time: the button waits for the requests on their way.
             let can = !unsubscribe.is_empty() && pending == 0;
             if primary_button(ui, tl!("Unsubscribe"), can).on_hover_text(tip).clicked() && can {
@@ -274,9 +274,9 @@ impl Senders {
     }
 }
 
-/// Every id, or why not: more than one command takes ([`MAX_IDS`](mailcraft_engine::p::MAX_IDS)).
+/// Every id, or why not: more than one command takes ([`MAX_IDS`](thoxmail_engine::p::MAX_IDS)).
 pub(crate) fn whole(ids: Vec<Id>) -> Result<Vec<Id>, String> {
-    let max = mailcraft_engine::p::MAX_IDS;
+    let max = thoxmail_engine::p::MAX_IDS;
     if ids.len() <= max {
         return Ok(ids);
     }
@@ -305,7 +305,7 @@ fn way_text(app: &MailApp, account: Id, r: &Row) -> (String, String) {
     }
 }
 
-/// Whether MailCraft unsubscribes from `r` itself: in one click (with a host that can post), or by
+/// Whether ThoxMail unsubscribes from `r` itself: in one click (with a host that can post), or by
 /// mail. A sender with only a page of its own is unsubscribed from one of its messages.
 fn takes_itself(app: &MailApp, r: &Row) -> bool {
     match r.way.as_deref() {

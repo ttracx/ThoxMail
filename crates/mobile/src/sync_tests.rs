@@ -8,16 +8,16 @@ use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
 use std::time::{Duration, Instant};
 
-use mailcraft_engine::Session;
-use mailcraft_engine::sync_driver::waiting_to_go;
-use mailcraft_host::graph::{GraphRequest, GraphResult};
-use mailcraft_host::secrets::secret_key;
-use mailcraft_host::sync::SendReceive;
-use mailcraft_model::sync::{
+use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_engine::sync_driver::waiting_to_go;
+use thoxmail_host::graph::{GraphRequest, GraphResult};
+use thoxmail_host::secrets::secret_key;
+use thoxmail_host::sync::SendReceive;
+use thoxmail_model::sync::{
     FolderListing, GraphFolder, GraphMailResult, GraphMessage, MessageChangeDone, MessageOutcome, MessagePage, ServerMessage, Tokens,
 };
-use mailcraft_model::{AccountKind, Address, FolderKind};
-use serde_json::json;
+use thoxmail_model::{AccountKind, Address, FolderKind};
 
 use crate::fake_tests::{FakePlatform, block_on};
 use crate::platform::Native;
@@ -255,7 +255,7 @@ fn the_primary_switch_drops_the_arrivals_gmail_put_in_other_categories() {
         let ids: Vec<_> = s.mailbox.messages.keys().copied().collect();
         let found: Vec<_> = ids
             .iter()
-            .map(|id| mailcraft_engine::arrivals::Arrival {
+            .map(|id| thoxmail_engine::arrivals::Arrival {
                 message: *id,
                 account: 0,
                 folder: 0,
@@ -266,11 +266,11 @@ fn the_primary_switch_drops_the_arrivals_gmail_put_in_other_categories() {
             .collect();
         assert_eq!(crate::sync::primary_only(&s.mailbox, &found).len(), found.len(), "no category: kept");
         for m in s.mailbox.messages.values_mut() {
-            std::sync::Arc::make_mut(m).gmail_category = Some(mailcraft_model::GmailCategory::Promotions);
+            std::sync::Arc::make_mut(m).gmail_category = Some(thoxmail_model::GmailCategory::Promotions);
         }
         let other = crate::sync::primary_only(&s.mailbox, &found).len();
         for m in s.mailbox.messages.values_mut() {
-            std::sync::Arc::make_mut(m).gmail_category = Some(mailcraft_model::GmailCategory::Primary);
+            std::sync::Arc::make_mut(m).gmail_category = Some(thoxmail_model::GmailCategory::Primary);
         }
         Ok((other, crate::sync::primary_only(&s.mailbox, &found).len(), found.len()))
     }))
@@ -434,7 +434,7 @@ fn a_change_made_during_a_run_goes_within_seconds_of_its_end_however_the_looks_f
 #[test]
 fn a_wake_for_something_else_leaves_a_change_its_look() {
     let platform = FakePlatform::new();
-    let host = mailcraft_host::init(Arc::new(Native { inner: platform.clone() })).unwrap();
+    let host = thoxmail_host::init(Arc::new(Native { inner: platform.clone() })).unwrap();
     let sync = SyncHost::new(host, platform, EventSink { queue: Queue::new() }, SendReceive::with_runner(|_| GraphResult::default()), None);
     let began = Instant::now();
     let at = |ms: u64| sync.wait_after_wake_at(began + Duration::from_millis(ms));
@@ -482,8 +482,8 @@ fn a_flag_marked_complete_is_the_same_change_whenever_it_is_looked_at() {
     block_on(core.background_sync(10_000)).unwrap();
     let changes = block_on(core.call(move |s| {
         let id = s.mailbox.messages.keys().copied().next().unwrap();
-        s.mailbox.message_mut(id).unwrap().flag = mailcraft_model::FlagStatus::Complete;
-        Ok(mailcraft_engine::cmd::account::waiting_changes(s, account))
+        s.mailbox.message_mut(id).unwrap().flag = thoxmail_model::FlagStatus::Complete;
+        Ok(thoxmail_engine::cmd::account::waiting_changes(s, account))
     }))
     .unwrap();
     assert_eq!(changes.len(), 1);
@@ -741,7 +741,7 @@ fn tokens_handed_over_by_the_app_are_kept_and_remembered_and_forgotten_on_reques
     // Kept in the platform's store, and the name is in the index that "remove my data" reads.
     let store = platform.secrets.kept.lock().unwrap().clone();
     assert!(store.contains(&(key.clone(), "fresh-refresh".to_string())), "{}", store.len());
-    let index = store.iter().find(|(k, _)| k == "mailcraft:index").map(|(_, v)| v.clone()).unwrap_or_default();
+    let index = store.iter().find(|(k, _)| k == "thoxmail:index").map(|(_, v)| v.clone()).unwrap_or_default();
     assert!(index.contains(&key) && !index.contains("fresh-refresh"), "{index}");
     // The run begins with it.
     assert!(block_on(core.background_sync(10_000)).unwrap().ran);

@@ -6,12 +6,12 @@
 //! runs `people.moveToFolder`.
 
 use egui::{RichText, Ui};
-use mailcraft_engine::cmd::contacts_move::{NAMED, already_in};
-use mailcraft_engine::cmd::contacts_remote::home;
-use mailcraft_engine::cmd::people::contact_accounts;
-use mailcraft_model::contact_sync::{ContactFolder, FolderOwner};
-use mailcraft_model::{Id, Mailbox};
 use serde_json::{Value, json};
+use thoxmail_engine::cmd::contacts_move::{NAMED, already_in};
+use thoxmail_engine::cmd::contacts_remote::home;
+use thoxmail_engine::cmd::people::contact_accounts;
+use thoxmail_model::contact_sync::{ContactFolder, FolderOwner};
+use thoxmail_model::{Id, Mailbox};
 
 use crate::MailApp;
 use crate::dialogs::buttons;

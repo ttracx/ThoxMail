@@ -3,9 +3,9 @@
 //! A window out of sight a while lets go of what it keeps to show things again quickly, and
 //! shows them again when it is back.
 
-use mailcraft_engine::Session;
-use mailcraft_model::{Address, Attachment, Body, Mailbox, Message};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::{Address, Attachment, Body, Mailbox, Message};
 
 use crate::out_of_sight::{AFTER, tick_at, wait_from, window_out_of_sight};
 use crate::reading::images::Pictures;
@@ -126,11 +126,11 @@ fn out_of_sight_a_while_the_pictures_go_and_come_back_when_shown() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn out_of_sight_releases_the_word_index_and_search_reloads_it() {
-    let dir = std::env::temp_dir().join(format!("mailcraft-out-of-sight-words-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("thoxmail-out-of-sight-words-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("mailbox.mailcraft");
-    let words_file = mailcraft_engine::store::words_file(&path);
+    let path = dir.join("mailbox.thoxmail");
+    let words_file = thoxmail_engine::store::words_file(&path);
 
     let mut mailbox = Mailbox::with_local_account("Avery Quinn", "avery@lumen-works.example");
     let inbox = mailbox.inbox().unwrap();
@@ -146,13 +146,13 @@ fn out_of_sight_releases_the_word_index_and_search_reloads_it() {
             ..Message::default()
         })
         .unwrap();
-    mailcraft_engine::store::save(&path, &mailbox).unwrap();
+    thoxmail_engine::store::save(&path, &mailbox).unwrap();
 
     let mut session = Session::at(mailbox, NOW, 0);
     session.path = Some(path);
     session.index_words = true;
     session.wait_for_word_index();
-    assert_eq!(session.word_index(), mailcraft_engine::WordIndex::Complete);
+    assert_eq!(session.word_index(), thoxmail_engine::WordIndex::Complete);
     assert!(words_file.is_file());
 
     let mut app = MailApp::new(session, Services::default());
@@ -162,29 +162,29 @@ fn out_of_sight_releases_the_word_index_and_search_reloads_it() {
 
     tick_at(&mut app, &ctx, 1_000.0, 60.0);
     assert!(!app.out_of_sight.done());
-    assert_eq!(app.session.word_index(), mailcraft_engine::WordIndex::Complete);
+    assert_eq!(app.session.word_index(), thoxmail_engine::WordIndex::Complete);
 
     tick_at(&mut app, &ctx, 61_500.0, 60.0);
     assert!(app.out_of_sight.done());
-    assert_eq!(app.session.word_index(), mailcraft_engine::WordIndex::Off);
+    assert_eq!(app.session.word_index(), thoxmail_engine::WordIndex::Off);
     assert!(words_file.is_file(), "the index stays on disk");
 
     // Empty-search refreshes while out of sight do not reload it.
     app.session.view.search.clear();
     let _ = app.session.rows();
-    assert_eq!(app.session.word_index(), mailcraft_engine::WordIndex::Off);
+    assert_eq!(app.session.word_index(), thoxmail_engine::WordIndex::Off);
 
     // Searching reloads it from disk and finds the message.
     app.session.view.search = "zymurgy".into();
     let rows = app.session.rows();
     assert_eq!(rows.iter().map(|r| r.id).collect::<Vec<_>>(), vec![id]);
-    assert_ne!(app.session.word_index(), mailcraft_engine::WordIndex::Off);
+    assert_ne!(app.session.word_index(), thoxmail_engine::WordIndex::Off);
     app.session.wait_for_word_index();
-    assert_eq!(app.session.word_index(), mailcraft_engine::WordIndex::Complete);
+    assert_eq!(app.session.word_index(), thoxmail_engine::WordIndex::Complete);
 
     // Coming back into sight resets out_of_sight and wakes the word index.
     assert!(app.session.let_go_of_words());
-    assert_eq!(app.session.word_index(), mailcraft_engine::WordIndex::Off);
+    assert_eq!(app.session.word_index(), thoxmail_engine::WordIndex::Off);
     let mut raw = egui::RawInput::default();
     raw.viewports.insert(
         egui::ViewportId::ROOT,
@@ -195,7 +195,7 @@ fn out_of_sight_releases_the_word_index_and_search_reloads_it() {
     app.session.view.search.clear();
     let _ = app.session.rows();
     app.session.wait_for_word_index();
-    assert_eq!(app.session.word_index(), mailcraft_engine::WordIndex::Complete);
+    assert_eq!(app.session.word_index(), thoxmail_engine::WordIndex::Complete);
 
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -203,13 +203,13 @@ fn out_of_sight_releases_the_word_index_and_search_reloads_it() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn out_of_sight_clears_content_cache_after_word_index_maintenance() {
-    let dir = std::env::temp_dir().join(format!("mailcraft-out-of-sight-cache-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("thoxmail-out-of-sight-cache-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("mailbox.mailcraft");
+    let path = dir.join("mailbox.thoxmail");
 
     let mut mailbox = Mailbox::with_local_account("Avery Quinn", "avery@lumen-works.example");
-    let work = mailbox.add_account(mailcraft_model::Account { name: "Work".into(), email: "avery@work.example".into(), ..Default::default() });
+    let work = mailbox.add_account(thoxmail_model::Account { name: "Work".into(), email: "avery@work.example".into(), ..Default::default() });
     let inbox = mailbox.inbox().unwrap();
     let body = "Nothing else of note this week, all is well with the project. ".repeat(40);
     let id = mailbox
@@ -224,14 +224,14 @@ fn out_of_sight_clears_content_cache_after_word_index_maintenance() {
             ..Message::default()
         })
         .unwrap();
-    mailcraft_engine::store::save(&path, &mailbox).unwrap();
+    thoxmail_engine::store::save(&path, &mailbox).unwrap();
 
-    let mailbox = mailcraft_engine::store::open(&path).unwrap().mailbox;
+    let mailbox = thoxmail_engine::store::open(&path).unwrap().mailbox;
     let mut session = Session::at(mailbox, NOW, 0);
     session.path = Some(path.clone());
     session.index_words = true;
     session.wait_for_word_index();
-    assert_eq!(session.word_index(), mailcraft_engine::WordIndex::Complete);
+    assert_eq!(session.word_index(), thoxmail_engine::WordIndex::Complete);
 
     // Deterministically force `in_step()` inside `let_go_of_words()` by removing the second
     // account (`account_gone == true`), and change the remaining message's subject so `in_step()`
@@ -247,9 +247,9 @@ fn out_of_sight_clears_content_cache_after_word_index_maintenance() {
     tick_at(&mut app, &ctx, 1_000.0, 60.0);
     tick_at(&mut app, &ctx, 61_500.0, 60.0);
     assert!(app.out_of_sight.done());
-    assert_eq!(app.session.word_index(), mailcraft_engine::WordIndex::Off);
+    assert_eq!(app.session.word_index(), thoxmail_engine::WordIndex::Off);
     // Of this mailbox only: tests running beside it fill the cache too.
-    assert_eq!(mailcraft_engine::store::cached_bytes_of(&path), 0);
+    assert_eq!(thoxmail_engine::store::cached_bytes_of(&path), 0);
 
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -259,16 +259,16 @@ fn out_of_sight_clears_content_cache_after_word_index_maintenance() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn out_of_sight_an_account_removed_has_its_words_taken_off_the_disk() {
-    let dir = std::env::temp_dir().join(format!("mailcraft-out-of-sight-gone-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("thoxmail-out-of-sight-gone-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("mailbox.mailcraft");
-    let words_file = mailcraft_engine::store::words_file(&path);
+    let path = dir.join("mailbox.thoxmail");
+    let words_file = thoxmail_engine::store::words_file(&path);
     let holds = || std::fs::read(&words_file).unwrap().windows(11).any(|w| w == b"nightingale");
 
     let mut mailbox = Mailbox::with_local_account("Avery Quinn", "avery@lumen-works.example");
-    let work = mailbox.add_account(mailcraft_model::Account { name: "Work".into(), email: "avery@work.example".into(), ..Default::default() });
-    let folder = mailbox.folders.iter().find(|f| f.account == work && f.kind == mailcraft_model::FolderKind::Inbox).unwrap().id;
+    let work = mailbox.add_account(thoxmail_model::Account { name: "Work".into(), email: "avery@work.example".into(), ..Default::default() });
+    let folder = mailbox.folders.iter().find(|f| f.account == work && f.kind == thoxmail_model::FolderKind::Inbox).unwrap().id;
     mailbox
         .add_message(Message {
             folder,
@@ -281,7 +281,7 @@ fn out_of_sight_an_account_removed_has_its_words_taken_off_the_disk() {
             ..Message::default()
         })
         .unwrap();
-    mailcraft_engine::store::save(&path, &mailbox).unwrap();
+    thoxmail_engine::store::save(&path, &mailbox).unwrap();
 
     let mut session = Session::at(mailbox, NOW, 0);
     session.path = Some(path);
@@ -296,7 +296,7 @@ fn out_of_sight_an_account_removed_has_its_words_taken_off_the_disk() {
     tick_at(&mut app, &ctx, 1_000.0, 60.0);
     tick_at(&mut app, &ctx, 61_500.0, 60.0);
     assert!(app.out_of_sight.done());
-    assert_eq!(app.session.word_index(), mailcraft_engine::WordIndex::Off);
+    assert_eq!(app.session.word_index(), thoxmail_engine::WordIndex::Off);
 
     app.session.run("account.remove", &json!({"id": work})).unwrap();
     for n in 0..500 {
@@ -308,7 +308,7 @@ fn out_of_sight_an_account_removed_has_its_words_taken_off_the_disk() {
     }
     assert!(!holds(), "the removed account's words are still on the disk");
     assert!(app.out_of_sight.done());
-    assert_eq!(app.session.word_index(), mailcraft_engine::WordIndex::Off, "let go of again");
+    assert_eq!(app.session.word_index(), thoxmail_engine::WordIndex::Off, "let go of again");
 
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -319,16 +319,16 @@ fn out_of_sight_an_account_removed_has_its_words_taken_off_the_disk() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn out_of_sight_a_search_left_in_the_box_holds_back_no_removed_account() {
-    let dir = std::env::temp_dir().join(format!("mailcraft-out-of-sight-search-gone-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("thoxmail-out-of-sight-search-gone-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("mailbox.mailcraft");
-    let words_file = mailcraft_engine::store::words_file(&path);
+    let path = dir.join("mailbox.thoxmail");
+    let words_file = thoxmail_engine::store::words_file(&path);
     let holds = || std::fs::read(&words_file).unwrap().windows(11).any(|w| w == b"nightingale");
 
     let mut mailbox = Mailbox::with_local_account("Avery Quinn", "avery@lumen-works.example");
-    let work = mailbox.add_account(mailcraft_model::Account { name: "Work".into(), email: "avery@work.example".into(), ..Default::default() });
-    let folder = mailbox.folders.iter().find(|f| f.account == work && f.kind == mailcraft_model::FolderKind::Inbox).unwrap().id;
+    let work = mailbox.add_account(thoxmail_model::Account { name: "Work".into(), email: "avery@work.example".into(), ..Default::default() });
+    let folder = mailbox.folders.iter().find(|f| f.account == work && f.kind == thoxmail_model::FolderKind::Inbox).unwrap().id;
     let body = format!("The nightingale rota.{}", " Nothing else of note this week, all is well.".repeat(40));
     let id = mailbox
         .add_message(Message {
@@ -342,13 +342,13 @@ fn out_of_sight_a_search_left_in_the_box_holds_back_no_removed_account() {
             ..Message::default()
         })
         .unwrap();
-    mailcraft_engine::store::save(&path, &mailbox).unwrap();
+    thoxmail_engine::store::save(&path, &mailbox).unwrap();
 
-    let mailbox = mailcraft_engine::store::open(&path).unwrap().mailbox;
+    let mailbox = thoxmail_engine::store::open(&path).unwrap().mailbox;
     let mut session = Session::at(mailbox, NOW, 0);
     session.path = Some(path);
     session.index_words = true;
-    session.view.scope = mailcraft_engine::Scope::Everywhere;
+    session.view.scope = thoxmail_engine::Scope::Everywhere;
     session.view.search = "nightingale".into();
     session.wait_for_word_index();
     let _ = session.rows();
@@ -361,13 +361,13 @@ fn out_of_sight_a_search_left_in_the_box_holds_back_no_removed_account() {
     tick_at(&mut app, &ctx, 1_000.0, 60.0);
     tick_at(&mut app, &ctx, 61_500.0, 60.0);
     assert!(app.out_of_sight.done());
-    assert_eq!(app.session.word_index(), mailcraft_engine::WordIndex::Off);
+    assert_eq!(app.session.word_index(), thoxmail_engine::WordIndex::Off);
 
     // The list worked out again (a rule, new mail): the search is answered from the bodies.
     app.session.run("mail.flag", &json!({"id": id})).unwrap();
     let rows = app.session.rows();
     assert_eq!(rows.iter().map(|r| r.id).collect::<Vec<_>>(), vec![id]);
-    assert_eq!(app.session.word_index(), mailcraft_engine::WordIndex::Off);
+    assert_eq!(app.session.word_index(), thoxmail_engine::WordIndex::Off);
 
     app.session.run("account.remove", &json!({"id": work})).unwrap();
     for n in 0..500 {
@@ -379,7 +379,7 @@ fn out_of_sight_a_search_left_in_the_box_holds_back_no_removed_account() {
     }
     assert!(!holds(), "the removed account's words are still on the disk");
     assert!(app.out_of_sight.done());
-    assert_eq!(app.session.word_index(), mailcraft_engine::WordIndex::Off, "let go of again");
+    assert_eq!(app.session.word_index(), thoxmail_engine::WordIndex::Off, "let go of again");
 
     let _ = std::fs::remove_dir_all(&dir);
 }

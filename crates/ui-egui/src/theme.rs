@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use egui::{Align2, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Rect, Stroke, Visuals};
-use mailcraft_model::rich::Built;
+use thoxmail_model::rich::Built;
 
 mod accent;
 mod blue;
@@ -16,7 +16,7 @@ pub use accent::{
 };
 pub use blue::DarkStyle;
 
-/// MailCraft's own colour, the teal of its icon (and its darker ink for text on light
+/// ThoxMail's own colour, the teal of its icon (and its darker ink for text on light
 /// backgrounds). The interface itself is neutral greys with a blue accent: see [`Tokens`].
 pub const APP_COLOR: Color32 = Color32::from_rgb(0x0B, 0x7F, 0xAB);
 pub const APP_INK: Color32 = Color32::from_rgb(0x08, 0x62, 0x88);
@@ -655,7 +655,7 @@ pub struct Palette {
 }
 
 impl Palette {
-    /// MailCraft's own look.
+    /// ThoxMail's own look.
     pub fn builtin() -> Palette {
         Palette { light: Tokens::light(), dark: Tokens::dark() }
     }
@@ -670,7 +670,7 @@ impl Palette {
     }
 
     fn slot() -> egui::Id {
-        egui::Id::unique("mailcraft-theme-palette")
+        egui::Id::unique("thoxmail-theme-palette")
     }
 
     pub fn tokens(&self, dark: bool) -> Tokens {
@@ -723,11 +723,11 @@ const FALLBACK_FONTS_CAP: u64 = 64 * 1024 * 1024;
 const FALLBACK_FONTS_MAX: usize = 8;
 
 #[cfg(all(not(windows), not(target_arch = "wasm32")))]
-pub(crate) use mailcraft_engine::system_fonts::font_dirs;
+pub(crate) use thoxmail_engine::system_fonts::font_dirs;
 #[cfg(not(target_arch = "wasm32"))]
-pub use mailcraft_engine::system_fonts::{FALLBACK_FACES, GEORGIAN_FACES};
+pub use thoxmail_engine::system_fonts::{FALLBACK_FACES, GEORGIAN_FACES};
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) use mailcraft_engine::system_fonts::{FONT_DIR_DEPTH, FONT_DIR_ENTRIES, find_font_files};
+pub(crate) use thoxmail_engine::system_fonts::{FONT_DIR_DEPTH, FONT_DIR_ENTRIES, find_font_files};
 
 /// The system's Japanese face, by the name of its file, best first (#1870). The first group of
 /// [`FALLBACK_FACES`] starts with a Chinese face, which draws the kanji Japanese shares with
@@ -1110,7 +1110,7 @@ pub fn install_fonts_preferring(ctx: &egui::Context, region: Option<Cjk>) {
 }
 
 /// [`install_fonts`] with a system font of the caller's choosing ([`SystemFont::none`] draws the
-/// interface in MailCraft's own fonts).
+/// interface in ThoxMail's own fonts).
 pub fn install_fonts_with(ctx: &egui::Context, system: &SystemFont) {
     ctx.set_fonts(font_definitions_with(system));
 }
@@ -1143,11 +1143,11 @@ pub fn font_definitions_with(system: &SystemFont) -> FontDefinitions {
     let add = |fonts: &mut FontDefinitions, name: &str, bytes: &'static [u8]| {
         fonts.font_data.insert(name.into(), Arc::new(FontData::from_static(bytes)));
     };
-    add(&mut fonts, "Inter", mailcraft_print::INTER_REGULAR);
-    add(&mut fonts, "InterMedium", mailcraft_print::INTER_MEDIUM);
-    add(&mut fonts, "InterSemiBold", mailcraft_print::INTER_SEMIBOLD);
+    add(&mut fonts, "Inter", thoxmail_print::INTER_REGULAR);
+    add(&mut fonts, "InterMedium", thoxmail_print::INTER_MEDIUM);
+    add(&mut fonts, "InterSemiBold", thoxmail_print::INTER_SEMIBOLD);
     add(&mut fonts, "SourceSans", include_bytes!("../../../assets/fonts/SourceSans3-Regular.ttf"));
-    add(&mut fonts, "Mono", mailcraft_print::JETBRAINS_MONO);
+    add(&mut fonts, "Mono", thoxmail_print::JETBRAINS_MONO);
     // The system's faces, each under its own name, when there is a regular one to go with them.
     let mut system_face = |name: &str, face: &Option<Arc<FontData>>| -> Option<String> {
         let face = face.as_ref().filter(|_| system.is_present())?;
@@ -1291,10 +1291,10 @@ impl Cjk {
 
     /// What the interface wants: its own language if it is Chinese or Japanese, else the
     /// system's locale; `None` leaves the fonts as they are.
-    pub fn wanted(lang: mailcraft_i18n::Lang, locale: Option<&str>) -> Option<Cjk> {
+    pub fn wanted(lang: thoxmail_i18n::Lang, locale: Option<&str>) -> Option<Cjk> {
         match lang {
-            mailcraft_i18n::Lang::Japanese => Some(Cjk::Japanese),
-            mailcraft_i18n::Lang::ChineseSimplified => Some(Cjk::SimplifiedChinese),
+            thoxmail_i18n::Lang::Japanese => Some(Cjk::Japanese),
+            thoxmail_i18n::Lang::ChineseSimplified => Some(Cjk::SimplifiedChinese),
             _ => locale.and_then(Cjk::from_locale),
         }
     }
@@ -1647,12 +1647,12 @@ fn visuals(t: &Tokens) -> Visuals {
     v
 }
 
-pub fn c32(c: mailcraft_model::Rgb) -> Color32 {
+pub fn c32(c: thoxmail_model::Rgb) -> Color32 {
     Color32::from_rgb(c.0, c.1, c.2)
 }
 
 /// The colours a category can take: our own twelve, mid-tones that read in both themes.
-pub const CATEGORY_PALETTE: [mailcraft_model::Rgb; 12] = mailcraft_model::PALETTE;
+pub const CATEGORY_PALETTE: [thoxmail_model::Rgb; 12] = thoxmail_model::PALETTE;
 
 /// A stable colour for a person's avatar, from their address.
 pub fn avatar_color(key: &str, t: &Tokens) -> Color32 {
@@ -1738,7 +1738,7 @@ mod tests {
 
     impl FontsDir {
         fn new(name: &str) -> Self {
-            let dir = std::env::temp_dir().join(format!("mailcraft-fonts-{}-{name}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("thoxmail-fonts-{}-{name}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             FontsDir(dir)

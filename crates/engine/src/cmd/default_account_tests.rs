@@ -3,8 +3,8 @@
 //! #775: `account.setDefault` makes an account the default one, which new mail is written from;
 //! `account.list` says which it is, Undo puts the old one back, and what can't be one is refused.
 
-use mailcraft_model::Id;
 use serde_json::{Value, json};
+use thoxmail_model::Id;
 
 use crate::Session;
 use crate::agent::{self, Access};

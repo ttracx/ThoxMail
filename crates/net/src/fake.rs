@@ -672,7 +672,7 @@ const SCOPE_REASONS: &str = "eyJzdGF0dXMiOiJpbnN1ZmZpY2llbnRfc2NvcGUiLCJzY29wZSI
 /// The user, host, port and token of an OAUTHBEARER message (`n,a=…,^Ahost=…^Aport=…^Aauth=Bearer …^A^A`
 /// in base64); empty when it isn't one.
 pub fn oauthbearer_parts(payload: &str) -> (String, String, String, String) {
-    let decoded = mailcraft_charset::base64::STANDARD.decode(payload).unwrap_or_default();
+    let decoded = thoxmail_charset::base64::STANDARD.decode(payload).unwrap_or_default();
     let decoded = String::from_utf8_lossy(&decoded).into_owned();
     let mut fields = decoded.split('\u{1}');
     let Some(user) = fields.next().and_then(|h| h.strip_prefix("n,a=")).and_then(|h| h.strip_suffix(',')) else { return Default::default() };
@@ -691,7 +691,7 @@ pub fn oauthbearer_parts(payload: &str) -> (String, String, String, String) {
 
 /// The user and the token of an XOAUTH2 response (`user=…^Aauth=Bearer …^A^A` in base64); empty when it isn't one.
 fn bearer(payload: &str) -> (String, String) {
-    let decoded = mailcraft_charset::base64::STANDARD.decode(payload).unwrap_or_default();
+    let decoded = thoxmail_charset::base64::STANDARD.decode(payload).unwrap_or_default();
     let decoded = String::from_utf8_lossy(&decoded).into_owned();
     let parts: Vec<&str> = decoded.split('\u{1}').collect();
     match parts.as_slice() {
@@ -932,7 +932,7 @@ fn serve_imap(stream: TcpStream, shared: Arc<Mutex<ImapWorld>>) {
                     } else {
                         with_command.to_string()
                     };
-                    let expected = mailcraft_charset::base64::STANDARD.encode(format!("\0{user}\0{password}").as_bytes());
+                    let expected = thoxmail_charset::base64::STANDARD.encode(format!("\0{user}\0{password}").as_bytes());
                     if let Some(answer) = scripted {
                         {
                             let mut world = shared.lock().unwrap();
@@ -1522,7 +1522,7 @@ fn serve_smtp(stream: TcpStream, shared: Arc<Mutex<SmtpWorld>>) {
         } else if !world.refused_sign_in.is_empty() && upper.starts_with("AUTH PLAIN ") {
             world.refused_sign_in.clone()
         } else if let Some(payload) = line.strip_prefix("AUTH PLAIN ") {
-            let decoded = mailcraft_charset::base64::STANDARD.decode(payload).unwrap_or_default();
+            let decoded = thoxmail_charset::base64::STANDARD.decode(payload).unwrap_or_default();
             let decoded = String::from_utf8_lossy(&decoded).into_owned();
             let parts: Vec<&str> = decoded.split('\0').collect();
             if parts == ["", world.user.as_str(), world.password.as_str()] {

@@ -4,9 +4,9 @@
 //! held, Copy and Paste), the number of days in view, and how the calendar is drawn (its time
 //! scale, week numbers).
 
-use mailcraft_model::Event;
-use mailcraft_time::DateTime;
 use serde_json::{Value, json};
+use thoxmail_model::Event;
+use thoxmail_time::DateTime;
 
 use super::{bad, fail, remote};
 use crate::{CalView, CmdError, CmdResult, CommandSpec, Module, Session, p};
@@ -58,7 +58,7 @@ pub fn days_shown(s: &Session) -> i64 {
 pub(crate) fn copyable(s: &Session, source: &Event) -> Result<(), CmdError> {
     // A calendar that only says when its owner is busy holds blocks, not appointments: there is
     // nothing in one to copy.
-    if s.mailbox.calendar(source.calendar).is_some_and(|c| c.rights == mailcraft_model::Rights::FreeBusy) {
+    if s.mailbox.calendar(source.calendar).is_some_and(|c| c.rights == thoxmail_model::Rights::FreeBusy) {
         return Err(fail("A calendar that only shows when people are busy has no appointment to copy: open one of the calendars that can be read."));
     }
     // Its files stay on its server: a copy made from here would be without them (#1664).
@@ -165,8 +165,8 @@ fn week_numbers(s: &mut Session, v: &Value) -> CmdResult {
 
 #[cfg(test)]
 mod tests {
-    use mailcraft_model::{Address, Attendee, Freq, Recurrence, ShowAs};
-    use mailcraft_time::Date;
+    use thoxmail_model::{Address, Attendee, Freq, Recurrence, ShowAs};
+    use thoxmail_time::Date;
 
     use super::*;
 

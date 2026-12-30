@@ -4,19 +4,19 @@ use crate::mailbox_lock::{Taken, beside, lock, lock_path, share};
 
 #[test]
 fn a_held_mailbox_is_taken_until_the_lock_is_dropped() {
-    let dir = std::env::temp_dir().join(format!("mailcraft-lock-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("thoxmail-lock-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let mailbox = dir.join("m.mailcraft");
+    let mailbox = dir.join("m.thoxmail");
     let held = lock(&mailbox).unwrap();
     assert!(held.is_some());
     assert_eq!(lock(&mailbox).unwrap_err(), Taken);
     drop(held);
     assert!(lock(&mailbox).unwrap().is_some(), "let go of with the file");
-    assert_eq!(beside(&mailbox, "lock"), dir.join("m.mailcraft.lock"));
+    assert_eq!(beside(&mailbox, "lock"), dir.join("m.thoxmail.lock"));
     #[cfg(unix)]
     {
         // Two names of one mailbox share one lock.
-        let alias = dir.join("alias.mailcraft");
+        let alias = dir.join("alias.thoxmail");
         std::fs::write(&mailbox, b"").unwrap();
         std::os::unix::fs::symlink(&mailbox, &alias).unwrap();
         let held = lock(&mailbox).unwrap();
@@ -28,9 +28,9 @@ fn a_held_mailbox_is_taken_until_the_lock_is_dropped() {
 
 #[test]
 fn work_beside_a_mailbox_shares_the_lock_this_program_has_and_no_others() {
-    let dir = std::env::temp_dir().join(format!("mailcraft-lock-share-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("thoxmail-lock-share-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let mailbox = dir.join("m.mailcraft");
+    let mailbox = dir.join("m.thoxmail");
     // Held here: shared, and held for as long as either is.
     let held = lock(&mailbox).unwrap();
     let shared = share(&mailbox).unwrap();

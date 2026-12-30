@@ -34,13 +34,13 @@ jobs:
         run: |
           set -eu
           for dir in first elsewhere/second; do
-            (cd "$dir" && RUSTFLAGS="--remap-path-prefix=$PWD=/mailcraft --remap-path-prefix=$HOME/.cargo=/cargo --remap-path-prefix=$HOME/.rustup=/rustup" \
-              cargo build --release --locked -p mailcraft -p mailcraft-cli)
+            (cd "$dir" && RUSTFLAGS="--remap-path-prefix=$PWD=/thoxmail --remap-path-prefix=$HOME/.cargo=/cargo --remap-path-prefix=$HOME/.rustup=/rustup" \
+              cargo build --release --locked -p thoxmail -p thoxmail-cli)
           done
       - name: Compare
         run: |
           set -eu
-          for bin in mailcraft mailcraft-cli; do
+          for bin in thoxmail thoxmail-cli; do
             a=$(sha256sum "first/target/release/$bin" | cut -d' ' -f1)
             b=$(sha256sum "elsewhere/second/target/release/$bin" | cut -d' ' -f1)
             echo "$bin: $a $b"
@@ -88,7 +88,7 @@ jobs:
       - name: Compare
         run: |
           set -eu
-          a=$(sha256sum first/dist/release/mailcraft-web-*.tar.gz | cut -d' ' -f1)
-          b=$(sha256sum elsewhere/second/dist/release/mailcraft-web-*.tar.gz | cut -d' ' -f1)
+          a=$(sha256sum first/dist/release/thoxmail-web-*.tar.gz | cut -d' ' -f1)
+          b=$(sha256sum elsewhere/second/dist/release/thoxmail-web-*.tar.gz | cut -d' ' -f1)
           echo "archive: $a $b"
           [ "$a" = "$b" ] || { echo "::error::the browser build's archive differs between the two builds"; diff -r first/target/web-package elsewhere/second/target/web-package | head -20 || true; exit 1; }

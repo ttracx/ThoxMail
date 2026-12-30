@@ -3,8 +3,8 @@
 //! The folders that stay when Deleted Items is emptied (#3342): a standard folder (Archive, say)
 //! its server keeps in it, or one of the server's own. Only those with mail in them are told of.
 
-use mailcraft_model::{FolderKind, Id, Mailbox, Message, ServerFolder};
 use serde_json::json;
+use thoxmail_model::{FolderKind, Id, Mailbox, Message, ServerFolder};
 
 use super::folder::{emptied_with, kept_with_mail};
 use crate::Session;

@@ -4,9 +4,9 @@
 //! most once a second of the clock while the run goes on (each count goes through every message),
 //! and when the account's part of the run ends, exactly what a count from the mailbox says.
 
-use mailcraft_model::sync::{FolderListing, GraphFolder, GraphMailResult, MessagePage};
-use mailcraft_model::{FolderKind, Id, Mailbox};
 use serde_json::json;
+use thoxmail_model::sync::{FolderListing, GraphFolder, GraphMailResult, MessagePage};
+use thoxmail_model::{FolderKind, Id, Mailbox};
 
 use super::graph_down::{self, FullCounts};
 use super::sync_progress::{FullMessages, SyncProgress};

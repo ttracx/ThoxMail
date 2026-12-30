@@ -4,9 +4,9 @@
 //! read and never written to. None notes a change for a server nothing is sent to, none changes the
 //! server's events here, and one that answers that it did something has done it.
 
-use mailcraft_model::remote::{EventChange, EventChangeKind};
-use mailcraft_model::{Account, AccountKind, Address, Attachment, Event, EwsServer, FolderKind, Id, JmapServer, Message, OAuth, OAuthProvider};
 use serde_json::{Value, json};
+use thoxmail_model::remote::{EventChange, EventChangeKind};
+use thoxmail_model::{Account, AccountKind, Address, Attachment, Event, EwsServer, FolderKind, Id, JmapServer, Message, OAuth, OAuthProvider};
 
 use crate::Session;
 use crate::cmd::dav_sync_tests::{apply, change, listing, read};
@@ -63,7 +63,7 @@ fn mail(s: &mut Session, account: Id, method: &str) -> Id {
 const KINDS: [&str; 4] = ["IMAP", "Microsoft", "Exchange", "JMAP"];
 
 fn world(which: &str) -> World {
-    let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0);
+    let mut s = Session::at(thoxmail_model::Mailbox::with_local_account("", ""), NOW, 0);
     s.switch_dav(Some("read"));
     assert!(s.dav_enabled && !s.dav_may_send());
     let incoming = json!({"host": "imap.example.org"});
@@ -322,7 +322,7 @@ fn cases(id: &str, w: &World, which: &str) -> Vec<(Value, Then)> {
 fn no_command_leaves_a_calendar_server_a_change_that_is_never_sent() {
     let mut wrong: Vec<String> = Vec::new();
     for which in KINDS {
-        let registry = Session::at(mailcraft_model::Mailbox::default(), NOW, 0).registry;
+        let registry = Session::at(thoxmail_model::Mailbox::default(), NOW, 0).registry;
         let ids: Vec<&str> = registry.all().iter().map(|spec| spec.id).collect();
         let ids = ids.into_iter().filter(|id| id.starts_with("calendar.") || id.starts_with("category.") || matches!(*id, "edit.undo" | "edit.redo"));
         for id in ids {
@@ -451,7 +451,7 @@ fn a_forwarded_series_takes_its_moved_days_along_and_not_its_deleted_ones() {
         assert_eq!(text.contains("EXDATE;TZID=America/New_York:20261112T100000"), !private, "{text}");
         assert!(text.contains("EXDATE;TZID=America/New_York:20261105T100000") && text.matches("EXDATE").count() == 4 - days, "{text}");
         // And read back it is what it was.
-        let events = mailcraft_ical::parse(&text, &|_| 0).events;
+        let events = thoxmail_ical::parse(&text, &|_| 0).events;
         let mut skipped = events.iter().find(|e| e.recurrence.is_some()).unwrap().exceptions.clone();
         skipped.sort();
         assert_eq!(skipped.iter().map(|d| d.iso()).collect::<Vec<_>>(), ["2026-10-22", "2026-10-29", "2026-11-05", "2026-11-12"]);
@@ -467,7 +467,7 @@ fn calendar_of(events: &str) -> String {
 
 /// The file a series goes out as, when it is forwarded from what `text` brought: by a calendar
 /// server, or by importing it.
-fn forwarded(dav: bool, text: &str, meddle: &dyn Fn(&mut mailcraft_model::Event)) -> Result<String, String> {
+fn forwarded(dav: bool, text: &str, meddle: &dyn Fn(&mut thoxmail_model::Event)) -> Result<String, String> {
     let mut w = world("IMAP");
     let account = w.account;
     if dav {
@@ -544,7 +544,7 @@ fn a_changed_day_of_another_organizers_meeting_is_not_forwarded_with_the_series(
 /// organizer's, and doesn't go out with the other's.
 #[test]
 fn a_changed_day_that_names_nobody_goes_with_its_own_series_only() {
-    let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0);
+    let mut s = Session::at(thoxmail_model::Mailbox::with_local_account("", ""), NOW, 0);
     s.run("account.add", &json!({"email": "ada@example.org", "name": "Ada", "incoming": {"host": "imap.example.org"}})).unwrap();
     let rule = "DTSTART:20261012T140000Z\r\nRRULE:FREQ=DAILY;COUNT=20\r\n";
     let ann = vevent(&format!("UID:far\r\nORGANIZER:mailto:ann@example.org\r\n{rule}EXDATE:20261022T140000Z"));
@@ -557,7 +557,7 @@ fn a_changed_day_that_names_nobody_goes_with_its_own_series_only() {
         s.run("file.import", &json!({"name": "c.ics", "data": crate::cmd::base64_encode(calendar_of(text).as_bytes())})).unwrap();
     }
     for (who, goes) in [("ann@example.org", false), ("ben@example.org", true)] {
-        let of = |e: &&std::sync::Arc<mailcraft_model::Event>| e.recurrence.is_some() && e.organizer.as_ref().is_some_and(|o| o.email == who);
+        let of = |e: &&std::sync::Arc<thoxmail_model::Event>| e.recurrence.is_some() && e.organizer.as_ref().is_some_and(|o| o.email == who);
         let series = s.mailbox.events.values().find(of).unwrap().id;
         s.run("calendar.forward", &json!({"id": series, "to": "dana@example.org", "send": true})).unwrap();
         let text = String::from_utf8_lossy(&outbox(&s).last().unwrap().attachments[0].data).into_owned();
@@ -598,7 +598,7 @@ fn another_organizers_changed_day_never_takes_the_place_of_the_owners() {
         let day = vevent(&format!("UID:far\r\nRECURRENCE-ID:20261022T140000Z\r\nSUMMARY:{title} moved\r\nDTSTART:20261022T150000Z"));
         crate::cmd::base64_encode(calendar_of(&format!("{series}{day}")).as_bytes())
     };
-    let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0);
+    let mut s = Session::at(thoxmail_model::Mailbox::with_local_account("", ""), NOW, 0);
     for data in [file("", "Mine"), file("ORGANIZER:mailto:ann@example.org\r\n", "Ann")] {
         s.run("file.import", &json!({"name": "c.ics", "data": data})).unwrap();
     }
@@ -624,7 +624,7 @@ fn a_changed_day_without_a_zone_is_forwarded_with_its_series() {
 /// More changed days than go in one mail: it is said, and no series goes that skips them.
 #[test]
 fn a_series_with_too_many_changed_days_is_not_forwarded_without_them() {
-    let first = mailcraft_time::Date::new(2026, 10, 12).unwrap();
+    let first = thoxmail_time::Date::new(2026, 10, 12).unwrap();
     let with = |count: i64| {
         let days: String = (0..count)
             .map(|n| first.add_days(n).iso().replace('-', ""))
@@ -659,7 +659,7 @@ fn a_changed_day_named_in_another_zone_never_brings_back_a_cancelled_one() {
 /// not the meeting a second time.
 #[test]
 fn a_saved_calendar_with_changed_days_comes_back_as_what_is_here() {
-    let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0);
+    let mut s = Session::at(thoxmail_model::Mailbox::with_local_account("", ""), NOW, 0);
     let import = |s: &mut Session, text: &str| {
         s.run("file.import", &json!({"name": "c.ics", "data": crate::cmd::base64_encode(text.as_bytes())})).unwrap();
         s.mailbox.events.len()
@@ -762,7 +762,7 @@ fn forgetting_a_calendar_leaves_the_word_about_other_changes() {
     let event = w.s.mailbox.event(w.meeting).unwrap().clone();
     crate::cmd::remote::note_forward(&mut w.s, &event, None, vec![Address::new("Dana", "dana@example.org")], "").unwrap();
     let other = w.s.mailbox.alloc_id();
-    w.s.mailbox.calendars.push(mailcraft_model::Calendar { id: other, name: "Web".into(), ..Default::default() });
+    w.s.mailbox.calendars.push(thoxmail_model::Calendar { id: other, name: "Web".into(), ..Default::default() });
     crate::cmd::remote::forget_calendars(&mut w.s.mailbox, &[other]);
     assert_eq!(w.s.mailbox.event_changes.len(), 1);
     assert_eq!(crate::cmd::remote::settle_changes(&mut w.s).len(), 1);

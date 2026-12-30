@@ -14,8 +14,8 @@
 use std::io::{ErrorKind, Read, Write};
 use std::time::{Duration, Instant};
 
-use mailcraft_model::{Security, Server};
-use mailcraft_proto::ProtoError;
+use thoxmail_model::{Security, Server};
+use thoxmail_proto::ProtoError;
 
 use crate::NetError;
 use crate::transport::{self, Service};
@@ -40,7 +40,7 @@ const UPLOAD_CHUNK: usize = 64 * 1024;
 /// Most name=value pairs read from a query or a form.
 const MAX_PAIRS: usize = 64;
 /// What every request says of its sender: nothing about this machine.
-const USER_AGENT: &str = "MailCraft";
+const USER_AGENT: &str = "ThoxMail";
 /// Reads and writes interrupted in a row before giving up.
 const MAX_INTERRUPTS: u32 = 1_000;
 /// Longest text taken from a server into an error message.
@@ -208,7 +208,7 @@ const MAX_REASON: usize = 1_024;
 /// Most compliance classes kept of one answer's `DAV` headers, and the longest one (a class is a
 /// token or a `<URL>`; a longer one is dropped, never cut); and the longest `ETag`. The cap is on
 /// the classes, not on the header: Nextcloud sends one header of some forty classes.
-// Must match `mailcraft_dav::status::MAX_DAV_CLASSES` (64): `dav_tests::the_class_cap_is_the_same_on_both_sides` holds the two together.
+// Must match `thoxmail_dav::status::MAX_DAV_CLASSES` (64): `dav_tests::the_class_cap_is_the_same_on_both_sides` holds the two together.
 pub(crate) const MAX_DAV: usize = 64;
 const MAX_DAV_VALUE: usize = 96;
 const MAX_ETAG: usize = 1_024;
@@ -979,7 +979,7 @@ fn read_head<R: Read>(reader: &mut Reader<'_, R>) -> Result<Head, NetError> {
         } else if name.eq_ignore_ascii_case("retry-after") {
             head.retry_after = Some(tidy(value));
         } else if name.eq_ignore_ascii_case("date") {
-            head.date = mailcraft_dav::status::http_date(value);
+            head.date = thoxmail_dav::status::http_date(value);
         } else if name.eq_ignore_ascii_case("location") {
             head.location = Some(value.to_string());
         } else if name.eq_ignore_ascii_case("www-authenticate") {
@@ -1385,7 +1385,7 @@ mod tests {
             "Authorization: Bearer token\r\n",
             "Content-Type: text/plain\r\n",
             "Content-Length: 8\r\n",
-            "User-Agent: MailCraft\r\n",
+            "User-Agent: ThoxMail\r\n",
             "Connection: close\r\n",
         ] {
             assert!(sent.contains(header), "{header:?}: {sent}");

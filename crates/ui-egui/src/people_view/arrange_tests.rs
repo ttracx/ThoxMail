@@ -166,7 +166,7 @@ fn by_first_name_the_headings_are_the_first_names_letters() {
 /// with no letter come after Z; by first name, they show and follow the name as it is read.
 #[test]
 fn the_rows_show_the_names_in_the_order_they_are_in() {
-    let mut w = testing::window_on(mailcraft_model::Mailbox::default(), "view.people");
+    let mut w = testing::window_on(thoxmail_model::Mailbox::default(), "view.people");
     for (first, middle, last) in [("Tess", "", "(Harbour Lamps)"), ("Zoe", "Marie", "Adler"), ("Ben", "", "Zane"), ("Dot", "", "")] {
         w.state_mut().execute("people.new", json!({"first": first, "middle": middle, "last": last})).unwrap();
     }

@@ -22,8 +22,8 @@ fn with_long_messages(overlay: bool) -> (MailApp, Id, Id) {
         let m = Message {
             folder: inbox,
             subject: LONG.repeat(3),
-            from: mailcraft_model::Address::new("Ann Example".to_string(), "ann@example.org".to_string()),
-            body: mailcraft_model::Body { text: LONG.repeat(12), html: None },
+            from: thoxmail_model::Address::new("Ann Example".to_string(), "ann@example.org".to_string()),
+            body: thoxmail_model::Body { text: LONG.repeat(12), html: None },
             date,
             received: date,
             read: true,
@@ -215,16 +215,14 @@ fn the_servers_results_follow() {
     }
 }
 
-/// The pictures for the pull request, when `MAILCRAFT_SHOTS_DIR` names a folder: the list as it
+/// The pictures for the pull request, when `THOXMAIL_SHOTS_DIR` names a folder: the list as it
 /// comes and with View › Compact Rows on, in both themes.
 #[test]
 fn shots() {
-    let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") else { return };
+    let Ok(dir) = std::env::var("THOXMAIL_SHOTS_DIR") else { return };
     let dir = std::path::Path::new(&dir);
-    let app = MailApp::new(
-        mailcraft_engine::Session::at(mailcraft_engine::sample::mailbox(1_791_993_600, 0), 1_791_993_600, 0),
-        crate::Services::default(),
-    );
+    let app =
+        MailApp::new(thoxmail_engine::Session::at(thoxmail_engine::sample::mailbox(1_791_993_600, 0), 1_791_993_600, 0), crate::Services::default());
     let mut harness = window(app);
     harness.state_mut().execute("ui.tab", json!({"tab": "View"})).unwrap();
     for (name, on) in [("measured", false), ("compact", true)] {

@@ -6,7 +6,7 @@
 
 use egui::Vec2;
 use egui_kittest::Harness;
-use mailcraft_engine::Session;
+use thoxmail_engine::Session;
 
 use crate::{MailApp, Services};
 

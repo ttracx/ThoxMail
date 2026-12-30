@@ -4,18 +4,18 @@
 //! message (#126) or from the message being written.
 //!
 //! What the sender chose is never trusted: the kind of file decides first
-//! ([`mailcraft_engine::opening::verdict`]): programs, scripts, shortcuts, installers, disk
+//! ([`thoxmail_engine::opening::verdict`]): programs, scripts, shortcuts, installers, disk
 //! images and files of no kind are not opened (the owner can save them); Office files with macros
 //! and web pages are asked about first ([`question`]). The host writes the file into a folder of
-//! MailCraft's own, under a name made safe, and asks the system to open it
+//! ThoxMail's own, under a name made safe, and asks the system to open it
 //! ([`Services::open_file`](crate::Services::open_file)). The browser has no such thing: there the
 //! file is downloaded instead. Agents can't ask for any of it (`agent::access`).
 
-use mailcraft_engine::cmd::mail::attached::{is_attached_message, is_message_type};
-use mailcraft_engine::opening::{self, Verdict};
-use mailcraft_model::{Attachment, Id};
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
+use thoxmail_engine::cmd::mail::attached::{is_attached_message, is_message_type};
+use thoxmail_engine::opening::{self, Verdict};
+use thoxmail_model::{Attachment, Id};
 
 use crate::MailApp;
 
@@ -30,16 +30,16 @@ pub(crate) const OPEN_PICTURE: &str = "ui.openPicture";
 /// is an attached message (`inner`, #3026), and the name of what is opened.
 fn target(app: &MailApp, p: &Value) -> Result<(Id, usize, Option<usize>, String), String> {
     // Read as the engine reads it (#553): named wrongly, it is refused, never taken for the selection.
-    let id = mailcraft_engine::p::message_strict(p)
+    let id = thoxmail_engine::p::message_strict(p)
         .map_err(|e| e.to_string())?
         .or(app.session.reading())
         .ok_or_else(|| tl!("Select a message first").to_string())?;
     // (A whole number as the engine reads one, `12.0` too, as the question's binding reads it.)
-    let index = mailcraft_engine::p::u64(p, "index").ok_or_else(|| "bad parameters: `index` (number) is required".to_string())?;
+    let index = thoxmail_engine::p::u64(p, "index").ok_or_else(|| "bad parameters: `index` (number) is required".to_string())?;
     let index = usize::try_from(index).map_err(|_| tl!("The message has no such attachment").to_string())?;
     let m = app.session.mailbox.message(id).ok_or_else(|| tl!("The message isn't there any more").to_string())?;
     let a = m.attachments.get(index).ok_or_else(|| tl!("The message has no such attachment").to_string())?;
-    match mailcraft_engine::cmd::mail::attached::inner_param(p).map_err(|e| e.to_string())? {
+    match thoxmail_engine::cmd::mail::attached::inner_param(p).map_err(|e| e.to_string())? {
         // Judged, named and opened as the file it is, not as the message around it.
         Some(inner) => app.session.attached_file(id, index, inner).map(|(name, _)| (id, index, Some(inner), name)).map_err(|e| e.to_string()),
         // (An attached message is a message's file whatever its own name says, #3112: Open With…
@@ -59,9 +59,9 @@ pub(crate) const ASKED: &str = "attachmentAsked";
 fn chosen(app: &MailApp, params: &Value) -> Option<Value> {
     // Read as the engine and the command read them (`12.0` is 12), so that what is bound is what
     // the command acts on (benandez on #3078).
-    let id = mailcraft_engine::p::message_strict(params).ok()?.or(app.session.reading())?;
-    let index = usize::try_from(mailcraft_engine::p::u64(params, "index")?).ok()?;
-    let inner = mailcraft_engine::cmd::mail::attached::inner_param(params).ok()?;
+    let id = thoxmail_engine::p::message_strict(params).ok()?.or(app.session.reading())?;
+    let index = usize::try_from(thoxmail_engine::p::u64(params, "index")?).ok()?;
+    let inner = thoxmail_engine::cmd::mail::attached::inner_param(params).ok()?;
     let attachment = app.session.mailbox.message(id)?.attachments.get(index)?;
     Some(json!([attachment_identity(attachment), inner]))
 }
@@ -91,7 +91,7 @@ pub(crate) fn still_asked(app: &MailApp, params: &mut Value) -> Result<(), Strin
 /// for everything else (it opens, or it is refused, without a question).
 pub(crate) fn question(app: &MailApp, id: &str, p: &Value) -> Option<crate::dialogs::Question> {
     let (message, index, inner, name) = target(app, p).ok()?;
-    // An attached message opens in MailCraft's own window, whatever its name says (#3112).
+    // An attached message opens in ThoxMail's own window, whatever its name says (#3112).
     if id != OPEN_WITH && is_message(app, message, index, inner) {
         return None;
     }
@@ -100,7 +100,7 @@ pub(crate) fn question(app: &MailApp, id: &str, p: &Value) -> Option<crate::dial
 }
 
 /// Whether attachment `index` of `message` (or file `inner` inside it) is an attached message,
-/// which opens in a window of MailCraft's own (#3112), with another program only when the owner
+/// which opens in a window of ThoxMail's own (#3112), with another program only when the owner
 /// picks one with Open With…: shown read-only, from memory, as a message file the system opened is (#515).
 fn is_message(app: &MailApp, message: Id, index: usize, inner: Option<usize>) -> bool {
     let Some(a) = app.session.mailbox.message(message).and_then(|m| m.attachments.get(index)) else { return false };
@@ -116,7 +116,7 @@ fn is_message(app: &MailApp, message: Id, index: usize, inner: Option<usize>) ->
 }
 
 /// Open attachment `index` of `message` (or file `inner` inside it), an attached message, in a
-/// window of MailCraft's own. Answers that window's number.
+/// window of ThoxMail's own. Answers that window's number.
 fn open_in_window(app: &mut MailApp, message: Id, index: usize, inner: Option<usize>) -> Result<Value, String> {
     let bytes = app.session.attached_message_bytes(message, index, inner).map_err(|e| e.to_string())?;
     // One down from the mailbox, or two for a message attached inside the attached message.
@@ -130,7 +130,7 @@ pub(crate) fn show_in_window(app: &mut MailApp, bytes: std::sync::Arc<Vec<u8>>, 
     // (No frame may have been drawn since a message was sent: its window is no longer one.)
     crate::windows::let_go_of_gone(app);
     app.windows.room_for_file(bytes.len(), depth)?;
-    let m = mailcraft_engine::cmd::mail::attached::message_file(&bytes).map_err(|e| e.to_string())?;
+    let m = thoxmail_engine::cmd::mail::attached::message_file(&bytes).map_err(|e| e.to_string())?;
     let subject = m.subject.clone();
     let window = app.windows.add_file(std::sync::Arc::new(m), bytes, depth)?;
     app.status(crate::i18n::fmt(tl!("Opening {name}"), &[("name", &subject)]));
@@ -154,7 +154,7 @@ pub(crate) fn warning(name: &str) -> Option<(String, String, String)> {
 }
 
 fn draft_target<'a>(app: &'a MailApp, p: &Value) -> Result<&'a Attachment, String> {
-    let id = mailcraft_engine::p::id_strict(p, "compose")
+    let id = thoxmail_engine::p::id_strict(p, "compose")
         .map_err(|e| e.to_string())?
         .ok_or_else(|| "bad parameters: `compose` (number) is required".to_string())?;
     let index = p.get("index").and_then(Value::as_u64).ok_or_else(|| "bad parameters: `index` (number) is required".to_string())?;
@@ -183,14 +183,14 @@ pub(crate) fn draft_question(app: &MailApp, p: &Value) -> Option<crate::dialogs:
 /// program that says what kind of file it is (`gio`, `kmimetypefinder`) is installed: the host
 /// opens a file only once the desktop has said it is the kind its name says.
 pub fn no_kind_teller_text() -> String {
-    tl!("To open an attachment, MailCraft first asks the desktop what kind of file it is, and neither gio (from GLib) nor kmimetypefinder (from KDE) is installed. Install one of them, or save the attachment with Save As.").to_string()
+    tl!("To open an attachment, ThoxMail first asks the desktop what kind of file it is, and neither gio (from GLib) nor kmimetypefinder (from KDE) is installed. Install one of them, or save the attachment with Save As.").to_string()
 }
 
 /// What the owner is told when an attachment of a kind whose name has several types (a `.png`
 /// can be two kinds of picture) isn't opened from the Flatpak sandbox: the computer outside types
 /// it again, and may tell them apart by what is in the file.
 pub fn sandbox_kind_text() -> String {
-    tl!("This copy of MailCraft runs in a Flatpak sandbox, where it can't make sure that a file of this kind opens with the right program. Save it with Save As and open it yourself.").to_string()
+    tl!("This copy of ThoxMail runs in a Flatpak sandbox, where it can't make sure that a file of this kind opens with the right program. Save it with Save As and open it yourself.").to_string()
 }
 
 /// `mail.openAttachment` from the window, the control channel or a test.
@@ -250,7 +250,7 @@ fn open_picture(app: &mut MailApp, p: &Value) -> Result<Value, String> {
         map.remove("quote");
     }
     let (bytes, file) =
-        mailcraft_engine::cmd::mail::save_picture::picture_file(&app.session, &named).map_err(|e| e.in_lang(crate::i18n::current()))?;
+        thoxmail_engine::cmd::mail::save_picture::picture_file(&app.session, &named).map_err(|e| e.in_lang(crate::i18n::current()))?;
     check_with(app, with)?;
     handoff(app, file, &bytes, false, with)
 }
@@ -265,7 +265,7 @@ fn picture_decrypted(app: &MailApp, p: &Value) -> bool {
     if p.get("quote").and_then(Value::as_bool) == Some(true) {
         return app.session.compose.as_ref().and_then(|c| c.quote.as_ref()).is_none_or(|q| q.encrypted);
     }
-    let id = match mailcraft_engine::p::id_strict(p, "id") {
+    let id = match thoxmail_engine::p::id_strict(p, "id") {
         Ok(named) => named.or(app.session.reading()),
         Err(_) => return true,
     };
@@ -280,7 +280,7 @@ pub(crate) fn picture_question(app: &MailApp, p: &Value) -> Option<crate::dialog
     }
     Some(crate::dialogs::Question::new(
         tl!("Open Picture"),
-        tl!("This picture is in an Encrypted message. To open it, MailCraft leaves a decrypted copy of it on this computer, in its folder of opened files, until it can delete it, usually when MailCraft quits. Open it anyway?").to_string(),
+        tl!("This picture is in an Encrypted message. To open it, ThoxMail leaves a decrypted copy of it on this computer, in its folder of opened files, until it can delete it, usually when ThoxMail quits. Open it anyway?").to_string(),
         tl!("Open"),
         json!({"confirmed": true}),
     ))
@@ -310,7 +310,7 @@ fn checked_file(name: &str, p: &Value, draft: bool) -> Result<String, String> {
     if verdict == Verdict::Blocked {
         return Err(if draft {
             let shown: String = opening::file_name(name).chars().take(60).collect();
-            crate::i18n::fmt(tl!("MailCraft can't open {name} because of its file type."), &[("name", &shown)])
+            crate::i18n::fmt(tl!("ThoxMail can't open {name} because of its file type."), &[("name", &shown)])
         } else {
             opening::blocked_message(name)
         });

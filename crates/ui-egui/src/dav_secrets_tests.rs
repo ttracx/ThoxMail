@@ -3,16 +3,16 @@
 //! The passwords of an account's calendar and contacts servers (#209): held per origin, and what
 //! was kept for a server that changed or went is not given to the next.
 
-use mailcraft_engine::Session;
-use mailcraft_model::Id;
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::Id;
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use crate::secret_read::SecretRead;
 use crate::{MailApp, SecretStore, Services};
-use mailcraft_host::SecretError;
+use thoxmail_host::SecretError;
 
 /// A store that keeps what it is given, and, once stuck (a locked keychain), keeps it whatever it
 /// is told to delete.
@@ -44,7 +44,7 @@ const A: &str = "https://dav.example.org";
 const B: &str = "https://cards.example.org";
 
 fn app() -> (MailApp, Id) {
-    let session = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let session = Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0);
     let mut a = MailApp::new(session, Services::default());
     a.autosave = false;
     a.session.dav_enabled = true;
@@ -54,7 +54,7 @@ fn app() -> (MailApp, Id) {
         json!({"id": id, "calendarHomes": [format!("{A}/cal/")], "contactHomes": [format!("{B}/c/")], "separatePassword": true}),
     )
     .unwrap();
-    mailcraft_engine::cmd::dav_account::answer_sending(&mut a.session, id, Some(true), Some(true)).unwrap();
+    thoxmail_engine::cmd::dav_account::answer_sending(&mut a.session, id, Some(true), Some(true)).unwrap();
     a.dav_passwords.insert((id, A.into()), "one".into());
     a.dav_passwords.insert((id, B.into()), "two".into());
     (a, id)
@@ -193,7 +193,7 @@ fn the_window_thread_never_reads_the_store_to_forget() {
     store.set(&key, "one").unwrap();
     a.index_secret_key(key.clone());
     a.execute("account.davSet", json!({"id": id, "username": "grace"})).unwrap();
-    mailcraft_engine::cmd::dav_account::answer_sending(&mut a.session, id, Some(true), Some(true)).unwrap();
+    thoxmail_engine::cmd::dav_account::answer_sending(&mut a.session, id, Some(true), Some(true)).unwrap();
     settle(&mut a);
     assert!(store.0.get(&key).is_none() && !a.ui.remembered_keys.contains(&key));
 }

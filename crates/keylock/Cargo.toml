@@ -1,9 +1,9 @@
 [package]
-name = "mailcraft-keylock"
+name = "thoxmail-keylock"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "MailCraft post-quantum mailbox keys: the p1 OpenPGP key profile (SLH-DSA-SHAKE-256s, ML-KEM-1024), messages to it, key lock formats and the recovery verifier; no I/O and no clock of its own"
+description = "ThoxMail post-quantum mailbox keys: the p1 OpenPGP key profile (SLH-DSA-SHAKE-256s, ML-KEM-1024), messages to it, key lock formats and the recovery verifier; no I/O and no clock of its own"
 
 [lints]
 workspace = true

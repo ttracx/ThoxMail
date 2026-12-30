@@ -3,8 +3,8 @@
 //! Messages left out for failing to download (#1581): File › Info says so for as long as it is so,
 //! with a way to try them again (`sync.retryFailed`).
 
-use mailcraft_model::Id;
 use serde_json::json;
+use thoxmail_model::Id;
 
 use crate::MailApp;
 

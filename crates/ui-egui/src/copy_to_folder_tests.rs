@@ -5,8 +5,8 @@
 
 use egui::{PointerButton, Pos2};
 use egui_kittest::kittest::Queryable as _;
-use mailcraft_model::{FolderKind, Id};
 use serde_json::json;
+use thoxmail_model::{FolderKind, Id};
 
 use crate::MailApp;
 use crate::people_view::testing;

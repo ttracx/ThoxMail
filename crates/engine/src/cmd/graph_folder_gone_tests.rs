@@ -4,9 +4,9 @@
 //! anew: the listing that no longer has the folder comes before the delta of the folder the mail
 //! went to, and the mail is the same message there, not new mail to download again.
 
-use mailcraft_model::sync::{GraphFolder, GraphMailResult, GraphMessage, MessagePage, ServerMessage};
-use mailcraft_model::{Body, FolderKind, Message};
 use serde_json::json;
+use thoxmail_model::sync::{GraphFolder, GraphMailResult, GraphMessage, MessagePage, ServerMessage};
+use thoxmail_model::{Body, FolderKind, Message};
 
 use super::*;
 
@@ -84,7 +84,7 @@ fn mail_moved_out_of_a_folder_the_server_then_deleted_is_the_same_message_in_its
     let (mut s, account, whole, headers) = session();
     let archive = s.mailbox.folder_by_server(account, "ar").unwrap();
     // A change of the owner's not yet sent up: the server's word doesn't undo it.
-    s.mailbox.message_mut(whole).unwrap().flag = mailcraft_model::FlagStatus::Flagged;
+    s.mailbox.message_mut(whole).unwrap().flag = thoxmail_model::FlagStatus::Flagged;
     // Projects is gone from the listing: the folder goes at once.
     take(&mut s, account, listing(vec![folder("in", "Inbox", FolderKind::Inbox), folder("ar", "Archive", FolderKind::Archive)]));
     assert!(s.mailbox.folder_by_server(account, "pr").is_none());
@@ -96,7 +96,7 @@ fn mail_moved_out_of_a_folder_the_server_then_deleted_is_the_same_message_in_its
     assert_eq!(m.folder, archive);
     assert_eq!(m.body.text, "The whole text, fetched once.");
     assert!(!m.unfetched, "what was fetched of it stays: it isn't downloaded again");
-    assert_eq!(m.flag, mailcraft_model::FlagStatus::Flagged);
+    assert_eq!(m.flag, thoxmail_model::FlagStatus::Flagged);
     assert_eq!(m.server.as_ref().map(|s| s.folder.as_str()), Some("ar"));
     assert_eq!(s.mailbox.message(headers).map(|m| m.folder), Some(archive));
     assert_eq!(s.mailbox.messages.values().filter(|m| m.account == account).count(), 2, "no second copy");
@@ -156,7 +156,7 @@ fn a_category_renamed_while_mail_is_set_aside_is_renamed_on_it() {
 /// aside, where it would be held for the rest of the session.
 #[test]
 fn only_a_microsoft_accounts_mail_is_set_aside() {
-    for kind in [mailcraft_model::AccountKind::Jmap, mailcraft_model::AccountKind::Exchange] {
+    for kind in [thoxmail_model::AccountKind::Jmap, thoxmail_model::AccountKind::Exchange] {
         let (mut s, account, whole, headers) = session();
         s.mailbox.accounts.iter_mut().find(|a| a.id == account).unwrap().kind = kind;
         let gone = listing(vec![folder("in", "Inbox", FolderKind::Inbox), folder("ar", "Archive", FolderKind::Archive)]).listing.unwrap();

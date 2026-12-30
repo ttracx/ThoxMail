@@ -21,7 +21,7 @@ pub const CAPABILITY_VACATION_RESPONSE: &str = "urn:ietf:params:jmap:vacationres
 
 /// The capability of a server that stores every message encrypted to the account's owner, and so
 /// serves only the few `Email` properties its object lists (`emailProperties`).
-pub const CAPABILITY_ENCRYPTED_BODIES: &str = "urn:mailcraft:params:jmap:encrypted-bodies";
+pub const CAPABILITY_ENCRYPTED_BODIES: &str = "urn:thoxmail:params:jmap:encrypted-bodies";
 
 /// A Session object (RFC 8620 §2). Capability objects are kept as JSON, their shape being the
 /// capability's own; [`Session::capability`] reads one as a type.

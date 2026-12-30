@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The documents a calendar server sent, kept as they came so that a later edit can keep what
-//! MailCraft doesn't model (#209, ADR 0026): in `<mailbox file>.dav` beside the mailbox, a folder
+//! ThoxMail doesn't model (#209, ADR 0026): in `<mailbox file>.dav` beside the mailbox, a folder
 //! for each account and a file for each resource, named by a hash of the resource's address (never
 //! by anything the server wrote as a name). Only read when an edit needs one.
 //!
@@ -56,9 +56,9 @@ use std::collections::{BinaryHeap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub use mailcraft_model::dav_down::{MAX_ACCOUNT_RAW, MAX_RAW};
+pub use thoxmail_model::dav_down::{MAX_ACCOUNT_RAW, MAX_RAW};
 
-use mailcraft_model::Id;
+use thoxmail_model::Id;
 
 use crate::store::seal::{Role, Vault};
 

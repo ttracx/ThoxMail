@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use mailcraft_model::sync::{GraphFetchResult, GraphFetched, ServerMessage};
-use mailcraft_model::{FolderKind, Id, Mailbox, Message};
 use serde_json::json;
+use thoxmail_model::sync::{GraphFetchResult, GraphFetched, ServerMessage};
+use thoxmail_model::{FolderKind, Id, Mailbox, Message};
 
 use super::fetch::*;
 use super::{FETCH_IDLE_MS, FETCH_MOST_IDLE_MS, fetch_backoff_ms};

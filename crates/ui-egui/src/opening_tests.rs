@@ -9,10 +9,10 @@ use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex};
 
 use egui_kittest::kittest::Queryable as _;
-use mailcraft_engine::Session;
-use mailcraft_engine::io::OpenProgress;
-use mailcraft_model::{Address, Mailbox, Message};
 use serde_json::{Value, json};
+use thoxmail_engine::Session;
+use thoxmail_engine::io::OpenProgress;
+use thoxmail_model::{Address, Mailbox, Message};
 
 use super::*;
 use crate::{ControlRequest, MailApp, Services};
@@ -25,7 +25,7 @@ struct Temp(PathBuf);
 
 impl Temp {
     fn new(name: &str) -> Temp {
-        let dir = std::env::temp_dir().join(format!("mailcraft-opening-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("thoxmail-opening-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Temp(dir)
@@ -190,14 +190,14 @@ fn the_window_built_takes_over_the_control_channel() {
 #[test]
 fn closing_while_opening_writes_nothing() {
     let tmp = Temp::new("close");
-    let file = tmp.0.join("mailbox.mailcraft");
-    mailcraft_engine::store::save(&file, &mailbox(4)).unwrap();
+    let file = tmp.0.join("mailbox.thoxmail");
+    thoxmail_engine::store::save(&file, &mailbox(4)).unwrap();
     let before: Vec<(PathBuf, Vec<u8>)> = everything(&tmp.0);
     let (mut app, _tx, _progress, built, _control) = waiting();
     // The stand-in tied to the real file, with a saver and changes of its own: only the window
     // knowing it is still opening keeps them from being written over the mailbox.
     app.session.path = Some(file.clone());
-    app.services.saver = Some(Box::new(mailcraft_engine::store::Saver::spawn(|| {}).unwrap()));
+    app.services.saver = Some(Box::new(thoxmail_engine::store::Saver::spawn(|| {}).unwrap()));
     app.autosave = true;
     app.session.dirty = true;
     app.saved_rev = u64::MAX;
@@ -284,13 +284,13 @@ fn a_damaged_mailbox_says_so_then_carries_on_as_it_always_did() {
     let (app, tx, _progress, built, _control) = waiting();
     let mut h = harness(app);
     let arrival =
-        Arrival { damaged: true, trouble: Some(Trouble::Damaged), ..Arrival::opened(mailbox(5), Some(PathBuf::from("/nowhere/mailbox.mailcraft"))) };
+        Arrival { damaged: true, trouble: Some(Trouble::Damaged), ..Arrival::opened(mailbox(5), Some(PathBuf::from("/nowhere/mailbox.thoxmail"))) };
     tx.send(arrival).unwrap();
     h.run_steps(3);
     assert!(h.query_by_label("Part of your mailbox is damaged").is_some());
     h.get_by_label("Continue").click();
     h.run_steps(3);
-    assert_eq!(*built.borrow(), Some((5, Some(PathBuf::from("/nowhere/mailbox.mailcraft")), true)));
+    assert_eq!(*built.borrow(), Some((5, Some(PathBuf::from("/nowhere/mailbox.thoxmail")), true)));
     // Today's notice, in the status bar.
     assert_eq!(h.state().status_msg.as_ref().map(|(m, _)| m.clone()), Some(crate::damaged_mailbox_notice()));
 }
@@ -310,7 +310,7 @@ fn a_reading_thread_that_ends_without_a_word_is_a_mailbox_that_couldnt_be_read()
     let (app, tx, _progress, built, _control) = waiting();
     drop(tx);
     let mut h = harness(app);
-    assert!(h.query_by_label("MailCraft stopped reading it before it was done.").is_some());
+    assert!(h.query_by_label("ThoxMail stopped reading it before it was done.").is_some());
     h.get_by_label("Continue").click();
     h.run_steps(3);
     assert_eq!(*built.borrow(), Some((0, None, false)));
@@ -333,7 +333,7 @@ fn reading_host() -> Services {
         read_ahead: Some(Box::new(|path: PathBuf, progress: Arc<OpenProgress>| {
             let (tx, rx) = channel();
             std::thread::spawn(move || {
-                let _ = tx.send(mailcraft_engine::store::open_ahead(&path, &progress));
+                let _ = tx.send(thoxmail_engine::store::open_ahead(&path, &progress));
             });
             rx
         })),
@@ -360,7 +360,7 @@ fn held_host() -> (Services, Held) {
 }
 
 fn sample_app(services: Services) -> MailApp {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), services);
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), services);
     app.autosave = false;
     app
 }
@@ -371,7 +371,7 @@ fn file_open_reads_the_other_mailbox_while_the_open_one_stays_in_use() {
     let mut h = harness(sample_app(services));
     let app = h.state_mut();
     let messages = app.session.mailbox.messages.len();
-    let r = app.run("file.open", json!({"path": "/somewhere/Archive.mailcraft"})).unwrap();
+    let r = app.run("file.open", json!({"path": "/somewhere/Archive.thoxmail"})).unwrap();
     assert_eq!(r["pending"], "opening");
     assert_eq!(held.lock().unwrap().len(), 1);
     {
@@ -384,10 +384,10 @@ fn file_open_reads_the_other_mailbox_while_the_open_one_stays_in_use() {
     assert!(app.execute("compose.close", json!({})).is_ok());
     assert_eq!(app.session.mailbox.messages.len(), messages);
     h.run_steps(2);
-    assert!(h.query_by_label_contains("Opening Archive.mailcraft… 45%").is_some());
+    assert!(h.query_by_label_contains("Opening Archive.thoxmail… 45%").is_some());
     let status = control_status(&mut h);
     assert_eq!(status["opening"]["read"], 45_000_000);
-    assert_eq!(status["opening"]["name"], "Archive.mailcraft", "the name alone, not where it is kept");
+    assert_eq!(status["opening"]["name"], "Archive.thoxmail", "the name alone, not where it is kept");
     assert!(status["opening"].get("path").is_none());
 }
 
@@ -412,12 +412,12 @@ fn an_agent_hears_the_status_before_and_after_the_mailbox_opens() {
 #[test]
 fn whatever_replaces_the_mailbox_gives_up_the_one_being_read() {
     let tmp = Temp::new("replaced");
-    let other = tmp.0.join("Other.mailcraft");
-    mailcraft_engine::store::save(&other, &mailbox(2)).unwrap();
+    let other = tmp.0.join("Other.thoxmail");
+    thoxmail_engine::store::save(&other, &mailbox(2)).unwrap();
     for (id, params) in [("file.new", json!({})), ("file.open", json!({"path": other.to_string_lossy()}))] {
         let (services, held) = held_host();
         let mut h = harness(sample_app(services));
-        h.state_mut().run("file.open", json!({"path": "/somewhere/Archive.mailcraft"})).unwrap();
+        h.state_mut().run("file.open", json!({"path": "/somewhere/Archive.thoxmail"})).unwrap();
         // An agent's, run as it is asked.
         h.state_mut().execute(id, params).unwrap();
         assert!(h.state().reading_ahead.is_none(), "{id}");
@@ -436,8 +436,8 @@ fn whatever_replaces_the_mailbox_gives_up_the_one_being_read() {
 #[test]
 fn a_mailbox_is_a_recent_one_once_it_is_open_and_file_closes_then() {
     let tmp = Temp::new("recent");
-    let file = tmp.0.join("Archive.mailcraft");
-    mailcraft_engine::store::save(&file, &mailbox(7)).unwrap();
+    let file = tmp.0.join("Archive.thoxmail");
+    thoxmail_engine::store::save(&file, &mailbox(7)).unwrap();
     let (services, held) = held_host();
     let mut h = harness(sample_app(services));
     h.state_mut().ui.backstage = true;
@@ -446,7 +446,7 @@ fn a_mailbox_is_a_recent_one_once_it_is_open_and_file_closes_then() {
     assert!(h.state().ui.recent.is_empty(), "not while it is being read");
     assert!(h.state().ui.backstage);
     let (read, progress, done) = held.lock().unwrap().pop().unwrap();
-    let _ = done.send(mailcraft_engine::store::open_ahead(&read, &progress));
+    let _ = done.send(thoxmail_engine::store::open_ahead(&read, &progress));
     h.run_steps(3);
     assert_eq!(h.state().session.path.as_deref(), Some(file.as_path()));
     assert_eq!(h.state().ui.recent, vec![path]);
@@ -456,12 +456,12 @@ fn a_mailbox_is_a_recent_one_once_it_is_open_and_file_closes_then() {
 #[test]
 fn the_mailbox_open_now_is_never_read_ahead_however_its_path_is_spelt() {
     let tmp = Temp::new("spelt");
-    let file = tmp.0.join("mailbox.mailcraft");
-    mailcraft_engine::store::save(&file, &mailbox(4)).unwrap();
+    let file = tmp.0.join("mailbox.thoxmail");
+    thoxmail_engine::store::save(&file, &mailbox(4)).unwrap();
     let (services, held) = held_host();
     let mut app = sample_app(services);
     app.session.path = Some(file.clone());
-    let spelt = tmp.0.join(".").join("mailbox.mailcraft");
+    let spelt = tmp.0.join(".").join("mailbox.thoxmail");
     let _ = app.run("file.open", json!({"path": spelt.to_string_lossy()}));
     assert!(held.lock().unwrap().is_empty());
 }
@@ -479,7 +479,7 @@ fn cancel_drops_the_mailbox_being_read() {
     let (services, held) = held_host();
     let mut h = harness(sample_app(services));
     let path = h.state().session.path.clone();
-    h.state_mut().run("file.open", json!({"path": "/somewhere/Archive.mailcraft"})).unwrap();
+    h.state_mut().run("file.open", json!({"path": "/somewhere/Archive.thoxmail"})).unwrap();
     assert!(h.state().enabled("ui.cancelOpen"));
     h.state_mut().run("ui.cancelOpen", json!({})).unwrap();
     assert!(!h.state().enabled("ui.cancelOpen"));
@@ -495,8 +495,8 @@ fn cancel_drops_the_mailbox_being_read() {
 #[test]
 fn a_finished_read_takes_the_place_of_the_open_mailbox() {
     let tmp = Temp::new("swap");
-    let file = tmp.0.join("Archive.mailcraft");
-    mailcraft_engine::store::save(&file, &mailbox(7)).unwrap();
+    let file = tmp.0.join("Archive.thoxmail");
+    thoxmail_engine::store::save(&file, &mailbox(7)).unwrap();
     let mut h = harness(sample_app(reading_host()));
     h.state_mut().run("file.open", json!({"path": file.to_string_lossy()})).unwrap();
     for _ in 0..200 {
@@ -515,7 +515,7 @@ fn a_finished_read_takes_the_place_of_the_open_mailbox() {
 #[test]
 fn a_file_that_cant_be_read_in_the_background_leaves_the_open_mailbox_and_says_why() {
     let tmp = Temp::new("bad");
-    let file = tmp.0.join("Broken.mailcraft");
+    let file = tmp.0.join("Broken.thoxmail");
     std::fs::write(&file, b"not a mailbox at all").unwrap();
     let mut h = harness(sample_app(reading_host()));
     let messages = h.state().session.mailbox.messages.len();
@@ -530,15 +530,15 @@ fn a_file_that_cant_be_read_in_the_background_leaves_the_open_mailbox_and_says_w
     let app = h.state();
     assert_eq!(app.session.mailbox.messages.len(), messages);
     let said = app.status_msg.as_ref().map(|(m, _)| m.clone()).unwrap_or_default();
-    assert!(said.starts_with("Couldn't open Broken.mailcraft:"), "{said}");
+    assert!(said.starts_with("Couldn't open Broken.thoxmail:"), "{said}");
 }
 
 #[test]
 fn an_agent_opening_a_mailbox_is_not_put_off() {
     let (services, held) = held_host();
     let tmp = Temp::new("agent");
-    let file = tmp.0.join("Other.mailcraft");
-    mailcraft_engine::store::save(&file, &mailbox(2)).unwrap();
+    let file = tmp.0.join("Other.thoxmail");
+    thoxmail_engine::store::save(&file, &mailbox(2)).unwrap();
     let mut app = sample_app(services);
     app.execute("file.open", json!({"path": file.to_string_lossy()})).unwrap();
     assert!(held.lock().unwrap().is_empty());
@@ -571,7 +571,7 @@ fn what_is_missing_from_the_content_folder_is_said_once_it_has_been_looked_for()
     h.run_steps(3);
     // Nothing said while the look goes on.
     assert!(h.state().status_msg.is_none());
-    tx.send(mailcraft_engine::Missing { count: 2, ..Default::default() }).unwrap();
+    tx.send(thoxmail_engine::Missing { count: 2, ..Default::default() }).unwrap();
     h.run_steps(2);
     let said = h.state().status_msg.as_ref().map(|(m, _)| m.clone());
     assert_eq!(said.as_deref(), Some("3 bodies or attachments are missing from the mailbox's content folder, or damaged."));
@@ -580,7 +580,7 @@ fn what_is_missing_from_the_content_folder_is_said_once_it_has_been_looked_for()
     app.autosave = false;
     let (tx, rx) = channel();
     app.check_parts_later(rx, 0, 0, true);
-    tx.send(mailcraft_engine::Missing::default()).unwrap();
+    tx.send(thoxmail_engine::Missing::default()).unwrap();
     let mut h = harness(app);
     h.run_steps(2);
     assert!(h.state().status_msg.is_none() && h.state().later.parts.is_none());
@@ -609,14 +609,14 @@ fn the_word_index_starts_after_the_first_frames() {
 }
 
 /// A mailbox whose first message keeps its text on disk, and that text with its name.
-fn kept_text() -> (Mailbox, mailcraft_model::Id, mailcraft_model::ContentRef, Vec<u8>) {
+fn kept_text() -> (Mailbox, thoxmail_model::Id, thoxmail_model::ContentRef, Vec<u8>) {
     let mut mb = mailbox(3);
     let id = *mb.messages.keys().next().unwrap();
     let text = b"The figures for the quarter are in the folder.".to_vec();
-    let r = mailcraft_model::ContentRef { sha256: [7; 32], len: text.len() as u64 };
+    let r = thoxmail_model::ContentRef { sha256: [7; 32], len: text.len() as u64 };
     let m = mb.message_mut(id).unwrap();
     m.body.text.clear();
-    m.kept = Some(Box::new(mailcraft_model::KeptBody { text: Some(r), ..Default::default() }));
+    m.kept = Some(Box::new(thoxmail_model::KeptBody { text: Some(r), ..Default::default() }));
     (mb, id, r, text)
 }
 
@@ -629,18 +629,18 @@ fn bodies_read_after_the_window_shows_come_into_their_messages_and_their_rows() 
     let (tx, rx) = channel();
     app.check_parts_later(missing_rx, 0, 0, true);
     app.take_bodies_later(rx);
-    tx.send(vec![mailcraft_engine::BodyRead { id, text: Some((r, text.clone())), html: None, hidden: None }]).unwrap();
+    tx.send(vec![thoxmail_engine::BodyRead { id, text: Some((r, text.clone())), html: None, hidden: None }]).unwrap();
     let mut h = harness(app);
     h.run_steps(2);
     // Not before what is missing is known: a body found missing is never taken in after it.
     assert!(h.state().session.mailbox.message(id).unwrap().body_is_kept());
-    missing_tx.send(mailcraft_engine::Missing::default()).unwrap();
+    missing_tx.send(thoxmail_engine::Missing::default()).unwrap();
     drop(tx);
     h.run_steps(2);
     let m = h.state().session.mailbox.message(id).unwrap();
     assert_eq!(m.body.text.as_bytes(), text.as_slice());
     assert!(!m.body_is_kept());
-    assert!(mailcraft_engine::list::preview(m, 80).starts_with("The figures for the quarter"));
+    assert!(thoxmail_engine::list::preview(m, 80).starts_with("The figures for the quarter"));
     assert!(h.state().later.bodies.is_none());
 }
 
@@ -655,8 +655,8 @@ fn what_comes_late_for_a_mailbox_is_dropped_once_another_has_taken_its_place() {
     app.take_bodies_later(rx);
     // File › Open of another mailbox (here, one that names the same content) before the look is over.
     app.session.replace_mailbox(mb, None);
-    missing_tx.send(mailcraft_engine::Missing { count: 2, refs: vec![r], ..Default::default() }).unwrap();
-    tx.send(vec![mailcraft_engine::BodyRead { id, text: Some((r, text)), html: None, hidden: None }]).unwrap();
+    missing_tx.send(thoxmail_engine::Missing { count: 2, refs: vec![r], ..Default::default() }).unwrap();
+    tx.send(vec![thoxmail_engine::BodyRead { id, text: Some((r, text)), html: None, hidden: None }]).unwrap();
     let mut h = harness(app);
     h.run_steps(3);
     assert!(h.state().status_msg.is_none(), "{:?}", h.state().status_msg);
@@ -672,12 +672,12 @@ fn a_damaged_mailbox_marks_what_is_missing_without_saying_the_count() {
     app.autosave = false;
     let (tx, rx) = channel();
     app.check_parts_later(rx, 1, 0, false);
-    tx.send(mailcraft_engine::Missing { count: 1, refs: vec![r], ..Default::default() }).unwrap();
+    tx.send(thoxmail_engine::Missing { count: 1, refs: vec![r], ..Default::default() }).unwrap();
     let mut h = harness(app);
     h.run_steps(2);
     assert!(h.state().status_msg.is_none());
     let m = h.state().session.mailbox.message(id).unwrap();
-    assert!(m.kept.as_ref().unwrap().failed && m.body.text == mailcraft_engine::store_placeholder());
+    assert!(m.kept.as_ref().unwrap().failed && m.body.text == thoxmail_engine::store_placeholder());
 }
 
 #[test]
@@ -686,18 +686,18 @@ fn what_is_gone_from_the_content_folder_comes_again_from_its_server_and_the_stat
     // server has: the first is fetched whole again, the second stays unavailable.
     let (mut mb, id, r, _) = kept_text();
     let account = mb.message(id).unwrap().account;
-    mb.account_mut(account).unwrap().kind = mailcraft_model::AccountKind::Exchange;
-    mb.message_mut(id).unwrap().server = Some(mailcraft_model::sync::ServerMessage { id: "S1".into(), folder: "F".into(), ..Default::default() });
+    mb.account_mut(account).unwrap().kind = thoxmail_model::AccountKind::Exchange;
+    mb.message_mut(id).unwrap().server = Some(thoxmail_model::sync::ServerMessage { id: "S1".into(), folder: "F".into(), ..Default::default() });
     let other = *mb.messages.keys().nth(1).unwrap();
-    let lost = mailcraft_model::ContentRef { sha256: [9; 32], len: 40 };
+    let lost = thoxmail_model::ContentRef { sha256: [9; 32], len: 40 };
     let m = mb.message_mut(other).unwrap();
     m.body.text.clear();
-    m.kept = Some(Box::new(mailcraft_model::KeptBody { text: Some(lost), ..Default::default() }));
+    m.kept = Some(Box::new(thoxmail_model::KeptBody { text: Some(lost), ..Default::default() }));
     let mut app = MailApp::new(Session::at(mb, NOW, 0), Services::default());
     app.autosave = false;
     let (tx, rx) = channel();
     app.check_parts_later(rx, 0, 0, true);
-    tx.send(mailcraft_engine::Missing { count: 2, refs: vec![r, lost], gone: vec![r, lost] }).unwrap();
+    tx.send(thoxmail_engine::Missing { count: 2, refs: vec![r, lost], gone: vec![r, lost] }).unwrap();
     let mut h = harness(app);
     h.run_steps(2);
     let said = h.state().status_msg.as_ref().map(|(m, _)| m.clone());
@@ -716,13 +716,13 @@ fn messages_asked_for_again_while_the_mailbox_opened_are_counted_with_those_foun
     // that message with the one the look found afterwards.
     let (mut mb, id, r, _) = kept_text();
     let account = mb.message(id).unwrap().account;
-    mb.account_mut(account).unwrap().kind = mailcraft_model::AccountKind::Exchange;
-    mb.message_mut(id).unwrap().server = Some(mailcraft_model::sync::ServerMessage { id: "S1".into(), folder: "F".into(), ..Default::default() });
+    mb.account_mut(account).unwrap().kind = thoxmail_model::AccountKind::Exchange;
+    mb.message_mut(id).unwrap().server = Some(thoxmail_model::sync::ServerMessage { id: "S1".into(), folder: "F".into(), ..Default::default() });
     let mut app = MailApp::new(Session::at(mb, NOW, 0), Services::default());
     app.autosave = false;
     let (tx, rx) = channel();
     app.check_parts_later(rx, 1, 1, true);
-    tx.send(mailcraft_engine::Missing { count: 1, refs: vec![r], gone: vec![r] }).unwrap();
+    tx.send(thoxmail_engine::Missing { count: 1, refs: vec![r], gone: vec![r] }).unwrap();
     let mut h = harness(app);
     h.run_steps(2);
     let said = h.state().status_msg.as_ref().map(|(m, _)| m.clone());
@@ -735,7 +735,7 @@ fn messages_asked_for_again_while_the_mailbox_opened_are_counted_with_those_foun
     app.autosave = false;
     let (tx, rx) = channel();
     app.check_parts_later(rx, 1, 1, true);
-    tx.send(mailcraft_engine::Missing::default()).unwrap();
+    tx.send(thoxmail_engine::Missing::default()).unwrap();
     let mut h = harness(app);
     h.run_steps(2);
     let said = h.state().status_msg.as_ref().map(|(m, _)| m.clone());
@@ -752,18 +752,18 @@ fn imap_mail_damaged_only_in_a_body_that_comes_later_is_marked_once_it_has_come(
     // disk for now, holds U+FFFD where an s with a caron was (#650).
     let text = "Spo\u{FFFD}tovani partner, v znesku 155,81.".as_bytes().to_vec();
     let account = mb.message(id).unwrap().account;
-    mb.account_mut(account).unwrap().kind = mailcraft_model::AccountKind::Imap;
+    mb.account_mut(account).unwrap().kind = thoxmail_model::AccountKind::Imap;
     mb.message_mut(id).unwrap().uid = 5;
     // The opening looks first: the body is not in memory yet, so there is nothing to see.
-    assert_eq!(mailcraft_engine::cmd::imap_again::mark_unreadable(&mut mb), 0);
+    assert_eq!(thoxmail_engine::cmd::imap_again::mark_unreadable(&mut mb), 0);
     let mut app = MailApp::new(Session::at(mb, NOW, 0), Services::default());
     app.autosave = false;
     let (missing_tx, missing_rx) = channel();
     let (tx, rx) = channel();
     app.check_parts_later(missing_rx, 0, 0, true);
     app.take_bodies_later(rx);
-    tx.send(vec![mailcraft_engine::BodyRead { id, text: Some((r, text)), html: None, hidden: None }]).unwrap();
-    missing_tx.send(mailcraft_engine::Missing::default()).unwrap();
+    tx.send(vec![thoxmail_engine::BodyRead { id, text: Some((r, text)), html: None, hidden: None }]).unwrap();
+    missing_tx.send(thoxmail_engine::Missing::default()).unwrap();
     drop(tx);
     let mut h = harness(app);
     h.run_steps(3);
@@ -777,8 +777,8 @@ fn imap_mail_damaged_only_in_a_body_that_comes_later_is_marked_once_it_has_come(
 #[test]
 fn a_message_being_written_is_asked_about_when_the_read_mailbox_takes_over() {
     let tmp = Temp::new("swap-compose");
-    let file = tmp.0.join("Archive.mailcraft");
-    mailcraft_engine::store::save(&file, &mailbox(7)).unwrap();
+    let file = tmp.0.join("Archive.thoxmail");
+    thoxmail_engine::store::save(&file, &mailbox(7)).unwrap();
     for answer in ["cancel", "discard"] {
         let (services, held) = held_host();
         let mut h = harness(sample_app(services));
@@ -819,14 +819,14 @@ fn locking_host(give: bool) -> (Services, Arc<Mutex<Vec<PathBuf>>>) {
     (services, asked)
 }
 
-/// #517: a mailbox file another MailCraft window has open is neither opened nor written over, by
+/// #517: a mailbox file another ThoxMail window has open is neither opened nor written over, by
 /// the owner or an agent; the mailbox open stays as it was.
 #[test]
 fn a_mailbox_another_window_has_open_is_refused_and_the_one_open_stays() {
     let tmp = Temp::new("elsewhere");
-    let (mine, theirs) = (tmp.0.join("Mine.mailcraft"), tmp.0.join("Theirs.mailcraft"));
-    mailcraft_engine::store::save(&mine, &mailbox(3)).unwrap();
-    mailcraft_engine::store::save(&theirs, &mailbox(5)).unwrap();
+    let (mine, theirs) = (tmp.0.join("Mine.thoxmail"), tmp.0.join("Theirs.thoxmail"));
+    thoxmail_engine::store::save(&mine, &mailbox(3)).unwrap();
+    thoxmail_engine::store::save(&theirs, &mailbox(5)).unwrap();
     let (services, asked) = locking_host(false);
     let mut app = sample_app(services);
     app.session.path = Some(mine.clone());
@@ -841,10 +841,10 @@ fn a_mailbox_another_window_has_open_is_refused_and_the_one_open_stays() {
     assert_eq!(app.execute("file.save", other).unwrap_err(), OPEN_ELSEWHERE);
     assert_eq!(app.session.path.as_deref(), Some(mine.as_path()));
     assert_eq!(app.session.mailbox.messages.len(), messages);
-    assert_eq!(mailcraft_engine::store::open(&theirs).unwrap().mailbox.messages.len(), 5, "not written over");
+    assert_eq!(thoxmail_engine::store::open(&theirs).unwrap().mailbox.messages.len(), 5, "not written over");
     assert_eq!(asked.lock().unwrap().len(), 4);
     // The mailbox open now isn't asked for, however its path is spelt; nor is one with no file.
-    let spelt = tmp.0.join(".").join("Mine.mailcraft");
+    let spelt = tmp.0.join(".").join("Mine.thoxmail");
     assert!(app.execute("file.save", json!({"path": spelt.to_string_lossy()})).is_ok());
     assert!(app.execute("file.new", json!({})).is_ok());
     assert_eq!(asked.lock().unwrap().len(), 4);
@@ -853,8 +853,8 @@ fn a_mailbox_another_window_has_open_is_refused_and_the_one_open_stays() {
 #[test]
 fn a_mailbox_whose_lock_is_given_opens_as_before() {
     let tmp = Temp::new("given");
-    let file = tmp.0.join("Archive.mailcraft");
-    mailcraft_engine::store::save(&file, &mailbox(5)).unwrap();
+    let file = tmp.0.join("Archive.thoxmail");
+    thoxmail_engine::store::save(&file, &mailbox(5)).unwrap();
     let (services, asked) = locking_host(true);
     let mut app = sample_app(services);
     assert!(app.execute("file.open", json!({"path": file.to_string_lossy()})).is_ok());
@@ -968,7 +968,7 @@ fn a_stored_mailbox_that_cant_be_read_downloads_as_it_is() {
     h.get_by_label("Download It").click();
     h.run_steps(3);
     assert!(!h.state().is_opening());
-    assert_eq!(kept.borrow().downloaded, [("stored-mailbox.mailcraft".to_string(), b"{broken".to_vec())]);
+    assert_eq!(kept.borrow().downloaded, [("stored-mailbox.thoxmail".to_string(), b"{broken".to_vec())]);
     assert!(kept.borrow().replaced.is_empty());
 }
 
@@ -988,13 +988,13 @@ fn replacing_a_stored_mailbox_asks_first_and_offers_the_download_as_a_step_of_it
     let replaced = kept.borrow().replaced.clone();
     assert_eq!(replaced.len(), 1);
     assert_eq!(replaced[0].1.as_deref(), Some(&b"{broken"[..]), "only over what was downloaded");
-    assert_eq!(mailcraft_engine::io::read_mailbox(&replaced[0].0).unwrap().messages.len(), 2, "the window's mailbox went in");
+    assert_eq!(thoxmail_engine::io::read_mailbox(&replaced[0].0).unwrap().messages.len(), 2, "the window's mailbox went in");
     assert_eq!(state.get(), StoredState::Kept);
     assert!(!h.state().enabled("ui.replaceStoredMailbox") && !h.state().enabled("ui.downloadStoredMailbox"));
     assert!(h.query_by_label(&stored_held_text()).is_none(), "the line is gone");
     // Never an agent's.
     for id in ["ui.replaceStoredMailbox", "ui.downloadStoredMailbox"] {
-        assert_eq!(mailcraft_engine::agent::access(id), Some(mailcraft_engine::agent::Access::Never));
+        assert_eq!(thoxmail_engine::agent::access(id), Some(thoxmail_engine::agent::Access::Never));
     }
 }
 
@@ -1057,9 +1057,9 @@ fn another_mailbox_before_this_tab_keeps_the_stored_one_asks_for_the_copy_and_sa
         h.run_steps(3);
         state.set(waits);
         kept.borrow_mut().stored = Some(b"S".to_vec());
-        let opened = mailcraft_engine::io::write_mailbox(&mailbox(5)).unwrap();
+        let opened = thoxmail_engine::io::write_mailbox(&mailbox(5)).unwrap();
         let data = crate::files::base64_lite::encode(&opened);
-        assert_eq!(h.state_mut().run("file.open", json!({"name": "other.mailcraft", "data": data})), Ok(json!({"pending": "confirm"})), "{waits:?}");
+        assert_eq!(h.state_mut().run("file.open", json!({"name": "other.thoxmail", "data": data})), Ok(json!({"pending": "confirm"})), "{waits:?}");
         h.run_steps(3);
         assert_eq!(h.state().session.mailbox.messages.len(), 2, "asked first");
         h.get_by_label("Download a Copy First").click();
@@ -1092,7 +1092,7 @@ fn edits_after_the_copy_are_saved_before_another_mailbox_and_ask_for_a_fresh_cop
     h.run_steps(3);
     assert_eq!(status(&h), Some(stored_changed_text()));
     assert_eq!(h.state().session.mailbox.messages.len(), before, "not replaced");
-    let now = mailcraft_engine::io::write_mailbox(&h.state().session.mailbox).unwrap();
+    let now = thoxmail_engine::io::write_mailbox(&h.state().session.mailbox).unwrap();
     assert_eq!(kept.borrow().stored.as_ref(), Some(&now), "the change is saved");
 }
 
@@ -1109,7 +1109,7 @@ fn what_another_tab_saves_after_the_download_is_never_replaced() {
     kept.borrow_mut().stored = Some(b"B".to_vec());
     h.get_by_label("Download a Copy First").click();
     h.run_steps(3);
-    assert_eq!(kept.borrow().downloaded, [("stored-mailbox.mailcraft".to_string(), b"B".to_vec())]);
+    assert_eq!(kept.borrow().downloaded, [("stored-mailbox.thoxmail".to_string(), b"B".to_vec())]);
     // And C before the second step: nothing is replaced, and a fresh copy is asked for.
     kept.borrow_mut().stored = Some(b"C".to_vec());
     h.get_by_label("I Have the Copy: Replace It").click();
@@ -1215,7 +1215,7 @@ fn another_mailbox_in_place_of_the_one_kept_in_the_browser_offers_the_copy_first
     assert_eq!(h.state().session.mailbox.messages.len(), before, "asked first");
     h.get_by_label("Download a Copy First").click();
     h.run_steps(3);
-    assert_eq!(kept.borrow().downloaded, [("stored-mailbox.mailcraft".to_string(), b"ab".to_vec())]);
+    assert_eq!(kept.borrow().downloaded, [("stored-mailbox.thoxmail".to_string(), b"ab".to_vec())]);
     assert_eq!(h.state().session.mailbox.messages.len(), before, "not in the same click");
     h.get_by_label("I Have the Copy: Replace It").click();
     h.run_steps(3);
@@ -1253,7 +1253,7 @@ fn the_copy_before_another_mailbox_has_the_change_made_a_moment_ago() {
     h.run_steps(3);
     h.get_by_label("Download a Copy First").click();
     h.run_steps(3);
-    let now = mailcraft_engine::io::write_mailbox(&h.state().session.mailbox).unwrap();
+    let now = thoxmail_engine::io::write_mailbox(&h.state().session.mailbox).unwrap();
     assert_eq!(kept.borrow().downloaded.last().map(|(_, bytes)| bytes.clone()), Some(now), "saved first, then copied");
 }
 
@@ -1262,8 +1262,8 @@ fn a_mailbox_dropped_on_the_browser_window_asks_for_the_copy_first() {
     let (mut h, kept) = kept_as_usual();
     let inbox: crate::Inbox = Default::default();
     h.state_mut().services.inbox = Some(inbox.clone());
-    let dropped = mailcraft_engine::io::write_mailbox(&mailbox(5)).unwrap();
-    inbox.lock().unwrap().push(crate::Delivered::dropped("other.mailcraft".into(), dropped));
+    let dropped = thoxmail_engine::io::write_mailbox(&mailbox(5)).unwrap();
+    inbox.lock().unwrap().push(crate::Delivered::dropped("other.thoxmail".into(), dropped));
     h.run_steps(5);
     assert_eq!(h.state().session.mailbox.messages.len(), 2, "asked first");
     h.get_by_label("Download a Copy First").click();
@@ -1309,7 +1309,7 @@ fn another_mailbox_is_saved_at_once_and_asks_for_the_copy_with_autosave_off_too(
     h.run_steps(3);
     assert_eq!(kept.borrow().swaps, [true]);
     // Saved at once (a reload opens it), without waiting for a change.
-    let now = mailcraft_engine::io::write_mailbox(&h.state().session.mailbox).unwrap();
+    let now = thoxmail_engine::io::write_mailbox(&h.state().session.mailbox).unwrap();
     assert_eq!(kept.borrow().stored.as_ref(), Some(&now));
     // Autosave off: the copy is asked for all the same (turned on again later, autosave would
     // otherwise write the other mailbox over what is stored).
@@ -1382,7 +1382,7 @@ fn an_encrypted_mailbox_whose_key_is_not_here_is_asked_about_and_read_again_with
             let (tx, rx) = channel();
             let right = typed.is_some_and(|t| t.as_str() == "right");
             tx.send(if right {
-                Arrival::opened(Mailbox::with_local_account("", ""), Some(PathBuf::from("mailbox.mailcraft")))
+                Arrival::opened(Mailbox::with_local_account("", ""), Some(PathBuf::from("mailbox.thoxmail")))
             } else {
                 Arrival::unreadable(Trouble::Locked("that isn't the key".into()))
             })
@@ -1415,7 +1415,7 @@ fn an_encrypted_mailbox_whose_key_is_not_here_is_asked_about_and_read_again_with
     typed(&mut h, "right");
     assert!(!h.state().is_opening());
     assert_eq!(*asked.lock().unwrap(), [None, Some("wrong".into()), Some("right".into())]);
-    assert_eq!(built.borrow().as_ref().and_then(|(_, path, _)| path.clone()), Some(PathBuf::from("mailbox.mailcraft")));
+    assert_eq!(built.borrow().as_ref().and_then(|(_, path, _)| path.clone()), Some(PathBuf::from("mailbox.thoxmail")));
 }
 
 #[test]
@@ -1433,11 +1433,11 @@ fn going_on_without_the_key_keeps_the_empty_mailbox_nowhere() {
 #[test]
 fn an_alias_of_the_mailbox_opened_at_startup_skips_read_ahead_and_claim() {
     let tmp = Temp::new("startup-mailbox-alias");
-    let file = tmp.0.join("mailbox.mailcraft");
-    mailcraft_engine::store::save(&file, &mailbox(4)).unwrap();
+    let file = tmp.0.join("mailbox.thoxmail");
+    thoxmail_engine::store::save(&file, &mailbox(4)).unwrap();
     #[cfg(unix)]
     let alias = {
-        let alias = tmp.0.join("recent.mailcraft");
+        let alias = tmp.0.join("recent.thoxmail");
         std::os::unix::fs::symlink(&file, &alias).unwrap();
         alias
     };

@@ -36,7 +36,7 @@ jobs:
   cla:
     # A comment starts it only when it may be the signing sentence (`contains` ignores case), so
     # ordinary review comments don't each take a runner.
-    if: github.event_name == 'pull_request_target' || github.event_name == 'merge_group' || (github.event.issue.pull_request && contains(github.event.comment.body, 'MailCraft CLA'))
+    if: github.event_name == 'pull_request_target' || github.event_name == 'merge_group' || (github.event.issue.pull_request && contains(github.event.comment.body, 'ThoxMail CLA'))
     runs-on: ubuntu-24.04
     # Writes the signatures branch (contents), comments (issues, pull-requests), sets `cla` (statuses).
     permissions:
@@ -65,12 +65,12 @@ jobs:
           VERSION: "1.1"
           # The day after VERSION came in: an earlier review was of an older text.
           VERSION_SINCE: "2026-11-24"
-          SENTENCE: I have read the MailCraft CLA and I agree to it
+          SENTENCE: I have read the ThoxMail CLA and I agree to it
         run: |
           set -euo pipefail
           BRANCH=cla-signatures
           FILE=signatures.tsv
-          MARK='<!-- mailcraft-cla -->'
+          MARK='<!-- thoxmail-cla -->'
           signatures() { gh api "repos/$REPO/contents/$FILE?ref=$BRANCH" -q .content | base64 -d; }
 
           # A signing comment: the sentence alone, ignoring case, spaces, a final full stop,
@@ -97,7 +97,7 @@ jobs:
           fi
           # The sentence sent as a review (its text in base64: one line each, and never run).
           reviews=$(gh api --paginate "repos/$REPO/pulls/$PR/reviews" \
-            -q '.[] | select(.user.id != null and ((.body // "") | ascii_downcase | contains("mailcraft cla"))) | "\(.user.id) \(.user.login) \(.submitted_at[0:10]) \(.body | @base64)"')
+            -q '.[] | select(.user.id != null and ((.body // "") | ascii_downcase | contains("thoxmail cla"))) | "\(.user.id) \(.user.login) \(.submitted_at[0:10]) \(.body | @base64)"')
           while read -r id login day text; do
             if [ -z "$id" ] || [[ "$day" < "$VERSION_SINCE" ]]; then continue; fi
             if is_sentence "$(printf '%s' "$text" | base64 -d)"; then sign "$login" "$id" "$day"; fi
@@ -139,7 +139,7 @@ jobs:
 
           Still to sign:$missing
 
-          You keep the copyright in your work, and MailCraft stays MIT OR Apache-2.0. The CLA also lets UCS Care Group release MailCraft under other terms, such as a commercial edition, without asking each contributor again. Questions are welcome here."
+          You keep the copyright in your work, and ThoxMail stays MIT OR Apache-2.0. The CLA also lets UCS Care Group release ThoxMail under other terms, such as a commercial edition, without asking each contributor again. Questions are welcome here."
           else
             state=success; desc="Every author has signed the CLA"
             text="$MARK"$'\n'"Every author has signed the [CLA](https://github.com/$REPO/blob/main/CLA.md). Thank you."

@@ -264,7 +264,7 @@ fn dates_are_the_calendars() {
 
 #[test]
 fn a_branch_is_compared_with_where_it_left_the_base() {
-    let dir = std::env::temp_dir().join(format!("mailcraft-baseline-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("thoxmail-baseline-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let run = |args: &[&str]| {
         let who = ["-c", "user.name=test", "-c", "user.email=test@example.org", "-c", "commit.gpgsign=false"];

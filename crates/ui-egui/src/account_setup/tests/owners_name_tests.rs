@@ -23,7 +23,7 @@ fn sent_from(h: &mut Harness<'static, MailApp>) -> String {
     app.execute("mail.new", json!({"to": "maya@lumen.example", "subject": "Hello", "body": "Hi."})).unwrap();
     app.execute("compose.send", json!({"confirmed": true})).unwrap();
     let message = app.session.mailbox.messages.values().find(|m| m.subject == "Hello").unwrap();
-    let written = mailcraft_mime_model::write(message, &Default::default());
+    let written = thoxmail_mime_model::write(message, &Default::default());
     String::from_utf8_lossy(&written).lines().find(|line| line.starts_with("From:")).unwrap().to_string()
 }
 
@@ -89,7 +89,7 @@ fn the_name_may_be_left_empty() {
 #[test]
 fn googles_page_asks_no_name_until_an_app_password_is_chosen() {
     let mut a = app(false);
-    a.services.google_client_id = "mailcraft-example.apps.googleusercontent.com".into();
+    a.services.google_client_id = "thoxmail-example.apps.googleusercontent.com".into();
     a.services.google_client_secret = "synthetic-public-desktop-registration".into();
     sign_ins(&mut a, None);
     checks(&mut a, None);
@@ -127,7 +127,7 @@ fn the_password_and_the_name_are_in_view() {
                 let [password, name] = ["password", "name"].map(|key| h.ctx.read_response(field_id(("account", key))).unwrap().rect);
                 assert!(password.max.y < name.min.y && name.max.y < button.min.y, "{password:?} {name:?} {button:?} {theme}");
             }
-            if let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") {
+            if let Ok(dir) = std::env::var("THOXMAIL_SHOTS_DIR") {
                 h.render().unwrap().save(std::path::Path::new(&dir).join(format!("your-name-{shot}-{theme}.png"))).unwrap();
             }
             for _ in 0..2 {

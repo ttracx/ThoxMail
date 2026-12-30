@@ -82,21 +82,21 @@ pub(crate) fn invalidate_signature(app: &mut MailApp, name: Option<&str>) {
 fn export_name(app: &MailApp, id: &str, params: &Value) -> Option<String> {
     let s = &app.session;
     // The same names the commands give: made safe by `opening`, as every file named from mail is.
-    let clean = mailcraft_engine::opening::export_name;
+    let clean = thoxmail_engine::opening::export_name;
     Some(match id {
-        "file.saveAs" => format!("mailbox.{}", mailcraft_engine::io::MAILBOX_EXT),
-        "file.save" if s.path.is_none() && app.services.persist.is_none() => format!("mailbox.{}", mailcraft_engine::io::MAILBOX_EXT),
+        "file.saveAs" => format!("mailbox.{}", thoxmail_engine::io::MAILBOX_EXT),
+        "file.save" if s.path.is_none() && app.services.persist.is_none() => format!("mailbox.{}", thoxmail_engine::io::MAILBOX_EXT),
         // The message named (a Save As that waited for its download names it), else the selected,
         // by the name the command gives it.
         "file.exportMessage" => {
             let message = params.get("id").and_then(Value::as_u64).and_then(|id| s.mailbox.message(id)).or_else(|| s.reading_message());
-            message.map_or_else(|| clean("message", "eml"), mailcraft_engine::cmd::file::eml_name)
+            message.map_or_else(|| clean("message", "eml"), thoxmail_engine::cmd::file::eml_name)
         }
         "file.saveAsPdf" => {
             // Named as the command names it: params it refuses leave the selected messages' name.
-            let mut request = mailcraft_engine::cmd::file::print_request(s, params).unwrap_or_default();
+            let mut request = thoxmail_engine::cmd::file::print_request(s, params).unwrap_or_default();
             request.labels = crate::printing::labels();
-            mailcraft_engine::cmd::file::print_name(s, &request)
+            thoxmail_engine::cmd::file::print_name(s, &request)
         }
         "file.exportFolder" => clean(&s.mailbox.folder(s.view.folder).map(|f| f.name.clone()).unwrap_or_default(), "mbox"),
         "file.exportCalendar" => clean(
@@ -111,13 +111,13 @@ fn export_name(app: &MailApp, id: &str, params: &Value) -> Option<String> {
             let id = params.get("id").and_then(Value::as_u64).or(s.reading())?;
             // Only the file's own name, cleaned: a message can name its attachment anything. A
             // file inside an attached message (#3026) is saved under its own.
-            match mailcraft_engine::cmd::mail::attached::inner_param(params).ok()? {
+            match thoxmail_engine::cmd::mail::attached::inner_param(params).ok()? {
                 Some(inner) => s.attached_file_to_save(id, index, inner).ok()?.0,
                 None => s.attachment_save_name(id, index, s.mailbox.message(id)?.attachments.get(index)?),
             }
         }
         // A picture of the message, or the bytes the window holds of one (its name only from its bytes).
-        "mail.savePicture" => mailcraft_engine::cmd::mail::save_picture::suggested_name(s, params)?,
+        "mail.savePicture" => thoxmail_engine::cmd::mail::save_picture::suggested_name(s, params)?,
         // A file of a message-file window's message (#3112).
         "ui.saveWindowAttachment" => {
             let (_, message, index) = crate::windows::file_attachment(app, params).ok()?;
@@ -237,7 +237,7 @@ fn download_all(app: &mut MailApp, command: &str, params: Value) -> Result<Value
     }
     let said = tln!(n, "Downloaded {n} attachment", "Downloaded {n} attachments");
     let cut = r.get("partsCut").and_then(Value::as_bool).unwrap_or(false);
-    app.status(if cut { format!("{said} {}", tl!("The message has more parts than MailCraft reads: some files may be missing.")) } else { said });
+    app.status(if cut { format!("{said} {}", tl!("The message has more parts than ThoxMail reads: some files may be missing.")) } else { said });
     Ok(json!({"saved": n, "downloaded": true}))
 }
 
@@ -361,7 +361,7 @@ pub(crate) fn poll(app: &mut MailApp) -> Option<Result<Value, String>> {
                 // What was read of a message past the reader's limits is not all of its files (#3139).
                 let cut = v.get("partsCut").and_then(Value::as_bool).unwrap_or(false);
                 app.status(if cut {
-                    format!("{said} {}", tl!("The message has more parts than MailCraft reads: some files may be missing."))
+                    format!("{said} {}", tl!("The message has more parts than ThoxMail reads: some files may be missing."))
                 } else {
                     said
                 });
@@ -448,7 +448,7 @@ pub const MOST_IMPORTED_IN_A_PAGE: u64 = 256 << 20;
 /// before any of it is.
 pub fn unread_import(size: u64) -> Option<crate::Unread> {
     let mb = (MOST_IMPORTED_IN_A_PAGE >> 20).to_string();
-    let why = tl!("the browser imports files of up to {mb} MB; MailCraft on a computer imports larger ones");
+    let why = tl!("the browser imports files of up to {mb} MB; ThoxMail on a computer imports larger ones");
     (size > MOST_IMPORTED_IN_A_PAGE).then(|| crate::Unread::Failed(crate::i18n::fmt(why, &[("mb", &mb)])))
 }
 
@@ -478,7 +478,7 @@ pub(crate) fn left_out(v: &Value) -> Option<String> {
 pub(crate) fn too_large(n: u64) -> String {
     crate::i18n::fmt(
         &tln!(n, "{n} message is left out: it is larger than {mb} MB.", "{n} messages are left out: each is larger than {mb} MB."),
-        &[("mb", &(mailcraft_engine::io::MAX_FILE >> 20).to_string())],
+        &[("mb", &(thoxmail_engine::io::MAX_FILE >> 20).to_string())],
     )
 }
 
@@ -505,8 +505,8 @@ pub(crate) fn unchecked(v: &Value) -> Option<String> {
 pub const MOST_ATTACHED: usize = 100;
 
 /// The most bytes one file to attach may have: a larger one is never read
-/// ([`mailcraft_engine::cmd::compose::MAX_ATTACHMENT`], which refuses it after reading).
-pub const MOST_ATTACHMENT_BYTES: u64 = mailcraft_engine::cmd::compose::MAX_ATTACHMENT as u64;
+/// ([`thoxmail_engine::cmd::compose::MAX_ATTACHMENT`], which refuses it after reading).
+pub const MOST_ATTACHMENT_BYTES: u64 = thoxmail_engine::cmd::compose::MAX_ATTACHMENT as u64;
 
 /// The most bytes read for one pick together: on the desktop that much memory, in the browser
 /// more than a page can hold at all, and the message being written would go down with it.
@@ -643,7 +643,7 @@ fn attached_said(app: &mut MailApp, batch: Batch) -> Result<Value, String> {
 /// one. A picture let go over a message in HTML (`let_go`) goes into its text, at the caret, as
 /// Insert › Pictures puts it: the system says nothing of where it was let go.
 fn purpose_of(app: &MailApp, name: &str, writing: Option<u64>, let_go: bool) -> &'static str {
-    use mailcraft_engine::io::Format;
+    use thoxmail_engine::io::Format;
     match (Format::from_extension(name), writing) {
         (Some(Format::Mailbox), _) => "mailbox",
         (_, None) => "import",
@@ -661,7 +661,7 @@ fn is_picture_name(name: &str) -> bool {
 /// Whether the message being written `compose` takes pictures in its text: it is in HTML, and no
 /// signature is open (the editing commands are the signature's then).
 fn takes_pictures(app: &MailApp, compose: u64) -> bool {
-    app.session.signature_edit.is_none() && app.session.composing_by_id(compose).is_some_and(|c| c.format == mailcraft_engine::BodyFormat::Html)
+    app.session.signature_edit.is_none() && app.session.composing_by_id(compose).is_some_and(|c| c.format == thoxmail_engine::BodyFormat::Html)
 }
 
 /// `params` for a command on the message being written `asking` (none: the current one).
@@ -800,7 +800,7 @@ fn landed(app: &mut MailApp, path: &str, writing: Option<u64>, let_go: bool) {
 
 /// Whether `path` names a file of mail (.eml or .mbox), by its extension.
 fn is_mail_file(path: &str) -> bool {
-    use mailcraft_engine::io::Format;
+    use thoxmail_engine::io::Format;
     matches!(Format::from_extension(path), Some(Format::Eml | Format::Mbox))
 }
 
@@ -820,7 +820,7 @@ const MOST_WAITING: usize = 32;
 
 /// [`MailApp::open_from_system`].
 pub(crate) fn from_system(app: &mut MailApp, what: &str) {
-    use mailcraft_engine::io::Format;
+    use thoxmail_engine::io::Format;
     if is_mailto_link(what) {
         return dropped_path(app, what);
     }
@@ -847,8 +847,8 @@ pub(crate) fn from_system(app: &mut MailApp, what: &str) {
 
 /// Save As in the window of a message file ([`crate::opened_message`]): the file's own bytes,
 /// where the owner says (a download in the browser).
-pub(crate) fn save_opened(app: &mut MailApp, window: u64, m: &mailcraft_model::Message, bytes: &[u8]) {
-    let name = mailcraft_engine::cmd::file::eml_name(m);
+pub(crate) fn save_opened(app: &mut MailApp, window: u64, m: &thoxmail_model::Message, bytes: &[u8]) {
+    let name = thoxmail_engine::cmd::file::eml_name(m);
     if let Some(save) = &app.services.download {
         match save(&name, bytes) {
             Ok(()) => app.status(crate::i18n::fmt(tl!("Downloaded {name}"), &[("name", &name)])),
@@ -880,7 +880,7 @@ pub fn is_calendar_link(text: &str) -> bool {
 /// only its host is said (the rest may be a secret). A dialog that is open stays: the link is
 /// left alone, and the status bar says so.
 fn subscribe_from_link(app: &mut MailApp, link: &str) {
-    let host = match mailcraft_model::subscription::check_address(link) {
+    let host = match thoxmail_model::subscription::check_address(link) {
         Ok(checked) => checked.host,
         Err(problem) => return app.status(problem.message()),
     };
@@ -893,7 +893,7 @@ fn subscribe_from_link(app: &mut MailApp, link: &str) {
     app.status(crate::i18n::fmt(tl!("A link to the calendar at {host}: nothing is read until you press Subscribe"), &[("host", &host)]));
 }
 
-/// The next calendar or contact file the system asked MailCraft to open, asked about once
+/// The next calendar or contact file the system asked ThoxMail to open, asked about once
 /// nothing else is: Import runs `file.import` with it, Cancel leaves it. The question is the
 /// window's, so only the owner answers it (an agent can't name a file to import).
 pub(crate) fn ask_next(app: &mut MailApp) {
@@ -908,14 +908,14 @@ pub(crate) fn ask_next(app: &mut MailApp) {
 /// The name of the folder mail imported now goes to (#1401): the folder in view, or, for a
 /// folder of an account a server keeps, this computer's Imported folder.
 fn import_target(app: &MailApp) -> String {
-    use mailcraft_engine::io::{Lands, lands_in, mail_aimed_at};
+    use thoxmail_engine::io::{Lands, lands_in, mail_aimed_at};
     let mb = &app.session.mailbox;
     // Where `file.import` with no folder named puts mail: the folder in view, never an Outbox
     // (its account's Drafts or Inbox), and this computer's Drafts or Imported for a server's.
     let landed = mail_aimed_at(mb, app.session.view.folder, None, true).ok().map(|aimed| lands_in(mb, aimed));
     match landed {
-        Some(Lands::Folder(f)) => mb.folder(f).map_or_else(|| mailcraft_model::IMPORTED.to_string(), |f| crate::nav::folder_name(f).to_string()),
-        _ => mailcraft_model::IMPORTED.to_string(),
+        Some(Lands::Folder(f)) => mb.folder(f).map_or_else(|| thoxmail_model::IMPORTED.to_string(), |f| crate::nav::folder_name(f).to_string()),
+        _ => thoxmail_model::IMPORTED.to_string(),
     }
 }
 
@@ -928,7 +928,7 @@ const MOST_COUNTED: u64 = 8 << 20;
 #[cfg(not(target_arch = "wasm32"))]
 fn messages_in_file(path: &str) -> Option<usize> {
     use std::io::Read as _;
-    let file = mailcraft_engine::io::regular_file(std::path::Path::new(path)).ok()?;
+    let file = thoxmail_engine::io::regular_file(std::path::Path::new(path)).ok()?;
     if file.metadata().ok()?.len() > MOST_COUNTED {
         return None;
     }
@@ -937,7 +937,7 @@ fn messages_in_file(path: &str) -> Option<usize> {
     if u64::try_from(bytes.len()).map_or(true, |n| n > MOST_COUNTED) {
         return None;
     }
-    mailcraft_engine::io::count_messages(path, &bytes)
+    thoxmail_engine::io::count_messages(path, &bytes)
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -948,7 +948,7 @@ fn messages_in_file(_path: &str) -> Option<usize> {
 /// What the owner is asked before a file from outside is imported: mail (#1401), a calendar or
 /// contacts.
 pub(crate) fn import_question(app: &MailApp, path: &str) -> crate::dialogs::Question {
-    use mailcraft_engine::io::Format;
+    use thoxmail_engine::io::Format;
     let name = file_name(path);
     if is_mail_file(path) {
         let folder = import_target(app);

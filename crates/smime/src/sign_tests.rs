@@ -10,10 +10,10 @@ use cms::content_info::ContentInfo;
 use cms::signed_data::SignedData;
 use const_oid::ObjectIdentifier;
 use der::{Decode, Encode};
-use mailcraft_model::digital_signature::{Coverage, Verdict, Why};
 use p256::ecdsa::signature::hazmat::PrehashSigner;
 use proptest::prelude::*;
 use rsa::pkcs1::EncodeRsaPublicKey;
+use thoxmail_model::digital_signature::{Coverage, Verdict, Why};
 
 use crate::{Anchors, Context, DigestAlgorithm, MAX_CHAIN, MAX_SIGNED_BYTES, SignError, SignRequest, SignatureScheme, Signed, check, sign};
 

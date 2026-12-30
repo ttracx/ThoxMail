@@ -5,8 +5,8 @@
 //! without the cleaning going up to the server as a rename, and a folder named with characters
 //! that show nothing is still one.
 
-use mailcraft_model::Message;
 use serde_json::json;
+use thoxmail_model::Message;
 
 use super::*;
 

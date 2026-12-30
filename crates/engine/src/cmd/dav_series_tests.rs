@@ -3,8 +3,8 @@
 //! A series on a calendar server changed from here (#209 D6): the whole of it, and a day of it
 //! skipped, written into the server's own document; what can't be yet is refused.
 
-use mailcraft_model::Id;
 use serde_json::json;
+use thoxmail_model::Id;
 
 use super::*;
 use crate::Session;
@@ -27,21 +27,21 @@ fn kept(tag: &str, doc: &str) -> (Session, Id, Id, std::path::PathBuf) {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let (mut s, id) = session();
-    s.path = Some(dir.join("mailbox.mailcraft"));
+    s.path = Some(dir.join("mailbox.thoxmail"));
     apply(&mut s, id, Some(listing()), vec![read(vec![change("s.ics", "\"1\"", doc)], true, true, "t1")]);
     let series = s.mailbox.events.values().find(|e| e.recurrence.is_some()).unwrap().id;
     (s, id, series, dir)
 }
 
-fn day(iso: &str) -> mailcraft_time::Date {
-    mailcraft_time::Date::parse_iso(iso).unwrap()
+fn day(iso: &str) -> thoxmail_time::Date {
+    thoxmail_time::Date::parse_iso(iso).unwrap()
 }
 
 /// What is put is taken, and read back as the server would have it: the series here is as it went.
-fn read_back(s: &mut Session, id: Id, body: &str) -> mailcraft_model::Event {
+fn read_back(s: &mut Session, id: Id, body: &str) -> thoxmail_model::Event {
     let server = server_of(s, id);
-    let updated = vec![mailcraft_model::DavUpdated { href: format!("{COLLECTION}s.ics"), outcome: mailcraft_model::DavPutOver::Done }];
-    let download = mailcraft_model::DavDownload { account: id, email: "ada@example.org".into(), server, updated, ..Default::default() };
+    let updated = vec![thoxmail_model::DavUpdated { href: format!("{COLLECTION}s.ics"), outcome: thoxmail_model::DavPutOver::Done }];
+    let download = thoxmail_model::DavDownload { account: id, email: "ada@example.org".into(), server, updated, ..Default::default() };
     s.run("sync.applyDav", &json!({"result": download})).unwrap();
     apply(s, id, None, vec![read(vec![change("s.ics", "\"2\"", body)], false, true, "t2")]);
     assert!(updates(s, id).is_empty(), "nothing more to send");
@@ -220,8 +220,8 @@ fn a_day_deleted_while_the_last_change_was_on_its_way_goes_up_after_it() {
     // Another day, while the first went: the server takes the first, and the second waits over it.
     s.run("calendar.delete", &json!({"id": series, "occurrence": "2026-11-30"})).unwrap();
     let server = server_of(&s, id);
-    let updated = vec![mailcraft_model::DavUpdated { href: format!("{COLLECTION}s.ics"), outcome: mailcraft_model::DavPutOver::Done }];
-    let download = mailcraft_model::DavDownload { account: id, email: "ada@example.org".into(), server, updated, ..Default::default() };
+    let updated = vec![thoxmail_model::DavUpdated { href: format!("{COLLECTION}s.ics"), outcome: thoxmail_model::DavPutOver::Done }];
+    let download = thoxmail_model::DavDownload { account: id, email: "ada@example.org".into(), server, updated, ..Default::default() };
     s.run("sync.applyDav", &json!({"result": download})).unwrap();
     apply(&mut s, id, None, vec![read(vec![change("s.ics", "\"2\"", &sent[0].body)], false, true, "t2")]);
     assert_eq!(s.mailbox.event(series).unwrap().exceptions, [day("2026-11-09"), day("2026-11-16"), day("2026-11-30")]);
@@ -230,8 +230,8 @@ fn a_day_deleted_while_the_last_change_was_on_its_way_goes_up_after_it() {
     assert_eq!(up[0].etag, "\"2\"");
     let back = {
         let server = server_of(&s, id);
-        let updated = vec![mailcraft_model::DavUpdated { href: format!("{COLLECTION}s.ics"), outcome: mailcraft_model::DavPutOver::Done }];
-        let download = mailcraft_model::DavDownload { account: id, email: "ada@example.org".into(), server, updated, ..Default::default() };
+        let updated = vec![thoxmail_model::DavUpdated { href: format!("{COLLECTION}s.ics"), outcome: thoxmail_model::DavPutOver::Done }];
+        let download = thoxmail_model::DavDownload { account: id, email: "ada@example.org".into(), server, updated, ..Default::default() };
         s.run("sync.applyDav", &json!({"result": download})).unwrap();
         apply(&mut s, id, None, vec![read(vec![change("s.ics", "\"3\"", &up[0].body)], false, true, "t3")]);
         s.mailbox.event(series).unwrap().exceptions.clone()
@@ -253,8 +253,8 @@ fn what_waits_for_a_series_never_goes_to_another_one_at_its_address() {
         v.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
         s.run(cmd, &v).unwrap();
         let server = server_of(&s, id);
-        let updated = vec![mailcraft_model::DavUpdated { href: format!("{COLLECTION}s.ics"), outcome: mailcraft_model::DavPutOver::Done }];
-        let download = mailcraft_model::DavDownload { account: id, email: "ada@example.org".into(), server, updated, ..Default::default() };
+        let updated = vec![thoxmail_model::DavUpdated { href: format!("{COLLECTION}s.ics"), outcome: thoxmail_model::DavPutOver::Done }];
+        let download = thoxmail_model::DavDownload { account: id, email: "ada@example.org".into(), server, updated, ..Default::default() };
         s.run("sync.applyDav", &json!({"result": download})).unwrap();
         let other = sent[0].body.replace("UID:s\r\n", "UID:another\r\n");
         assert_ne!(other, sent[0].body);
@@ -285,7 +285,7 @@ fn a_series_by_a_rule_held_only_in_part_is_left_to_the_server() {
             ("calendar.delete", json!({"id": series})),
         ] {
             let said = s.run(cmd, &v).unwrap_err().to_string();
-            assert!(said.contains("holds more than MailCraft shows"), "{rule} {cmd}: {said}");
+            assert!(said.contains("holds more than ThoxMail shows"), "{rule} {cmd}: {said}");
             assert!(s.mailbox.event_changes.is_empty() && *s.mailbox.event(series).unwrap() == before, "{rule} {cmd}");
         }
         let _ = std::fs::remove_dir_all(dir);
@@ -334,7 +334,7 @@ fn a_series_with_days_or_rules_not_shown_is_left_to_the_server() {
     }
 }
 
-/// A skipped day is named as the document names its start, whatever MailCraft would write; what is
+/// A skipped day is named as the document names its start, whatever ThoxMail would write; what is
 /// skipped already stays as it is written.
 #[test]
 fn a_skipped_day_takes_the_form_of_the_documents_start_and_the_others_stay() {
@@ -426,8 +426,8 @@ fn a_day_deleted_whose_answer_is_lost_is_settled_by_the_read_and_can_be_undone()
         s.run("calendar.delete", &json!({"id": series, "occurrence": "2026-11-23"})).unwrap();
         let sent = updates(&mut s, id).remove(0).body;
         let server = server_of(&s, id);
-        let updated = vec![mailcraft_model::DavUpdated { href: format!("{COLLECTION}s.ics"), outcome: mailcraft_model::DavPutOver::NotNow }];
-        let lost = mailcraft_model::DavDownload { account: id, email: "ada@example.org".into(), server, updated, ..Default::default() };
+        let updated = vec![thoxmail_model::DavUpdated { href: format!("{COLLECTION}s.ics"), outcome: thoxmail_model::DavPutOver::NotNow }];
+        let lost = thoxmail_model::DavDownload { account: id, email: "ada@example.org".into(), server, updated, ..Default::default() };
         s.run("sync.applyDav", &json!({"result": lost})).unwrap();
         if undone {
             assert!(s.undo());
@@ -517,9 +517,9 @@ fn a_series_moved_in_the_window_keeps_its_skipped_days_skipped() {
 fn a_series_moved_past_midnight_here_skips_the_same_days_there() {
     let (mut s, id, series, dir) = kept("past-midnight", &weekly());
     s.clock.offset = None;
-    s.clock.zone = Some(mailcraft_time::Zone::named("Europe/Berlin").unwrap());
+    s.clock.zone = Some(thoxmail_time::Zone::named("Europe/Berlin").unwrap());
     s.settle_zone();
-    s.clock.zone = Some(mailcraft_time::Zone::named("Asia/Tokyo").unwrap());
+    s.clock.zone = Some(thoxmail_time::Zone::named("Asia/Tokyo").unwrap());
     assert!(s.settle_zone());
     let before = s.mailbox.event(series).unwrap().clone();
     assert_eq!((before.start.iso().get(..16), before.exceptions.as_slice()), (Some("2026-11-02T17:00"), [day("2026-11-09")].as_slice()));
@@ -538,9 +538,9 @@ fn a_daily_series_moved_within_its_day_here_skips_the_same_day() {
     for rule in ["RRULE:FREQ=DAILY", "RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR,SA,SU"] {
         let (mut s, _, series, dir) = kept("daily-elsewhere", &weekly().replace(RULE, rule));
         s.clock.offset = None;
-        s.clock.zone = Some(mailcraft_time::Zone::named("Europe/Berlin").unwrap());
+        s.clock.zone = Some(thoxmail_time::Zone::named("Europe/Berlin").unwrap());
         s.settle_zone();
-        s.clock.zone = Some(mailcraft_time::Zone::named("Asia/Tokyo").unwrap());
+        s.clock.zone = Some(thoxmail_time::Zone::named("Asia/Tokyo").unwrap());
         assert!(s.settle_zone());
         for start in starts {
             s.run("calendar.move", &json!({"id": series, "start": start})).unwrap();
@@ -572,7 +572,7 @@ fn a_series_moved_by_weeks_past_midnight_here_skips_the_same_day_there() {
     for rule in ["RRULE:FREQ=WEEKLY", "RRULE:FREQ=WEEKLY;BYDAY=MO", "RRULE:FREQ=WEEKLY;BYDAY=MO,WE"] {
         let (mut s, _, series, dir) = kept("weeks-elsewhere", &weekly().replace(RULE, rule));
         s.clock.offset = None;
-        s.clock.zone = Some(mailcraft_time::Zone::named("Asia/Tokyo").unwrap());
+        s.clock.zone = Some(thoxmail_time::Zone::named("Asia/Tokyo").unwrap());
         assert!(s.settle_zone());
         s.run("calendar.delete", &json!({"id": series, "occurrence": "2026-11-30"})).unwrap();
         for (start, skipped) in [("2026-11-17T02:00", ["2026-11-10", "2026-12-01"]), ("2026-11-02T17:00", ["2026-11-09", "2026-11-30"])] {
@@ -604,7 +604,7 @@ fn a_series_on_named_weekdays_moved_past_midnight_here_skips_the_same_occurrence
         let doc = weekly().replace(RULE, &format!("RRULE:FREQ=WEEKLY;BYDAY={rule}")).replace("EXDATE;TZID=Europe/Berlin:20261109T090000\r\n", "");
         let (mut s, _, series, dir) = kept("named-elsewhere", &doc);
         s.clock.offset = None;
-        s.clock.zone = Some(mailcraft_time::Zone::named("Asia/Tokyo").unwrap());
+        s.clock.zone = Some(thoxmail_time::Zone::named("Asia/Tokyo").unwrap());
         assert!(s.settle_zone());
         s.run("calendar.move", &json!({"id": series, "start": starts[0]})).unwrap();
         for day in skipped {
@@ -806,7 +806,7 @@ fn a_day_deleted_that_another_program_changed_is_told() {
 /// for its ETag goes to neither.
 #[test]
 fn what_waits_never_goes_by_a_uid_that_isnt_kept_whole() {
-    let long = "u".repeat(mailcraft_model::remote::MAX_KEY);
+    let long = "u".repeat(thoxmail_model::remote::MAX_KEY);
     let pairs = [("ab", "a\u{200b}b"), ("a\u{200b}b", "ab"), ("a\u{200b}b", "a\u{200c}b")].map(|(a, b)| (a.to_string(), b.to_string()));
     for (n, (ours, theirs)) in pairs.into_iter().chain([(format!("{long}1"), format!("{long}2"))]).enumerate() {
         for cmd in ["calendar.edit", "calendar.delete"] {

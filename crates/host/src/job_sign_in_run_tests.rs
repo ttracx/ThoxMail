@@ -2,22 +2,22 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! A calendar or To Do job whose renewed sign-in is somebody else's sends nothing and reads
 //! nothing: the run stops before its first request, and its answer is refused whole. Played
-//! against the stand-in for Microsoft Graph (`mailcraft_net::graph::standin`), with renewals that
+//! against the stand-in for Microsoft Graph (`thoxmail_net::graph::standin`), with renewals that
 //! ask nobody. Nothing here leaves this machine; every address is invented.
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::sync::mpsc::channel;
 
-use mailcraft_engine::Session;
-use mailcraft_engine::sync_driver::{Busy, CalendarFacts, CalendarPlan};
-use mailcraft_model::remote::{EventChangeKind, EventFields, EventOp, EventsUpload};
-use mailcraft_model::remote_tasks::{TaskOp, TaskOpKind, TasksUpload};
-use mailcraft_model::sync::{GraphMailRequest, SendUp, Tokens};
-use mailcraft_model::{Account, AccountKind, Address, Id, OAuth, OpenedCalendar, TaskPatch};
-use mailcraft_net::NetError;
-use mailcraft_net::graph::standin::{StandIn, TOKEN};
-use mailcraft_net::oauth::GraphTokens;
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_engine::sync_driver::{Busy, CalendarFacts, CalendarPlan};
+use thoxmail_model::remote::{EventChangeKind, EventFields, EventOp, EventsUpload};
+use thoxmail_model::remote_tasks::{TaskOp, TaskOpKind, TasksUpload};
+use thoxmail_model::sync::{GraphMailRequest, SendUp, Tokens};
+use thoxmail_model::{Account, AccountKind, Address, Id, OAuth, OpenedCalendar, TaskPatch};
+use thoxmail_net::NetError;
+use thoxmail_net::graph::standin::{StandIn, TOKEN};
+use thoxmail_net::oauth::GraphTokens;
 
 use crate::calendar_job::{CalendarAuth, CalendarJobs, CalendarPolled, calendar_request};
 use crate::graph::{GraphRequest, GraphResult, graph_in_with, graph_sending_with};
@@ -31,7 +31,7 @@ const STRANGER: &str = "mallory@example.net";
 /// A renewal that names `who` as the one who signed in, with a token the stand-in takes.
 fn signed_in_as(who: &str) -> Result<GraphTokens, NetError> {
     let tokens =
-        Tokens { access: TOKEN.into(), refresh: "ref-2".into(), expires_at: mailcraft_time::now() + 3_600, email: who.into(), ..Default::default() };
+        Tokens { access: TOKEN.into(), refresh: "ref-2".into(), expires_at: thoxmail_time::now() + 3_600, email: who.into(), ..Default::default() };
     Ok(GraphTokens { tokens, extras_missing: false, covers_favorites: false })
 }
 
@@ -56,7 +56,7 @@ fn tasks_job() -> TasksJob {
         account,
         oauth: OAuth::default(),
         refresh: "r".into(),
-        zone: mailcraft_time::Zone::UTC,
+        zone: thoxmail_time::Zone::UTC,
         cancel: Default::default(),
     }
 }
@@ -88,7 +88,7 @@ fn a_to_do_job_with_the_accounts_own_sign_in_goes_as_before() {
 // --- The calendar --------------------------------------------------------------------------
 
 fn session() -> (Session, Id) {
-    let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0);
+    let mut s = Session::at(thoxmail_model::Mailbox::with_local_account("", ""), NOW, 0);
     let added = s.run("account.add", &json!({"email": OWNER, "kind": "microsoft"})).unwrap();
     (s, added["id"].as_u64().unwrap())
 }
@@ -206,9 +206,8 @@ fn the_token_for_other_peoples_calendars_is_checked_too() {
     let mut request = calendar_request(&s, &plan, auth()).unwrap();
     request.account.opened_calendars =
         vec![OpenedCalendar { address: "lee@example.org".into(), name: "Lee".into(), ticked: true, ..Default::default() }];
-    let result = graph_in_with(request, "UTC", &|_, _| signed_in_as(STRANGER), &|_, _, _| {
-        Err(mailcraft_net::NetError::ConsentNeeded("no groups here".into()))
-    });
+    let result =
+        graph_in_with(request, "UTC", &|_, _| signed_in_as(STRANGER), &|_, _, _| Err(thoxmail_net::NetError::ConsentNeeded("no groups here".into())));
     nothing_done(&server, &result);
     assert_eq!(result.tokens.as_ref().map(|t| t.email.as_str()), Some(STRANGER));
 }
@@ -220,7 +219,7 @@ fn the_token_for_other_peoples_calendars_is_checked_too() {
 fn mail_run(
     account: Account,
     signer: Account,
-    outbox: Vec<mailcraft_model::Message>,
+    outbox: Vec<thoxmail_model::Message>,
     mail: Option<GraphMailRequest>,
     who: &'static str,
 ) -> GraphResult {
@@ -250,8 +249,8 @@ fn ada() -> Account {
     Account { id: 4, kind: AccountKind::Microsoft, email: OWNER.into(), ..Default::default() }
 }
 
-fn hello() -> mailcraft_model::Message {
-    mailcraft_model::Message { id: 9, to: vec![Address::new("Bob", "bob@example.org")], subject: "Hello".into(), ..Default::default() }
+fn hello() -> thoxmail_model::Message {
+    thoxmail_model::Message { id: 9, to: vec![Address::new("Bob", "bob@example.org")], subject: "Hello".into(), ..Default::default() }
 }
 
 #[test]
@@ -332,7 +331,7 @@ fn a_calendar_or_to_do_job_renews_its_sign_in_only_before_its_first_request() {
         vec![OpenedCalendar { address: "lee@example.org".into(), name: "Lee".into(), ticked: true, ..Default::default() }];
     server.state().fail_next.push(("GET".into(), 401, "InvalidAuthenticationToken".into()));
     let result =
-        graph_in_with(request, "UTC", &|_, _| renewing(OWNER), &|_, _, _| Err(mailcraft_net::NetError::ConsentNeeded("no groups here".into())));
+        graph_in_with(request, "UTC", &|_, _| renewing(OWNER), &|_, _, _| Err(thoxmail_net::NetError::ConsentNeeded("no groups here".into())));
     assert!(result.uploaded.is_some(), "the meeting went up");
     // The shared mailbox's calendar, whose meeting takes the sign-in for sending from it.
     let shared = s.run("account.addSharedMailbox", &json!({"address": "support@example.org"})).unwrap()["id"].as_u64().unwrap();
@@ -419,7 +418,7 @@ fn a_mail_run_whose_renewal_part_way_is_refused_says_the_sign_in_was_refused() {
         if renewals.fetch_add(1, std::sync::atomic::Ordering::Relaxed) == 0 {
             signed_in_as(OWNER)
         } else {
-            Err(NetError::Proto(mailcraft_proto::ProtoError::Auth("invalid_grant".into())))
+            Err(NetError::Proto(thoxmail_proto::ProtoError::Auth("invalid_grant".into())))
         }
     };
     let request = GraphRequest {
@@ -462,7 +461,7 @@ fn a_mail_run_whose_renewed_token_is_turned_down_too_says_the_sign_in_was_refuse
         let _route = server.route();
         let renew = |_: &OAuth, _: &str, _: bool| {
             let mut got = signed_in_as(OWNER)?;
-            got.tokens.expires_at = mailcraft_time::now() + lives;
+            got.tokens.expires_at = thoxmail_time::now() + lives;
             Ok(got)
         };
         let request = GraphRequest {

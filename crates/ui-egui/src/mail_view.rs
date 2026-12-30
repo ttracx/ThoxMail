@@ -8,12 +8,12 @@
 use std::sync::Arc;
 
 use egui::{Align2, Color32, Rect, Sense, Stroke, Ui, pos2, vec2};
-use mailcraft_engine::cmd::sync_progress::RunState;
-use mailcraft_engine::list::Row;
-use mailcraft_engine::{Drawn, Filter, Pane, SortBy};
-use mailcraft_model::sync::SyncPhase;
-use mailcraft_model::{AccountKind, FlagStatus, FolderKind, Id, Importance, Message};
 use serde_json::json;
+use thoxmail_engine::cmd::sync_progress::RunState;
+use thoxmail_engine::list::Row;
+use thoxmail_engine::{Drawn, Filter, Pane, SortBy};
+use thoxmail_model::sync::SyncPhase;
+use thoxmail_model::{AccountKind, FlagStatus, FolderKind, Id, Importance, Message};
 
 use crate::theme::{Tokens, paint_clipped, regular, semibold};
 use crate::widgets::{OVERLAY_SCROLL_INSET, overlay_scroll_style, scroll_ink};
@@ -322,7 +322,7 @@ fn group_name(group: &str, category: bool) -> &str {
         group
     } else if group == "Pinned" {
         tl!("Pinned")
-    } else if group == mailcraft_engine::list::NO_CATEGORY {
+    } else if group == thoxmail_engine::list::NO_CATEGORY {
         tl!("No category")
     } else {
         tl!(group)
@@ -639,25 +639,23 @@ fn search_bar(app: &mut MailApp, ui: &mut Ui, found: usize) {
     let t = Tokens::get(ui.ctx());
     let mb = &app.session.mailbox;
     let folder = mb.folder(app.session.view.folder);
-    let unified = mailcraft_engine::unified::of(&app.session);
+    let unified = thoxmail_engine::unified::of(&app.session);
     let scope = match app.session.view.scope {
-        mailcraft_engine::Scope::Everywhere => tl!("All Mailboxes").to_string(),
+        thoxmail_engine::Scope::Everywhere => tl!("All Mailboxes").to_string(),
         // Every account's folder of a kind in view (#625): those folders, or those mailboxes.
-        mailcraft_engine::Scope::Mailbox if unified.is_some() => tl!("All Accounts").to_string(),
-        mailcraft_engine::Scope::Folder | mailcraft_engine::Scope::Subfolders if let Some(kind) = unified => {
-            crate::nav::unified_name(kind).to_string()
-        }
+        thoxmail_engine::Scope::Mailbox if unified.is_some() => tl!("All Accounts").to_string(),
+        thoxmail_engine::Scope::Folder | thoxmail_engine::Scope::Subfolders if let Some(kind) = unified => crate::nav::unified_name(kind).to_string(),
         // The account in view, by the name the folder pane gives it (#493).
-        mailcraft_engine::Scope::Mailbox => folder
+        thoxmail_engine::Scope::Mailbox => folder
             .and_then(|f| mb.account(f.account))
             .map(crate::nav::account_label)
             .filter(|n| !n.is_empty())
             .unwrap_or_else(|| tl!("Current Mailbox").to_string()),
-        mailcraft_engine::Scope::Subfolders => {
+        thoxmail_engine::Scope::Subfolders => {
             folder.map(|f| crate::i18n::fmt(tl!("{folder} and its subfolders"), &[("folder", &crate::nav::folder_label(mb, f))])).unwrap_or_default()
         }
         // (A shared mailbox's folder with the mailbox it is in, #70.)
-        mailcraft_engine::Scope::Folder => folder.map(|f| crate::nav::folder_label(mb, f)).unwrap_or_default(),
+        thoxmail_engine::Scope::Folder => folder.map(|f| crate::nav::folder_label(mb, f)).unwrap_or_default(),
     };
     let said = match found {
         0 => crate::i18n::fmt(tl!("No results in {scope}"), &[("scope", &scope)]),
@@ -725,7 +723,7 @@ fn list_notices(app: &mut MailApp, ui: &mut Ui) {
         }
     }
     // While the word index is being built, what it hasn't got yet is searched more slowly (R6.2).
-    if !app.session.view.search.trim().is_empty() && matches!(app.session.word_index(), mailcraft_engine::WordIndex::Building { .. }) {
+    if !app.session.view.search.trim().is_empty() && matches!(app.session.word_index(), thoxmail_engine::WordIndex::Building { .. }) {
         let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::hover());
         ui.painter().rect_filled(r, 0.0, t.panel);
         let text = tl!("Still indexing: some older mail is searched more slowly");
@@ -1040,7 +1038,7 @@ const PREVIEW_KEPT: f32 = 60.0;
 
 /// The Gmail labels a row shows (#1153): the first [`LIST_LABELS`] of those shown, and how many
 /// more there are.
-fn list_labels<'a>(s: &'a mailcraft_engine::Session, m: &'a Message) -> (Vec<&'a str>, usize) {
+fn list_labels<'a>(s: &'a thoxmail_engine::Session, m: &'a Message) -> (Vec<&'a str>, usize) {
     let folder = s.mailbox.folder(m.folder).map(|f| f.remote.as_str()).unwrap_or_default();
     let labels: Vec<&str> = m.shown_gmail_labels(folder).take(LIST_LABELS).collect();
     let more = if labels.is_empty() { 0 } else { m.shown_gmail_labels(folder).count().saturating_sub(labels.len()) };
@@ -1063,7 +1061,7 @@ fn plan_tags(p: &egui::Painter, labels: &[&str], more: usize, room: f32) -> TagP
         return TagPlan::default();
     }
     let mut tags: Vec<std::sync::Arc<egui::Galley>> =
-        labels.iter().map(|label| crate::widgets::label_tag_text(p, mailcraft_model::gmail::label_leaf(label), 10.0, LIST_LABEL_MAX)).collect();
+        labels.iter().map(|label| crate::widgets::label_tag_text(p, thoxmail_model::gmail::label_leaf(label), 10.0, LIST_LABEL_MAX)).collect();
     let plus = |n: usize| if n == 0 { 0.0 } else { p.layout_no_wrap(format!("+{n}"), regular(10.0), egui::Color32::WHITE).size().x + 4.0 };
     loop {
         let more_now = more.saturating_add(labels.len().saturating_sub(tags.len()));
@@ -1101,34 +1099,34 @@ fn paint_result_folder(p: &egui::Painter, end: egui::Pos2, label: &str, t: &Toke
 /// What a row says of its message's size (#273): only while the list is arranged by size, and
 /// only when the size is known ([`Message::list_size`]); never "900 bytes", but KB at the least,
 /// as the size of a picture is said.
-fn size_label(s: &mailcraft_engine::Session, m: &Message) -> Option<String> {
+fn size_label(s: &thoxmail_engine::Session, m: &Message) -> Option<String> {
     let bytes = (s.view.sort == SortBy::Size).then(|| m.list_size()).flatten()?;
-    Some(mailcraft_model::size_label_in(crate::i18n::current(), bytes.max(1024)))
+    Some(thoxmail_model::size_label_in(crate::i18n::current(), bytes.max(1024)))
 }
 
 /// Whether a row names the folder its message is in, under the time: in a search of more than
 /// one folder (its subfolders, its mailbox or every mailbox), as Outlook's rows do (#195, #493);
 /// in one folder the owner knows which it is.
-fn shows_folder(s: &mailcraft_engine::Session) -> bool {
-    s.view.scope != mailcraft_engine::Scope::Folder && !mailcraft_model::search::Query::parse(&s.view.search).is_empty()
+fn shows_folder(s: &thoxmail_engine::Session) -> bool {
+    s.view.scope != thoxmail_engine::Scope::Folder && !thoxmail_model::search::Query::parse(&s.view.search).is_empty()
 }
 
 /// Whether the list may hold mail of more than one account: every account's Inbox and the like
 /// (#625), or a search of every mailbox, with more than one account to search. Its rows then wear their accounts' colours (#893); elsewhere the
 /// owner knows whose mail it is, and the rows stay as they were.
-fn mixes_accounts(s: &mailcraft_engine::Session) -> bool {
+fn mixes_accounts(s: &thoxmail_engine::Session) -> bool {
     // (Or every account's folder of a kind, #625.)
-    if mailcraft_engine::unified::of(s).is_some() {
+    if thoxmail_engine::unified::of(s).is_some() {
         return true;
     }
-    s.view.scope == mailcraft_engine::Scope::Everywhere
+    s.view.scope == thoxmail_engine::Scope::Everywhere
         && s.mailbox.accounts.len() > 1
-        && !mailcraft_model::search::Query::parse(&s.view.search).is_empty()
+        && !thoxmail_model::search::Query::parse(&s.view.search).is_empty()
 }
 
 /// The colour of the stripe on `m`'s row (#893): its account's, in a list of more than one
 /// account's mail ([`mixes_accounts`]); `None` elsewhere, and for an account without one.
-fn account_stripe(s: &mailcraft_engine::Session, m: &Message) -> Option<mailcraft_model::Rgb> {
+fn account_stripe(s: &thoxmail_engine::Session, m: &Message) -> Option<thoxmail_model::Rgb> {
     mixes_accounts(s).then(|| s.mailbox.account(m.account).and_then(|a| a.color)).flatten()
 }
 
@@ -1172,7 +1170,7 @@ pub(crate) fn remembered_preview(ctx: &egui::Context, id: Id) -> Option<String> 
     kept.lines.get(&id).map(|(_, line)| line.to_string())
 }
 
-/// The first words of `m` for its row, as `make` makes them ([`mailcraft_engine::list::row_preview`],
+/// The first words of `m` for its row, as `make` makes them ([`thoxmail_engine::list::row_preview`],
 /// which reads a body kept on disk), remembered.
 fn preview(ui: &Ui, m: &Arc<Message>, max_chars: usize, make: impl FnOnce(&Message, usize) -> String) -> Arc<str> {
     let pass = ui.ctx().cumulative_pass_nr();
@@ -1222,7 +1220,7 @@ pub(crate) enum FollowUp {
 }
 
 impl FollowUp {
-    pub(crate) fn of(m: &mailcraft_model::Message, session: &mailcraft_engine::Session) -> FollowUp {
+    pub(crate) fn of(m: &thoxmail_model::Message, session: &thoxmail_engine::Session) -> FollowUp {
         match (m.flag, m.flag_due) {
             (FlagStatus::Flagged, Some(due)) if session.local(due).date < session.today() => FollowUp::Overdue,
             (FlagStatus::Flagged, _) => FollowUp::Flagged,
@@ -1234,7 +1232,7 @@ impl FollowUp {
 /// One message in the list: the sender in the larger size, the subject with the time at the end
 /// of its line, then the preview in the dimmer colour; marks at the right of the sender's line,
 /// category marks and the size of a conversation at the right of the preview's.
-/// What the list's `rows` draw selected ([`mailcraft_engine::Session::drawn`]), kept while they
+/// What the list's `rows` draw selected ([`thoxmail_engine::Session::drawn`]), kept while they
 /// and the selection stay as they are: in a large list, working it out goes through every row,
 /// which a frame can't afford (#503). The rows are held weakly: held, the session would copy
 /// all of them to put one row's unread count right after a read mark.
@@ -1307,7 +1305,7 @@ fn message_row(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, look: Look
 }
 
 impl MailApp {
-    /// How many messages (or conversations) `rows` list ([`mailcraft_engine::list::listed`], a walk
+    /// How many messages (or conversations) `rows` list ([`thoxmail_engine::list::listed`], a walk
     /// over every row), counted again only when the rows are others than those last counted: the
     /// status bar and the list's header ask at every frame.
     pub(crate) fn listed_in(&mut self, rows: &Arc<Vec<Row>>) -> usize {
@@ -1317,7 +1315,7 @@ impl MailApp {
         {
             return *n;
         }
-        let n = mailcraft_engine::list::listed(rows);
+        let n = thoxmail_engine::list::listed(rows);
         self.listed_count = Some((Arc::downgrade(rows), n));
         n
     }
@@ -1367,7 +1365,7 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
         app.decrypted_drawn = Some(app.epoch);
     }
     let words_of = opened.as_ref().unwrap_or(&m);
-    let said = (lines > 0).then(|| preview(ui, words_of, usize::from(lines) * 200, |m, n| mailcraft_engine::list::row_preview(&app.session, m, n)));
+    let said = (lines > 0).then(|| preview(ui, words_of, usize::from(lines) * 200, |m, n| thoxmail_engine::list::row_preview(&app.session, m, n)));
     // A message with nothing to preview (one not downloaded yet) has its two lines in the middle
     // of its row, not at the top with the preview's room left blank under them: that blank looked
     // like the gap between messages and put the next sender with this subject (#1657).
@@ -1688,18 +1686,18 @@ fn quick_shade(target: Rect, one: bool, icon_y: f32) -> Rect {
 /// Whether a row names who its message went to rather than who wrote it: sent, drafts and outbox;
 /// a message under its conversation only in a list of those, so a reply in Sent Items listed in
 /// the Inbox says who wrote it, and so does mail that came in, listed in Sent Items (#503).
-fn outgoing(s: &mailcraft_engine::Session, m: &Message, under: bool) -> bool {
-    let outgoing_folder = |folder| s.mailbox.folder(folder).is_some_and(mailcraft_engine::columns::is_outgoing);
+fn outgoing(s: &thoxmail_engine::Session, m: &Message, under: bool) -> bool {
+    let outgoing_folder = |folder| s.mailbox.folder(folder).is_some_and(thoxmail_engine::columns::is_outgoing);
     outgoing_folder(m.folder) && (!under || outgoing_folder(s.view.folder))
 }
 
 /// Who a row names (see [`outgoing`]), as names are shown (#454).
-fn who(s: &mailcraft_engine::Session, m: &Message, under: bool) -> String {
+fn who(s: &thoxmail_engine::Session, m: &Message, under: bool) -> String {
     if outgoing(s, m, under) {
-        let names = mailcraft_engine::columns::shown_names(&m.to);
+        let names = thoxmail_engine::columns::shown_names(&m.to);
         if names.is_empty() { tl!("(no recipients)").to_string() } else { names }
     } else {
-        m.from.shown_name(mailcraft_engine::columns::SHOWN_NAME)
+        m.from.shown_name(thoxmail_engine::columns::SHOWN_NAME)
     }
 }
 
@@ -1780,13 +1778,13 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     // In a single line the time is on the mark's line, and ends clear of it.
     let sender_line_end = if one && m.flag != FlagStatus::None { time_end.min(flag_mark.min.x - 2.0) } else { time_end };
     let mut x = sender_line_end;
-    let mut date = crate::dates::list_date(&app.session, m.account, mailcraft_engine::list::when(&m));
+    let mut date = crate::dates::list_date(&app.session, m.account, thoxmail_engine::list::when(&m));
     // Whole date and time (#2868): where a row has a line below the date for it, the time goes
     // there, right under the date. Not in a single line, nor with no preview line in a row whose
     // date is on the subject's line.
     let mut time_text = None;
     if !one && (compact || preview_lines > 0) {
-        (date, time_text) = crate::dates::list_date_split(&app.session, m.account, mailcraft_engine::list::when(&m));
+        (date, time_text) = crate::dates::list_date_split(&app.session, m.account, thoxmail_engine::list::when(&m));
     }
     // With View › Highlight Unread Messages an unread message's subject and time are in the
     // accent's text colour too, not only its sender (#2817).
@@ -1840,7 +1838,7 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         let date_w = p.layout_no_wrap(date.clone(), date_font.clone(), date_color).size().x;
         if sender_line_end - date_w - 10.0 - marks_w - 4.0 < left + ONE_LINE_SENDER_MIN {
             // (A day of the past week with its time can be the longer of the two.)
-            let short = crate::dates::mail_label(&app.session, m.account, mailcraft_engine::list::when(&m));
+            let short = crate::dates::mail_label(&app.session, m.account, thoxmail_engine::list::when(&m));
             if p.layout_no_wrap(short.clone(), date_font.clone(), date_color).size().x < date_w {
                 date = short;
             }
@@ -1913,7 +1911,7 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     let (labels, labels_more) = list_labels(&app.session, &m);
     let elsewhere = row.under.is_some() && m.folder != app.session.view.folder;
     // In every account's Inbox (#625), the account it is in, where a search names the folder.
-    let unified = mailcraft_engine::unified::of(&app.session).is_some();
+    let unified = thoxmail_engine::unified::of(&app.session).is_some();
     let shown_folder = (shows_folder(&app.session) || elsewhere || unified).then(|| app.session.mailbox.folder(m.folder)).flatten();
     let tail_after = shown_folder.map_or(0.0, |_| FOLDER_W + 6.0)
         + m.categories.len().min(4) as f32 * 13.0
@@ -2047,7 +2045,7 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     // Not "(no subject)": that is the window's own words, not the message's.
     let found = |field| crate::search_marks::Found::in_view(app, ui.ctx(), field);
     let subject_marks =
-        found(mailcraft_model::words::SUBJECT).filter(|_| !m.subject.trim().is_empty()).map(|f| f.in_text(subject)).unwrap_or_default();
+        found(thoxmail_model::words::SUBJECT).filter(|_| !m.subject.trim().is_empty()).map(|f| f.in_text(subject)).unwrap_or_default();
     crate::theme::paint_clipped_marked(
         p,
         pos2(subject_x, line2),
@@ -2069,7 +2067,7 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
             egui::text::TextFormat { font_id: regular(LIST_TEXT), color: t.text_dim, line_height: Some(PREVIEW_PITCH), ..Default::default() };
         let mut job = egui::text::LayoutJob::default();
         job.append(said, 0.0, format);
-        if let Some(found) = found(mailcraft_model::words::BODY) {
+        if let Some(found) = found(thoxmail_model::words::BODY) {
             crate::search_marks::tint(&mut job, &found.in_text(said), t.find_highlight);
         }
         job.wrap = egui::text::TextWrapping {
@@ -2107,7 +2105,7 @@ fn clicks(app: &mut MailApp, ui: &Ui, resp: &egui::Response, row: &Row, m: &Mess
         return;
     }
     let (read, flagged, pinned) = (m.read, m.flag == FlagStatus::Flagged, m.pinned);
-    let sent = app.session.mailbox.folder(m.folder).is_some_and(|f| f.kind == mailcraft_model::FolderKind::Sent);
+    let sent = app.session.mailbox.folder(m.folder).is_some_and(|f| f.kind == thoxmail_model::FolderKind::Sent);
     resp.context_menu(|ui| {
         ui.set_min_width(200.0);
         use crate::widgets::mi;
@@ -2249,8 +2247,8 @@ mod wheel_scroll_tests;
 #[cfg(test)]
 mod tests {
     use egui_kittest::kittest::Queryable as _;
-    use mailcraft_engine::Session;
-    use mailcraft_model::Body;
+    use thoxmail_engine::Session;
+    use thoxmail_model::Body;
 
     use super::*;
     use crate::Services;
@@ -2260,13 +2258,13 @@ mod tests {
 
     /// A row's line of a message whose body is in memory.
     fn list_preview(m: &Message, n: usize) -> String {
-        mailcraft_engine::list::preview(m, n)
+        thoxmail_engine::list::preview(m, n)
     }
 
     type Window = egui_kittest::Harness<'static, MailApp>;
 
     fn app() -> MailApp {
-        let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+        let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
         app.autosave = false;
         app.session.driver.set_auto_sync(false);
         // The lane and its arrows, on a Mac too (`overlay_scroll_tests` has the bar that floats).
@@ -2585,7 +2583,7 @@ mod tests {
         let mut a = app();
         let inbox = a.session.view.folder;
         for i in 0..60u32 {
-            let from = mailcraft_model::Address::new(format!("Sender {i}"), format!("s{i}@example.org"));
+            let from = thoxmail_model::Address::new(format!("Sender {i}"), format!("s{i}@example.org"));
             let m = Message {
                 folder: inbox,
                 subject: format!("Message {i}"),
@@ -2642,7 +2640,7 @@ mod tests {
                 "&zwnj;&nbsp;&#847;".repeat(120)
             )),
         };
-        let from = mailcraft_model::Address::new("Fernhollow Outfitters", "news@fernhollow.example");
+        let from = thoxmail_model::Address::new("Fernhollow Outfitters", "news@fernhollow.example");
         let id = a
             .session
             .mailbox
@@ -2683,8 +2681,8 @@ mod tests {
     #[test]
     fn few_lines_a_pass_read_a_body_from_disk() {
         let kept = |id: u64| {
-            let r = mailcraft_model::ContentRef { sha256: [id as u8; 32], len: 64 };
-            let kept = Box::new(mailcraft_model::KeptBody { text: Some(r), ..Default::default() });
+            let r = thoxmail_model::ContentRef { sha256: [id as u8; 32], len: 64 };
+            let kept = Box::new(thoxmail_model::KeptBody { text: Some(r), ..Default::default() });
             Arc::new(Message { id, kept: Some(kept), ..Default::default() })
         };
         let messages: Vec<Arc<Message>> = (1..=10).map(kept).collect();
@@ -2799,8 +2797,8 @@ mod tests {
         let first = mb.inbox().unwrap();
         let projects = mb.folders.iter().find(|f| f.name == "Projects").unwrap().id;
         assert_eq!(crate::nav::result_folder_label(mb, mb.folder(first).unwrap()), "Inbox", "one account: the name alone");
-        let work = mb.add_account(mailcraft_model::Account { name: "Work".into(), email: "me@work.example".into(), ..Default::default() });
-        let second = mb.folders.iter().find(|f| f.account == work && f.kind == mailcraft_model::FolderKind::Inbox).unwrap().id;
+        let work = mb.add_account(thoxmail_model::Account { name: "Work".into(), email: "me@work.example".into(), ..Default::default() });
+        let second = mb.folders.iter().find(|f| f.account == work && f.kind == thoxmail_model::FolderKind::Inbox).unwrap().id;
         assert_eq!(crate::nav::result_folder_label(mb, mb.folder(second).unwrap()), "Inbox - Work");
         assert!(crate::nav::result_folder_label(mb, mb.folder(first).unwrap()).starts_with("Inbox - "));
         assert_eq!(crate::nav::result_folder_label(mb, mb.folder(projects).unwrap()), "Projects", "a name only one has");
@@ -2817,11 +2815,11 @@ mod tests {
         let ids: Vec<Id> = a.session.rows().iter().map(|row| row.id).collect();
         let (partial, marked, whole) = (ids[1], ids[2], ids[3]);
         let m = a.session.mailbox.message_mut(partial).unwrap();
-        m.body = mailcraft_model::Body { text: "Only the start".into(), html: None };
+        m.body = thoxmail_model::Body { text: "Only the start".into(), html: None };
         m.attachments.clear();
         m.unfetched = true;
-        m.server = Some(mailcraft_model::sync::ServerMessage { size: 5 << 19, ..Default::default() });
-        a.session.mailbox.message_mut(marked).unwrap().headers.push((mailcraft_model::NOT_DOWNLOADED.into(), "62914560".into()));
+        m.server = Some(thoxmail_model::sync::ServerMessage { size: 5 << 19, ..Default::default() });
+        a.session.mailbox.message_mut(marked).unwrap().headers.push((thoxmail_model::NOT_DOWNLOADED.into(), "62914560".into()));
         let said = |a: &MailApp, id: Id| size_label(&a.session, a.session.mailbox.message(id).unwrap());
         assert_eq!((said(&a, partial), said(&a, whole)), (None, None), "arranged by date");
         a.execute("view.sort", json!({"by": "size", "descending": true})).unwrap();
@@ -2894,7 +2892,7 @@ mod tests {
             let m = a.session.mailbox.message_mut(*id).unwrap();
             m.from.name = "Bartholomew Featherstonehaugh".into();
             (m.importance, m.answered) = (Importance::High, true);
-            m.attachments.push(mailcraft_model::Attachment::new("a.pdf", "application/pdf", vec![1]));
+            m.attachments.push(thoxmail_model::Attachment::new("a.pdf", "application/pdf", vec![1]));
         }
         a.execute("view.sort", json!({"by": "size", "descending": true})).unwrap();
         a.execute("view.oneLine", json!({"value": true})).unwrap();

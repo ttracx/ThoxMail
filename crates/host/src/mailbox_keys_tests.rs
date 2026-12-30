@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-use mailcraft_model::{Mailbox, Message};
+use thoxmail_model::{Mailbox, Message};
 
 use super::*;
 use crate::secrets::SecretError;
@@ -41,10 +41,10 @@ struct Temp(PathBuf);
 
 impl Temp {
     fn new(name: &str) -> (Temp, PathBuf) {
-        let dir = std::env::temp_dir().join(format!("mailcraft-keys-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("thoxmail-keys-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let file = dir.join("mailbox.mailcraft");
+        let file = dir.join("mailbox.thoxmail");
         let mut mb = Mailbox::with_local_account("Avery Quinn", "avery@example.org");
         let folder = mb.inbox().unwrap();
         mb.add_message(Message { folder, subject: "Hello".into(), ..Default::default() }).unwrap();
@@ -126,7 +126,7 @@ fn a_key_nothing_was_encrypted_with_is_let_go_of() {
     assert!(run(Job::Forget { prepared }, Some(keys.clone())).is_ok());
     assert!(keys.kept.lock().unwrap().is_empty());
     // A folder in the way: the mailbox stays as it is, and so does the store.
-    std::fs::create_dir(t.0.join("mailbox.mailcraft.sealed")).unwrap();
+    std::fs::create_dir(t.0.join("mailbox.thoxmail.sealed")).unwrap();
     let prepared = prepare(&path, &keys).unwrap();
     assert!(run(Job::TurnOn { path, prepared, without: Lost::default(), progress: Arc::default() }, Some(keys.clone())).is_err());
     assert!(keys.kept.lock().unwrap().is_empty());
@@ -139,12 +139,11 @@ fn a_mailbox_with_parts_missing_is_converted_only_once_its_owner_says_so_and_the
     let folder = mb.inbox().unwrap();
     for n in 0..4 {
         let html = Some(format!("<p>{n}</p>").repeat(400));
-        mb.add_message(mailcraft_model::Message { folder, body: mailcraft_model::Body { html, ..Default::default() }, ..Default::default() })
-            .unwrap();
+        mb.add_message(thoxmail_model::Message { folder, body: thoxmail_model::Body { html, ..Default::default() }, ..Default::default() }).unwrap();
     }
     store::save(&path, &mb).unwrap();
     // One content file cut short.
-    let content = path.with_file_name("mailbox.mailcraft.blobs");
+    let content = path.with_file_name("mailbox.thoxmail.blobs");
     let sub = std::fs::read_dir(&content).unwrap().flatten().find(|e| e.path().is_dir()).unwrap();
     let one = std::fs::read_dir(sub.path()).unwrap().flatten().next().unwrap().path();
     std::fs::write(one, b"short").unwrap();

@@ -9,9 +9,9 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use mailcraft_engine::Session;
-use mailcraft_engine::agent::Class;
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_engine::agent::Class;
 
 use crate::control::{ControlRequest, Outcome};
 use crate::{MailApp, Services};
@@ -51,7 +51,7 @@ fn frame(ctx: &egui::Context, app: &mut MailApp, minimized: bool) {
 fn a_window_opened_while_the_main_window_is_minimized_waits_for_it() {
     let asked = Rc::new(Cell::new(0));
     let ctx = backend(&asked);
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     let message = app.session.mailbox.messages.values().find(|m| !m.draft).map(|m| m.id).unwrap();
@@ -98,7 +98,7 @@ fn a_window_opened_while_the_main_window_is_in_the_tray_waits_for_it() {
     let asked = Rc::new(Cell::new(0));
     let hidden = Rc::new(Cell::new(true));
     let ctx = tray_backend(&asked, &hidden);
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     app.in_tray = true;
@@ -136,7 +136,7 @@ fn a_window_the_owner_opened_asks_for_the_main_window_back_from_the_tray() {
     let asked = Rc::new(Cell::new(0));
     let hidden = Rc::new(Cell::new(true));
     let ctx = tray_backend(&asked, &hidden);
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     app.in_tray = true;
@@ -157,7 +157,7 @@ fn an_agents_message_window_waits_in_the_tray_without_asking_for_the_main_window
     let asked = Rc::new(Cell::new(0));
     let hidden = Rc::new(Cell::new(true));
     let ctx = tray_backend(&asked, &hidden);
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     app.in_tray = true;
@@ -178,7 +178,7 @@ fn a_window_the_owner_opened_asks_for_the_main_window_once() {
     let asked = Rc::new(Cell::new(0));
     let hidden = Rc::new(Cell::new(true));
     let ctx = tray_backend(&asked, &hidden);
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     app.in_tray = true;
@@ -201,7 +201,7 @@ fn an_appointment_an_agent_drops_on_the_calendar_waits_in_the_tray_without_askin
     let asked = Rc::new(Cell::new(0));
     let hidden = Rc::new(Cell::new(true));
     let ctx = tray_backend(&asked, &hidden);
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     app.in_tray = true;
@@ -222,7 +222,7 @@ fn a_window_the_control_channel_s_input_opens_waits_in_the_tray_without_asking_f
     let asked = Rc::new(Cell::new(0));
     let hidden = Rc::new(Cell::new(true));
     let ctx = tray_backend(&asked, &hidden);
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     app.in_tray = true;
@@ -247,7 +247,7 @@ fn the_owners_window_asks_for_the_main_window_even_just_after_an_unrelated_contr
     let asked = Rc::new(Cell::new(0));
     let hidden = Rc::new(Cell::new(true));
     let ctx = tray_backend(&asked, &hidden);
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     app.in_tray = true;

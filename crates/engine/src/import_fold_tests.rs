@@ -5,9 +5,9 @@
 //! mail. Very simple writers fold at 75 bytes in the middle of a UTF-8 sequence; RFC 5545 §3.1
 //! and RFC 6350 §3.2 say a reader puts the sequence back together.
 
-use mailcraft_model::{Address, Attachment, FolderKind, Id, Message};
-use mailcraft_time::{Date, DateTime, Timestamp};
 use serde_json::json;
+use thoxmail_model::{Address, Attachment, FolderKind, Id, Message};
+use thoxmail_time::{Date, DateTime, Timestamp};
 
 use crate::Session;
 

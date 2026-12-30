@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Calendars of other people that the owner opened by address (Open Shared Calendar, #70).
 //!
-//! Graph has no call that adds somebody's calendar to the owner's list, so MailCraft reads it at
+//! Graph has no call that adds somebody's calendar to the owner's list, so ThoxMail reads it at
 //! `/users/{address}/calendar` with the owner's token (`Calendars.ReadWrite.Shared`) and keeps
 //! the address in its own list. Such a calendar is known here by an id that names the address
-//! ([`mailcraft_model::remote::opened_id`]); every request for it goes to
+//! ([`thoxmail_model::remote::opened_id`]); every request for it goes to
 //! `/users/{address}/calendar/…`, and none reaches `/me`: the paths below are the only ones that
 //! differ from an ordinary calendar's, and an id that says "opened by address" with an address
 //! that isn't one is refused before anything is sent.
@@ -19,9 +19,9 @@
 //! The blocks of such a calendar are drawn by the same code as a shared mailbox's (the `Graph`
 //! is simply at the person's address): nothing of the calendar itself goes through `/me`.
 
-use mailcraft_model::remote::{FreeBusyAsk, OPENED_PREFIX, OpenedWhy, RemoteCalendar, opened_address};
-use mailcraft_model::{CalendarOwner, Rights};
 use serde_json::Value;
+use thoxmail_model::remote::{FreeBusyAsk, OPENED_PREFIX, OpenedWhy, RemoteCalendar, opened_address};
+use thoxmail_model::{CalendarOwner, Rights};
 
 use super::{ASK_TIMEOUT, CALENDAR_FIELDS, Graph, MAX_PAGE, calendar_of, group_path, is_group_address, schedule_at, shared_mailbox_path};
 use crate::http;
@@ -61,8 +61,8 @@ pub fn open_calendar(token: &str, address: &str) -> Opened {
 
 /// [`open_calendar`] from Graph at `base`.
 pub(super) fn open_calendar_at(base: &str, token: &str, address: &str) -> Opened {
-    let Some(address) = mailcraft_model::mailbox_address(address) else { return Opened::Refused(OpenedWhy::NoSuchPerson) };
-    let id = mailcraft_model::remote::opened_id(&address);
+    let Some(address) = thoxmail_model::mailbox_address(address) else { return Opened::Refused(OpenedWhy::NoSuchPerson) };
+    let id = thoxmail_model::remote::opened_id(&address);
     let Ok(root) = shared_mailbox_path(&address).map(|path| format!("/v1.0{path}/calendar")) else { return Opened::Refused(OpenedWhy::NoSuchPerson) };
     let Ok(graph) = Graph::at(base, token) else { return Opened::SignInRefused };
     let url = graph.url(&format!("{root}?{}", http::form(&[("$select", CALENDAR_FIELDS)])));
@@ -116,7 +116,7 @@ const MOST_GROUPS_LOOKED_AT: usize = 5;
 /// Look up the Microsoft 365 group whose address is `address` (#2353), with a token that may read
 /// groups: `GET /groups?$filter=mail eq '{address}'`, one request, its address written as an
 /// OData string (a `'` doubled) and the whole query as a form. Only a unified group with that very
-/// address (whatever its case) and an id that is one ([`mailcraft_model::remote::group_id`]) is
+/// address (whatever its case) and an id that is one ([`thoxmail_model::remote::group_id`]) is
 /// found. Nothing is changed.
 pub fn group_of(token: &str, address: &str) -> GroupLookup {
     group_of_at(&super::graph_base(), token, address)
@@ -124,7 +124,7 @@ pub fn group_of(token: &str, address: &str) -> GroupLookup {
 
 /// [`group_of`] from Graph at `base`.
 pub(super) fn group_of_at(base: &str, token: &str, address: &str) -> GroupLookup {
-    let Some(address) = mailcraft_model::mailbox_address(address) else { return GroupLookup::NotFound };
+    let Some(address) = thoxmail_model::mailbox_address(address) else { return GroupLookup::NotFound };
     let Ok(graph) = Graph::at(base, token) else { return GroupLookup::SignInRefused };
     let filter = format!("mail eq '{}'", address.replace('\'', "''"));
     let top = MOST_GROUPS_LOOKED_AT.to_string();
@@ -149,13 +149,13 @@ pub(super) fn group_of_at(base: &str, token: &str, address: &str) -> GroupLookup
     };
     let same = |group: &&Value| group.get("mail").and_then(Value::as_str).is_some_and(|mail| mail.trim().eq_ignore_ascii_case(&address));
     let found = groups.iter().take(MOST_GROUPS_LOOKED_AT).filter(same).filter(unified);
-    let id = found.filter_map(|group| group.get("id").and_then(Value::as_str)).find_map(mailcraft_model::remote::group_id);
+    let id = found.filter_map(|group| group.get("id").and_then(Value::as_str)).find_map(thoxmail_model::remote::group_id);
     id.map_or(GroupLookup::NotFound, GroupLookup::Found)
 }
 
 /// Which of the Microsoft 365 groups `groups` (their ids) the owner of `token` is a member of
 /// (#2353): `POST /me/checkMemberGroups`, one request for all of them (Graph takes twenty at
-/// most, as many as can be opened). Only ids that are ones ([`mailcraft_model::remote::group_id`])
+/// most, as many as can be opened). Only ids that are ones ([`thoxmail_model::remote::group_id`])
 /// are asked about. `None` when it couldn't be asked, or the answer isn't a list of some of those
 /// very ids: nothing is known. Nothing is changed.
 pub fn member_of(token: &str, groups: &[String]) -> Option<Vec<String>> {
@@ -164,8 +164,7 @@ pub fn member_of(token: &str, groups: &[String]) -> Option<Vec<String>> {
 
 /// [`member_of`] from Graph at `base`.
 pub(super) fn member_of_at(base: &str, token: &str, groups: &[String]) -> Option<Vec<String>> {
-    let asked: Vec<String> =
-        groups.iter().filter_map(|id| mailcraft_model::remote::group_id(id)).take(mailcraft_model::MAX_OPENED_CALENDARS).collect();
+    let asked: Vec<String> = groups.iter().filter_map(|id| thoxmail_model::remote::group_id(id)).take(thoxmail_model::MAX_OPENED_CALENDARS).collect();
     if asked.is_empty() {
         return Some(Vec::new());
     }
@@ -196,9 +195,9 @@ pub fn open_group_calendar(token: &str, address: &str, group: &str, edit: bool) 
 
 /// [`open_group_calendar`] from Graph at `base`.
 pub(super) fn open_group_calendar_at(base: &str, token: &str, address: &str, group: &str, edit: bool) -> Opened {
-    let Some(address) = mailcraft_model::mailbox_address(address) else { return Opened::Refused(OpenedWhy::NoSuchPerson) };
-    let Some(group) = mailcraft_model::remote::group_id(group) else { return Opened::Refused(OpenedWhy::IsGroup) };
-    let id = mailcraft_model::remote::opened_id(&address);
+    let Some(address) = thoxmail_model::mailbox_address(address) else { return Opened::Refused(OpenedWhy::NoSuchPerson) };
+    let Some(group) = thoxmail_model::remote::group_id(group) else { return Opened::Refused(OpenedWhy::IsGroup) };
+    let id = thoxmail_model::remote::opened_id(&address);
     let Ok(root) = group_path(&group).map(|path| format!("/v1.0{path}/calendar")) else { return Opened::Refused(OpenedWhy::IsGroup) };
     let Ok(graph) = Graph::at(base, token) else { return Opened::SignInRefused };
     let url = graph.url(&format!("{root}?{}", http::form(&[("$select", CALENDAR_FIELDS)])));
@@ -258,15 +257,15 @@ fn listed_as(entry: &Value, address: &str, id: &str) -> Option<RemoteCalendar> {
 /// The calendar of a person who shares only when they are free and busy, when that is so: the
 /// schedule can be asked about them.
 fn free_busy_only(base: &str, token: &str, address: &str) -> Option<RemoteCalendar> {
-    let now = mailcraft_time::now();
-    let ask = FreeBusyAsk { people: vec![address.to_string()], from: now, to: now.saturating_add(mailcraft_time::DAY) };
+    let now = thoxmail_time::now();
+    let ask = FreeBusyAsk { people: vec![address.to_string()], from: now, to: now.saturating_add(thoxmail_time::DAY) };
     let schedule = schedule_at(base, token, &ask).ok()?;
     let person = schedule.people.iter().find(|person| person.email.eq_ignore_ascii_case(address))?;
     if !person.error.is_empty() {
         return None;
     }
     Some(RemoteCalendar {
-        id: mailcraft_model::remote::opened_id(address),
+        id: thoxmail_model::remote::opened_id(address),
         name: address.to_string(),
         rights: Rights::FreeBusy,
         owner: CalendarOwner { address: address.to_string(), name: address.to_string() }.cleaned(),

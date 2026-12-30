@@ -4,7 +4,7 @@
 //! CardDAV server (#209): what to ask (`sync.davRequest`), what came back (`sync.applyDav`), what
 //! was changed here and goes up (`sync.davChanges`) and what the server made of it
 //! (`sync.applyDavUploaded`). As for every server the engine does no I/O with it: a host with
-//! sockets (`mailcraft_net::dav`) does the part in between.
+//! sockets (`thoxmail_net::dav`) does the part in between.
 //!
 //! **Calendars down (D5).** `sync.davRequest` says per collection what the host asks: the sync
 //! token or change tag kept at the last complete read, and what is here already (by address and
@@ -13,7 +13,7 @@
 //! takes the answer in: the calendars of the account's homes (each a calendar here, which takes
 //! changes made here when the server lets the account write to it, D6) and each collection's
 //! changed resources. A resource is one `VCALENDAR`;
-//! `mailcraft_ical` reads it into events (a single event, or a series with the days it skips and
+//! `thoxmail_ical` reads it into events (a single event, or a series with the days it skips and
 //! its changed occurrences as events of their own, as for a subscribed calendar), each kept under
 //! the resource's address and ETag (`Origin::id`, `Origin::change_key`; a changed occurrence under
 //! the address and `#` and its own mark). The document itself is kept as it came
@@ -27,7 +27,7 @@
 //!
 //! **Nothing the server still has is removed here.** A resource goes only on the server's own
 //! word: a change that says it is gone, or a whole listing of its collection
-//! ([`DavRead::members`](mailcraft_model::DavRead::members)) that doesn't name it; a calendar only
+//! ([`DavRead::members`](thoxmail_model::DavRead::members)) that doesn't name it; a calendar only
 //! when a whole listing of the homes doesn't. A read that stopped short, a time range, a
 //! recurrence worked out here or a document that isn't a whole calendar never removes anything.
 //! Where the server's copy and a change made here meet, the server's wins: a change goes up only
@@ -46,18 +46,18 @@
 
 use std::collections::{HashMap, HashSet};
 
-use mailcraft_model::dav_down::{
+use serde_json::{Value, json};
+use thoxmail_model::dav_down::{
     MAX_ACCOUNT_RESOURCES, MAX_ACCOUNT_TEXT, MAX_CATEGORIES, MAX_CHANGES, MAX_KNOWN, MAX_LINE, MAX_READ, MAX_RESOURCES, categories_cut, line_cut,
     strong_entity_tag,
 };
-use mailcraft_model::remote::MAX_KEY;
-use mailcraft_model::remote::{EventChange, EventChangeKind, MAX_EVENT_CHANGES, MAX_EVENT_OPS, MAX_TRIED};
-use mailcraft_model::{
+use thoxmail_model::remote::MAX_KEY;
+use thoxmail_model::remote::{EventChange, EventChangeKind, MAX_EVENT_CHANGES, MAX_EVENT_OPS, MAX_TRIED};
+use thoxmail_model::{
     Calendar, DavAsk, DavAskCollection, DavChange, DavCollectionState, DavCreate, DavCreated, DavDelete, DavDeleted, DavDownload, DavGone, DavKnown,
     DavListing, DavProblem, DavPut, DavPutOver, DavRead, DavReadState, DavServer, DavUpdate, DavUpdated, Event, Id, Mailbox, Origin, Rights,
     origin_of,
 };
-use serde_json::{Value, json};
 
 use super::{bad, fail};
 use crate::dav_aside::LetGo;
@@ -221,10 +221,10 @@ fn unproven(s: &mut Session, account: Id, id: Id, href: &str, took: &mut Took) -
     false
 }
 
-/// The `UID` a new event goes up with ([`mailcraft_ical::write_in`]).
+/// The `UID` a new event goes up with ([`thoxmail_ical::write_in`]).
 fn sent_uid(e: &Event) -> String {
     match e.uid.trim() {
-        "" => format!("mailcraft-{}@mailcraft.local", e.id),
+        "" => format!("thoxmail-{}@thoxmail.local", e.id),
         uid => uid.to_string(),
     }
 }
@@ -256,7 +256,7 @@ fn found_there(s: &mut Session, account: Id, download: &DavDownload) -> Vec<DavC
         .collect();
     // (A document that came without its text, or too large to read, says nothing either way.)
     let uid_in =
-        |raw: &str| (raw.len() <= MAX_READ).then(|| mailcraft_ical::parse(raw, &|_| 0).events.first().map(|e| e.uid.trim().to_string())).flatten();
+        |raw: &str| (raw.len() <= MAX_READ).then(|| thoxmail_ical::parse(raw, &|_| 0).events.first().map(|e| e.uid.trim().to_string())).flatten();
     let read = download.collections.iter().filter(|r| r.state == DavReadState::Read).flat_map(|r| r.changes.iter().take(MAX_CHANGES));
     let (mut found, mut others) = (Vec::new(), Vec::new());
     for change in read.filter(|change| !change.gone) {
@@ -383,7 +383,7 @@ fn deletes(s: &Session, account: Id, collections: &[DavAskCollection]) -> Vec<Da
 }
 
 /// The events of the account's calendar servers changed here (#209 D6), each as the server's own
-/// document with what changed written into it ([`mailcraft_ical::patch_event`]), to be put over
+/// document with what changed written into it ([`thoxmail_ical::patch_event`]), to be put over
 /// the resource only while it has the ETag the change was made on; [`MAX_EVENT_OPS`] at most.
 // (A change that can't be written into the document is refused when it is made, and given up when
 // the document goes, or becomes one that can't take it, later: [`without_document`].)
@@ -409,8 +409,8 @@ fn updates(s: &Session, account: Id, collections: &[DavAskCollection]) -> Vec<Da
 
 /// The document that brings the waiting `change` to the server: `raw`, the one kept here, with what
 /// changed written into it. `None` when it can't take the change (more than one event in it, or
-/// anything else MailCraft doesn't show: [`super::remote::shown_whole`]; a rule to be written anew
-/// that MailCraft holds only in part: [`mailcraft_ical::rule_held`]).
+/// anything else ThoxMail doesn't show: [`super::remote::shown_whole`]; a rule to be written anew
+/// that ThoxMail holds only in part: [`thoxmail_ical::rule_held`]).
 fn body_of(s: &Session, raw: &str, change: &EventChange) -> Option<String> {
     let event = s.mailbox.event(change.event).filter(|e| e.origin.id == change.remote)?;
     let base = change.base.as_deref();
@@ -419,19 +419,19 @@ fn body_of(s: &Session, raw: &str, change: &EventChange) -> Option<String> {
         return None;
     }
     let names = properties_changed(base, event);
-    if !super::remote::shown_whole(raw, base.unwrap_or(event)) || (names.contains(&"RRULE") && !mailcraft_ical::rule_held(raw)) {
+    if !super::remote::shown_whole(raw, base.unwrap_or(event)) || (names.contains(&"RRULE") && !thoxmail_ical::rule_held(raw)) {
         return None;
     }
-    let opts = mailcraft_ical::WriteOptions { method: String::new(), now: s.now() };
-    let fresh = mailcraft_ical::write_in(&[event], &[], &opts, Some(s.zone()));
+    let opts = thoxmail_ical::WriteOptions { method: String::new(), now: s.now() };
+    let fresh = thoxmail_ical::write_in(&[event], &[], &opts, Some(s.zone()));
     let offset_at = super::remote::offset_of(s);
     let start = |e: &Event| e.instants(&offset_at).0;
     let later = base.map_or(0, |base| start(event).saturating_sub(start(base)) / 60);
-    let body = mailcraft_ical::patch_event(raw, &fresh, &names, later, &offset_at)?;
+    let body = thoxmail_ical::patch_event(raw, &fresh, &names, later, &offset_at)?;
     match base {
         // The days it skips changed alone: named by the document's own start, as the server has it.
         Some(base) if !names.contains(&"EXDATE") && !super::remote::same_days(&base.exceptions, &event.exceptions) => {
-            mailcraft_ical::skip_days(&body, event.start.date, &base.exceptions, &event.exceptions)
+            thoxmail_ical::skip_days(&body, event.start.date, &base.exceptions, &event.exceptions)
         }
         _ => Some(body),
     }
@@ -454,22 +454,22 @@ pub(super) fn takes(s: &Session, id: Id) -> Result<(), CmdError> {
         return Err(fail("The series would start on a day it doesn't repeat on: choose another day, or change its repetition too."));
     }
     let raw = s.path.as_deref().and_then(|file| raw::read(file, change.account, &change.remote, &base.origin.change_key));
-    if raw.is_some_and(|raw| !mailcraft_ical::rule_held(&raw)) {
+    if raw.is_some_and(|raw| !thoxmail_ical::rule_held(&raw)) {
         return Err(fail(
-            "This series repeats by a rule MailCraft shows only in part, so its time and repetition can't be changed from here: do that on the server.",
+            "This series repeats by a rule ThoxMail shows only in part, so its time and repetition can't be changed from here: do that on the server.",
         ));
     }
     Ok(())
 }
 
 /// The properties of the event that differ from what its server has (`base`): only those are taken
-/// from MailCraft's document of it, whose texts are cut and cleaned ([`tidy`]). All of them when
+/// from ThoxMail's document of it, whose texts are cut and cleaned ([`tidy`]). All of them when
 /// what the server has isn't known.
 fn properties_changed(base: Option<&Event>, now: &Event) -> Vec<&'static str> {
     let mut out = Vec::new();
     let Some(base) = base else {
         out.extend(["SUMMARY", "LOCATION", "DESCRIPTION", "X-ALT-DESC", "CATEGORIES", "CLASS", "VALARM", "RRULE", "EXDATE"]);
-        out.extend(mailcraft_ical::TIMES);
+        out.extend(thoxmail_ical::TIMES);
         return out;
     };
     if base.title != now.title {
@@ -487,7 +487,7 @@ fn properties_changed(base: Option<&Event>, now: &Event) -> Vec<&'static str> {
     // the start is: all of them anew, or none. (Days skipped alone: `body_of`.)
     let ruled = base.recurrence != now.recurrence;
     if ruled || when(base) != when(now) || (&base.start_zone, &base.end_zone) != (&now.start_zone, &now.end_zone) {
-        out.extend(mailcraft_ical::TIMES);
+        out.extend(thoxmail_ical::TIMES);
         if ruled || now.recurrence.is_some() {
             out.extend(["RRULE", "EXDATE"]);
         }
@@ -642,7 +642,7 @@ fn without_document(
         .filter(|c| c.account == account && matches!(c.kind, EventChangeKind::Update | EventChangeKind::Delete) && ours(&c.remote))
         .filter(|c| c.base.as_deref().is_some_and(|b| !b.origin.change_key.is_empty()))
         .filter(|c| {
-            // (On a version that can't be named, as an earlier version of MailCraft let wait.)
+            // (On a version that can't be named, as an earlier version of ThoxMail let wait.)
             if c.base.as_deref().is_some_and(|b| !strong_entity_tag(&b.origin.change_key)) {
                 return true;
             }
@@ -742,7 +742,7 @@ fn changed_while_out(s: &mut Session, account: Id, id: Id, origin: Origin, offse
 /// to go with: it is given up and the owner told, and `true` says the server's version is taken
 /// in. One that has an ETag keeps it, and its server says whether it changed (412). How it repeats is
 /// no change of the server's when the document is read again and only that differs: a newer reader
-/// makes other days of the same rule ([`mailcraft_ical::READER`]).
+/// makes other days of the same rule ([`thoxmail_ical::READER`]).
 /// `own_days`: the occurrences the server has as events of their own, by the instants they had.
 fn settle_update(s: &mut Session, account: Id, id: Id, theirs: &Event, own_days: &[i64], offset_at: &dyn Fn(i64) -> i32, took: &mut Took) -> bool {
     let waiting = |c: &EventChange| c.account == account && c.kind == EventChangeKind::Update && c.event == id;
@@ -777,8 +777,8 @@ fn settle_update(s: &mut Session, account: Id, id: Id, theirs: &Event, own_days:
     if same_here {
         took.told |= !has(base);
         // (But a day deleted here that was changed there meanwhile stays, as an event of its own.)
-        let instant = |day: mailcraft_time::Date| {
-            if theirs.all_day { mailcraft_time::DateTime::at_midnight(day).to_timestamp(0) } else { theirs.occurrence_instant(day, offset_at) }
+        let instant = |day: thoxmail_time::Date| {
+            if theirs.all_day { thoxmail_time::DateTime::at_midnight(day).to_timestamp(0) } else { theirs.occurrence_instant(day, offset_at) }
         };
         if theirs.exceptions.iter().any(|day| own_days.contains(&instant(*day)) && !base.exceptions.contains(day)) {
             took.keeps(base.title.clone(), None);
@@ -1016,8 +1016,8 @@ fn creates(s: &Session, account: Id, collections: &[DavAskCollection]) -> Vec<Da
         if !collections.iter().any(|c| c.href == calendar.origin.id) || !super::remote::dav_addable(mb, calendar.id) {
             continue;
         }
-        let opts = mailcraft_ical::WriteOptions { method: String::new(), now };
-        let body = mailcraft_ical::write_in(&[event], &[], &opts, Some(s.zone()));
+        let opts = thoxmail_ical::WriteOptions { method: String::new(), now };
+        let body = thoxmail_ical::write_in(&[event], &[], &opts, Some(s.zone()));
         out.push(DavCreate { event: event.id, collection: calendar.origin.id.clone(), name: change.token.clone(), body });
     }
     out
@@ -1780,13 +1780,13 @@ fn take_in(s: &mut Session, download: &DavDownload) -> Result<Took, CmdError> {
 
 /// The documents an earlier version kept don't say which ETag they came with, so none is answered
 /// for; and an earlier version of the reader may have made something else of them
-/// ([`mailcraft_ical::READER`]). Once for each, every event of the account loses its ETag, and is
+/// ([`thoxmail_ical::READER`]). Once for each, every event of the account loses its ETag, and is
 /// read again with its document. Whether that was now.
 fn documents_by_etag(s: &mut Session, account: Id, took: &mut Took) -> bool {
-    let current = |d: &&mut DavServer| d.documents_by_etag && d.reader >= mailcraft_ical::READER;
+    let current = |d: &&mut DavServer| d.documents_by_etag && d.reader >= thoxmail_ical::READER;
     let Some(dav) = s.mailbox.account_mut(account).ok().and_then(|a| a.dav.as_mut()).filter(|d| !current(d)) else { return false };
     dav.documents_by_etag = true;
-    dav.reader = dav.reader.max(mailcraft_ical::READER);
+    dav.reader = dav.reader.max(thoxmail_ical::READER);
     let collections: Vec<String> = dav.collections.iter().filter(|c| !c.contacts).map(|c| c.href.clone()).collect();
     let theirs = |o: &Origin| o.account == account && collections.iter().any(|c| within(c, resource_of(&o.id)));
     let ids: Vec<Id> = s.mailbox.events.values().filter(|e| theirs(&e.origin)).map(|e| e.id).collect();
@@ -1837,7 +1837,7 @@ fn no_state_gone(s: &mut Session, account: Id, href: &str, offset_at: &dyn Fn(i6
 }
 
 fn in_quotes(name: &str) -> String {
-    format!("\"{}\"", mailcraft_names::shown(name, 60))
+    format!("\"{}\"", thoxmail_names::shown(name, 60))
 }
 
 /// Titles for the owner, the first few.
@@ -1862,7 +1862,7 @@ fn take_listing(
 ) -> bool {
     let mut changed = false;
     let mut whole = listing.complete && !listing.capped && listing.calendars.len() <= DavServer::MAX_COLLECTIONS;
-    let mut listed: Vec<&mailcraft_model::DavCalendar> = Vec::new();
+    let mut listed: Vec<&thoxmail_model::DavCalendar> = Vec::new();
     for calendar in listing.calendars.iter().take(DavServer::MAX_COLLECTIONS) {
         let events = calendar.components.is_empty() || calendar.components.iter().any(|c| c == "VEVENT");
         if !ok_collection(&calendar.href) {
@@ -1963,7 +1963,7 @@ fn take_listing(
     }
     for item in &listed {
         // (No control or format character, as for an event's title.)
-        let name: String = mailcraft_names::incoming(&item.name, mailcraft_model::MAX_NAME).unwrap_or_default();
+        let name: String = thoxmail_names::incoming(&item.name, thoxmail_model::MAX_NAME).unwrap_or_default();
         let name = if name.trim().is_empty() { "Calendar".to_string() } else { name.trim().to_string() };
         // A calendar the mailbox has no room for is not kept, so never read (`DavAsk::no_room`),
         // and that is said.
@@ -2129,7 +2129,7 @@ fn take_read(
                 gave_up |= unreadable(s, account, &change.href, offset_at, took);
                 continue;
             };
-            let file = mailcraft_ical::parse(raw, offset_at);
+            let file = thoxmail_ical::parse(raw, offset_at);
             let events = file.events;
             let parsed = events.len();
             fresh = keyed(&change.href, events);
@@ -2377,23 +2377,18 @@ pub(super) fn keyed(href: &str, events: Vec<Event>) -> Vec<(String, Event)> {
 /// right-to-left override makes a title read as something else), every text capped, as for a
 /// subscribed calendar.
 pub(super) fn tidy(event: &mut Event) {
-    let line = |text: &str| mailcraft_names::incoming(text, MAX_LINE).unwrap_or_default();
-    let plain =
-        |text: &str, max: usize| -> String { text.chars().filter(|c| !c.is_control() && !mailcraft_names::is_format(*c)).take(max).collect() };
+    let line = |text: &str| thoxmail_names::incoming(text, MAX_LINE).unwrap_or_default();
+    let plain = |text: &str, max: usize| -> String { text.chars().filter(|c| !c.is_control() && !thoxmail_names::is_format(*c)).take(max).collect() };
     event.title = line(&event.title);
     event.location = line(&event.location);
-    event.description = event
-        .description
-        .chars()
-        .filter(|c| matches!(c, '\n' | '\t') || !(c.is_control() || mailcraft_names::is_format(*c)))
-        .take(MAX_NOTE)
-        .collect();
+    event.description =
+        event.description.chars().filter(|c| matches!(c, '\n' | '\t') || !(c.is_control() || thoxmail_names::is_format(*c))).take(MAX_NOTE).collect();
     // (What is taken out of it leaves a mark: it is not the whole of it any more, [`is_still`].)
-    let mark = |c: char| if c.is_control() || mailcraft_names::is_format(c) { char::REPLACEMENT_CHARACTER } else { c };
+    let mark = |c: char| if c.is_control() || thoxmail_names::is_format(c) { char::REPLACEMENT_CHARACTER } else { c };
     event.uid = event.uid.chars().map(mark).take(MAX_KEY).collect();
     event.start_zone = plain(&event.start_zone, MAX_LINE);
     event.end_zone = plain(&event.end_zone, MAX_LINE);
-    event.categories = event.categories.iter().filter_map(|c| mailcraft_names::incoming(c, MAX_LINE)).take(MAX_CATEGORIES).collect();
+    event.categories = event.categories.iter().filter_map(|c| thoxmail_names::incoming(c, MAX_LINE)).take(MAX_CATEGORIES).collect();
     event.attendees.truncate(MAX_ATTENDEES);
     for person in event.organizer.iter_mut().chain(event.attendees.iter_mut().map(|a| &mut a.address)) {
         person.name = line(&person.name);
@@ -2435,8 +2430,8 @@ fn is_still(ours: &Event, theirs: &Event, offset_at: &dyn Fn(i64) -> i32) -> boo
     if let Some(rule) = &mut ours.recurrence {
         rule.skip_short_months &= rule.meets_short_months(first);
         rule.start_counts &= !rule.names(first);
-        if rule.same_weeks(Some(first), mailcraft_time::Weekday::Mon) {
-            rule.week_start = mailcraft_time::Weekday::Mon;
+        if rule.same_weeks(Some(first), thoxmail_time::Weekday::Mon) {
+            rule.week_start = thoxmail_time::Weekday::Mon;
         }
     }
     whole && same_uid(&ours, theirs) && !super::remote::dav_differs(&ours, theirs, offset_at)
@@ -2469,7 +2464,7 @@ pub(crate) fn text_size(e: &Event) -> usize {
         e.origin.change_key.len(),
         e.origin.series.len(),
         e.online.as_ref().map_or(0, |o| o.join_url.len()),
-        e.exceptions.len().saturating_mul(std::mem::size_of::<mailcraft_time::Date>()),
+        e.exceptions.len().saturating_mul(std::mem::size_of::<thoxmail_time::Date>()),
         people,
         categories,
     ]
@@ -2502,14 +2497,14 @@ pub(super) mod raw {
             false
         }
     }
-    pub(super) fn has_untagged(_: &Path, _: mailcraft_model::Id, _: &str) -> bool {
+    pub(super) fn has_untagged(_: &Path, _: thoxmail_model::Id, _: &str) -> bool {
         false
     }
     pub(super) fn sweep(_: &Path, _: u64, _: &HashSet<String>) {}
-    pub(in crate::cmd) fn read(_: &Path, _: mailcraft_model::Id, _: &str, _: &str) -> Option<String> {
+    pub(in crate::cmd) fn read(_: &Path, _: thoxmail_model::Id, _: &str, _: &str) -> Option<String> {
         None
     }
-    pub(in crate::cmd) fn has(_: &Path, _: mailcraft_model::Id, _: &str, _: &str) -> bool {
+    pub(in crate::cmd) fn has(_: &Path, _: thoxmail_model::Id, _: &str, _: &str) -> bool {
         false
     }
 }

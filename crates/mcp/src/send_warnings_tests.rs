@@ -5,9 +5,9 @@
 //!
 //! The people and domains are invented.
 
-use mailcraft_engine::Session;
-use mailcraft_engine::agent::Class;
 use serde_json::{Value, json};
+use thoxmail_engine::Session;
+use thoxmail_engine::agent::Class;
 
 use crate::{Headless, Server};
 

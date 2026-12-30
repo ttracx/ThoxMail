@@ -68,7 +68,7 @@ fn a_store_unlocked_between_two_questions_keeps_the_key_it_has() {
 }
 
 fn window(store: Option<&Store>) -> MailApp {
-    let mut a = MailApp::new(mailcraft_engine::Session::new(mailcraft_model::Mailbox::with_local_account("", "")), Services::default());
+    let mut a = MailApp::new(thoxmail_engine::Session::new(thoxmail_model::Mailbox::with_local_account("", "")), Services::default());
     a.autosave = false;
     a.seal_settings = true;
     a.services.secrets = store.map(|s| Arc::new(s.clone()) as Arc<dyn SecretStore>);
@@ -90,9 +90,9 @@ fn settle(a: &mut MailApp) {
 fn names(ui: &mut UiState) {
     ui.picture_senders = vec!["news@shop.example".into()];
     ui.picture_domains = vec!["shop.example".into()];
-    ui.recent = vec!["/home/ada/mail/old.mailcraft".into()];
+    ui.recent = vec!["/home/ada/mail/old.thoxmail".into()];
     ui.remembered_keys = vec!["password:ada@example.org".into()];
-    ui.confirmed_mailboxes = vec![ConfirmedMailbox { path: "/home/ada/mail/old.mailcraft".into(), fingerprint: "f".into(), ..Default::default() }];
+    ui.confirmed_mailboxes = vec![ConfirmedMailbox { path: "/home/ada/mail/old.thoxmail".into(), fingerprint: "f".into(), ..Default::default() }];
     ui.custom_dictionary = vec!["Lovelace".into()];
     ui.task_account_address = "ada@example.org".into();
 }
@@ -115,7 +115,7 @@ fn the_file_names_nobody_and_the_next_run_has_everything() {
     let sealed = text.split("\"sealed\":\"").nth(1).and_then(|rest| rest.split('"').next()).unwrap();
     assert!(sealed.len() > 100 && sealed.bytes().all(|b| b.is_ascii_hexdigit()));
     let clear = text.replace(sealed, "");
-    for said in ["shop.example", "ada", "Lovelace", "babbage", "old.mailcraft"] {
+    for said in ["shop.example", "ada", "Lovelace", "babbage", "old.thoxmail"] {
         assert!(!clear.contains(said), "{said}: {clear}");
     }
     assert!(!text.contains(store.kept.lock().unwrap()[STORE_KEY].as_str()), "the key is beside what it seals");
@@ -126,7 +126,7 @@ fn the_file_names_nobody_and_the_next_run_has_everything() {
     settle(&mut b);
     assert_eq!(b.ui.picture_senders, ["news@shop.example"]);
     assert_eq!(b.ui.picture_domains, ["shop.example"]);
-    assert_eq!(b.ui.recent, ["/home/ada/mail/old.mailcraft"]);
+    assert_eq!(b.ui.recent, ["/home/ada/mail/old.thoxmail"]);
     assert_eq!(b.ui.remembered_keys, ["password:ada@example.org"]);
     assert_eq!(b.ui.confirmed_mailboxes.len(), 1);
     assert_eq!(b.ui.custom_dictionary, ["Lovelace"]);
@@ -143,14 +143,14 @@ fn a_locked_store_loses_nothing_and_what_is_added_meanwhile_is_joined_later() {
     settle(&mut b);
     assert!(!b.settings_sealed());
     b.ui.picture_senders.push("kit@example.net".into());
-    b.ui.recent.insert(0, "/home/ada/mail/new.mailcraft".into());
+    b.ui.recent.insert(0, "/home/ada/mail/new.thoxmail".into());
     let text = serde_json::to_string(&b.prefs_to_keep()).unwrap();
 
     let mut c = window(Some(&store));
     c.apply_prefs(serde_json::from_str(&text).unwrap());
     settle(&mut c);
     assert_eq!(c.ui.picture_senders, ["news@shop.example", "kit@example.net"]);
-    assert_eq!(c.ui.recent, ["/home/ada/mail/new.mailcraft", "/home/ada/mail/old.mailcraft"]);
+    assert_eq!(c.ui.recent, ["/home/ada/mail/new.thoxmail", "/home/ada/mail/old.thoxmail"]);
     assert!(!serde_json::to_string(&c.prefs_to_keep()).unwrap().contains("kit@example.net"));
 }
 

@@ -3,9 +3,9 @@
 //! File › Options can wait some seconds before a message in the reading pane is marked read
 //! (#1757, #1650): selecting it only starts the wait, and `mail.markShownRead`, which the window
 //! runs when the time is up, marks it if the pane still shows it.
-use mailcraft_model::Id;
-use mailcraft_time::{Date, DateTime};
 use serde_json::{Value, json};
+use thoxmail_model::Id;
+use thoxmail_time::{Date, DateTime};
 
 use crate::session::Pane;
 use crate::*;

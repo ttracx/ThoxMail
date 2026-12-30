@@ -1,22 +1,22 @@
 [package]
-name = "mailcraft-ui-egui"
+name = "thoxmail-ui-egui"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "MailCraft egui front end (Outlook-style ribbon UI); swappable: nothing below depends on it"
+description = "ThoxMail egui front end (Outlook-style ribbon UI); swappable: nothing below depends on it"
 
 [lints]
 workspace = true
 
 [dependencies]
-mailcraft-print = { workspace = true }
-mailcraft-time = { workspace = true }
-mailcraft-i18n = { workspace = true }
-mailcraft-model = { workspace = true }
-mailcraft-html = { workspace = true }
-mailcraft-engine = { workspace = true }
-mailcraft-host = { workspace = true }
+thoxmail-print = { workspace = true }
+thoxmail-time = { workspace = true }
+thoxmail-i18n = { workspace = true }
+thoxmail-model = { workspace = true }
+thoxmail-html = { workspace = true }
+thoxmail-engine = { workspace = true }
+thoxmail-host = { workspace = true }
 # The emoji faces, behind a feature of their own since egui 0.37 (#832).
 egui = { workspace = true, features = ["monochrome_emoji_fonts"] }
 serde = { workspace = true }
@@ -25,11 +25,11 @@ serde_json = { workspace = true }
 sha2 = { workspace = true }
 log = { workspace = true }
 # The host a link really goes to, for its tip.
-mailcraft-link = { workspace = true }
+thoxmail-link = { workspace = true }
 # A subject shown in a title: one line, nothing that hides or turns text (View Source).
-mailcraft-names = { workspace = true }
+thoxmail-names = { workspace = true }
 # The spelling trait the composer asks a host for, and the issue cap.
-mailcraft-spell = { workspace = true }
+thoxmail-spell = { workspace = true }
 # Window screenshots for the control channel are saved as PNG.
 image = { workspace = true }
 # A message's SVG pictures (#565, `reading/svg.rs`): drawn with nothing loaded from outside them.
@@ -63,11 +63,11 @@ tempfile = { workspace = true }
 toml = "1"
 egui_kittest = { workspace = true, features = ["wgpu", "snapshot"] }
 # Messages as they come, for the reading pane's tests.
-mailcraft-mime-model = { workspace = true }
+thoxmail-mime-model = { workspace = true }
 # Errors as the host says them (#872): a real check and Send/Receive against a server on this
 # machine, for the tests that show them in the interface's language.
-mailcraft-net = { workspace = true }
+thoxmail-net = { workspace = true }
 # A strict in-process calendar server, read through the window (#209).
-mailcraft-dav = { workspace = true, features = ["stand-in"] }
+thoxmail-dav = { workspace = true, features = ["stand-in"] }
 # Synthetic .pst files for Import a .pst File's tests (the writer is a dev-only feature).
-mailcraft-pst = { workspace = true, features = ["test-writer"] }
+thoxmail-pst = { workspace = true, features = ["test-writer"] }

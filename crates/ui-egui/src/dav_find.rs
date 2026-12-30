@@ -4,7 +4,7 @@
 //! ([`DavFindJob`]) and what the host tells it ([`DavFindEvent`]).
 //!
 //! The window only collects; the host searches on a thread of its own, and nothing is sent before
-//! the owner presses Find (`mailcraft_net::dav_find`). The host asks before the password may go
+//! the owner presses Find (`thoxmail_net::dav_find`). The host asks before the password may go
 //! to a host that isn't the owner's, and the window puts the question to the owner, naming the
 //! host whole. What comes back is homes and counts, or a kind of failure the window says in its
 //! own words.
@@ -16,7 +16,7 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::Receiver;
 
-use mailcraft_model::{DavFindFailure, DavFindQuestion, DavFound};
+use thoxmail_model::{DavFindFailure, DavFindQuestion, DavFound};
 
 /// What the host is asked to do ([`crate::Services::dav_find`]).
 pub struct DavFindJob {
@@ -27,7 +27,7 @@ pub struct DavFindJob {
     /// The name that signs in; empty means the address.
     pub username: String,
     /// The password: the servers' own, or the account's mail password.
-    pub password: mailcraft_model::secret::Secret,
+    pub password: thoxmail_model::secret::Secret,
     /// The calendars' address the owner typed; empty to search.
     pub calendars: String,
     /// The contacts' address the owner typed; empty to search.
@@ -83,7 +83,7 @@ pub(crate) fn said(failure: DavFindFailure) -> &'static str {
         DavFindFailure::Unreadable => tl!("The server's answer couldn't be read, or led somewhere that isn't followed. Type the server's address."),
         DavFindFailure::ServerRefused => tl!("The server or the organisation wouldn't give its calendars or contacts. Ask your administrator."),
         DavFindFailure::NoHome => tl!("The server didn't say where your calendars or contacts are. Type the server's address."),
-        DavFindFailure::SignInNotSupported => tl!("The server wants a way of signing in that MailCraft can't do yet."),
+        DavFindFailure::SignInNotSupported => tl!("The server wants a way of signing in that ThoxMail can't do yet."),
         DavFindFailure::Declined => tl!("You didn't agree to send the password to the server the search led to. Type the server's address."),
         DavFindFailure::SignInRefused => tl!("The server didn't accept the user name and password. Nothing else was tried."),
         DavFindFailure::TooLong => tl!("The search went on too long without an end. Type the server's address."),

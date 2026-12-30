@@ -7,9 +7,9 @@ use std::cell::Cell;
 use std::io::Write;
 use std::sync::Arc;
 
-use mailcraft_model::{Id, Mailbox, Message};
 use serde::ser::{Error as _, SerializeMap};
 use serde::{Serialize, Serializer};
+use thoxmail_model::{Id, Mailbox, Message};
 
 pub(super) fn write(out: &mut impl Write, mailbox: &Mailbox, load: impl Fn(Id) -> Result<Arc<Message>, String>, limit: u64) -> Result<u64, String> {
     // Keep the model's serialization of every other field, including fields added later. Only
@@ -48,7 +48,7 @@ impl<F: Fn(Id) -> Result<Arc<Message>, String>> Serialize for Messages<'_, F> {
             // Share that boundary with the writer, without a second pass or a JSON buffer.
             self.message_left.set(Some(super::stream::MAX_ITEM));
             // Use the model's whole-mailbox path, including compatibility with older readers.
-            map.serialize_value(&mailcraft_model::messages::as_written(&message))?;
+            map.serialize_value(&thoxmail_model::messages::as_written(&message))?;
             self.message_left.set(None);
         }
         map.end()

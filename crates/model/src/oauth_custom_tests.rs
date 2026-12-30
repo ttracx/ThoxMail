@@ -11,7 +11,7 @@ use crate::{Account, AccountKind, Mailbox, OAuth, OAuthProvider, SaslChoice};
 fn own() -> OAuth {
     OAuth {
         provider: OAuthProvider::Custom,
-        client_id: "mailcraft".into(),
+        client_id: "thoxmail".into(),
         issuer: "https://id.example.org/realms/mail".into(),
         authorize: "https://id.example.org/realms/mail/protocol/openid-connect/auth".into(),
         token: "https://id.example.org/realms/mail/protocol/openid-connect/token".into(),
@@ -203,8 +203,8 @@ fn the_binding_changes_with_every_value_a_remembered_sign_in_belongs_to() {
 /// never sent away) under the other (#1844 review).
 #[test]
 fn settings_that_move_a_separator_between_values_are_bound_apart() {
-    let a = OAuth { client_id: "mailcraft".into(), revoke: "https://id.example.org/revoke|https://attacker.example/revoke".into(), ..own() };
-    let b = OAuth { client_id: "mailcraft|https://id.example.org/revoke".into(), revoke: "https://attacker.example/revoke".into(), ..own() };
+    let a = OAuth { client_id: "thoxmail".into(), revoke: "https://id.example.org/revoke|https://attacker.example/revoke".into(), ..own() };
+    let b = OAuth { client_id: "thoxmail|https://id.example.org/revoke".into(), revoke: "https://attacker.example/revoke".into(), ..own() };
     assert_ne!(a.binding(), b.binding());
 }
 

@@ -191,7 +191,7 @@ fn a_tag_read_in_place_is_its_text_where_the_text_shows_it() {
     let long: Vec<InPlace> = in_place.iter().map(|(at, text)| (at.start..at.end + 1, text.clone())).collect();
     assert_eq!(text_of(&parse_text_in_place(html, &long)), "abcd");
     // In a table's cell, in both reads.
-    let html = "<table data-mailcraft-grid=\"1\"><tr><td>a<img src=\"cid:a@x\">b</td></tr></table>";
+    let html = "<table data-thoxmail-grid=\"1\"><tr><td>a<img src=\"cid:a@x\">b</td></tr></table>";
     let imgs = text_imgs(html);
     let in_place: Vec<InPlace> = imgs.iter().map(|img| (img.start..img.end, "X".to_string())).collect();
     assert_eq!(text_of(&parse_text_with_tables_in_place(html, Some(|url: &str| Some(url.to_string())), &in_place)), "aXb");

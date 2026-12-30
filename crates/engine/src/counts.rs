@@ -12,7 +12,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Weak};
 
-use mailcraft_model::{GmailCategory, Id, Mailbox, Message};
+use thoxmail_model::{GmailCategory, Id, Mailbox, Message};
 
 use crate::Session;
 
@@ -294,11 +294,11 @@ impl Session {
 /// through its changes), they are another allocation, and these messages stand for nothing.
 pub(crate) struct Seen {
     counts: Weak<FolderCounts>,
-    messages: mailcraft_model::Messages,
+    messages: thoxmail_model::Messages,
 }
 
 impl Seen {
-    pub(crate) fn new(counts: &Arc<FolderCounts>, messages: &mailcraft_model::Messages) -> Seen {
+    pub(crate) fn new(counts: &Arc<FolderCounts>, messages: &thoxmail_model::Messages) -> Seen {
         Seen { counts: Arc::downgrade(counts), messages: messages.clone() }
     }
 

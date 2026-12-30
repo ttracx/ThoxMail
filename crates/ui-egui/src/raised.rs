@@ -15,7 +15,7 @@ use std::sync::Arc;
 use egui::epaint::text::{FontsView, Glyph};
 use egui::text::{LayoutJob, LayoutSection, TextFormat};
 use egui::{Align, Color32, Galley, Painter, Pos2, Rect, Stroke, pos2, vec2};
-use mailcraft_model::rich::Raised;
+use thoxmail_model::rich::Raised;
 
 /// How much of its font's size a capital letter or a digit takes above the baseline, with a little
 /// to spare: a raised text is not pushed out of the top of its row.

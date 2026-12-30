@@ -5,9 +5,9 @@
 //! `/groups/{id}/…` and nowhere else, can only be read, and remind nobody; an id that isn't one
 //! asks nothing.
 
-use mailcraft_model::Rights;
-use mailcraft_model::remote::{OpenedWhy, opened_id};
-use mailcraft_time::Timestamp;
+use thoxmail_model::Rights;
+use thoxmail_model::remote::{OpenedWhy, opened_id};
+use thoxmail_time::Timestamp;
 
 use super::people::{group_of_at, open_calendar_at, open_group_calendar_at};
 use super::standin::{Asked, StandIn, TOKEN};
@@ -55,7 +55,7 @@ fn a_groups_calendar_is_read_at_the_group_and_changed_only_when_the_owner_may() 
     let id = server.state().add_group(TEAM, "Team", true);
     // Where a person's would be asked, a group's address is refused as a group's.
     assert_eq!(open_calendar_at(&server.url(), TOKEN, TEAM), Opened::Refused(OpenedWhy::IsGroup));
-    // (The stand-in says `canEdit: true`: only what MailCraft knows decides.)
+    // (The stand-in says `canEdit: true`: only what ThoxMail knows decides.)
     let Opened::Read(calendar) = open_group_calendar_at(&server.url(), TOKEN, TEAM, &id, false) else { panic!("read") };
     assert_eq!(
         (calendar.id, calendar.name.as_str(), calendar.rights, calendar.group_id.as_str()),

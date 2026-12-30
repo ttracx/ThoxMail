@@ -9,10 +9,10 @@ use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use mailcraft_engine::{Session, store};
-use mailcraft_model::sync::{FolderDelta, Moved, RemoteOp, SyncRequest, SyncResult};
-use mailcraft_model::{Address, FolderKind, Id, Mailbox, Message};
 use serde_json::json;
+use thoxmail_engine::{Session, store};
+use thoxmail_model::sync::{FolderDelta, Moved, RemoteOp, SyncRequest, SyncResult};
+use thoxmail_model::{Address, FolderKind, Id, Mailbox, Message};
 
 use crate::{MailApp, Services};
 
@@ -20,7 +20,7 @@ struct Temp(PathBuf);
 
 impl Temp {
     fn new(name: &str) -> Temp {
-        let dir = std::env::temp_dir().join(format!("mailcraft-leaving-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("thoxmail-leaving-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Temp(dir)
@@ -48,7 +48,7 @@ struct Rig {
 
 fn rig(name: &str) -> Rig {
     let tmp = Temp::new(name);
-    let path = tmp.0.join("mailbox.mailcraft");
+    let path = tmp.0.join("mailbox.thoxmail");
     let mut app = MailApp::new(Session::empty(), Services::default());
     app.autosave = true;
     app.session.path = Some(path.clone());
@@ -256,10 +256,10 @@ fn a_run_that_only_reads_is_not_waited_for() {
 /// A saver that never says it has written anything.
 struct NeverDone;
 
-impl mailcraft_engine::io::BackgroundSave for NeverDone {
+impl thoxmail_engine::io::BackgroundSave for NeverDone {
     fn follow(&self, _: &std::path::Path) {}
     fn submit(&self, _: &std::path::Path, _: &Mailbox, _: u64) {}
-    fn reports(&self) -> Vec<mailcraft_engine::io::SaveReport> {
+    fn reports(&self) -> Vec<thoxmail_engine::io::SaveReport> {
         Vec::new()
     }
     fn flush(&self) {}

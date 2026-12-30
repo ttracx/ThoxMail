@@ -11,10 +11,10 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
 
-use mailcraft_engine::Session;
-use mailcraft_model::Mailbox;
-use mailcraft_model::sync::Tokens;
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::Mailbox;
+use thoxmail_model::sync::Tokens;
 
 use crate::{GraphRequest, GraphResult, MailApp, SecretStore, Services, SignInRequest};
 
@@ -30,7 +30,7 @@ impl SecretStore for Store {
     fn get(&self, key: &str) -> Option<String> {
         self.0.lock().unwrap().get(key).cloned()
     }
-    fn set(&self, key: &str, secret: &str) -> Result<(), mailcraft_host::SecretError> {
+    fn set(&self, key: &str, secret: &str) -> Result<(), thoxmail_host::SecretError> {
         self.0.lock().unwrap().insert(key.to_string(), secret.to_string());
         Ok(())
     }
@@ -58,7 +58,7 @@ fn scenario(order: Order) -> (Option<String>, Option<String>, Vec<(String, Strin
     let store = Store::default();
     let mut own = Session::at(Mailbox::with_local_account("", ""), NOW, 0);
     let id = own.run("account.add", &json!({"email": "ada@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
-    let microsoft_key = mailcraft_host::secrets::secret_key("refresh", own.mailbox.account(id).unwrap());
+    let microsoft_key = thoxmail_host::secrets::secret_key("refresh", own.mailbox.account(id).unwrap());
     store.set(&microsoft_key, REMEMBERED).unwrap();
     let mut app = MailApp::new(own, Services::default());
     app.autosave = false;
@@ -95,7 +95,7 @@ fn scenario(order: Order) -> (Option<String>, Option<String>, Vec<(String, Strin
     let answer = |app: &mut MailApp| {
         let (_, tx) = held.lock().unwrap().take().unwrap();
         let renewed =
-            Tokens { access: "microsoft-access".into(), refresh: RENEWED.into(), expires_at: mailcraft_time::now() + 3_600, ..Default::default() };
+            Tokens { access: "microsoft-access".into(), refresh: RENEWED.into(), expires_at: thoxmail_time::now() + 3_600, ..Default::default() };
         tx.send(GraphResult { account: id, tokens: Some(renewed), ..Default::default() }).unwrap();
         for _ in 0..200 {
             app.poll_graph();
@@ -124,7 +124,7 @@ fn scenario(order: Order) -> (Option<String>, Option<String>, Vec<(String, Strin
     if order == Order::AfterEdit {
         answer(&mut app);
     }
-    let key_now = mailcraft_host::secrets::secret_key("refresh", app.session.mailbox.account(id).unwrap());
+    let key_now = thoxmail_host::secrets::secret_key("refresh", app.session.mailbox.account(id).unwrap());
     // The next Send/Receive.
     let _ = app.execute("ui.sync", json!({"account": id}));
     let sign_ins = sign_ins.lock().unwrap().clone();

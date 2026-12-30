@@ -18,13 +18,13 @@
 //! a word of Gmail's text.
 //!
 //! Nothing here decides to move anything: a host calls it only for a move the owner made, and
-//! only while moves between Gmail's categories are switched on (`mailcraft-engine`).
+//! only while moves between Gmail's categories are switched on (`thoxmail-engine`).
 
 use std::time::Duration;
 
-use mailcraft_model::GmailCategory;
-use mailcraft_proto::ProtoError;
 use serde_json::json;
+use thoxmail_model::GmailCategory;
+use thoxmail_proto::ProtoError;
 
 use crate::NetError;
 use crate::http::{self, Request, Url};
@@ -51,7 +51,7 @@ fn api_base() -> String {
 }
 
 /// Whether moves between Gmail's categories are switched on in this build
-/// ([`mailcraft_model::gmail::GMAIL_CATEGORY_MOVES`]): held to here whatever a request asks, so
+/// ([`thoxmail_model::gmail::GMAIL_CATEGORY_MOVES`]): held to here whatever a request asks, so
 /// that while they are off nothing goes to Gmail's API. (A test's stand-in may switch them on, on
 /// its own thread: `standin::route`.)
 pub fn switched_on() -> bool {
@@ -59,7 +59,7 @@ pub fn switched_on() -> bool {
     if let Some(on) = standin::switched_on() {
         return on;
     }
-    mailcraft_model::gmail::GMAIL_CATEGORY_MOVES
+    thoxmail_model::gmail::GMAIL_CATEGORY_MOVES
 }
 
 /// Move the messages Gmail knows as `ids` (`X-GM-MSGID`) to `category`, as the owner of `token`
@@ -146,7 +146,7 @@ fn classify_403(body: &[u8]) -> NetError {
         && let Some(error) = value.get("error")
     {
         if structured_reasons(error).any(|r| r.eq_ignore_ascii_case("accessNotConfigured") || r.eq_ignore_ascii_case("SERVICE_DISABLED")) {
-            return NetError::Forbidden("Gmail's API isn't switched on for MailCraft's sign-in".into());
+            return NetError::Forbidden("Gmail's API isn't switched on for ThoxMail's sign-in".into());
         }
         if structured_reasons(error)
             .any(|r| r.eq_ignore_ascii_case("insufficientPermissions") || r.eq_ignore_ascii_case("ACCESS_TOKEN_SCOPE_INSUFFICIENT"))

@@ -17,9 +17,9 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use egui::{Align2, Rect, RichText, Sense, Stroke, StrokeKind, pos2, vec2};
-use mailcraft_engine::cmd::calendar_reminders;
-use mailcraft_engine::cmd::view::{Reminder, due_reminders};
 use serde_json::{Value, json};
+use thoxmail_engine::cmd::calendar_reminders;
+use thoxmail_engine::cmd::view::{Reminder, due_reminders};
 
 use crate::theme::{Tokens, regular, semibold};
 use crate::widgets::{plain_button, primary_button, primary_button_width};
@@ -75,7 +75,7 @@ pub(crate) struct Shared {
     mail: Vec<MailRow>,
     twelve_hour: bool,
     /// The day it is, for "Today" under a time.
-    today: Option<mailcraft_time::Date>,
+    today: Option<thoxmail_time::Date>,
     /// The window's title, and the one it was last given.
     title: String,
     titled: String,
@@ -104,7 +104,7 @@ pub(crate) struct MailRow {
     /// "Nobody has replied".
     pub(crate) no_reply: bool,
     /// `at` on this computer's clock.
-    pub(crate) local: mailcraft_time::DateTime,
+    pub(crate) local: thoxmail_time::DateTime,
     /// Minutes since `at`; negative before it (a Snooze puts it off to a time later than `at`).
     pub(crate) minutes: i64,
 }
@@ -117,7 +117,7 @@ pub(crate) enum Action {
     Dismiss(u64, String),
     DismissAll,
     Snooze(u64),
-    Open(u64, mailcraft_time::DateTime),
+    Open(u64, thoxmail_time::DateTime),
     Join(u64),
     Close,
 }
@@ -228,9 +228,9 @@ fn mail_rows(app: &MailApp) -> Vec<MailRow> {
         .filter_map(|id| {
             let m = mb.message(id)?;
             let f = m.follow_up?;
-            let sent = mb.folder(m.folder).is_some_and(|x| matches!(x.kind, mailcraft_model::FolderKind::Sent | mailcraft_model::FolderKind::Outbox));
+            let sent = mb.folder(m.folder).is_some_and(|x| matches!(x.kind, thoxmail_model::FolderKind::Sent | thoxmail_model::FolderKind::Outbox));
             // As names are shown (#454); the first fifty people fill more than the row.
-            let shown = |a: &mailcraft_model::Address| a.shown_name(mailcraft_engine::columns::SHOWN_NAME);
+            let shown = |a: &thoxmail_model::Address| a.shown_name(thoxmail_engine::columns::SHOWN_NAME);
             let who = if sent {
                 m.to.iter().chain(&m.cc).take(50).map(shown).filter(|n| !n.is_empty()).collect::<Vec<_>>().join(", ")
             } else {
@@ -360,7 +360,7 @@ fn put_off(app: &mut MailApp, one: Option<(u64, &str)>, minutes: u64) -> usize {
 }
 
 pub(crate) fn viewport() -> egui::ViewportId {
-    egui::ViewportId::from_hash_of("mailcraft_reminders")
+    egui::ViewportId::from_hash_of("thoxmail_reminders")
 }
 
 /// The Reminders window as a window of the system, while it is one: the deferred viewport the last
@@ -500,7 +500,7 @@ fn publish(app: &MailApp, ctx: &egui::Context) {
         .map(|r| Row {
             reminder: r.clone(),
             // An online meeting that has a link to join by gets a Join button beside Dismiss.
-            join: app.session.mailbox.event(r.event).and_then(|e| e.join_link()).and_then(mailcraft_model::OnlineMeeting::clean_link),
+            join: app.session.mailbox.event(r.event).and_then(|e| e.join_link()).and_then(thoxmail_model::OnlineMeeting::clean_link),
         })
         .collect();
     let twelve_hour = app.session.prefs.twelve_hour;
@@ -645,7 +645,7 @@ enum Clicked {
 }
 
 /// `Today`, `Tomorrow`, `Yesterday`, or `Oct 14`.
-fn day_label(day: mailcraft_time::Date, today: Option<mailcraft_time::Date>) -> String {
+fn day_label(day: thoxmail_time::Date, today: Option<thoxmail_time::Date>) -> String {
     match today.map(|t| t.days_until(day)) {
         Some(0) => tl!("Today").to_string(),
         Some(1) => tl!("Tomorrow").to_string(),
@@ -752,7 +752,7 @@ pub(crate) fn open_mail(app: &mut MailApp, id: u64) {
 /// form in the main window. The reminder of an item that repeats is for one occurrence of it
 /// (the one that starts at `start`), and that occurrence is what opens: nothing is asked, and
 /// what its form saves is saved for that day alone.
-pub(crate) fn open(app: &mut MailApp, event: u64, start: mailcraft_time::DateTime) {
+pub(crate) fn open(app: &mut MailApp, event: u64, start: thoxmail_time::DateTime) {
     let Some(repeats) = app.session.mailbox.event(event).map(|e| e.recurrence.is_some()) else { return };
     let day = start.date.iso();
     // The occurrence is the one that is selected, as the calendar selects what it opens.
@@ -801,11 +801,11 @@ mod tests {
     /// occurrence the reminder is for, without asking which is meant.
     #[test]
     fn a_reminder_opens_the_occurrence_it_is_for() {
-        use mailcraft_engine::Session;
-        use mailcraft_time::{Date, DateTime};
+        use thoxmail_engine::Session;
+        use thoxmail_time::{Date, DateTime};
         // Wednesday 2026-10-14 16:00 UTC.
         const NOW: i64 = 1_791_993_600;
-        let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), crate::Services::default());
+        let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), crate::Services::default());
         app.autosave = false;
         // (The sample has its own events; this test wants only the ones it makes.)
         let ids: Vec<u64> = app.session.mailbox.events.keys().copied().collect();

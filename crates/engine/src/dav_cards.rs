@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The vCards a contacts server sent, kept as they came (#209, ADR 0026), so that a change can be
-//! written into the server's own card and what MailCraft doesn't know of it survives. The same
+//! written into the server's own card and what ThoxMail doesn't know of it survives. The same
 //! store as the calendars' documents ([`crate::dav_raw`]), in a folder of their own with a cap of
 //! their own; unlike there, no card makes room for another: one that finds none isn't kept (its
 //! contact can then only be read).
@@ -13,11 +13,11 @@
 use std::collections::HashSet;
 use std::path::Path;
 
-use mailcraft_model::Id;
+use thoxmail_model::Id;
 
 /// Whether `etag` can stand on the line before a card: there is one, and it is one line.
 fn fits(etag: &str) -> bool {
-    !etag.is_empty() && etag.len() <= mailcraft_model::remote::MAX_KEY && !etag.chars().any(char::is_control)
+    !etag.is_empty() && etag.len() <= thoxmail_model::remote::MAX_KEY && !etag.chars().any(char::is_control)
 }
 
 /// The cards of one account, for one taking-in or one look.

@@ -68,14 +68,14 @@ fn a_week_without_to_dos_has_no_row() {
 fn more_to_dos_than_fit_end_in_more_which_opens_tasks() {
     let mut rig = Rig::sample();
     for n in 0..4 {
-        let task = mailcraft_model::Task { title: format!("Extra {n}"), due: Some(d(2026, 10, 16)), ..Default::default() };
+        let task = thoxmail_model::Task { title: format!("Extra {n}"), due: Some(d(2026, 10, 16)), ..Default::default() };
         rig.app.session.mailbox.add_task(task);
     }
     rig.run("view.week", json!({}));
     // Friday is the sixth day of the week from Sunday, in the first block.
     let more = rig.app.hit.rect("dueTasksMore", 5).expect("+n more on Friday");
     rig.click(more.center(), 1);
-    assert_eq!(rig.app.session.view.module, mailcraft_engine::Module::Tasks);
+    assert_eq!(rig.app.session.view.module, thoxmail_engine::Module::Tasks);
 }
 
 #[test]
@@ -95,7 +95,7 @@ fn the_month_shows_each_to_do_in_its_day() {
 fn a_month_day_with_more_to_dos_than_room_ends_in_more_which_opens_tasks() {
     let mut rig = Rig::sample();
     for n in 0..30 {
-        let task = mailcraft_model::Task { title: format!("Extra {n}"), due: Some(d(2026, 10, 16)), ..Default::default() };
+        let task = thoxmail_model::Task { title: format!("Extra {n}"), due: Some(d(2026, 10, 16)), ..Default::default() };
         rig.app.session.mailbox.add_task(task);
     }
     rig.run("view.month", json!({}));
@@ -103,14 +103,14 @@ fn a_month_day_with_more_to_dos_than_room_ends_in_more_which_opens_tasks() {
     let more = rig.app.hit.rect("dueTasksMore", 10_000 + 19).expect("+n more on the 16th");
     assert!(rig.day("day", d(2026, 10, 16)).unwrap().contains(more.center()));
     rig.click(more.center(), 1);
-    assert_eq!(rig.app.session.view.module, mailcraft_engine::Module::Tasks);
+    assert_eq!(rig.app.session.view.module, thoxmail_engine::Module::Tasks);
 }
 
 #[test]
 fn more_shows_its_to_dos_in_tasks_whatever_tasks_was_filtered_by() {
     let mut rig = Rig::sample();
     for n in 0..4 {
-        let task = mailcraft_model::Task { title: format!("Extra {n}"), due: Some(d(2026, 10, 16)), ..Default::default() };
+        let task = thoxmail_model::Task { title: format!("Extra {n}"), due: Some(d(2026, 10, 16)), ..Default::default() };
         rig.app.session.mailbox.add_task(task);
     }
     // Tasks was last left showing the completed ones, which these aren't.
@@ -119,8 +119,8 @@ fn more_shows_its_to_dos_in_tasks_whatever_tasks_was_filtered_by() {
     rig.run("view.week", json!({}));
     let more = rig.app.hit.rect("dueTasksMore", 5).expect("+n more on Friday");
     rig.click(more.center(), 1);
-    assert_eq!(rig.app.session.view.module, mailcraft_engine::Module::Tasks);
-    assert_eq!(rig.app.session.view.task_filter, mailcraft_engine::TaskFilter::Active);
+    assert_eq!(rig.app.session.view.module, thoxmail_engine::Module::Tasks);
+    assert_eq!(rig.app.session.view.task_filter, thoxmail_engine::TaskFilter::Active);
     // Which account Tasks shows is also where new to-dos go, so that stays as it was.
     assert_eq!(rig.app.session.view.task_account, account);
     // A filter that shows them is left as it was.
@@ -128,5 +128,5 @@ fn more_shows_its_to_dos_in_tasks_whatever_tasks_was_filtered_by() {
     rig.run("view.calendar", json!({}));
     let more = rig.app.hit.rect("dueTasksMore", 5).expect("+n more on Friday");
     rig.click(more.center(), 1);
-    assert_eq!(rig.app.session.view.task_filter, mailcraft_engine::TaskFilter::All);
+    assert_eq!(rig.app.session.view.task_filter, thoxmail_engine::TaskFilter::All);
 }

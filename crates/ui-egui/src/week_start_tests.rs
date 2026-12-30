@@ -4,8 +4,8 @@
 
 use egui::accesskit::Role;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use mailcraft_time::Weekday;
 use serde_json::json;
+use thoxmail_time::Weekday;
 
 use crate::people_view::testing;
 

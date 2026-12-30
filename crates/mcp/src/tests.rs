@@ -24,7 +24,7 @@ fn tool(s: &mut Server, name: &str, args: Value) -> Value {
 fn lifecycle_and_tools() {
     let mut s = Server::new(Box::new(Headless::default()));
     let init = call(&mut s, 1, "initialize", json!({"protocolVersion": "2025-06-18"}));
-    assert_eq!(init["result"]["serverInfo"]["name"], "mailcraft");
+    assert_eq!(init["result"]["serverInfo"]["name"], "thoxmail");
     assert!(s.handle_line(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#).is_none());
     let tools = call(&mut s, 2, "tools/list", json!({}));
     assert!(tools["result"]["tools"].as_array().unwrap().len() >= 15);
@@ -41,8 +41,8 @@ fn plain(v: &Value) -> String {
 #[test]
 fn agent_triages_mail_and_books_a_meeting() {
     // The owner allowed sending, and a mailbox of the agent's own.
-    let allow = vec![mailcraft_engine::agent::Class::Send, mailcraft_engine::agent::Class::Mailbox];
-    let mut s = Server::new(Box::new(Headless::new(mailcraft_engine::Session::empty(), allow)));
+    let allow = vec![thoxmail_engine::agent::Class::Send, thoxmail_engine::agent::Class::Mailbox];
+    let mut s = Server::new(Box::new(Headless::new(thoxmail_engine::Session::empty(), allow)));
     tool(&mut s, "open_mailbox", json!({"sample": true}));
     let folders = tool(&mut s, "list_folders", json!({}));
     // A folder's name is the server's: framed like message text.
@@ -101,13 +101,13 @@ fn resources() {
     let mut s = Server::new(Box::new(Headless::default()));
     let l = call(&mut s, 1, "resources/list", json!({}));
     assert_eq!(l["result"]["resources"].as_array().unwrap().len(), 2);
-    let r = call(&mut s, 2, "resources/read", json!({"uri": "mailcraft://mailbox"}));
+    let r = call(&mut s, 2, "resources/read", json!({"uri": "thoxmail://mailbox"}));
     assert!(r["result"]["contents"][0]["text"].as_str().unwrap().contains("accounts"));
 }
 
 #[test]
 fn save_attachment_is_a_tool_and_returns_the_files_bytes() {
-    let session = mailcraft_engine::Session::new(mailcraft_engine::sample::mailbox(1_791_993_600, 0));
+    let session = thoxmail_engine::Session::new(thoxmail_engine::sample::mailbox(1_791_993_600, 0));
     let message = session.mailbox.messages.values().find(|m| !m.attachments.is_empty()).expect("the sample has an attachment");
     let (id, index) = (message.id, 0);
     let expected = message.attachments[index].data.to_vec();
@@ -128,7 +128,7 @@ fn save_attachment_is_a_tool_and_returns_the_files_bytes() {
     assert_eq!(plain(&saved["name"]), "homepage-round-3-notes.txt");
     assert_eq!(saved["bytes"], expected.len() as u64);
     let data = saved["data"].as_str().unwrap();
-    assert_eq!(mailcraft_engine::cmd::base64_decode(data).unwrap(), expected);
+    assert_eq!(thoxmail_engine::cmd::base64_decode(data).unwrap(), expected);
 }
 
 /// The files inside an attached message (#3026): read_message marks the attached message, lists
@@ -136,13 +136,13 @@ fn save_attachment_is_a_tool_and_returns_the_files_bytes() {
 /// save_attachment hands one over by it.
 #[test]
 fn a_file_inside_an_attached_message_is_listed_and_saved_by_its_inner_number() {
-    use mailcraft_engine::model::{Attachment, Mailbox, Message};
+    use thoxmail_engine::model::{Attachment, Mailbox, Message};
     let forwarded = b"From: Bo Brandt <bo@example.org>\r\nSubject: The plans\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"b\"\r\n\r\n--b\r\nContent-Type: text/plain\r\n\r\nAttached.\r\n--b\r\nContent-Type: text/plain; name=\"plans.txt\"\r\nContent-Disposition: attachment; filename=\"plans.txt\"\r\n\r\nThe plans.\r\n--b--\r\n";
     let mut mb = Mailbox::with_local_account("Ada", "ada@example.org");
     let inbox = mb.inbox().unwrap();
     let attachments = vec![Attachment::new("The plans.eml", "message/rfc822", forwarded.to_vec())];
     let id = mb.add_message(Message { folder: inbox, subject: "Fw: The plans".into(), attachments, ..Default::default() }).unwrap();
-    let mut s = Server::new(Box::new(Headless::new(mailcraft_engine::Session::new(mb), Vec::new())));
+    let mut s = Server::new(Box::new(Headless::new(thoxmail_engine::Session::new(mb), Vec::new())));
     let read = tool(&mut s, "read_message", json!({"id": id}));
     assert_eq!(read["attachments"][0]["attachedMessage"], true, "{read}");
     assert!(read["attachments"][0].get("attachments").is_none(), "nothing inside it is read: {read}");
@@ -155,7 +155,7 @@ fn a_file_inside_an_attached_message_is_listed_and_saved_by_its_inner_number() {
     assert_ne!(inner["name"].as_str(), Some("plans.txt"));
     let saved = tool(&mut s, "save_attachment", json!({"id": id, "index": 0, "inner": 0}));
     assert_eq!(plain(&saved["name"]), "plans.txt");
-    assert_eq!(mailcraft_engine::cmd::base64_decode(saved["data"].as_str().unwrap()).unwrap(), b"The plans.");
+    assert_eq!(thoxmail_engine::cmd::base64_decode(saved["data"].as_str().unwrap()).unwrap(), b"The plans.");
     // A null `inner` is refused, never read as the attached message itself.
     let r = call(&mut s, 9, "tools/call", json!({"name": "save_attachment", "arguments": {"id": id, "index": 0, "inner": null}}));
     assert_eq!(r["result"]["isError"], true, "{r}");
@@ -169,7 +169,7 @@ fn a_file_inside_an_attached_message_is_listed_and_saved_by_its_inner_number() {
 
 #[test]
 fn a_null_message_id_is_refused_not_read_as_the_message_in_the_window() {
-    let mut session = mailcraft_engine::Session::new(mailcraft_engine::sample::mailbox(1_791_993_600, 0));
+    let mut session = thoxmail_engine::Session::new(thoxmail_engine::sample::mailbox(1_791_993_600, 0));
     // A message with an attachment is in the window, so falling back to it would succeed.
     let shown = session.mailbox.messages.values().find(|m| !m.attachments.is_empty()).expect("the sample has an attachment").id;
     session.run("mail.select", &json!({"id": shown})).unwrap();
@@ -183,7 +183,7 @@ fn a_null_message_id_is_refused_not_read_as_the_message_in_the_window() {
 #[test]
 fn list_tasks_shows_every_account_whatever_the_window_shows() {
     let allow = vec![crate::Class::Accounts, crate::Class::Send];
-    let mut s = Server::new(Box::new(Headless::new(mailcraft_engine::Session::empty(), allow)));
+    let mut s = Server::new(Box::new(Headless::new(thoxmail_engine::Session::empty(), allow)));
     let run = |s: &mut Server, command: &str, params: Value| tool(s, "execute", json!({"command": command, "params": params}));
     let account = json!({"email": "work@example.org", "incoming": {"host": "outlook.example.org"}, "auth": "oauth2"});
     let work = run(&mut s, "account.add", account)["id"].clone();
@@ -203,7 +203,7 @@ fn list_tasks_shows_every_account_whatever_the_window_shows() {
 /// data (#2369).
 #[test]
 fn list_tasks_with_flagged_lists_the_flagged_mail_as_data() {
-    let session = mailcraft_engine::Session::at(mailcraft_engine::sample::mailbox(1_791_993_600, 0), 1_791_993_600, 0);
+    let session = thoxmail_engine::Session::at(thoxmail_engine::sample::mailbox(1_791_993_600, 0), 1_791_993_600, 0);
     let mut s = Server::new(Box::new(Headless::new(session, Vec::new())));
     let todo = tool(&mut s, "list_tasks", json!({"flagged": true}));
     let items = todo["items"].as_array().unwrap();
@@ -223,7 +223,7 @@ fn list_tasks_with_flagged_lists_the_flagged_mail_as_data() {
 
 #[test]
 fn list_contacts_shows_every_account_whatever_the_window_shows() {
-    let mut session = mailcraft_engine::Session::empty();
+    let mut session = thoxmail_engine::Session::empty();
     let account = json!({"email": "work@example.org", "incoming": {"host": "outlook.example.org"}, "auth": "oauth2"});
     let work = session.run("account.add", &account).unwrap()["id"].clone();
     let contact = json!({"id": "w1", "displayName": "In work"});
@@ -254,7 +254,7 @@ fn list_contacts_shows_every_account_whatever_the_window_shows() {
 /// (#1200): "sent" reaches "Gesendete Elemente".
 #[test]
 fn list_messages_takes_a_folders_kind_in_any_language() {
-    let mut session = mailcraft_engine::Session::at(mailcraft_engine::sample::mailbox(1_791_993_600, 0), 1_791_993_600, 0);
+    let mut session = thoxmail_engine::Session::at(thoxmail_engine::sample::mailbox(1_791_993_600, 0), 1_791_993_600, 0);
     let account = session.mailbox.default_account().unwrap().id;
     let sent = session.mailbox.folders.iter_mut().find(|f| f.account == account && f.name == "Sent Items").expect("the sample's Sent Items");
     sent.name = "Gesendete Elemente".into();
@@ -269,7 +269,7 @@ fn list_messages_takes_a_folders_kind_in_any_language() {
 /// `account` says whose folder a kind means, whatever the window shows (#1200).
 #[test]
 fn list_messages_takes_the_account_a_kind_is_of() {
-    let mut session = mailcraft_engine::Session::at(mailcraft_engine::sample::mailbox(1_791_993_600, 0), 1_791_993_600, 0);
+    let mut session = thoxmail_engine::Session::at(thoxmail_engine::sample::mailbox(1_791_993_600, 0), 1_791_993_600, 0);
     // A second account, whose Inbox is still empty and called something else.
     let second = session.run("account.add", &json!({"email": "noor@example.org"})).unwrap()["id"].as_u64().unwrap();
     let theirs = session.mailbox.folders.iter_mut().find(|f| f.account == second && f.name == "Inbox").expect("its Inbox");
@@ -303,8 +303,8 @@ fn list_events_refuses_an_explicit_null_list_of_calendars() {
 fn the_advertised_reply_flow_keeps_the_signature_and_original() {
     let text = "Thanks, Tuesday works.\nI'll bring the notes.";
     for (id, separately_quoted, original) in [(13, false, "Round three is attached"), (15, true, "Amount due: 84.00")] {
-        let allow = vec![mailcraft_engine::agent::Class::Mailbox, mailcraft_engine::agent::Class::Send];
-        let mut s = Server::new(Box::new(Headless::new(mailcraft_engine::Session::empty(), allow)));
+        let allow = vec![thoxmail_engine::agent::Class::Mailbox, thoxmail_engine::agent::Class::Send];
+        let mut s = Server::new(Box::new(Headless::new(thoxmail_engine::Session::empty(), allow)));
         tool(&mut s, "open_mailbox", json!({"sample": true}));
         let init = call(&mut s, 1, "initialize", json!({"protocolVersion": "2025-06-18"}));
         let instructions = init["result"]["instructions"].as_str().unwrap();
@@ -337,8 +337,8 @@ fn the_advertised_reply_flow_keeps_the_signature_and_original() {
 
 #[test]
 fn prepend_text_edits_the_named_reply_independently_of_the_active_editor_and_selection() {
-    let mailbox = mailcraft_engine::sample::mailbox(1_791_993_600, 0);
-    let mut session = mailcraft_engine::Session::new(mailbox);
+    let mailbox = thoxmail_engine::sample::mailbox(1_791_993_600, 0);
+    let mut session = thoxmail_engine::Session::new(mailbox);
     let reply = session.run("mail.reply", &json!({"id": 13})).unwrap()["compose"].as_u64().unwrap();
     let draft = session.composing_by_id_mut(reply).unwrap();
     let original = draft.body.plain().to_string();

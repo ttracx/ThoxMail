@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Dismiss and Snooze of an event's reminder, told to the server that keeps the event (#2860).
-//! The server's side is written out by hand, as `mailcraft-net` brings it from Microsoft Graph;
+//! The server's side is written out by hand, as `thoxmail-net` brings it from Microsoft Graph;
 //! everyone and everything is invented.
 
-use mailcraft_model::remote::{EventResult, EventsDownload, EventsUploaded, RemoteEvent, RemoteEventKind};
-use mailcraft_model::remote_reminders::{MAX_REMINDER_ACTIONS, MAX_REMINDER_TRIES, ReminderAction, ReminderDo, ReminderOutcome};
-use mailcraft_model::{Freq, Id, Mailbox, Recurrence};
-use mailcraft_time::{Date, DateTime, Timestamp, Weekday};
 use serde_json::{Value, json};
+use thoxmail_model::remote::{EventResult, EventsDownload, EventsUploaded, RemoteEvent, RemoteEventKind};
+use thoxmail_model::remote_reminders::{MAX_REMINDER_ACTIONS, MAX_REMINDER_TRIES, ReminderAction, ReminderDo, ReminderOutcome};
+use thoxmail_model::{Freq, Id, Mailbox, Recurrence};
+use thoxmail_time::{Date, DateTime, Timestamp, Weekday};
 
 use crate::Session;
 use crate::cmd::remote::{apply_event_outcomes, apply_events, event_upload, events_waiting};

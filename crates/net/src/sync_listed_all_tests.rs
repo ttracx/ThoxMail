@@ -4,7 +4,7 @@
 //! of every folder, even when the folders of mail in what was kept are few: a folder here that
 //! it leaves out may still be on the server, and is never taken for gone.
 
-use mailcraft_model::{AccountKind, Server};
+use thoxmail_model::{AccountKind, Server};
 
 use super::*;
 use crate::fake::{Fake, FakeImap, FakeMailbox, ImapWorld};

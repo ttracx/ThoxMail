@@ -10,9 +10,9 @@ fn from(error: Error) -> std::io::Error {
 }
 
 const PLAIN: &str =
-    "the server offers only older encryption (CBC suites) that MailCraft doesn't use; its administrator can turn on the AES-GCM suites";
+    "the server offers only older encryption (CBC suites) that ThoxMail doesn't use; its administrator can turn on the AES-GCM suites";
 
-const LIKELY: &str = "the server and MailCraft found no encryption in common; often the server offers only older encryption (CBC suites) that MailCraft doesn't use, and its administrator can turn on the AES-GCM suites";
+const LIKELY: &str = "the server and ThoxMail found no encryption in common; often the server offers only older encryption (CBC suites) that ThoxMail doesn't use, and its administrator can turn on the AES-GCM suites";
 
 #[test]
 fn no_suite_in_common_is_said_as_fact() {
@@ -49,7 +49,7 @@ fn a_record_that_fails_its_check_mid_connection_says_what_to_look_at() {
     let said = mid_connection(from(Error::DecryptError));
     assert_eq!(said.kind(), ErrorKind::InvalidData);
     // Said in words that can be translated, by the protocol layer that turns it into a problem.
-    assert!(said.get_ref().is_some_and(|inner| inner.is::<mailcraft_proto::DamagedStream>()), "{said}");
+    assert!(said.get_ref().is_some_and(|inner| inner.is::<thoxmail_proto::DamagedStream>()), "{said}");
     assert!(!said.to_string().contains("decrypt"));
     // Anything else is as it was.
     let other = from(Error::AlertReceived(AlertDescription::BadCertificate));

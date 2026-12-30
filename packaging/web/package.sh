@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: MailCraft contributors
 # SPDX-License-Identifier: MIT OR Apache-2.0
-# Build the browser version and pack it:  $DIST/mailcraft-web-<version>.tar.gz
+# Build the browser version and pack it:  $DIST/thoxmail-web-<version>.tar.gz
 #
 # Usage: packaging/web/package.sh [--skip-build]
 #
 # Needs: trunk (brew install trunk / cargo install trunk --locked), the wasm32-unknown-unknown
-# target, GNU tar. The archive holds a self-contained static site in mailcraft-web-<version>/
+# target, GNU tar. The archive holds a self-contained static site in thoxmail-web-<version>/
 # that works from any URL path and inside an <iframe>, with manifest.json (every other file's
 # SHA-256) beside the files. The build is reproducible (packaging/web/build.sh) and so is the
 # archive: names sorted, owner and times fixed, gzip without a name or time.
@@ -28,7 +28,7 @@ if grep -Eq '(src|href)="/[^/]' "$SITE/index.html"; then
   exit 1
 fi
 
-NAME="mailcraft-web-$VERSION"
+NAME="thoxmail-web-$VERSION"
 WORK="$CARGO_TARGET_DIR/web-package"
 rm -rf "$WORK"
 mkdir -p "$WORK/$NAME"

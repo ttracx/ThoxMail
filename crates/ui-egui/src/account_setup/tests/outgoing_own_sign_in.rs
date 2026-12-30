@@ -82,13 +82,13 @@ fn a_send_receive_carries_the_outgoing_servers_own_name_and_password() {
     app.adopt_password(id, TYPED.into());
     app.adopt_outgoing_password(id, "relay-secret".into());
     // A message waiting to go: only then is the outgoing password needed.
-    let outbox = app.session.mailbox.folder_of_kind(id, mailcraft_model::FolderKind::Outbox).unwrap();
+    let outbox = app.session.mailbox.folder_of_kind(id, thoxmail_model::FolderKind::Outbox).unwrap();
     app.session
         .mailbox
-        .add_message(mailcraft_model::Message {
+        .add_message(thoxmail_model::Message {
             account: id,
             folder: outbox,
-            to: vec![mailcraft_model::Address::new("Bob", "bob@example.org")],
+            to: vec![thoxmail_model::Address::new("Bob", "bob@example.org")],
             subject: "Waiting".into(),
             ..Default::default()
         })
@@ -139,13 +139,13 @@ fn a_quiet_run_with_mail_to_send_and_no_outgoing_password_still_receives() {
     let id = account_with_outgoing(&mut app);
     app.execute("account.edit", json!({"id": id, "outgoingOwnSignIn": true, "outgoingUsername": "relay@lumen.example"})).unwrap();
     app.adopt_password(id, TYPED.into());
-    let outbox = app.session.mailbox.folder_of_kind(id, mailcraft_model::FolderKind::Outbox).unwrap();
+    let outbox = app.session.mailbox.folder_of_kind(id, thoxmail_model::FolderKind::Outbox).unwrap();
     app.session
         .mailbox
-        .add_message(mailcraft_model::Message {
+        .add_message(thoxmail_model::Message {
             account: id,
             folder: outbox,
-            to: vec![mailcraft_model::Address::new("Bob", "bob@example.org")],
+            to: vec![thoxmail_model::Address::new("Bob", "bob@example.org")],
             subject: "Waiting".into(),
             ..Default::default()
         })
@@ -176,13 +176,13 @@ fn mail_a_quiet_run_left_waiting_for_the_outgoing_password_is_said_once() {
     let id = account_with_outgoing(&mut app);
     app.execute("account.edit", json!({"id": id, "outgoingOwnSignIn": true, "outgoingUsername": "relay@lumen.example"})).unwrap();
     app.adopt_password(id, TYPED.into());
-    let outbox = app.session.mailbox.folder_of_kind(id, mailcraft_model::FolderKind::Outbox).unwrap();
+    let outbox = app.session.mailbox.folder_of_kind(id, thoxmail_model::FolderKind::Outbox).unwrap();
     app.session
         .mailbox
-        .add_message(mailcraft_model::Message {
+        .add_message(thoxmail_model::Message {
             account: id,
             folder: outbox,
-            to: vec![mailcraft_model::Address::new("Bob", "bob@example.org")],
+            to: vec![thoxmail_model::Address::new("Bob", "bob@example.org")],
             subject: "Waiting".into(),
             ..Default::default()
         })
@@ -215,7 +215,7 @@ impl crate::SecretStore for Kept {
     fn get(&self, key: &str) -> Option<String> {
         self.0.lock().unwrap().get(key).cloned()
     }
-    fn set(&self, key: &str, secret: &str) -> Result<(), mailcraft_host::SecretError> {
+    fn set(&self, key: &str, secret: &str) -> Result<(), thoxmail_host::SecretError> {
         self.0.lock().unwrap().insert(key.to_string(), secret.to_string());
         Ok(())
     }

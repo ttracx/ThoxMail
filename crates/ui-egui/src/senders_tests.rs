@@ -6,9 +6,9 @@
 //! The people, lists and hosts are invented.
 
 use egui_kittest::kittest::Queryable;
-use mailcraft_engine::Session;
-use mailcraft_model::{Address, FolderKind, Mailbox, Message};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::{Address, FolderKind, Mailbox, Message};
 
 use crate::dialogs::Dialog;
 use crate::{MailApp, Services};
@@ -37,8 +37,8 @@ const INTAKE: &str = "from mail.sender.example (mail.sender.example [198.51.100.
 fn app() -> (MailApp, Vec<u64>) {
     let mut mailbox = Mailbox::with_local_account("Avery Quinn", "avery@lumen-works.example");
     for account in &mut mailbox.accounts {
-        account.kind = mailcraft_model::AccountKind::Imap;
-        account.incoming = Some(mailcraft_model::Server { host: "imap.example.org".into(), port: 993, security: mailcraft_model::Security::Tls });
+        account.kind = thoxmail_model::AccountKind::Imap;
+        account.incoming = Some(thoxmail_model::Server { host: "imap.example.org".into(), port: 993, security: thoxmail_model::Security::Tls });
     }
     let inbox = mailbox.inbox().unwrap();
     let mail = [
@@ -274,7 +274,7 @@ fn a_page_only_opened_doesnt_keep_a_sender_from_being_unsubscribed_by_mail() {
 
 #[test]
 fn more_messages_than_one_command_takes_are_refused_whole_never_cut_short() {
-    let max = mailcraft_engine::p::MAX_IDS;
+    let max = thoxmail_engine::p::MAX_IDS;
     let all: Vec<u64> = (1..=max as u64).collect();
     assert_eq!(crate::senders::whole(all.clone()), Ok(all));
     let over: Vec<u64> = (1..=max as u64 + 1).collect();
@@ -286,7 +286,7 @@ fn more_messages_than_one_command_takes_are_refused_whole_never_cut_short() {
 fn delete_all_and_move_all_over_the_limit_do_nothing_and_say_why_in_the_dialog() {
     let (mut app, ids) = app();
     let inbox = app.session.view.folder;
-    for n in 0..mailcraft_engine::p::MAX_IDS {
+    for n in 0..thoxmail_engine::p::MAX_IDS {
         let m =
             Message { folder: inbox, from: Address::new("", "letter@news.example"), uid: 100 + n as u32, date: NOW - 10_000, ..Message::default() };
         app.session.mailbox.add_message(m).unwrap();

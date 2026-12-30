@@ -11,12 +11,12 @@
 //! origin's to another.
 //!
 //! A preview ([`Session::dav_enabled`]): on in the desktop app unless it is started with
-//! `MAILCRAFT_DAV=0`, off everywhere else. What the owner changes is sent only where the owner said
+//! `THOXMAIL_DAV=0`, off everywhere else. What the owner changes is sent only where the owner said
 //! so for the account, in the window and by no command ([`answer_sending`];
-//! [`Session::sends_calendar_changes`], [`Session::sends_contact_changes`]). `MAILCRAFT_DAV=read` sends nothing for any.
+//! [`Session::sends_calendar_changes`], [`Session::sends_contact_changes`]). `THOXMAIL_DAV=read` sends nothing for any.
 
-use mailcraft_model::{Account, DavSaid, DavServer, Id};
 use serde_json::{Value, json};
+use thoxmail_model::{Account, DavSaid, DavServer, Id};
 
 use super::{bad, fail};
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};
@@ -196,7 +196,7 @@ pub fn answer_sending(s: &mut Session, id: Id, calendars: Option<bool>, contacts
 const SAID: (usize, usize, usize) = (50, 60, 1_000);
 
 /// Keeps `lines` with the mailbox, after those kept before for the account (the oldest go first),
-/// until [`forget_said`]: the owner may close MailCraft before reading them.
+/// until [`forget_said`]: the owner may close ThoxMail before reading them.
 pub fn keep_said(s: &mut Session, account: Id, lines: &[String]) {
     let kept = &mut s.mailbox.dav_said;
     let at = kept.iter().position(|said| said.account == account).unwrap_or_else(|| {

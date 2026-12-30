@@ -3,24 +3,24 @@
 //! The To Do job between Send/Receive runs, for every front end (the desktop's window and the
 //! phone's core alike): what a job is handed, the job in flight, and its answer taken in.
 //!
-//! When the to-dos are due is the engine's to say ([`mailcraft_engine::Session::tasks_due`]); the
+//! When the to-dos are due is the engine's to say ([`thoxmail_engine::Session::tasks_due`]); the
 //! front end asks, then hands each account it may run to [`TasksJobs::start`], which makes the job
 //! (what waits to go up, `sync.taskChanges`), has the front end start it its own way (a thread of
 //! the host's, the desktop's `Services`), marks a delete that goes out as gone
 //! ([`tasks_remote::mark_sent`], #706) and tells the engine. [`TasksJobs::poll`] takes the answer
-//! in through the engine ([`mailcraft_engine::Session::tasks_answered`]) and hands back what the
+//! in through the engine ([`thoxmail_engine::Session::tasks_answered`]) and hands back what the
 //! front end keeps itself: the account's newest refresh token, and the lines for the owner.
 //!
 //! Nothing of a task is logged, and no refresh token appears in a `Debug` output.
 
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use mailcraft_engine::Session;
-use mailcraft_engine::cmd::tasks_remote;
-use mailcraft_engine::sync_driver::{TasksCame, fingerprint};
-use mailcraft_model::remote_tasks::TaskResult;
-use mailcraft_model::sync::Tokens;
-use mailcraft_model::{Account, Id, OAuth};
+use thoxmail_engine::Session;
+use thoxmail_engine::cmd::tasks_remote;
+use thoxmail_engine::sync_driver::{TasksCame, fingerprint};
+use thoxmail_model::remote_tasks::TaskResult;
+use thoxmail_model::sync::Tokens;
+use thoxmail_model::{Account, Id, OAuth};
 
 use crate::job_sign_in::{ForeignSignIn, foreign_sign_in, same_sign_in_identity};
 use crate::tasks::{TasksJob, TasksResult};
@@ -152,7 +152,7 @@ impl TasksJobs {
     /// When the account no longer signs in as the job had it ([`same_sign_in_identity`]), or is
     /// gone, the answer is let go of but for what the server said to the changes that went up
     /// (#2525).
-    pub fn poll(&mut self, session: &mut Session, lang: mailcraft_i18n::Lang) -> Option<TasksAnswer> {
+    pub fn poll(&mut self, session: &mut Session, lang: thoxmail_i18n::Lang) -> Option<TasksAnswer> {
         let running = self.running.as_ref()?;
         if running.opening != session.openings() {
             log::info!("tasks: the answer is for a mailbox that is no longer open; let go of");

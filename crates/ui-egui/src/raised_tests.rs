@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use egui::text::{LayoutJob, TextFormat, TextWrapping};
 use egui::{Color32, Context, Galley};
-use mailcraft_model::rich::Raised;
+use thoxmail_model::rich::Raised;
 
 use crate::raised::{Marks, lay_again, rise, split};
 use crate::theme::regular;

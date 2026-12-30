@@ -3,8 +3,8 @@
 //! People arranged by first name (#1702): "Aisha Rahman" before "Ben Ahmad", favourites first,
 //! which the list starts with; and arranging by name goes by the last name.
 
-use mailcraft_model::{AccountChoice, Contact, Id};
 use serde_json::json;
+use thoxmail_model::{AccountChoice, Contact, Id};
 
 use super::sorted_of;
 use crate::{PeopleSort, Session};

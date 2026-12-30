@@ -8,9 +8,9 @@
 //! must still give its job up (#1863), and a standard folder must never be marked a holder. The same
 //! on Gmail in a run without the server's namespaces (#3485).
 
-use mailcraft_model::sync::{ListedFolder, NamespacePrefix, RemoteFlags, ServerNamespaces, SyncResult};
-use mailcraft_model::{FolderKind, Id, Mailbox, Message};
 use serde_json::json;
+use thoxmail_model::sync::{ListedFolder, NamespacePrefix, RemoteFlags, ServerNamespaces, SyncResult};
+use thoxmail_model::{FolderKind, Id, Mailbox, Message};
 
 use crate::Session;
 

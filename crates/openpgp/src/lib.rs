@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! MailCraft OpenPGP: checking a message's Digital signature, reading the Public keys it
+//! ThoxMail OpenPGP: checking a message's Digital signature, reading the Public keys it
 //! carries, and writing the owner's own Digital signatures (#30). No I/O, no clock and no keys
 //! of its own: the caller hands in the message's original bytes (what `Message::original`
 //! keeps), the Public keys it keeps ([`KeyRing`]), the time, and whether the owner has Verified
@@ -10,9 +10,9 @@
 //!   protocol="application/pgp-signature"`, RFC 3156 §5) over the signed part's canonical
 //!   bytes, and [`verify_cleartext`] a cleartext-signed ("inline") text (RFC 9580 §7), each
 //!   saying which of the four results it is ([`Outcome`]). The caller hands in the halves, or
-//!   the text, as the reader that shows the message found them (`mailcraft_mime::signed_parts`,
-//!   `mailcraft_mime::signed_text`), so that what is checked is what is shown: this crate finds
-//!   no signed part in a message itself (GHSA-pmw2-38rr-fqq9). OpenPGP has no certificate authorities and MailCraft no web of
+//!   the text, as the reader that shows the message found them (`thoxmail_mime::signed_parts`,
+//!   `thoxmail_mime::signed_text`), so that what is checked is what is shown: this crate finds
+//!   no signed part in a message itself (GHSA-pmw2-38rr-fqq9). OpenPGP has no certificate authorities and ThoxMail no web of
 //!   trust (R6): a key is Verified only when the owner marked it after comparing its fingerprint
 //!   or their GnuPG keyring trusts it fully, both of which the caller knows and this doesn't.
 //! - [`keys_in_message`] reads the keys a message carries: attached `application/pgp-keys`
@@ -125,7 +125,7 @@ pub(crate) fn guard<T>(f: impl FnOnce() -> T) -> Option<T> {
 /// Checks the PGP/MIME Digital signature (RFC 3156 §5) of a `multipart/signed` message whose
 /// halves are `signed`, the signed part exactly as it came, MIME header and all (RFC 1847 §2.1),
 /// and `signature`, the signature part's bytes with their transfer encoding undone: as the
-/// reader that shows the message found them (`mailcraft_mime::signed_parts`), so that the part
+/// reader that shows the message found them (`thoxmail_mime::signed_parts`), so that the part
 /// checked is the part shown, never one another reading of the same bytes finds
 /// (GHSA-pmw2-38rr-fqq9). `whole` says the signed part is all of the message (the
 /// `multipart/signed` is at its top); otherwise the result is at best [`Outcome::Valid`] with

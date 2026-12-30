@@ -19,9 +19,9 @@
 //! only then. Outlook.com files what it sends in Sent Items itself: nothing is uploaded. No
 //! subject, address or id goes into a log line; the token never does.
 
-use mailcraft_model::sync::{MAX_SENDS, SMTP_SENDING_OFF, SendDone, SendOutcome, SendUp};
-use mailcraft_model::{Account, Security, Server};
-use mailcraft_proto::ProtoError;
+use thoxmail_model::sync::{MAX_SENDS, SMTP_SENDING_OFF, SendDone, SendOutcome, SendUp};
+use thoxmail_model::{Account, Security, Server};
+use thoxmail_proto::ProtoError;
 
 use super::super::Graph;
 use crate::NetError;
@@ -88,8 +88,8 @@ pub(super) fn sends(
     let account = &route.account;
     let token = route.token.as_str();
     // (Only ever Microsoft's: a Microsoft sign-in's token is shown to no other server.)
-    if account.oauth.as_ref().is_none_or(|o| o.provider != mailcraft_model::OAuthProvider::Microsoft) {
-        return Err(NetError::Config(mailcraft_i18n::said!("only a Microsoft sign-in sends this way")));
+    if account.oauth.as_ref().is_none_or(|o| o.provider != thoxmail_model::OAuthProvider::Microsoft) {
+        return Err(NetError::Config(thoxmail_i18n::said!("only a Microsoft sign-in sends this way")));
     }
     let mut smtp = match open_smtp_configured(account, token, &Patience::default(), None, false) {
         Ok(smtp) => smtp,
@@ -135,7 +135,7 @@ pub(super) fn sends(
             Ok(discard) => discard,
             Err(e) => {
                 log::info!("graph sending over SMTP: the draft of a message couldn't be looked for; it waits");
-                errors.push(format!("{}: {e}", mailcraft_i18n::said!("Mail waits to be sent: its draft on the server couldn't be found")));
+                errors.push(format!("{}: {e}", thoxmail_i18n::said!("Mail waits to be sent: its draft on the server couldn't be found")));
                 continue;
             }
         };
@@ -189,7 +189,7 @@ pub(super) fn sends(
                 // that is gone for good is said once, by the run's own line.
                 if done.outcome == SendOutcome::Waits && !ends_the_run {
                     let subject = crate::sync::subject_said(&message);
-                    let why = mailcraft_i18n::said!("Couldn't send \"{subject}\": {error}", subject, error = mailcraft_i18n::Arg::said(e.said()));
+                    let why = thoxmail_i18n::said!("Couldn't send \"{subject}\": {error}", subject, error = thoxmail_i18n::Arg::said(e.said()));
                     errors.push(why.to_string());
                 }
                 if done.outcome != SendOutcome::Waits || !done.blind_sent.is_empty() {
@@ -214,7 +214,7 @@ pub(super) fn sends(
         let _ = smtp.quit();
     }
     if no_receipt {
-        errors.push(mailcraft_i18n::said!("Mail went without a delivery receipt: Outlook.com's mail server doesn't offer them").to_string());
+        errors.push(thoxmail_i18n::said!("Mail went without a delivery receipt: Outlook.com's mail server doesn't offer them").to_string());
     }
     let sent = out.iter().filter(|d| d.outcome == SendOutcome::Sent).count();
     log::info!("graph sending over SMTP: {sent} of {} messages sent", sends.len());
@@ -223,7 +223,7 @@ pub(super) fn sends(
 
 /// What a message that didn't go comes to: held for good (a 5xx, or one that can't go as it is),
 /// held as one that may have gone (cut off once it was handed over), or waiting for the next run.
-fn outcome_of(smtp: &mailcraft_proto::smtp::Smtp<crate::transport::Stream<'_>>, account: &Account, e: &NetError) -> SendOutcome {
+fn outcome_of(smtp: &thoxmail_proto::smtp::Smtp<crate::transport::Stream<'_>>, account: &Account, e: &NetError) -> SendOutcome {
     match e {
         // Never handed over: it can't go as it is (to be signed or Encrypted and not, an address
         // that isn't one, nobody to send it to).
@@ -248,19 +248,19 @@ fn kind_of(outcome: &SendOutcome) -> &'static str {
     }
 }
 
-fn done(message: mailcraft_model::Id, outcome: SendOutcome) -> SendDone {
+fn done(message: thoxmail_model::Id, outcome: SendOutcome) -> SendDone {
     SendDone { message, outcome, draft: None, draft_left: String::new(), blind_sent: Vec::new(), filed_as: String::new() }
 }
 
 /// Why `message` can't go as it is, when it can't: only part of it here, or to be Digitally signed
 /// or Encrypted and not (an Encrypt asked for with no key decided included).
-fn cant_go(message: &mailcraft_model::Message) -> Option<&'static str> {
+fn cant_go(message: &thoxmail_model::Message) -> Option<&'static str> {
     if message.only_a_part_here() {
         Some("it isn't downloaded yet")
-    } else if mailcraft_mime_model::signature_missing(message) {
-        Some(mailcraft_mime::NOT_SIGNED)
-    } else if mailcraft_mime_model::encryption_missing(message) || (message.encrypt == Some(true) && message.encrypt_with.is_none()) {
-        Some(mailcraft_mime::NOT_ENCRYPTED)
+    } else if thoxmail_mime_model::signature_missing(message) {
+        Some(thoxmail_mime::NOT_SIGNED)
+    } else if thoxmail_mime_model::encryption_missing(message) || (message.encrypt == Some(true) && message.encrypt_with.is_none()) {
+        Some(thoxmail_mime::NOT_ENCRYPTED)
     } else {
         None
     }

@@ -36,8 +36,8 @@
 use std::sync::Arc;
 
 use egui::{Key, Modifiers, Ui, Vec2, vec2};
-use mailcraft_model::{FlagStatus, Id, Message};
 use serde_json::{Value, json};
+use thoxmail_model::{FlagStatus, Id, Message};
 
 use crate::dialogs::Unsaved;
 use crate::forms::kit::Host;
@@ -56,7 +56,7 @@ pub const MAX_WINDOWS: usize = 12;
 pub const MAX_FILE_DEPTH: usize = 8;
 
 /// The most the message files shown in windows come to in all, each of up to 64 MB
-/// ([`mailcraft_engine::cmd::mail::attached::MAX_ATTACHED_MESSAGE`]). The files' own bytes are
+/// ([`thoxmail_engine::cmd::mail::attached::MAX_ATTACHED_MESSAGE`]). The files' own bytes are
 /// what is counted: a window holds its message beside them, read, with its attachments decoded, so
 /// the memory used can come to about twice as much.
 pub const MAX_FILE_HELD: usize = 256 << 20;
@@ -97,9 +97,9 @@ impl What {
 
     /// Whether closing it would lose something: its form's changes, or what is written in its
     /// message and isn't all in Drafts.
-    fn unsaved(&self, s: &mailcraft_engine::Session) -> bool {
+    fn unsaved(&self, s: &thoxmail_engine::Session) -> bool {
         match self.compose() {
-            Some(id) => s.composing_by_id(id).is_some_and(|c| mailcraft_engine::cmd::compose::unsaved(s, c)),
+            Some(id) => s.composing_by_id(id).is_some_and(|c| thoxmail_engine::cmd::compose::unsaved(s, c)),
             None => self.dirty(),
         }
     }
@@ -148,7 +148,7 @@ impl What {
             What::Message { .. } | What::File { .. } => Kind::Message,
             What::Compose { .. } => Kind::Compose,
             What::Event { .. } => Kind::Appointment,
-            What::Module(m) if m.module == mailcraft_engine::Module::People => Kind::People,
+            What::Module(m) if m.module == thoxmail_engine::Module::People => Kind::People,
             What::Module(_) => Kind::Calendar,
         }
     }
@@ -220,7 +220,7 @@ pub struct Windows {
     pub(crate) asked: Vec<(&'static str, Value)>,
     /// What was asked of those meanwhile, done once they are back: to come forward, and to take up
     /// another time proposed for their meeting.
-    later: Vec<(u64, Option<(mailcraft_time::DateTime, mailcraft_time::DateTime)>)>,
+    later: Vec<(u64, Option<(thoxmail_time::DateTime, thoxmail_time::DateTime)>)>,
     /// A window of the system drew the dialog this frame, over itself: the main window doesn't.
     pub(crate) dialog_shown: bool,
     /// The window that opened the dialog that is open (Insert Link, Word Count… for a message being
@@ -540,7 +540,7 @@ pub(crate) fn hold_quit(app: &mut MailApp) -> bool {
 /// another zone, or the owner chose one): the appointments that stand open, in windows of their
 /// own or in the dialog, read by the new clock as the calendar does, so that saving one of them
 /// moves nothing.
-pub(crate) fn rezone(app: &mut MailApp, was: mailcraft_time::Zone) {
+pub(crate) fn rezone(app: &mut MailApp, was: thoxmail_time::Zone) {
     let (now, twelve) = (app.session.zone(), app.session.prefs.twelve_hour);
     let in_windows = app.windows.open.iter_mut().filter_map(|window| window.what.form_mut());
     let in_dialog = match &mut app.dialog {
@@ -588,7 +588,7 @@ fn open_event(app: &mut MailApp, id: Id, p: &Value) -> Result<Value, String> {
     let proposed = p.get("proposed").filter(|proposed| proposed.is_object());
     if let Some(window) = app.windows.of_event(id) {
         app.windows.raise(window);
-        let time = |key: &str| proposed.and_then(|proposed| proposed.get(key)).and_then(Value::as_str).and_then(mailcraft_time::parse_iso);
+        let time = |key: &str| proposed.and_then(|proposed| proposed.get(key)).and_then(Value::as_str).and_then(thoxmail_time::parse_iso);
         if let (Some((start, _)), Some((end, _))) = (time("start"), time("end")) {
             if app.windows.out.iter().any(|w| w.id == window) {
                 app.windows.later.push((window, Some((start, end))));
@@ -617,7 +617,7 @@ fn open_event(app: &mut MailApp, id: Id, p: &Value) -> Result<Value, String> {
 }
 
 /// Put the time proposed for its meeting into the form of the window numbered `window`.
-fn take_proposal(app: &mut MailApp, window: u64, start: mailcraft_time::DateTime, end: mailcraft_time::DateTime) {
+fn take_proposal(app: &mut MailApp, window: u64, start: thoxmail_time::DateTime, end: thoxmail_time::DateTime) {
     let twelve = app.session.prefs.twelve_hour;
     let open = app.windows.open.iter_mut().find(|w| w.id == window);
     if let Some(form) = open.and_then(|w| w.what.form_mut()).and_then(Form::event_mut) {
@@ -716,15 +716,15 @@ fn move_opened(app: &mut MailApp, p: &Value) -> Result<Value, String> {
 fn save_opened(app: &mut MailApp, p: &Value) -> Result<Value, String> {
     let window = opened_file(app, p)?;
     let What::File { message, bytes, .. } = &window.what else { return Err(tl!("No window shows a message file").to_string()) };
-    let name = mailcraft_engine::cmd::file::eml_name(message);
+    let name = thoxmail_engine::cmd::file::eml_name(message);
     match p.get("path").and_then(Value::as_str) {
         #[cfg(not(target_arch = "wasm32"))]
         Some(path) => {
             // A sender's bytes: marked as a browser marks a download (AU3-V6).
-            mailcraft_engine::mark::write_from_mail(std::path::Path::new(path), bytes.as_slice()).map_err(|e| format!("{path}: {e}"))?;
+            thoxmail_engine::mark::write_from_mail(std::path::Path::new(path), bytes.as_slice()).map_err(|e| format!("{path}: {e}"))?;
             Ok(json!({"path": path, "bytes": bytes.len()}))
         }
-        _ => Ok(json!({"name": name, "bytes": bytes.len(), "data": mailcraft_engine::cmd::base64_encode(bytes)})),
+        _ => Ok(json!({"name": name, "bytes": bytes.len(), "data": thoxmail_engine::cmd::base64_encode(bytes)})),
     }
 }
 
@@ -755,7 +755,7 @@ pub(crate) fn bind_file(app: &MailApp, params: &Value) -> Option<Value> {
 pub(crate) fn file_attachment(app: &MailApp, p: &Value) -> Result<(u64, Arc<Message>, usize), String> {
     let (window, message) = file_window(app, p)?;
     // A whole number as the engine reads one, `2.0` too, as `mail.openAttachment` reads it.
-    let index = mailcraft_engine::p::u64(p, "index").ok_or_else(|| "bad parameters: `index` (number) is required".to_string())?;
+    let index = thoxmail_engine::p::u64(p, "index").ok_or_else(|| "bad parameters: `index` (number) is required".to_string())?;
     match usize::try_from(index).ok().filter(|i| message.attachments.get(*i).is_some()) {
         Some(index) => Ok((window, message, index)),
         None => Err(tl!("The message has no such attachment").to_string()),
@@ -768,7 +768,7 @@ pub(crate) fn file_attachment(app: &MailApp, p: &Value) -> Result<(u64, Arc<Mess
 fn open_attachment(app: &mut MailApp, p: &Value) -> Result<Value, String> {
     let (window, message, index) = file_attachment(app, p)?;
     let Some(a) = message.attachments.get(index) else { return Err(tl!("The message has no such attachment").to_string()) };
-    if mailcraft_engine::cmd::mail::attached::is_attached_message(a) {
+    if thoxmail_engine::cmd::mail::attached::is_attached_message(a) {
         let depth = app.windows.file_depth(window).saturating_add(1);
         return crate::attachment_open::show_in_window(app, a.data.clone(), depth);
     }
@@ -778,7 +778,7 @@ fn open_attachment(app: &mut MailApp, p: &Value) -> Result<Value, String> {
 /// The name attachment `index` of `message`, held by a message-file window, is saved under: two
 /// attached messages that read alike are numbered (#3112).
 pub(crate) fn held_save_name(message: &Message, index: usize) -> Option<String> {
-    mailcraft_engine::cmd::mail::attached::held_save_names(message).into_iter().find(|(i, _)| *i == index).map(|(_, name)| name)
+    thoxmail_engine::cmd::mail::attached::held_save_names(message).into_iter().find(|(i, _)| *i == index).map(|(_, name)| name)
 }
 
 /// `ui.saveWindowAttachment`: a file of a message-file window's message written to `path`,
@@ -787,14 +787,14 @@ pub(crate) fn held_save_name(message: &Message, index: usize) -> Option<String> 
 fn save_attachment(app: &mut MailApp, p: &Value) -> Result<Value, String> {
     let (_, message, index) = file_attachment(app, p)?;
     let Some(a) = message.attachments.get(index) else { return Err(tl!("The message has no such attachment").to_string()) };
-    let name = held_save_name(&message, index).unwrap_or_else(|| mailcraft_engine::cmd::mail::attached::saved_name(a));
+    let name = held_save_name(&message, index).unwrap_or_else(|| thoxmail_engine::cmd::mail::attached::saved_name(a));
     match p.get("path").and_then(Value::as_str) {
         #[cfg(not(target_arch = "wasm32"))]
         Some(path) => {
-            mailcraft_engine::mark::write_from_mail(std::path::Path::new(path), a.data.as_slice()).map_err(|e| format!("{path}: {e}"))?;
+            thoxmail_engine::mark::write_from_mail(std::path::Path::new(path), a.data.as_slice()).map_err(|e| format!("{path}: {e}"))?;
             Ok(json!({"path": path, "bytes": a.data.len()}))
         }
-        _ => Ok(json!({"name": name, "bytes": a.data.len(), "data": mailcraft_engine::cmd::base64_encode(a.data.as_slice())})),
+        _ => Ok(json!({"name": name, "bytes": a.data.len(), "data": thoxmail_engine::cmd::base64_encode(a.data.as_slice())})),
     }
 }
 
@@ -803,17 +803,17 @@ fn save_attachment(app: &mut MailApp, p: &Value) -> Result<Value, String> {
 /// names, numbered where two are the same, never over a file that is there.
 fn save_all_attachments(app: &mut MailApp, p: &Value) -> Result<Value, String> {
     let (_, message) = file_window(app, p)?;
-    let listed = mailcraft_engine::cmd::mail::attached::held_save_names(&message);
+    let listed = thoxmail_engine::cmd::mail::attached::held_save_names(&message);
     if listed.is_empty() {
         // (None listed of a message cut short is not none, #3139.)
-        let why = if message.parts_cut { mailcraft_engine::cmd::mail::save_all::CUT } else { "the message has no attachments to save" };
-        return Err(mailcraft_engine::CmdError::Failed(why.into()).in_lang(crate::i18n::current()));
+        let why = if message.parts_cut { thoxmail_engine::cmd::mail::save_all::CUT } else { "the message has no attachments to save" };
+        return Err(thoxmail_engine::CmdError::Failed(why.into()).in_lang(crate::i18n::current()));
     }
     let mut read = |index: usize| {
-        message.attachments.get(index).map(|a| a.data.clone()).ok_or_else(|| mailcraft_engine::CmdError::Failed("no such attachment".into()))
+        message.attachments.get(index).map(|a| a.data.clone()).ok_or_else(|| thoxmail_engine::CmdError::Failed("no such attachment".into()))
     };
     let v = json!({"path": p.get("path").cloned().unwrap_or(Value::Null)});
-    mailcraft_engine::cmd::mail::save_all::save(&v, &listed, "index", message.parts_cut, &mut read).map_err(|e| e.in_lang(crate::i18n::current()))
+    thoxmail_engine::cmd::mail::save_all::save(&v, &listed, "index", message.parts_cut, &mut read).map_err(|e| e.in_lang(crate::i18n::current()))
 }
 
 fn close(app: &mut MailApp, p: &Value) -> Result<Value, String> {
@@ -908,14 +908,14 @@ pub(crate) fn removing_unsaved(app: &MailApp, id: &str, p: &Value) -> Option<Val
 /// `edit.undo` or `edit.redo` with `p` would take the appointment, contact or task `item` away.
 pub(crate) fn takes_away(app: &MailApp, id: &str, p: &Value, item: Id) -> bool {
     // As the command reads it (#553): `12.0` is 12, and one named wrongly (0, null, text) takes nothing away.
-    let named = |selected: Option<Id>| mailcraft_engine::p::id_strict(p, "id").ok().and_then(|n| n.or(selected));
+    let named = |selected: Option<Id>| thoxmail_engine::p::id_strict(p, "id").ok().and_then(|n| n.or(selected));
     let sel = &app.session.sel;
     match id {
-        "calendar.delete" if mailcraft_engine::cmd::calendar::delete_form(sel, p).ok() != Some(mailcraft_engine::cmd::calendar::DeleteForm::One) => {
-            mailcraft_engine::cmd::calendar::delete_items(&app.session, p).is_ok_and(|items| items.iter().any(|selected| selected.id == item))
+        "calendar.delete" if thoxmail_engine::cmd::calendar::delete_form(sel, p).ok() != Some(thoxmail_engine::cmd::calendar::DeleteForm::One) => {
+            thoxmail_engine::cmd::calendar::delete_items(&app.session, p).is_ok_and(|items| items.iter().any(|selected| selected.id == item))
         }
         "calendar.paste" if p.get("cut").and_then(Value::as_bool) == Some(true) => {
-            mailcraft_engine::cmd::calendar::selected_items(&app.session, p).is_ok_and(|items| items.iter().any(|selected| selected.id == item))
+            thoxmail_engine::cmd::calendar::selected_items(&app.session, p).is_ok_and(|items| items.iter().any(|selected| selected.id == item))
         }
         "calendar.delete" => named(sel.event) == Some(item),
         "calendar.removeCalendar" => app.session.mailbox.event(item).is_some_and(|e| Some(e.calendar) == named(None)),
@@ -1003,7 +1003,7 @@ fn event_state(window: &Open) -> Value {
     // What Find a Time last drew, while its page is the one in view.
     if let Some(form) = form.filter(|f| f.page() == crate::forms::Page::Scheduling) {
         let (drawn, meeting) = (form.scheduling(), form.meeting());
-        let iso = |at: mailcraft_time::DateTime| at.iso();
+        let iso = |at: thoxmail_time::DateTime| at.iso();
         state["scheduling"] = json!({
             "day": meeting.day.iso(),
             "start": meeting.span.map(|(start, _)| iso(start)),
@@ -1192,7 +1192,7 @@ pub fn inspect(app: &MailApp) -> Value {
 
 /// The egui name of the window numbered `id`, where it is shown inside the main window.
 fn area(id: u64) -> egui::Id {
-    egui::Id::unique(("mailcraft-window", id))
+    egui::Id::unique(("thoxmail-window", id))
 }
 
 /// The layer of the window numbered `id`, where it is shown inside the main window.
@@ -1256,7 +1256,7 @@ fn take_key(input: &mut egui::InputState, modifiers: Modifiers, key: Key) -> boo
 
 /// The viewport of the window numbered `id`, where it is a window of the system.
 fn viewport_of(id: u64) -> egui::ViewportId {
-    egui::ViewportId::from_hash_of(("mailcraft-window", id))
+    egui::ViewportId::from_hash_of(("thoxmail-window", id))
 }
 
 /// The open window shown in this native window.
@@ -1586,7 +1586,7 @@ pub struct WindowIdentity {
 }
 
 fn identity_id() -> egui::Id {
-    egui::Id::unique("mailcraft-window-identity")
+    egui::Id::unique("thoxmail-window-identity")
 }
 
 /// Hand the context the identity the host gave, for [`like_main`].
@@ -1819,7 +1819,7 @@ fn show_native(app: &mut MailApp, ctx: &egui::Context, window: &mut Open, last: 
 /// A window of its own, drawn now (`show_viewport_immediate`), with the links followed in it
 /// handed on to the main window. Such a window has an output of its own, which the host never
 /// reads, so a link left there would go to egui's own opener, which is off: nothing would open
-/// (`apps/mailcraft/src/browser.rs` takes every link out of the main window's output).
+/// (`apps/thoxmail/src/browser.rs` takes every link out of the main window's output).
 pub(crate) fn show_own_window<R>(
     ctx: &egui::Context,
     id: egui::ViewportId,
@@ -1990,7 +1990,7 @@ fn contents(app: &mut MailApp, ui: &mut Ui, id: u64, what: &mut What, own_keys: 
             if crate::ribbon::show_attachment_window(app, ui, id, m.id) {
                 close = actions(app, ui, &m, id, own_keys, false);
             } else {
-                egui::Panel::top(egui::Id::unique(("mailcraft-window-actions", id)))
+                egui::Panel::top(egui::Id::unique(("thoxmail-window-actions", id)))
                     .resizable(false)
                     .frame(egui::Frame::NONE.fill(t.ribbon).inner_margin(egui::Margin::symmetric(10, 5)))
                     .show(ui, |ui| close = actions(app, ui, &m, id, own_keys, true));
@@ -2004,7 +2004,7 @@ fn contents(app: &mut MailApp, ui: &mut Ui, id: u64, what: &mut What, own_keys: 
         What::File { message, bytes, .. } => {
             let m = message.clone();
             let mut asked = crate::opened_message::Asked::default();
-            egui::Panel::top(egui::Id::unique(("mailcraft-window-actions", id)))
+            egui::Panel::top(egui::Id::unique(("thoxmail-window-actions", id)))
                 .resizable(false)
                 .frame(egui::Frame::NONE.fill(t.ribbon).inner_margin(egui::Margin::symmetric(10, 5)))
                 .show(ui, |ui| asked = crate::opened_message::bar(app, ui));
@@ -2214,7 +2214,7 @@ fn actions(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, id: u64, own_keys: 
             if let Ok(answer) = r {
                 let windowed = answer.get("compose").and_then(Value::as_u64).is_some_and(|c| app.windows.of_compose(c).is_some());
                 if !windowed && answer.get("compose").is_some() {
-                    if app.session.view.module != mailcraft_engine::Module::Mail {
+                    if app.session.view.module != thoxmail_engine::Module::Mail {
                         let _ = app.execute("view.mail", json!({}));
                     }
                     to_main(&ctx);
@@ -2246,8 +2246,8 @@ mod message_actions_tests;
 #[cfg(test)]
 mod tests {
     use egui_kittest::kittest::Queryable as _;
-    use mailcraft_engine::Session;
-    use mailcraft_model::FolderKind;
+    use thoxmail_engine::Session;
+    use thoxmail_model::FolderKind;
 
     use super::*;
     use crate::Services;
@@ -2258,7 +2258,7 @@ mod tests {
     type Harness = egui_kittest::Harness<'static, MailApp>;
 
     fn app() -> MailApp {
-        let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+        let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
         app.autosave = false;
         app.session.driver.set_auto_sync(false);
         app
@@ -2622,7 +2622,7 @@ mod tests {
         windows(harness).as_array().is_some_and(|all| all.iter().any(|w| w["asking"] == true))
     }
 
-    fn event_named(harness: &Harness, title: &str) -> Option<mailcraft_model::Event> {
+    fn event_named(harness: &Harness, title: &str) -> Option<thoxmail_model::Event> {
         harness.state().session.mailbox.events.values().find(|e| e.title == title).map(|e| (**e).clone())
     }
 
@@ -2898,7 +2898,7 @@ mod tests {
         let now = event_named(&harness, "Dentist").unwrap();
         assert_eq!(
             (now.private, now.show_as, now.reminder_minutes, now.categories.as_slice()),
-            (!was.private, mailcraft_model::ShowAs::Tentative, Some(30), ["Blue category".to_string()].as_slice())
+            (!was.private, thoxmail_model::ShowAs::Tentative, Some(30), ["Blue category".to_string()].as_slice())
         );
         assert_eq!((now.title.as_str(), now.start, now.end), (was.title.as_str(), was.start, was.end));
         assert!(harness.state().windows.is_empty());
@@ -2980,7 +2980,7 @@ mod tests {
         bar(&mut harness, w, "send");
         let made = event_named(&harness, "Roadmap").expect("the meeting was made");
         assert_eq!((made.attendees.len(), made.start.iso().as_str()), (1, "2026-10-16T10:00:00"));
-        assert_eq!(made.attendees[0].address, mailcraft_model::Address::new("Maya Okafor", "maya@lumen.example"));
+        assert_eq!(made.attendees[0].address, thoxmail_model::Address::new("Maya Okafor", "maya@lumen.example"));
         assert!(harness.state().windows.is_empty() && harness.state().dialog.is_none());
         // Opened again it is a meeting: Send Update, and Cancel Meeting in place of Delete.
         let w = open(&mut harness, json!({"event": made.id}));
@@ -3363,7 +3363,7 @@ mod tests {
 
     #[test]
     fn the_recurrence_dialog_opens_from_the_bar_and_its_rule_is_saved_with_the_appointment() {
-        use mailcraft_model::{Freq, Recurrence};
+        use thoxmail_model::{Freq, Recurrence};
         let mut harness = window(app());
         // Thursday the 15th, half past twelve; it happens once.
         let lunch = id_of(&harness, "Lunch with Dev");
@@ -3400,7 +3400,7 @@ mod tests {
         assert!(!open_dialog(&mut harness) && says(&harness, "Every week on Thursday, 10 times, from Oct 15, 2026"));
         // Save & Close: one command, with the rule in it.
         bar(&mut harness, w, "save");
-        let weekly = Recurrence { by_day: vec![mailcraft_time::Weekday::Thu], count: Some(10), ..Recurrence::every(Freq::Weekly) };
+        let weekly = Recurrence { by_day: vec![thoxmail_time::Weekday::Thu], count: Some(10), ..Recurrence::every(Freq::Weekly) };
         assert_eq!(rule(&harness), Some(weekly));
         assert!(harness.state().windows.is_empty());
         // Remove Recurrence is there for an item that repeats.
@@ -3428,8 +3428,8 @@ mod tests {
     fn the_scheduling_assistant_shows_everybodys_day_and_moves_the_meeting() {
         use std::sync::{Arc, Mutex, mpsc};
 
-        use mailcraft_model::ShowAs;
-        use mailcraft_model::remote::{BusyTime, FreeBusy, FreeBusyAsk, PersonSchedule};
+        use thoxmail_model::ShowAs;
+        use thoxmail_model::remote::{BusyTime, FreeBusy, FreeBusyAsk, PersonSchedule};
 
         use crate::calendar_sync::testing::{event, microsoft_account, serve};
         let mut a = app();
@@ -3658,7 +3658,7 @@ mod tests {
         let typed =
             |harness: &Harness, text: &str| harness.query_all_by_role(egui::accesskit::Role::TextInput).any(|n| n.value().as_deref() == Some(text));
         // (A date field shows a day as the window writes numeric dates, #2517.)
-        let friday = crate::dates::numeric(mailcraft_time::Date::new(2026, 10, 16).unwrap());
+        let friday = crate::dates::numeric(thoxmail_time::Date::new(2026, 10, 16).unwrap());
         assert!(typed(&harness, &friday) && says(&harness, "One of a series") && bar_rect(&harness, w, "recurrence").is_none());
         // Something other than its title is changed, and something else is selected meanwhile.
         bar(&mut harness, w, "private");
@@ -3668,7 +3668,7 @@ mod tests {
         // series is as it was but for that day.
         assert!(harness.state().dialog.is_none() && harness.state().windows.is_empty());
         assert_eq!(events(&harness), count + 1);
-        let friday = mailcraft_time::Date::new(2026, 10, 16).unwrap();
+        let friday = thoxmail_time::Date::new(2026, 10, 16).unwrap();
         let one = harness.state().session.mailbox.events.values().find(|e| e.title == "Team stand-up" && e.recurrence.is_none()).cloned().unwrap();
         assert_eq!((one.start.date, one.private, one.start.hour), (friday, !series.private, series.start.hour));
         let after = harness.state().session.mailbox.event(standup).cloned().unwrap();
@@ -3694,7 +3694,7 @@ mod tests {
         let w = harness.state().windows.of_event(standup).expect("its window opened");
         bar(&mut harness, w, "delete");
         let after = harness.state().session.mailbox.event(standup).cloned().expect("the series is still there");
-        assert!(after.exceptions.contains(&mailcraft_time::Date::new(2026, 10, 20).unwrap()) && harness.state().windows.is_empty());
+        assert!(after.exceptions.contains(&thoxmail_time::Date::new(2026, 10, 20).unwrap()) && harness.state().windows.is_empty());
     }
 }
 

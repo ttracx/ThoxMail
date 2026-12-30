@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Contacts going up to their servers (#1917): the queue, the answers, the merge, undo.
 
-use mailcraft_model::contact_sync::{
+use serde_json::{Value, json};
+use thoxmail_model::contact_sync::{
     ContactChangeKind, ContactField, ContactOp, ContactOutcome, ContactResult, ContactsUpload, ContactsUploaded, FolderOwner, MAX_CONTACT_CHANGES,
     RemoteContactFolder,
 };
-use mailcraft_model::remote::{ContactsDownload, RemoteContact};
-use mailcraft_model::{Id, Labeled, PostalAddress};
-use serde_json::{Value, json};
+use thoxmail_model::remote::{ContactsDownload, RemoteContact};
+use thoxmail_model::{Id, Labeled, PostalAddress};
 
 use crate::{CmdError, Session};
 
@@ -347,7 +347,7 @@ fn undo_after_a_change_went_up_sends_the_opposite() {
 #[test]
 fn a_full_queue_refuses_the_change_and_changes_nothing() {
     let (mut s, account) = session();
-    let filler = mailcraft_model::contact_sync::ContactChange { account, contact: 9_999_999, ..Default::default() };
+    let filler = thoxmail_model::contact_sync::ContactChange { account, contact: 9_999_999, ..Default::default() };
     s.mailbox.contact_changes = vec![filler; MAX_CONTACT_CHANGES];
     let snapshot = s.mailbox.clone();
     match s.run("people.edit", &json!({"id": called(&s, "Bo"), "last": "Marsh"})) {
@@ -368,7 +368,7 @@ fn the_queue_outlives_a_restart() {
     let op = upload(&mut s, account).ops.remove(0);
     answer(&mut s, account, &op, ContactResult::Failed, "");
     let text = serde_json::to_string(&s.mailbox).unwrap();
-    let mut back: mailcraft_model::Mailbox = serde_json::from_str(&text).unwrap();
+    let mut back: thoxmail_model::Mailbox = serde_json::from_str(&text).unwrap();
     assert!(back.repair().is_empty());
     assert_eq!((&back.contact_changes, &back.contact_folders), (&s.mailbox.contact_changes, &s.mailbox.contact_folders));
 }
@@ -468,7 +468,7 @@ fn an_undo_with_no_room_to_tell_the_server_leaves_the_contact_as_it_is() {
     let dee = run(&mut s, "people.new", json!({"first": "Dee"}))["id"].as_u64().unwrap();
     let op = upload(&mut s, account).ops.remove(0);
     answer(&mut s, account, &op, ContactResult::Done, "c-dee");
-    let filler = mailcraft_model::contact_sync::ContactChange { account, contact: 9_999_999, ..Default::default() };
+    let filler = thoxmail_model::contact_sync::ContactChange { account, contact: 9_999_999, ..Default::default() };
     s.mailbox.contact_changes = vec![filler; MAX_CONTACT_CHANGES];
     let queue = s.mailbox.contact_changes.clone();
     // Undoing the new contact would need a deletion sent: it stays, on the server and here.
@@ -609,7 +609,7 @@ fn a_new_contact_not_sent_yet_is_not_taken_for_one_the_server_lists() {
 fn a_download_cut_short_keeps_where_its_list_was_read_up_to() {
     let (mut s, account) = session();
     run(&mut s, "sync.applyContacts", json!({"download": ContactsDownload { delta: "d-1".into(), ..team(true, vec![], account) }}));
-    let many: Vec<RemoteContact> = (0..=mailcraft_model::remote::MAX_CONTACTS).map(|n| person(&format!("c-{n}"), "P")).collect();
+    let many: Vec<RemoteContact> = (0..=thoxmail_model::remote::MAX_CONTACTS).map(|n| person(&format!("c-{n}"), "P")).collect();
     let cut = ContactsDownload { delta: "d-2".into(), complete: false, ..team(true, many, account) };
     super::merge_contacts(&mut s.mailbox, &cut).unwrap();
     assert!(s.mailbox.contact_folders.iter().any(|f| f.remote == "f-team" && f.delta == "d-1"));
@@ -785,7 +785,7 @@ fn what_graph_has_no_place_for_survives_a_round_trip() {
     let here = s.mailbox.contact(bo).unwrap().clone();
     let op = upload(&mut s, account).ops.remove(0);
     // What goes up is what fits, in order.
-    let places = mailcraft_model::contact_sync::graph_places(&op.values.emails, &op.values.phones, &op.values.addresses, &op.values.websites);
+    let places = thoxmail_model::contact_sync::graph_places(&op.values.emails, &op.values.phones, &op.values.addresses, &op.values.websites);
     assert_eq!((places.emails, places.mobile, places.business_phones.len()), (vec![0, 1, 2], Some(0), 0));
     answer(&mut s, account, &op, ContactResult::Done, "");
     // The server's copy: the first three addresses and the first mobile number.
@@ -1107,10 +1107,10 @@ fn a_successful_create_awaiting_confirmation_clears_the_previous_error() {
 #[test]
 fn an_address_sent_up_reads_as_what_it_was_sent_as() {
     let (mut s, account) = session();
-    let old = mailcraft_model::PostalAddress { label: "home".into(), street: "1 Hill Street".into(), key: "k1".into(), ..Default::default() };
-    let old = mailcraft_model::PostalAddress { read_as: old.said(), ..old };
-    let other = mailcraft_model::PostalAddress { street: "2 Dock Road".into(), key: "k2".into(), ..old.clone() };
-    let other = mailcraft_model::PostalAddress { read_as: other.said(), ..other };
+    let old = thoxmail_model::PostalAddress { label: "home".into(), street: "1 Hill Street".into(), key: "k1".into(), ..Default::default() };
+    let old = thoxmail_model::PostalAddress { read_as: old.said(), ..old };
+    let other = thoxmail_model::PostalAddress { street: "2 Dock Road".into(), key: "k2".into(), ..old.clone() };
+    let other = thoxmail_model::PostalAddress { read_as: other.said(), ..other };
     let bo = RemoteContact { addresses: vec![old, other], ..person("c-bo", "Bo") };
     run(&mut s, "sync.applyContacts", json!({"download": download(account, vec![bo])}));
     let bo = called(&s, "Bo");
@@ -1129,7 +1129,7 @@ fn an_address_sent_up_reads_as_what_it_was_sent_as() {
     // Before any download, the next upload names both entries as the server has them now.
     let op = upload(&mut s, account).ops.remove(0);
     let sent: Vec<(&str, &str, &str)> = op.values.addresses.iter().map(|a| (a.street.as_str(), a.key.as_str(), a.read_as.as_str())).collect();
-    let said = |street: &str| mailcraft_model::PostalAddress { label: "home".into(), street: street.into(), ..Default::default() }.said();
+    let said = |street: &str| thoxmail_model::PostalAddress { label: "home".into(), street: street.into(), ..Default::default() }.said();
     assert_eq!(sent, [("6 Hill Street", "k1", said("3 Hill Street").as_str()), ("4 Dock Road", "k2", said("4 Dock Road").as_str())]);
 }
 
@@ -1139,10 +1139,10 @@ fn an_address_sent_up_reads_as_what_it_was_sent_as() {
 #[test]
 fn an_address_with_another_addresss_key_keeps_neither() {
     let (mut s, account) = session();
-    let home = mailcraft_model::PostalAddress { label: "home".into(), street: "1 Hill Street".into(), key: "a1".into(), ..Default::default() };
-    let home = mailcraft_model::PostalAddress { read_as: home.said(), ..home };
-    let work = mailcraft_model::PostalAddress { label: "work".into(), street: "2 Dock Road".into(), key: "a2".into(), ..Default::default() };
-    let work = mailcraft_model::PostalAddress { read_as: work.said(), ..work };
+    let home = thoxmail_model::PostalAddress { label: "home".into(), street: "1 Hill Street".into(), key: "a1".into(), ..Default::default() };
+    let home = thoxmail_model::PostalAddress { read_as: home.said(), ..home };
+    let work = thoxmail_model::PostalAddress { label: "work".into(), street: "2 Dock Road".into(), key: "a2".into(), ..Default::default() };
+    let work = thoxmail_model::PostalAddress { read_as: work.said(), ..work };
     let bo = RemoteContact { addresses: vec![home, work], ..person("c-bo", "Bo") };
     run(&mut s, "sync.applyContacts", json!({"download": download(account, vec![bo])}));
     let bo = called(&s, "Bo");
@@ -1289,7 +1289,7 @@ fn an_address_added_elsewhere_while_a_change_waits_is_taken_in() {
 fn the_owners_own_address_that_arrived_is_not_one_added_elsewhere() {
     let (one, own, came) = (keyed("a1", "home", "1 Hill Street", ""), keyed("a4", "work", "7 Ropery Row", ""), keyed("a3", "other", "9 Oak Ave", ""));
     let read_with = |known: &[PostalAddress], mine: &[PostalAddress], theirs: &[PostalAddress]| {
-        let list = mailcraft_model::contact_sync::with_addresses_that_came(mine, known, theirs);
+        let list = thoxmail_model::contact_sync::with_addresses_that_came(mine, known, theirs);
         assert!(list.iter().zip(mine).all(|(a, b)| a.text() == b.text()));
         // The one that arrived has its key.
         assert!(list.iter().zip(mine).all(|(a, b)| a.key == b.key || (b.key.is_empty() && a.key == "a4" && a.read_as == own.read_as)));
@@ -1360,7 +1360,7 @@ fn one_of_two_addresses_at_a_place_changed_elsewhere_isnt_back() {
     let known = [home.clone(), work.clone()];
     let mine = [home, work.clone(), own.clone()];
     for came in [keyed("a1", "home", "9 Oak Ave", ""), keyed("a1", "other", "1 Hill Street", "")] {
-        let list = mailcraft_model::contact_sync::with_addresses_that_came(&mine, &known, &[came.clone(), work.clone()]);
+        let list = thoxmail_model::contact_sync::with_addresses_that_came(&mine, &known, &[came.clone(), work.clone()]);
         assert_eq!(list, [came, work.clone(), own.clone()]);
     }
 }
@@ -1373,7 +1373,7 @@ fn an_address_given_the_key_of_a_removed_one_is_no_change() {
     let edited = PostalAddress { street: "4 Dock Road".into(), ..w.clone() };
     let theirs = [keyed("a1", "work", "2 Dock Road", "")];
     for mine in [vec![x.clone(), w.clone()], vec![x.clone()], vec![x.clone(), edited]] {
-        assert_eq!(mailcraft_model::contact_sync::with_addresses_that_came(&mine, &[x.clone(), w.clone()], &theirs), mine);
+        assert_eq!(thoxmail_model::contact_sync::with_addresses_that_came(&mine, &[x.clone(), w.clone()], &theirs), mine);
     }
 }
 
@@ -1383,7 +1383,7 @@ fn an_address_given_the_key_of_a_removed_one_is_no_change() {
 fn an_address_added_elsewhere_at_the_place_of_another_isnt_lost() {
     let merged = |mine: &[&PostalAddress], known: &[&PostalAddress], theirs: &[&PostalAddress]| {
         let [mine, known, theirs] = [mine, known, theirs].map(|l| l.iter().map(|a| (*a).clone()).collect::<Vec<_>>());
-        let list = mailcraft_model::contact_sync::with_addresses_that_came(&mine, &known, &theirs);
+        let list = thoxmail_model::contact_sync::with_addresses_that_came(&mine, &known, &theirs);
         list.into_iter().map(|a| format!("{} {}", a.label, a.key)).collect::<Vec<_>>()
     };
     let (one, home, work) =
@@ -1556,7 +1556,7 @@ fn a_number_whose_new_place_cant_be_noted_is_kept_not_lost() {
         // Nothing more can be noted.
         match block {
             Block::FullQueue => {
-                let filler = mailcraft_model::contact_sync::ContactChange { account, contact: 9_999_999, ..Default::default() };
+                let filler = thoxmail_model::contact_sync::ContactChange { account, contact: 9_999_999, ..Default::default() };
                 s.mailbox.contact_changes = vec![filler; MAX_CONTACT_CHANGES];
             }
             Block::ReadOnly => read(&mut s, &(0..last).collect::<Vec<_>>(), false, "k1"),
@@ -1602,7 +1602,7 @@ fn a_kept_number_waiting_for_its_place_takes_the_servers_other_changes() {
     read(&mut s, vec![Labeled::new("mobile", a), Labeled::new("home", home)], "k1");
     assert_eq!(phones(&s), [a, home, b]);
     // No room to note anything. The server lets A go, changes the home number and adds a work one.
-    let filler = mailcraft_model::contact_sync::ContactChange { account, contact: 9_999_999, ..Default::default() };
+    let filler = thoxmail_model::contact_sync::ContactChange { account, contact: 9_999_999, ..Default::default() };
     s.mailbox.contact_changes = vec![filler; MAX_CONTACT_CHANGES];
     read(&mut s, vec![Labeled::new("home", new_home), Labeled::new("work", work)], "k2");
     assert_eq!(phones(&s), [new_home, work, b]);
@@ -1638,7 +1638,7 @@ fn a_kept_address_stays_kept_when_the_server_lets_two_places_go_at_once() {
     read(&mut s, &[&addresses[0], &addresses[1], &addresses[2]], "k1");
     assert_eq!(emails(&s), addresses);
     // No room to note anything, and the server lets the first two go.
-    let filler = mailcraft_model::contact_sync::ContactChange { account, contact: 9_999_999, ..Default::default() };
+    let filler = thoxmail_model::contact_sync::ContactChange { account, contact: 9_999_999, ..Default::default() };
     s.mailbox.contact_changes = vec![filler; MAX_CONTACT_CHANGES];
     read(&mut s, &[&addresses[2]], "k2");
     assert_eq!(emails(&s), [addresses[2].clone(), addresses[3].clone()]);

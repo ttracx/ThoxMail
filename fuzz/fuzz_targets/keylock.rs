@@ -22,9 +22,9 @@
 
 use std::sync::OnceLock;
 
-use mailcraft_keylock::public_lock::{Expected, PublicKind};
-use mailcraft_keylock::recovery::{self, VERIFIER_LEN, Verifier};
-use mailcraft_keylock::{
+use thoxmail_keylock::public_lock::{Expected, PublicKind};
+use thoxmail_keylock::recovery::{self, VERIFIER_LEN, Verifier};
+use thoxmail_keylock::{
     Fingerprint, PublicKey, SecretKey, check_message_headers, check_public_key, check_secret_key, decrypt, public_lock, symmetric,
 };
 
@@ -82,7 +82,7 @@ libfuzzer_sys::fuzz_target!(|data: &[u8]| {
     let _ = check_secret_key(data, None, &mut Counter(2));
     let _ = public_lock::inspect(data);
     let _ = symmetric::inspect(data);
-    let _ = decrypt(&f.recipient, data, mailcraft_keylock::Limits::largest().key_bytes);
+    let _ = decrypt(&f.recipient, data, thoxmail_keylock::Limits::largest().key_bytes);
     let expected = Expected { kind: PublicKind::Device, mailbox: "kit@example.org", generation: None, locked: f.locked };
     let roster = |fp: &Fingerprint| (*fp == f.signer.fingerprint()).then(|| f.signer.clone());
     let _ = public_lock::open(data, expected, &f.recipient, roster, &mut Counter(5));

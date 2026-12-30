@@ -179,7 +179,7 @@ mod tests {
     #[test]
     fn knows_a_link_from_anything_else() {
         assert_eq!(parse_mailto("  MailTo:someone@example.org ").unwrap().to, s(&["someone@example.org"]));
-        assert_eq!(parse_mailto("mailbox.mailcraft"), None);
+        assert_eq!(parse_mailto("mailbox.thoxmail"), None);
         assert_eq!(parse_mailto("mail"), None);
         assert_eq!(parse_mailto("https://example.org/?mailto:x"), None);
         assert_eq!(parse_mailto("C:\\mail\\mailto.eml"), None);

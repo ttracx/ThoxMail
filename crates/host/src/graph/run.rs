@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The Graph run itself (native only).
 
-use mailcraft_model::sync::Tokens;
+use thoxmail_model::sync::Tokens;
 
 use super::{GraphRequest, GraphResult};
 
@@ -26,7 +26,7 @@ const CALENDAR_AHEAD: i64 = 366 * 86_400;
 /// one Windows has for the zone (`Pacific Standard Time`), which is the one Graph prefers, else
 /// the one of the IANA database (`Europe/Berlin`).
 pub fn local_zone() -> String {
-    let zone = mailcraft_time::Zone::system();
+    let zone = thoxmail_time::Zone::system();
     zone.windows_name().map_or_else(|| zone.id(), str::to_string)
 }
 
@@ -34,8 +34,8 @@ pub fn local_zone() -> String {
 /// the event's id (the same in every line about that event, and nothing of the id can be read
 /// from it), which of the event's properties were sent (their names, never what they say), the
 /// zone its times were said in, the calendar, and the server's answer. Nothing of the event.
-fn log_outcome(outcome: &mailcraft_model::remote::EventOutcome) {
-    use mailcraft_model::remote::{EventResult, id_tag};
+fn log_outcome(outcome: &thoxmail_model::remote::EventOutcome) {
+    use thoxmail_model::remote::{EventResult, id_tag};
     let op = &outcome.op;
     // What the server calls it: for a new event, what it is called from now on.
     let id = [op.remote.as_str(), outcome.remote.as_str()].into_iter().find(|id| !id.is_empty());
@@ -74,7 +74,7 @@ pub fn graph(request: GraphRequest) -> GraphResult {
 
 /// [`graph`], with the owner's time zone as `zone` (a name Microsoft Graph knows).
 pub fn graph_in(request: GraphRequest, zone: &str) -> GraphResult {
-    graph_in_with(request, zone, &mailcraft_net::oauth::refresh_graph_opened_calendars, &mailcraft_net::oauth::refresh_graph_group_calendars)
+    graph_in_with(request, zone, &thoxmail_net::oauth::refresh_graph_opened_calendars, &thoxmail_net::oauth::refresh_graph_group_calendars)
 }
 
 /// [`graph_in`], with how a token that covers other people's calendars is had as `renew_calendars`
@@ -82,18 +82,18 @@ pub fn graph_in(request: GraphRequest, zone: &str) -> GraphResult {
 pub fn graph_in_with(
     request: GraphRequest,
     zone: &str,
-    renew_calendars: &dyn Fn(&mailcraft_model::OAuth, &str) -> Result<mailcraft_net::oauth::GraphTokens, mailcraft_net::NetError>,
+    renew_calendars: &dyn Fn(&thoxmail_model::OAuth, &str) -> Result<thoxmail_net::oauth::GraphTokens, thoxmail_net::NetError>,
     renew_groups: RenewGroups<'_>,
 ) -> GraphResult {
     let mail = crate::tasks::mail_resource(&request.account);
     let renew_contacts =
-        move |oauth: &mailcraft_model::OAuth, refresh: &str, shared: bool| mailcraft_net::oauth::refresh_graph_contacts(oauth, refresh, shared, mail);
+        move |oauth: &thoxmail_model::OAuth, refresh: &str, shared: bool| thoxmail_net::oauth::refresh_graph_contacts(oauth, refresh, shared, mail);
     graph_in_contacts(request, zone, renew_calendars, renew_groups, &renew_contacts)
 }
 
 /// How a job gets a token that may change contacts (#1917): from the sign-in settings and the
 /// refresh token, with what the shared mailboxes' contacts take when `shared`.
-pub type RenewContacts<'a> = &'a dyn Fn(&mailcraft_model::OAuth, &str, bool) -> Result<mailcraft_net::oauth::GraphTokens, mailcraft_net::NetError>;
+pub type RenewContacts<'a> = &'a dyn Fn(&thoxmail_model::OAuth, &str, bool) -> Result<thoxmail_net::oauth::GraphTokens, thoxmail_net::NetError>;
 
 /// [`graph_in_with`], with how a token that may change contacts is had as `renew_contacts` (the
 /// tests' own). The contacts go last: what waits to go up is told first, then the folders come
@@ -101,7 +101,7 @@ pub type RenewContacts<'a> = &'a dyn Fn(&mailcraft_model::OAuth, &str, bool) -> 
 pub fn graph_in_contacts(
     mut request: GraphRequest,
     zone: &str,
-    renew_calendars: &dyn Fn(&mailcraft_model::OAuth, &str) -> Result<mailcraft_net::oauth::GraphTokens, mailcraft_net::NetError>,
+    renew_calendars: &dyn Fn(&thoxmail_model::OAuth, &str) -> Result<thoxmail_net::oauth::GraphTokens, thoxmail_net::NetError>,
     renew_groups: RenewGroups<'_>,
     renew_contacts: RenewContacts<'_>,
 ) -> GraphResult {
@@ -119,7 +119,7 @@ pub fn graph_in_contacts(
     let renew = |shared: bool| {
         // (The newest refresh token there is: the run's own, when it got one.)
         let newest = out.tokens.as_ref().map(|t| t.refresh.clone()).filter(|r| !r.is_empty()).unwrap_or_else(|| refresh.clone().into());
-        if newest.is_empty() { Err(mailcraft_net::NetError::Config("no sign-in to renew".into())) } else { renew_contacts(&oauth, &newest, shared) }
+        if newest.is_empty() { Err(thoxmail_net::NetError::Config("no sign-in to renew".into())) } else { renew_contacts(&oauth, &newest, shared) }
     };
     let got = contacts_part(&ask, &access, &renew, signer.as_ref());
     // The newest refresh token goes back to the window: on the run's own tokens, or (a run that
@@ -144,10 +144,10 @@ pub fn graph_in_contacts(
 /// `folders` as the read after an upload is to take them: somebody else's folder that refused a
 /// change just now (403) is one that can only be read, so the read doesn't say otherwise.
 fn refused_folders(
-    folders: &[mailcraft_model::contact_sync::ContactFolder],
-    uploaded: Option<&mailcraft_model::contact_sync::ContactsUploaded>,
-) -> Vec<mailcraft_model::contact_sync::ContactFolder> {
-    use mailcraft_model::contact_sync::{ContactFolder, ContactResult};
+    folders: &[thoxmail_model::contact_sync::ContactFolder],
+    uploaded: Option<&thoxmail_model::contact_sync::ContactsUploaded>,
+) -> Vec<thoxmail_model::contact_sync::ContactFolder> {
+    use thoxmail_model::contact_sync::{ContactFolder, ContactResult};
     let denied = |f: &ContactFolder| {
         uploaded.into_iter().flat_map(|u| &u.outcomes).any(|o| o.result == ContactResult::Denied && o.op.folder == f.remote && o.op.owner == f.owner)
     };
@@ -174,8 +174,8 @@ fn keep_newest(kept: &mut Option<Tokens>, newer: Option<Tokens>) {
 /// What [`contacts_part`] came to.
 #[derive(Default)]
 struct ContactsGot {
-    uploaded: Option<mailcraft_model::contact_sync::ContactsUploaded>,
-    downloads: Vec<mailcraft_model::remote::ContactsDownload>,
+    uploaded: Option<thoxmail_model::contact_sync::ContactsUploaded>,
+    downloads: Vec<thoxmail_model::remote::ContactsDownload>,
     consent_needed: bool,
     /// The tokens got for changing contacts: their refresh token is the account's newest.
     tokens: Option<Tokens>,
@@ -194,11 +194,11 @@ struct ContactsGot {
 fn contacts_part(
     ask: &crate::graph::ContactsAsk,
     access: &str,
-    renew: &dyn Fn(bool) -> Result<mailcraft_net::oauth::GraphTokens, mailcraft_net::NetError>,
-    signer: Option<&mailcraft_model::Account>,
+    renew: &dyn Fn(bool) -> Result<thoxmail_net::oauth::GraphTokens, thoxmail_net::NetError>,
+    signer: Option<&thoxmail_model::Account>,
 ) -> ContactsGot {
-    use mailcraft_model::contact_sync::ContactResult;
-    use mailcraft_net::graph;
+    use thoxmail_model::contact_sync::ContactResult;
+    use thoxmail_net::graph;
     let mut got = ContactsGot::default();
     let shared = !ask.mailboxes.is_empty() || ask.folders.iter().any(|f| !f.owner.is_own());
     let mut write: Option<String> = None;
@@ -255,10 +255,10 @@ fn contacts_part(
 fn graph_in_calendar(
     mut request: GraphRequest,
     zone: &str,
-    renew_calendars: &dyn Fn(&mailcraft_model::OAuth, &str) -> Result<mailcraft_net::oauth::GraphTokens, mailcraft_net::NetError>,
+    renew_calendars: &dyn Fn(&thoxmail_model::OAuth, &str) -> Result<thoxmail_net::oauth::GraphTokens, thoxmail_net::NetError>,
     renew_groups: RenewGroups<'_>,
 ) -> (GraphResult, String) {
-    use mailcraft_net::oauth;
+    use thoxmail_net::oauth;
     let groups = groups::GroupsAsk::take(&mut request, zone);
     // A token for everything Graph is asked for, and for reading the Favorites of Outlook when
     // the window wants that too (it stops wanting it for the day once it was told no).
@@ -312,10 +312,10 @@ fn graph_in_calendar(
 /// Graph), and when the sign-in doesn't cover it the answer says the owner is to be asked.
 fn smtp_route(
     request: &GraphRequest,
-    mail: &mailcraft_model::sync::GraphMailRequest,
+    mail: &thoxmail_model::sync::GraphMailRequest,
     out: &mut GraphResult,
     renew_smtp: RenewSmtp<'_>,
-) -> Option<mailcraft_net::graph::SmtpRoute> {
+) -> Option<thoxmail_net::graph::SmtpRoute> {
     if !mail.send_by_smtp || mail.sends.is_empty() {
         return None;
     }
@@ -325,7 +325,7 @@ fn smtp_route(
         out.errors.push("Mail waits to be sent: sign in again to send it through Outlook.com's mail server".to_string());
         return None;
     }
-    let mailcraft_net::oauth::SmtpTokens { token, newest } = renew_smtp(&request.oauth, &refresh);
+    let thoxmail_net::oauth::SmtpTokens { token, newest } = renew_smtp(&request.oauth, &refresh);
     // A refresh token given on the way to a no is the account's newest, and kept (never somebody
     // else's).
     let foreign = |tokens: &Tokens| request.signer.as_ref().is_some_and(|s| crate::job_sign_in::foreign_sign_in(s, Some(tokens)).is_some());
@@ -340,7 +340,7 @@ fn smtp_route(
             None
         }
         Ok(tokens) => {
-            let route = mailcraft_net::graph::SmtpRoute::outlook(&request.account, &tokens.access);
+            let route = thoxmail_net::graph::SmtpRoute::outlook(&request.account, &tokens.access);
             out.smtp_allowed = true;
             // (Its refresh token alone: the access token is for SMTP, never for Graph.)
             groups::hand_back(&mut out.tokens, Some(tokens));
@@ -377,7 +377,7 @@ struct OpenedToken {
 fn opened_token(
     mut request: GraphRequest,
     shared: bool,
-    renew: &dyn Fn(&mailcraft_model::OAuth, &str) -> Result<mailcraft_net::oauth::GraphTokens, mailcraft_net::NetError>,
+    renew: &dyn Fn(&thoxmail_model::OAuth, &str) -> Result<thoxmail_net::oauth::GraphTokens, thoxmail_net::NetError>,
 ) -> (GraphRequest, OpenedToken) {
     let mut found = OpenedToken::default();
     if request.account.opened_calendars.is_empty() || request.mail.is_some() || shared {
@@ -416,12 +416,12 @@ fn refused_for_sign_in(request: &GraphRequest, tokens: Option<&Tokens>) -> Optio
 
 /// How a job gets a token for Microsoft Graph when the window handed it none: from the sign-in
 /// settings and the refresh token, and whether one that is good for the Favorites is wanted.
-pub type Renew<'a> = &'a dyn Fn(&mailcraft_model::OAuth, &str, bool) -> Result<mailcraft_net::oauth::GraphTokens, mailcraft_net::NetError>;
+pub type Renew<'a> = &'a dyn Fn(&thoxmail_model::OAuth, &str, bool) -> Result<thoxmail_net::oauth::GraphTokens, thoxmail_net::NetError>;
 
 /// Why reading the Favorites of Outlook failed, in a few plain words for the folder pane.
-fn favorites_words(error: &mailcraft_net::NetError) -> &'static str {
+fn favorites_words(error: &thoxmail_net::NetError) -> &'static str {
     match error {
-        mailcraft_net::NetError::Busy { .. } => "Outlook is busy",
+        thoxmail_net::NetError::Busy { .. } => "Outlook is busy",
         error if error.is_unreachable() => "Couldn't reach Outlook",
         _ => "Couldn't read the list",
     }
@@ -436,18 +436,18 @@ pub fn graph_with(request: GraphRequest, zone: &str, renew: Renew<'_>) -> GraphR
 
 /// How a shared mailbox's run that has mail to send gets a token that covers sending from it
 /// (`Mail.Send.Shared`, #70) when the window handed it none.
-pub type RenewSend<'a> = &'a dyn Fn(&mailcraft_model::OAuth, &str) -> Result<mailcraft_net::oauth::GraphTokens, mailcraft_net::NetError>;
+pub type RenewSend<'a> = &'a dyn Fn(&thoxmail_model::OAuth, &str) -> Result<thoxmail_net::oauth::GraphTokens, thoxmail_net::NetError>;
 
 /// [`graph_in`], with the token coming from `renew` when the request brings none, and from
 /// `renew_send` for a shared mailbox's run that has mail to send.
 #[cfg(any(test, feature = "test-support"))]
 pub fn graph_sending_with(request: GraphRequest, zone: &str, renew: Renew<'_>, renew_send: RenewSend<'_>) -> GraphResult {
-    graph_sending_reserving(request, zone, renew, renew_send, &mailcraft_net::oauth::refresh_smtp, 0)
+    graph_sending_reserving(request, zone, renew, renew_send, &thoxmail_net::oauth::refresh_smtp, 0)
 }
 
 /// How a personal Microsoft account's run that has mail to send gets a token for sending it over
 /// SMTP (`SMTP.Send`, #2603).
-pub type RenewSmtp<'a> = &'a dyn Fn(&mailcraft_model::OAuth, &str) -> mailcraft_net::oauth::SmtpTokens;
+pub type RenewSmtp<'a> = &'a dyn Fn(&thoxmail_model::OAuth, &str) -> thoxmail_net::oauth::SmtpTokens;
 
 /// [`graph_sending_with`], with the token for sending a personal account's mail over SMTP coming
 /// from `renew_smtp` (the tests' own).
@@ -472,8 +472,8 @@ fn graph_sending_reserving(
     renew_smtp: RenewSmtp<'_>,
     reserved: usize,
 ) -> GraphResult {
-    use mailcraft_model::remote::{FavoritesDownload, FavoritesOutcome};
-    use mailcraft_net::{NetError, graph};
+    use thoxmail_model::remote::{FavoritesDownload, FavoritesOutcome};
+    use thoxmail_net::{NetError, graph};
     let mut out = GraphResult { account: request.account.id, ..Default::default() };
     let mut access = request.access.clone();
     // A shared mailbox with mail to send (#70): the token covers sending from it, or nothing of
@@ -505,7 +505,7 @@ fn graph_sending_reserving(
     // everything else goes all the same. (Same as its mail: the window asks the owner.)
     let sending_calendar = request.account.is_shared()
         && request.mail.is_none()
-        && request.changes.as_ref().is_some_and(|changes| changes.ops.iter().any(mailcraft_model::remote::EventOp::mails_others));
+        && request.changes.as_ref().is_some_and(|changes| changes.ops.iter().any(thoxmail_model::remote::EventOp::mails_others));
     if sending_calendar {
         let kept = if request.refresh.is_empty() {
             Err(NetError::Config("no sign-in to renew".into()))
@@ -571,7 +571,7 @@ fn graph_sending_reserving(
     let mut refused = false;
     // A personal Microsoft account's mail never goes through Graph (#2603): Microsoft takes it and
     // then bounces it. What its IMAP leg has to send is left to that leg, which sends over SMTP.
-    let personal = request.oauth.provider == mailcraft_model::OAuthProvider::Microsoft && request.oauth.is_personal(&request.account.email);
+    let personal = request.oauth.provider == thoxmail_model::OAuthProvider::Microsoft && request.oauth.is_personal(&request.account.email);
     if personal && !request.outbox.is_empty() {
         log::info!("graph sending: a personal account's mail goes over SMTP, not through Graph");
     }
@@ -636,14 +636,14 @@ fn graph_sending_reserving(
     if let Some(mail) = request.mail.as_ref().filter(|_| !refused) {
         // The run comes a piece at a time (the folders, then a page of mail at a time): to the
         // window as each comes, or put together for a caller that takes it in at once.
-        let mut result: Option<mailcraft_model::sync::GraphMailResult> = None;
+        let mut result: Option<thoxmail_model::sync::GraphMailResult> = None;
         let (cancel, pieces) = (&request.cancel, &request.mail_pieces);
         // When Graph stops taking the token part-way (it ran out during a long run, or while the
         // computer slept), one new one from the refresh token, the newest there is (#306).
-        let renewed: std::cell::RefCell<Option<mailcraft_model::sync::Tokens>> = std::cell::RefCell::new(None);
+        let renewed: std::cell::RefCell<Option<thoxmail_model::sync::Tokens>> = std::cell::RefCell::new(None);
         let refresh = out.tokens.as_ref().map(|t| t.refresh.clone()).filter(|r| !r.is_empty()).unwrap_or_else(|| request.refresh.clone().into());
         // A token renewed part-way that is somebody else's: nothing more goes with it.
-        let foreign: std::cell::RefCell<Option<mailcraft_model::sync::Tokens>> = std::cell::RefCell::new(None);
+        let foreign: std::cell::RefCell<Option<thoxmail_model::sync::Tokens>> = std::cell::RefCell::new(None);
         // A renewal part-way that the sign-in itself refused (#1556): the owner is to sign in again.
         let refused_renewal = std::cell::Cell::new(false);
         let again = || {
@@ -681,7 +681,7 @@ fn graph_sending_reserving(
         // sign-in was refused all the same, so nothing takes the mail that came as proof it went
         // through. A renewed token turned down as well is such a refusal, while it is still good by
         // its own clock: past that, a very long run only ran it out too.)
-        let still_good = renewed.borrow().as_ref().is_some_and(|tokens| tokens.fresh(mailcraft_time::now()));
+        let still_good = renewed.borrow().as_ref().is_some_and(|tokens| tokens.fresh(thoxmail_time::now()));
         if refused_renewal.get() || (new_refused && still_good) {
             log::info!("graph mail: the sign-in was refused part-way, when the token was renewed or right after");
             out.sign_in_refused = true;
@@ -735,7 +735,7 @@ fn graph_sending_reserving(
     }
     // The wide stretch with the contacts, every quarter of an hour; otherwise the days on screen.
     // (The window counts the wide stretch from its own clock and says it in `calendar`.)
-    let now = mailcraft_time::now();
+    let now = thoxmail_time::now();
     let stretch = if request.directory { request.calendar.or(Some((now - CALENDAR_BEHIND, now + CALENDAR_AHEAD))) } else { request.calendar };
     // A shared mailbox's calendars (#70): asked for and written at its own address, and only
     // those that are ticked are asked for (the window says which, in the asks); no contacts,
@@ -789,7 +789,7 @@ fn graph_sending_reserving(
         // (A shared mailbox's main calendar when it is ticked.)
         let wants_main = shared_address.is_none() || request.asks.iter().any(|ask| ask.calendar.is_empty());
         let main = graph::EventsQuery { calendar: String::new(), from, to, series: expected(""), shared: shared.clone(), group: String::new() };
-        let days = |instant: i64| mailcraft_time::DateTime::from_timestamp(instant, 0).date.iso();
+        let days = |instant: i64| thoxmail_time::DateTime::from_timestamp(instant, 0).date.iso();
         match wants_main.then(|| graph::events_in(&access, &main)) {
             None => {}
             Some(Ok(events)) => {
@@ -808,7 +808,7 @@ fn graph_sending_reserving(
         }
         // Those opened by address come first (the owner asked for them by name): they count
         // within the same cap as the account's other calendars, less the room kept for groups'.
-        others.sort_by_key(|calendar| !calendar.starts_with(mailcraft_model::remote::OPENED_PREFIX));
+        others.sort_by_key(|calendar| !calendar.starts_with(thoxmail_model::remote::OPENED_PREFIX));
         for calendar in others.iter().take(MAX_OTHER_CALENDARS.saturating_sub(reserved)) {
             if refused {
                 break;
@@ -819,7 +819,7 @@ fn graph_sending_reserving(
                 Ok(events) => {
                     log::info!(
                         "calendar: calendar #{} came down: {} events (all of them: {})",
-                        mailcraft_model::remote::id_tag(calendar),
+                        thoxmail_model::remote::id_tag(calendar),
                         events.events.len(),
                         events.complete
                     );
@@ -885,8 +885,8 @@ fn graph_sending_reserving(
 /// (`calendar_settings::work_hours`). No offset is given beside it: a zone the engine doesn't
 /// know (`Customized Time Zone`) is one this program can't look up either, and its hours are
 /// then taken as they are written.
-fn mailbox_hours(email: &str, hours: mailcraft_net::graph::WorkingHours) -> mailcraft_engine::cmd::calendar_settings::MailboxHours {
-    mailcraft_engine::cmd::calendar_settings::MailboxHours {
+fn mailbox_hours(email: &str, hours: thoxmail_net::graph::WorkingHours) -> thoxmail_engine::cmd::calendar_settings::MailboxHours {
+    thoxmail_engine::cmd::calendar_settings::MailboxHours {
         email: email.trim().to_string(),
         days: hours.days,
         start: hours.start,
@@ -902,15 +902,15 @@ const MAX_OTHER_CALENDARS: usize = 20;
 
 /// Read the calendars opened by address with `token`: the calendars that can be read (named by
 /// their owners, with their rights), and those that can't, with why; and whether the sign-in
-/// itself was refused. At most [`mailcraft_model::MAX_OPENED_CALENDARS`], one request each.
+/// itself was refused. At most [`thoxmail_model::MAX_OPENED_CALENDARS`], one request each.
 pub fn open_by_address(
     token: &str,
-    opened: &[mailcraft_model::OpenedCalendar],
-) -> (Vec<mailcraft_model::remote::RemoteCalendar>, (Vec<mailcraft_model::remote::OpenedRefusal>, bool)) {
-    use mailcraft_model::remote::OpenedRefusal;
-    use mailcraft_net::graph::{self, Opened};
+    opened: &[thoxmail_model::OpenedCalendar],
+) -> (Vec<thoxmail_model::remote::RemoteCalendar>, (Vec<thoxmail_model::remote::OpenedRefusal>, bool)) {
+    use thoxmail_model::remote::OpenedRefusal;
+    use thoxmail_net::graph::{self, Opened};
     let (mut read, mut refusals, mut signed_out) = (Vec::new(), Vec::new(), false);
-    for one in opened.iter().take(mailcraft_model::MAX_OPENED_CALENDARS) {
+    for one in opened.iter().take(thoxmail_model::MAX_OPENED_CALENDARS) {
         if signed_out {
             break;
         }

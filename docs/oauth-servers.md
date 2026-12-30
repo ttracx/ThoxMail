@@ -5,57 +5,57 @@
 An IMAP account on a mail server of your own (Dovecot for IMAP, Postfix for sending, say) can
 sign in on your own identity provider's page instead of with a password, the way Microsoft and
 Google accounts do: Keycloak, Authentik, Zitadel, Kanidm, Authelia or any other OpenID Connect or
-OAuth 2.0 server. MailCraft opens the provider's sign-in page in your browser, the provider hands
+OAuth 2.0 server. ThoxMail opens the provider's sign-in page in your browser, the provider hands
 back a token, and the mail servers take the token.
 
 Every name and address on this page is made up (`example.org`). Nothing here was tried against a
 real mailbox.
 
-## What MailCraft needs
+## What ThoxMail needs
 
 - **The provider's addresses.** Its own address (the *issuer*, such as
-  `https://id.example.org/realms/mail`), from which MailCraft finds its sign-in and token
+  `https://id.example.org/realms/mail`), from which ThoxMail finds its sign-in and token
   addresses (OpenID Connect Discovery, or RFC 8414) when you press **Discover**; or the two
   addresses typed by hand when it describes itself nowhere. Only the issuer's address is sent when
   you press Discover: not your mail address, not the client id.
-- **A client registered for MailCraft** at the provider, which you (or your administrator) set up
+- **A client registered for ThoxMail** at the provider, which you (or your administrator) set up
   once:
   - a *public* client (no secret), with PKCE required, method `S256`;
   - the redirect address `http://127.0.0.1` with any port (RFC 8252 §7.3). A provider that can't
     take "any port" gets a fixed one, such as `http://127.0.0.1:53682/`, and the same port in
-    MailCraft's **Redirect port** (an own provider's setting alone: Microsoft's and Google's
+    ThoxMail's **Redirect port** (an own provider's setting alone: Microsoft's and Google's
     sign-ins always take any free port);
   - the standard flow (authorization code) on; nothing else is needed.
 
   A provider that insists on a confidential client gives it a secret: enter it in **Client secret**.
-  MailCraft keeps it in your system's credential store, never in the mailbox file, and sends it to
+  ThoxMail keeps it in your system's credential store, never in the mailbox file, and sends it to
   the provider's token and revocation addresses alone. A desktop program can't really keep a secret
   from the person using it (RFC 8252 §8.5), so a public client is the better choice where the
   provider allows one.
 
   **Client secret sent** says how: *In the Authorization header* (`client_secret_basic`), the way
-  every provider must take (RFC 6749 §2.3.1) and the one MailCraft uses unless told otherwise, or
+  every provider must take (RFC 6749 §2.3.1) and the one ThoxMail uses unless told otherwise, or
   *In the form* (`client_secret_post`). **Discover** picks the form only when the provider's
   description lists it and not the header; one that lists nothing takes the header (RFC 8414).
-- **Mail servers that take the token** with SASL OAUTHBEARER (RFC 7628) or XOAUTH2. MailCraft
+- **Mail servers that take the token** with SASL OAUTHBEARER (RFC 7628) or XOAUTH2. ThoxMail
   uses OAUTHBEARER when a server offers it and XOAUTH2 otherwise, or the one you choose in
-  **Mechanism**. A server that offers neither is never shown the token, and MailCraft says so.
+  **Mechanism**. A server that offers neither is never shown the token, and ThoxMail says so.
 
-MailCraft asks the provider for `openid email offline_access`, and for any **Extra scopes** you
+ThoxMail asks the provider for `openid email offline_access`, and for any **Extra scopes** you
 add (`mail`, say, if your mail servers look for one). A provider whose description lists the
 scopes it has, without some of these three, isn't asked for those it doesn't list: a server may
 refuse a scope it doesn't know (RFC 6749 §3.3); the hint under **Extra scopes** names those it is
 asked for. `offline_access` brings a refresh token, so
 that you aren't asked to sign in again each time a token runs out; a provider that won't give one
 is said to when you press Discover. When a mail server turns a token down in the middle of a
-Send/Receive (it ran out early, or the provider withdrew it), MailCraft renews it with the refresh
+Send/Receive (it ran out early, or the provider withdrew it), ThoxMail renews it with the refresh
 token and goes on with the same Send/Receive, once: a second refusal waits for the next one. A
 server that says the token doesn't cover mail (`insufficient_scope`, RFC 7628) isn't asked again
-with a renewed one, which wouldn't either: MailCraft says so, and you sign in again, allowing what
+with a renewed one, which wouldn't either: ThoxMail says so, and you sign in again, allowing what
 the page asks for (and check **Extra scopes**).
 
-When the provider's page sends you back to MailCraft it may say which provider it is (`iss`,
-RFC 9207; Keycloak does). MailCraft then checks it is the issuer in the settings, and uses nothing
+When the provider's page sends you back to ThoxMail it may say which provider it is (`iss`,
+RFC 9207; Keycloak does). ThoxMail then checks it is the issuer in the settings, and uses nothing
 of an answer that names another. When the provider's description says it always names itself,
 Discover notes that, and an answer that doesn't is refused too; such settings need the
 provider's address, to check the name against.
@@ -65,7 +65,7 @@ provider's address, to check the name against.
 1. **File › Add Account**, type the address, **Connect**.
 2. On the page with the servers, check the incoming and outgoing servers, then choose
    **Sign in with OAuth 2.0 instead**. (When your domain's autoconfig
-   document says its mail signs in with OAuth 2.0 and names a provider, MailCraft offers that
+   document says its mail signs in with OAuth 2.0 and names a provider, ThoxMail offers that
    provider's address: **Use it**, also when the domain's SRV records name its servers.)
 3. Enter the provider's address and press **Discover**, or enter the sign-in and token
    addresses. The issuer is often longer than the provider's host: a realm's address at
@@ -94,7 +94,7 @@ tokens straight from your company's Microsoft Entra ID or from Google can't be s
 needs a password or another identity provider. Another provider's addresses can be entered in
 Account Settings. To use a password instead, remove the account and add it again, after sending or
 copying anything kept only on this computer: removing an account also removes the drafts written in
-MailCraft that are only here. MailCraft's access can also be removed on that company's own account
+ThoxMail that are only here. ThoxMail's access can also be removed on that company's own account
 page.
 
 The sign-in is remembered (when File › Options says to remember sign-ins) under a name that holds
@@ -105,8 +105,8 @@ over TLS, and never to Microsoft's or Google's. Removing the account gives the p
 token back (RFC 7009) when it names a revocation address, and forgets the sign-in and the client
 secret here.
 
-On the command line, `mailcraft-cli sync` prints the provider's page to open; a client secret is
-read from `MAILCRAFT_CLIENT_SECRET` (the desktop program's credential store isn't used there), and
+On the command line, `thoxmail-cli sync` prints the provider's page to open; a client secret is
+read from `THOXMAIL_CLIENT_SECRET` (the desktop program's credential store isn't used there), and
 without it a client that has one doesn't start the sign-in. That secret is sent to the token
 address (`tokenUrl`) the mailbox file names, and to its revocation address, only for an account
 whose client has a secret (`hasSecret`): set it only for a mailbox file you trust.
@@ -120,7 +120,7 @@ about again.
 
 In the realm your mail users live in:
 
-1. **Clients › Create client**: client type *OpenID Connect*, client ID `mailcraft`.
+1. **Clients › Create client**: client type *OpenID Connect*, client ID `thoxmail`.
 2. **Capability config**: *Client authentication* off (a public client); *Standard flow* on; the
    other flows off.
 3. **Login settings**: *Valid redirect URIs* `http://127.0.0.1/*`.
@@ -137,7 +137,7 @@ mail servers decide which claim names the mailbox (see Dovecot below).
 3. Create an application that uses the provider, with the slug you like (`mail`).
 
 The issuer is `https://auth.example.org/application/o/<slug>/` (with the slash at the end: enter
-it exactly as the provider names it; MailCraft refuses a description that names another).
+it exactly as the provider names it; ThoxMail refuses a description that names another).
 
 ## Dovecot
 
@@ -151,7 +151,7 @@ auth_mechanisms = plain oauthbearer xoauth2
 
 and the `oauth2` database names your provider and the claim that holds the user name (such as
 `email` or `preferred_username`). Dovecot's own documentation (OAuth2 authentication) has the
-settings for your version; the user name MailCraft sends is the account's **User name** in Server
+settings for your version; the user name ThoxMail sends is the account's **User name** in Server
 settings (its address when that's empty), which needn't be what the provider calls you.
 
 ## Postfix
@@ -187,7 +187,7 @@ them on the submission port too: nothing else to set.
   port, or set the same fixed port in both places.
 - **"the server offers no way to sign in with an access token"**: the mail server offers neither
   OAUTHBEARER nor XOAUTH2 (Dovecot's `auth_mechanisms`).
-- **"the mail server says the sign-in doesn't allow MailCraft to use the mail"**: the token
+- **"the mail server says the sign-in doesn't allow ThoxMail to use the mail"**: the token
   doesn't carry the scope your mail servers look for. Add it to **Extra scopes** if it isn't
   there, then sign in again and allow everything the provider's page asks for.
 - **"your identity provider no longer takes this sign-in: sign in again"**: the refresh token
@@ -198,7 +198,7 @@ them on the submission port too: nothing else to set.
 | Date | Change | Summary |
 |---|---|---|
 | 2026-12-06 | patch | Use it is offered for the provider a domain's autoconfig document names when its SRV records name the servers too; the issuer may be longer than the host; the issuer-mismatch message names the issuer the description gives; what a refused sign-in may mean |
-| 2026-12-04 | patch | Confirm Servers names an own provider's sign-in; Discover refuses addresses on this computer or a private network from a provider that isn't there; a provider that names itself needs its address; `MAILCRAFT_CLIENT_SECRET` only for an account whose client has a secret; the Extra scopes hint names the scopes asked for |
-| 2026-12-02 | patch | The redirect port is an own provider's setting alone; a mail server that says the token doesn't cover mail (`insufficient_scope`) isn't asked again with a renewed one, and what MailCraft says then |
+| 2026-12-04 | patch | Confirm Servers names an own provider's sign-in; Discover refuses addresses on this computer or a private network from a provider that isn't there; a provider that names itself needs its address; `THOXMAIL_CLIENT_SECRET` only for an account whose client has a secret; the Extra scopes hint names the scopes asked for |
+| 2026-12-02 | patch | The redirect port is an own provider's setting alone; a mail server that says the token doesn't cover mail (`insufficient_scope`) isn't asked again with a renewed one, and what ThoxMail says then |
 | 2026-11-24 | patch | Use your own identity provider instead… is offered once the servers are your own: an own provider's account that names Microsoft's or Google's mail servers is refused |
-| 2026-11-22 | major | First version: what an own identity provider needs, how a client secret is sent and the issuer an answer names, setting the account up, Keycloak, Authentik, Dovecot and Postfix, and what the errors mean; the command line takes a client secret from `MAILCRAFT_CLIENT_SECRET`, which goes to the token address the mailbox file names |
+| 2026-11-22 | major | First version: what an own identity provider needs, how a client secret is sent and the issuer an answer names, setting the account up, Keycloak, Authentik, Dovecot and Postfix, and what the errors mean; the command line takes a client secret from `THOXMAIL_CLIENT_SECRET`, which goes to the token address the mailbox file names |

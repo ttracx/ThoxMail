@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! The owner's organisation (`mailcraft_model::organisation`): what the External tag and the send
+//! The owner's organisation (`thoxmail_model::organisation`): what the External tag and the send
 //! warnings measure "outside" against. `account.setServerAddresses` is the host's: it keeps what
 //! an account's server said its mailbox takes mail at; `mail.setOrganisationDomains` keeps the
 //! domains the owner adds by hand.
 
-use mailcraft_model::organisation::{
+use serde_json::{Value, json};
+use thoxmail_model::organisation::{
     DomainProblem, MAX_ORGANISATION_DOMAINS, MAX_SERVER_ADDRESSES, clean_organisation_domains, clean_server_addresses,
 };
-use serde_json::{Value, json};
 
 use super::bad;
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};

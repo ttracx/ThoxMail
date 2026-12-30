@@ -7,9 +7,9 @@
 use egui::{Event, Key, Modifiers, Pos2, Rect, Shape, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable as _;
-use mailcraft_engine::Session;
-use mailcraft_model::rich::{Align, ListKind};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::rich::{Align, ListKind};
 
 use crate::compose::editor;
 use crate::ribbon::{basic_text, hit_id, look_now};
@@ -23,7 +23,7 @@ type Window = Harness<'static, MailApp>;
 /// File › Signatures with the sample's "Standard" open ("Avery Quinn", "Lumen Studio") and a
 /// message being written behind it.
 fn signature_page() -> Window {
-    let mut a = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut a = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     a.autosave = false;
     a.execute("mail.new", json!({})).unwrap();
     a.execute("ui.backstage", json!({"value": true, "page": "signatures"})).unwrap();
@@ -84,7 +84,7 @@ fn into_text(h: &mut Window) {
     assert!(editor::has_focus(&h.ctx));
 }
 
-fn edited(h: &Window) -> &mailcraft_model::RichBody {
+fn edited(h: &Window) -> &thoxmail_model::RichBody {
     &h.state().session.signature_edit.as_ref().unwrap().body
 }
 
@@ -264,7 +264,7 @@ fn centre_from_the_signature_bar_is_shown_in_the_preview_as_sent() {
     let e = h.state().session.signature_edit.as_ref().unwrap();
     let mut sig = e.signature.clone();
     sig.set_body(e.body.text().clone()).unwrap();
-    let html = mailcraft_engine::mime::rich::signature_html(&sig, &|p| format!("sig-{}@x.invalid", p.id));
+    let html = thoxmail_engine::mime::rich::signature_html(&sig, &|p| format!("sig-{}@x.invalid", p.id));
     assert!(html.contains("<div style=\"text-align:center\">Avery Quinn</div>"), "{html}");
 }
 

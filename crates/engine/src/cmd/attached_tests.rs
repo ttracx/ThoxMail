@@ -6,8 +6,8 @@
 //!
 //! The people, hosts and files are invented.
 
-use mailcraft_model::{Address, Attachment, Id, Mailbox, Message};
 use serde_json::{Value, json};
+use thoxmail_model::{Address, Attachment, Id, Mailbox, Message};
 
 use crate::{CmdError, Session};
 
@@ -21,7 +21,7 @@ pub(crate) fn plans_pdf() -> Vec<u8> {
 /// A message from Bo, as it is forwarded as an attachment: its text, then `plans.pdf`, a program
 /// and a file whose name tries to leave the folder it is saved in.
 pub(crate) fn forwarded(pdf: &[u8]) -> Vec<u8> {
-    let encoded = mailcraft_charset::base64::STANDARD.encode(pdf);
+    let encoded = thoxmail_charset::base64::STANDARD.encode(pdf);
     let lines: Vec<&str> = encoded.as_bytes().chunks(76).filter_map(|c| std::str::from_utf8(c).ok()).collect();
     format!(
         "From: Bo Brandt <bo@example.org>\r\n\
@@ -88,7 +88,7 @@ struct Temp(std::path::PathBuf);
 
 impl Temp {
     fn new(name: &str) -> Temp {
-        let dir = std::env::temp_dir().join(format!("mailcraft-attached-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("thoxmail-attached-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Temp(dir)
@@ -211,7 +211,7 @@ fn an_attached_message_cut_short_is_refused_never_listed_in_part() {
     let mut s = Session::new(mb);
     for index in [0, 2] {
         let e = s.run("mail.get", &json!({"id": id, "index": index})).unwrap_err().to_string();
-        assert!(e.contains("more parts than MailCraft reads"), "{index}: {e}");
+        assert!(e.contains("more parts than ThoxMail reads"), "{index}: {e}");
         assert!(s.attached_files(id, index).unwrap().cut);
     }
     assert_eq!(listed(&mut s, id, json!(1))["attachments"].as_array().unwrap().len(), 3, "one read whole is listed");
@@ -410,7 +410,7 @@ fn pec(inner: &[u8]) -> Vec<u8> {
 fn a_certified_mails_postacert_eml_reaches_the_pdf_inside_it() {
     let mut mb = Mailbox::with_local_account("Ada", "ada@pec.example");
     let inbox = mb.inbox().unwrap();
-    let m = Message { folder: inbox, ..mailcraft_mime_model::parse(&pec(&forwarded(&plans_pdf()))) };
+    let m = Message { folder: inbox, ..thoxmail_mime_model::parse(&pec(&forwarded(&plans_pdf()))) };
     let id = mb.add_message(m).unwrap();
     let mut s = Session::new(mb);
     let got = s.run("mail.get", &json!({"id": id})).unwrap();
@@ -508,7 +508,7 @@ fn an_attached_message_is_read_as_a_message_file_and_nothing_else_is() {
     assert!(message_file(big).unwrap_err().to_string().contains("larger than 64 MB"));
     // Bytes that aren't here.
     let a = &mut s.mailbox.message_mut(id).unwrap().attachments[0];
-    (a.data, a.kept) = (Default::default(), Some(mailcraft_model::ContentRef { sha256: [7; 32], len: 10 }));
+    (a.data, a.kept) = (Default::default(), Some(thoxmail_model::ContentRef { sha256: [7; 32], len: 10 }));
     assert!(s.attached_message_bytes(id, 0, None).is_err());
 }
 

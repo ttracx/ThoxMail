@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Which to-dos the daily task list puts on which day (#2839).
 
-use mailcraft_model::{Importance, Mailbox, Task};
-use mailcraft_time::Date;
+use thoxmail_model::{Importance, Mailbox, Task};
+use thoxmail_time::Date;
 
 use egui::{Rect, pos2};
 

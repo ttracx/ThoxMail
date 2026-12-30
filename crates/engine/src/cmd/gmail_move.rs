@@ -13,8 +13,8 @@
 
 use std::collections::{BTreeSet, HashSet};
 
-use mailcraft_model::{GmailCategory, Id, Message};
 use serde_json::{Value, json};
+use thoxmail_model::{GmailCategory, Id, Message};
 
 use super::{bad, fail, select_after_removal, targets_whole};
 use crate::gmail::{moves_offered, why_not_movable};

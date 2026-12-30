@@ -525,7 +525,7 @@ impl Quoter<'_, '_> {
                     let Some(link) = self.draft_link.and_then(|accept| accept(&value)) else { continue };
                     link
                 }
-                (_, "data-mailcraft-grid") if kept == "table" && self.draft_link.is_some() && value == "1" => value,
+                (_, "data-thoxmail-grid") if kept == "table" && self.draft_link.is_some() && value == "1" => value,
                 _ if attribute_kept(kept, &attr, &value) => value,
                 _ => continue,
             };

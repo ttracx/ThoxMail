@@ -4,9 +4,9 @@
 //! before, or, when the owner chose it in File › Options › Mail, the one above, or the way the
 //! keyboard was going through the list.
 
-use mailcraft_model::{FolderKind, Id};
-use mailcraft_time::{Date, DateTime};
 use serde_json::{Value, json};
+use thoxmail_model::{FolderKind, Id};
+use thoxmail_time::{Date, DateTime};
 
 use crate::{AfterRemoval, Session, sample};
 

@@ -5,8 +5,8 @@
 //! folder, it isn't sent, goes over nothing on a server, isn't opened to be written again and isn't
 //! exported. It names its content still, so that a folder that comes back makes it whole again.
 
-use mailcraft_model::sync::{SendUp, ServerDraft, ServerMessage};
-use mailcraft_model::{AccountKind, FolderKind, Original};
+use thoxmail_model::sync::{SendUp, ServerDraft, ServerMessage};
+use thoxmail_model::{AccountKind, FolderKind, Original};
 
 use super::*;
 use crate::cmd::graph_send::{KEPT_ENCRYPTED_HELD, UNREADABLE_COPY_HELD, UNREADABLE_HELD};
@@ -29,7 +29,7 @@ fn letter() -> Message {
         from: Address::new("Avery Quinn", "avery@example.org"),
         to: vec![Address::new("Ada Aldrin", "ada@example.org")],
         date: 1_700_000_500,
-        body: mailcraft_model::Body { text: long_text(901), html: Some(format!("<p>{}</p>", long_text(902))) },
+        body: thoxmail_model::Body { text: long_text(901), html: Some(format!("<p>{}</p>", long_text(902))) },
         attachments: vec![Attachment::new("figures.bin", "application/octet-stream", noise(903, 6_000))],
         ..Default::default()
     }
@@ -174,7 +174,7 @@ fn a_draft_that_cannot_be_read_whole_goes_over_nothing_on_its_server() {
                 put_back(&s, &bytes_of(gone));
                 let (ups, _) = crate::cmd::graph_drafts::draft_changes(&s, a, 10);
                 assert_eq!(ups.len(), 1, "{why}");
-                assert_eq!(ups[0].body, Some(mailcraft_model::sync::DraftBody::of(&letter())), "{why}");
+                assert_eq!(ups[0].body, Some(thoxmail_model::sync::DraftBody::of(&letter())), "{why}");
             }
         }
     }
@@ -252,7 +252,7 @@ fn a_message_that_cannot_be_read_whole_is_not_exported_as_what_it_says_instead()
             assert!(e.contains("can't be read on this computer: 1. The first is “Quarter”") && !e.contains("online"), "{why}: {e}");
             put_back(&s, &bytes_of(gone));
             let mbox = s.run("file.exportFolder", &json!({"id": folder})).unwrap();
-            let all = mailcraft_mime_model::parse_mbox(&crate::cmd::base64_decode(mbox["data"].as_str().unwrap()).unwrap());
+            let all = thoxmail_mime_model::parse_mbox(&crate::cmd::base64_decode(mbox["data"].as_str().unwrap()).unwrap());
             assert_eq!(all[0].body.text.trim(), letter().body.text.trim(), "{why}");
         }
     }
@@ -279,7 +279,7 @@ fn a_copy_never_writes_out_what_a_message_says_in_place_of_its_text() {
 fn a_copy_of_the_mailbox_has_the_text_once_its_file_is_back() {
     let tmp = Temp::new("unreadable-copy");
     let (mut s, _, id) = with_gone(&tmp, AccountKind::Imap, FolderKind::Inbox, &[bytes_of(Gone::Text)], true, |_| ());
-    let copy = tmp.0.join("copy.mailcraft");
+    let copy = tmp.0.join("copy.thoxmail");
     let written = |s: &mut Session| {
         s.run("file.saveAs", &json!({"path": copy.to_string_lossy()})).unwrap();
         whole(&copy).message(id).unwrap().body.text.clone()
@@ -315,7 +315,7 @@ fn a_copy_of_the_mailbox_is_made_when_it_is_the_first_to_miss_a_text() {
 
 /// File › Save As of `s`, opened again: what the copy's file keeps of the messages.
 fn copied(tmp: &Temp, s: &mut Session) -> Session {
-    let copy = tmp.0.join("copy.mailcraft");
+    let copy = tmp.0.join("copy.thoxmail");
     s.run("file.saveAs", &json!({"path": copy.to_string_lossy()})).unwrap();
     let mut s = Session::new(whole(&copy));
     s.path = Some(copy);
@@ -469,7 +469,7 @@ fn what_lost_a_file_is_not_written_on_or_sent_from_a_copy() {
 #[test]
 fn a_draft_that_lost_a_file_is_written_on_again_once_its_servers_next_version_came() {
     use crate::cmd::graph_down::{take_fetched_as, take_page};
-    use mailcraft_model::sync::{GraphMessage, MessagePage};
+    use thoxmail_model::sync::{GraphMessage, MessagePage};
     let tmp = Temp::new("copy-without-file-next");
     let there = |key: &str| ServerMessage { id: "D1".into(), folder: "FD".into(), change_key: key.into(), ..Default::default() };
     let (mut s, a, id) = with_gone(&tmp, AccountKind::Microsoft, FolderKind::Drafts, &[bytes_of(Gone::File)], false, |m| {
@@ -479,7 +479,7 @@ fn a_draft_that_lost_a_file_is_written_on_again_once_its_servers_next_version_ca
     });
     let mut s = copied(&tmp, &mut s);
     let drafts = s.mailbox.message(id).unwrap().folder;
-    s.mailbox.folder_mut(drafts).unwrap().server = Some(mailcraft_model::ServerFolder { id: "FD".into(), ..Default::default() });
+    s.mailbox.folder_mut(drafts).unwrap().server = Some(thoxmail_model::ServerFolder { id: "FD".into(), ..Default::default() });
     assert!(s.mailbox.message(id).unwrap().incomplete);
     let next = GraphMessage { server: there("2"), subject: "Quarter".into(), draft: Some(true), ..Default::default() };
     let page = MessagePage { folder: "FD".into(), messages: vec![next], ..Default::default() };
@@ -606,10 +606,10 @@ fn a_message_whose_file_is_back_reads_as_itself_when_it_goes() {
 /// A message kept Encrypted, or sent so, is in the bytes it is kept as alone: its text is a note.
 #[test]
 fn a_note_is_never_taken_for_the_message_whose_bytes_cannot_be_read() {
-    let bytes = mailcraft_mime_model::smime_enveloped(&noise(904, 3_000)).unwrap();
+    let bytes = thoxmail_mime_model::smime_enveloped(&noise(904, 3_000)).unwrap();
     let kept = |m: &mut Message| {
         m.original = Original::new(bytes.clone());
-        m.body = mailcraft_model::Body { text: "This message was Encrypted when it was sent.".into(), html: None };
+        m.body = thoxmail_model::Body { text: "This message was Encrypted when it was sent.".into(), html: None };
         m.attachments.clear();
         m.encrypt = Some(true);
     };

@@ -20,8 +20,8 @@
 //! ([`super::Fault`]), [`State::fail_next`](super::State::fail_next) and
 //! [`State::lose_next`](super::State::lose_next) (sent, and the answer lost).
 
-use mailcraft_charset::base64::STANDARD;
 use serde_json::Value;
+use thoxmail_charset::base64::STANDARD;
 
 use super::messages::{Mail, Message};
 use super::{Answer, Asked, Refusal, State, bad, not_found, refuse};

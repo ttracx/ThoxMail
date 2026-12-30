@@ -50,7 +50,7 @@ impl Form {
             "editTask" => Form::Task(Box::new(task::TaskForm::edit(s, params)?)),
             "taskRecurrence" => {
                 // (An id named wrongly is refused, as by the command.)
-                mailcraft_engine::p::id_strict(params, "id").ok()?;
+                thoxmail_engine::p::id_strict(params, "id").ok()?;
                 let mut form = task::TaskForm::edit(s, params)?;
                 form.open_recurrence();
                 Form::Task(Box::new(form))
@@ -186,7 +186,7 @@ impl Form {
     }
 
     /// The appointment, contact or task the form changes, when it is one that exists.
-    pub(crate) fn editing(&self) -> Option<mailcraft_model::Id> {
+    pub(crate) fn editing(&self) -> Option<thoxmail_model::Id> {
         match self {
             Form::Event(f) => f.editing(),
             Form::Contact(f) => f.editing(),
@@ -272,7 +272,7 @@ pub(crate) enum Verdict {
     /// The window closes: what it was for is done, or given up.
     Close,
     /// The window stays, and is about this event from now on (it was saved).
-    Now(mailcraft_model::Id),
+    Now(thoxmail_model::Id),
 }
 
 /// What the forms share: labelled rows, text, date and time fields, chips, the buttons at the
@@ -282,10 +282,10 @@ pub(crate) mod kit {
     use std::hash::Hash;
 
     use egui::{Align, Align2, Color32, CornerRadius, Response, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
-    use mailcraft_engine::Session;
-    use mailcraft_model::Category;
-    use mailcraft_time::{Date, Weekday, parse_time, time_short};
     use serde_json::{Map, Value, json};
+    use thoxmail_engine::Session;
+    use thoxmail_model::Category;
+    use thoxmail_time::{Date, Weekday, parse_time, time_short};
 
     use crate::date_picker::{Calendar, Picked};
     use crate::theme::{Tokens, c32, paint_clipped, regular};
@@ -851,8 +851,8 @@ pub(crate) mod kit {
     /// A click on the chip `name` in [`category_chips`]: a category the item carries, in any case
     /// of its letters, is taken off it; one it doesn't carry is put on.
     pub fn toggle_chip(chosen: &mut Vec<String>, name: &str) {
-        let on = chosen.iter().any(|c| mailcraft_model::sync::same_category(c, name));
-        chosen.retain(|c| !mailcraft_model::sync::same_category(c, name));
+        let on = chosen.iter().any(|c| thoxmail_model::sync::same_category(c, name));
+        chosen.retain(|c| !thoxmail_model::sync::same_category(c, name));
         if !on {
             chosen.push(name.to_string());
         }
@@ -863,9 +863,9 @@ pub(crate) mod kit {
     pub fn chips_of(all: &[Category], chosen: &[String]) -> Vec<(String, Option<Color32>)> {
         let mut chips: Vec<(String, Option<Color32>)> = all.iter().map(|c| (c.name.clone(), Some(c32(c.color)))).collect();
         // (By the key of each name, made once: comparing each pair of names spells both out again.)
-        let mut seen: std::collections::HashSet<String> = all.iter().map(|c| mailcraft_model::category_key(&c.name)).collect();
+        let mut seen: std::collections::HashSet<String> = all.iter().map(|c| thoxmail_model::category_key(&c.name)).collect();
         for name in chosen {
-            if seen.insert(mailcraft_model::category_key(name)) {
+            if seen.insert(thoxmail_model::category_key(name)) {
                 chips.push((name.clone(), None));
             }
         }
@@ -884,9 +884,9 @@ pub(crate) mod kit {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
             // (What is chosen as the frame begins, by key, as in [`chips_of`].)
-            let on: std::collections::HashSet<String> = chosen.iter().map(|c| mailcraft_model::category_key(c)).collect();
+            let on: std::collections::HashSet<String> = chosen.iter().map(|c| thoxmail_model::category_key(c)).collect();
             for (name, color) in chips {
-                let on = on.contains(&mailcraft_model::category_key(&name));
+                let on = on.contains(&thoxmail_model::category_key(&name));
                 if chip(ui, &name, on, color) {
                     toggle_chip(chosen, &name);
                 }
@@ -906,7 +906,7 @@ pub(crate) mod kit {
     /// Text from elsewhere for a label, as a name is shown (#454): one line, without control
     /// characters or characters that show nothing, spaces run together, at most `max` characters,
     /// the last an ellipsis where it was cut.
-    pub use mailcraft_names::shown;
+    pub use thoxmail_names::shown;
 
     /// Which of the buttons at the bottom was clicked.
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -1224,10 +1224,10 @@ pub(crate) mod kit {
 /// The appointment and meeting form.
 mod event {
     use egui::{Ui, vec2};
-    use mailcraft_engine::Session;
-    use mailcraft_model::{Address, Freq, Id, Importance, Recurrence, ResponseOptions, ShowAs, format_list};
-    use mailcraft_time::{Date, DateTime, Weekday, Zone, month_name, time_short};
     use serde_json::{Map, Value, json};
+    use thoxmail_engine::Session;
+    use thoxmail_model::{Address, Freq, Id, Importance, Recurrence, ResponseOptions, ShowAs, format_list};
+    use thoxmail_time::{Date, DateTime, Weekday, Zone, month_name, time_short};
 
     use super::kit::{
         self, Pass, bar, body_sized, category_chips, changes, chip, date_note, date_ok, day_chip, error, error_room, footer, multiline_rest, object,
@@ -1247,13 +1247,13 @@ mod event {
     /// join it by, most often), each once and in the order they come, at most [`MAX_LINKS`] of
     /// them from the first [`LINK_TEXT`] bytes of each, as they are opened: only an `http` or
     /// `https` address that a link in a message would be followed to, written the way
-    /// [`mailcraft_link::WebLink`] reads it, so that the host shown is the host reached (#2232).
+    /// [`thoxmail_link::WebLink`] reads it, so that the host shown is the host reached (#2232).
     pub(super) fn links_in(location: &str, description: &str) -> Vec<String> {
         let mut links: Vec<String> = Vec::new();
         for text in [location, description] {
-            for span in mailcraft_html::autolink(link_text(text)) {
-                let Some(url) = span.link.filter(|url| mailcraft_html::is_safe_url(url) && !mailcraft_html::is_embedded(url)) else { continue };
-                let Some(link) = mailcraft_link::WebLink::parse(&url).map(|link| link.as_str().to_string()) else { continue };
+            for span in thoxmail_html::autolink(link_text(text)) {
+                let Some(url) = span.link.filter(|url| thoxmail_html::is_safe_url(url) && !thoxmail_html::is_embedded(url)) else { continue };
+                let Some(link) = thoxmail_link::WebLink::parse(&url).map(|link| link.as_str().to_string()) else { continue };
                 if !links.contains(&link) {
                     links.push(link);
                     if links.len() == MAX_LINKS {
@@ -1539,7 +1539,7 @@ mod event {
                 DateTime { hour: s.prefs.work_start.min(23), ..DateTime::at_midnight(day) }
             }
         };
-        let read = |text: Option<&str>| text.and_then(|t| mailcraft_time::parse_iso(t).map(|(at, _)| (at, t.trim().contains(['T', 't', ' ']))));
+        let read = |text: Option<&str>| text.and_then(|t| thoxmail_time::parse_iso(t).map(|(at, _)| (at, t.trim().contains(['T', 't', ' ']))));
         let timed = match read(start) {
             Some((at, true)) => at,
             Some((at, false)) => clock(at.date),
@@ -2366,7 +2366,7 @@ mod event {
                     Some(Value::Null) => None,
                     Some(v) => v.as_u64().map(|m| u32::try_from(m.min(40_320)).unwrap_or(0)).or(s.prefs.default_reminder),
                     // A whole day reminds the afternoon before, as `calendar.new` has it.
-                    None if all_day => s.prefs.default_reminder.map(|_| mailcraft_engine::cmd::calendar::ALL_DAY_REMINDER),
+                    None if all_day => s.prefs.default_reminder.map(|_| thoxmail_engine::cmd::calendar::ALL_DAY_REMINDER),
                     None => s.prefs.default_reminder,
                 },
                 reminder_set: p.get("reminder").is_some(),
@@ -2377,7 +2377,7 @@ mod event {
                     .get("calendar")
                     .and_then(Value::as_u64)
                     .filter(|c| s.mailbox.calendar(*c).is_some())
-                    .unwrap_or_else(|| mailcraft_engine::cmd::calendar::current_calendar(s)),
+                    .unwrap_or_else(|| thoxmail_engine::cmd::calendar::current_calendar(s)),
                 categories: p
                     .get("categories")
                     .and_then(Value::as_array)
@@ -2411,7 +2411,7 @@ mod event {
         /// The form for an existing event: the one `p.id` names, else the selected one.
         pub fn edit(s: &Session, p: &Value) -> Option<EventForm> {
             // As the command reads it (#553): one named wrongly opens nothing, never the selected one.
-            let id = mailcraft_engine::p::id_strict(p, "id").ok()?.or(s.sel.event)?;
+            let id = thoxmail_engine::p::id_strict(p, "id").ok()?.or(s.sel.event)?;
             let e = s.mailbox.event(id)?;
             let line =
                 |optional: bool| format_list(&e.attendees.iter().filter(|a| a.optional == optional).map(|a| a.address.clone()).collect::<Vec<_>>());
@@ -2420,7 +2420,7 @@ mod event {
                 id: Some(id),
                 meeting: e.is_meeting(),
                 was_meeting: e.is_meeting(),
-                guest: e.origin.guest && mailcraft_engine::cmd::remote::keeper(&s.mailbox, &e.origin).is_some(),
+                guest: e.origin.guest && thoxmail_engine::cmd::remote::keeper(&s.mailbox, &e.origin).is_some(),
                 title: e.title.clone(),
                 location: e.location.clone(),
                 required: line(false),
@@ -2438,13 +2438,13 @@ mod event {
                 options: e.response_options,
                 online: e.online.is_some(),
                 // (Made by its server: one that is still on its way there can be taken back.)
-                online_made: e.online.is_some() && !e.origin.id.is_empty() && mailcraft_engine::cmd::remote::keeper(&s.mailbox, &e.origin).is_some(),
+                online_made: e.online.is_some() && !e.origin.id.is_empty() && thoxmail_engine::cmd::remote::keeper(&s.mailbox, &e.origin).is_some(),
                 join_url: e.join_link().unwrap_or_default().to_string(),
                 proposals: e.proposals.len(),
                 shown_zone: s.zone().id(),
                 ..Default::default()
             };
-            let here = |instant: mailcraft_time::Timestamp| s.offset_at(instant);
+            let here = |instant: thoxmail_time::Timestamp| s.offset_at(instant);
             // Which of a series is meant, when that is said: one occurrence shows on its own day.
             // (The day that is said is the day the occurrence starts on here; the series names
             // it by a day of its own, which is another on some nights for a series that repeats
@@ -2479,13 +2479,13 @@ mod event {
             // Opened to take up another time somebody proposed: that time is in its fields, for
             // the owner to send as an update (or not). Nothing is changed by opening it.
             if let Some(proposed) = p.get("proposed") {
-                let time = |key: &str| proposed.get(key).and_then(Value::as_str).and_then(|text| mailcraft_time::parse_iso(text).map(|(at, _)| at));
+                let time = |key: &str| proposed.get(key).and_then(Value::as_str).and_then(|text| thoxmail_time::parse_iso(text).map(|(at, _)| at));
                 if let (Some(mut start), Some(mut end)) = (time("start"), time("end")) {
                     // (It is said by the clock here. A form that shows its times by the clocks of
                     // the event's own zones shows that moment by those.)
                     if let (false, Some(zone)) = (e.all_day, e.zone()) {
                         let ends_in = e.zone_of_end().unwrap_or(zone);
-                        let moment = |wall: DateTime| mailcraft_model::zoned::instant_at(wall, &here);
+                        let moment = |wall: DateTime| thoxmail_model::zoned::instant_at(wall, &here);
                         (start, end) = (zone.wall(moment(start)), ends_in.wall(moment(end)));
                     }
                     f.take_proposal(start, end, s.prefs.twelve_hour);
@@ -2771,7 +2771,7 @@ mod event {
                 }
             }
             if self.id.is_none() && !self.reminder_set {
-                self.reminder = if on { default_reminder.map(|_| mailcraft_engine::cmd::calendar::ALL_DAY_REMINDER) } else { default_reminder };
+                self.reminder = if on { default_reminder.map(|_| thoxmail_engine::cmd::calendar::ALL_DAY_REMINDER) } else { default_reminder };
             }
             // A new whole-day event shows as Free, a new one with times as Busy, until the
             // owner says otherwise.
@@ -2894,7 +2894,7 @@ mod event {
 
         /// When the fields say the event starts and ends, as instants: each time by the clock
         /// of its own zone. `None` when they don't read, or the zones are not known.
-        fn instants(&self) -> Option<(mailcraft_time::Timestamp, mailcraft_time::Timestamp)> {
+        fn instants(&self) -> Option<(thoxmail_time::Timestamp, thoxmail_time::Timestamp)> {
             let (start, end) = (self.start()?, self.end()?);
             Some((self.zone_of(&self.start_zone)?.instant(start), self.zone_of(&self.end_zone)?.instant(end)))
         }
@@ -2953,7 +2953,7 @@ mod event {
                 }
                 // What it opened with reads by the new clock too: it is the same event.
                 let stamp_of = |text: &str| {
-                    mailcraft_time::parse_iso(text).map(|(at, _)| stamp(&was.wall_in(at, now).date.iso(), &was.wall_in(at, now).time_short(twelve)))
+                    thoxmail_time::parse_iso(text).map(|(at, _)| stamp(&was.wall_in(at, now).date.iso(), &was.wall_in(at, now).time_short(twelve)))
                 };
                 if fresh {
                     self.shown_zone = now.id();
@@ -3187,10 +3187,10 @@ mod event {
         pub(crate) fn offered_categories(&self, s: &Session) -> Vec<(String, egui::Color32)> {
             let account = self.category_account(s);
             let list = s.mailbox.categories_of(account);
-            let known: std::collections::HashSet<String> = list.iter().map(|c| mailcraft_model::category_key(&c.name)).collect();
+            let known: std::collections::HashSet<String> = list.iter().map(|c| thoxmail_model::category_key(&c.name)).collect();
             let listed = list.iter().map(|c| (c.name.clone(), c32(c.color)));
-            let off_list = self.categories.iter().filter(|name| !known.contains(&mailcraft_model::category_key(name.trim())));
-            listed.chain(off_list.map(|name| (name.clone(), c32(mailcraft_model::GREY_CATEGORY)))).take(200).collect()
+            let off_list = self.categories.iter().filter(|name| !known.contains(&thoxmail_model::category_key(name.trim())));
+            listed.chain(off_list.map(|name| (name.clone(), c32(thoxmail_model::GREY_CATEGORY)))).take(200).collect()
         }
 
         /// The window's own bar. The key of the button that was clicked.
@@ -3220,7 +3220,7 @@ mod event {
                         ui.label(tl!("No categories yet"));
                     }
                     for (name, color) in &categories {
-                        let on = self.categories.iter().any(|c| mailcraft_model::sync::same_category(c, name));
+                        let on = self.categories.iter().any(|c| thoxmail_model::sync::same_category(c, name));
                         ui.horizontal(|ui| {
                             let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), egui::Sense::hover());
                             ui.painter().rect_filled(r.shrink(1.0), 3.0, *color);
@@ -3234,7 +3234,7 @@ mod event {
                                 );
                             }
                             if ui.add(egui::Button::new(kit::shown(name, 60)).selected(on).min_size(vec2(170.0, 0.0))).clicked() {
-                                self.categories.retain(|c| !mailcraft_model::sync::same_category(c, name));
+                                self.categories.retain(|c| !thoxmail_model::sync::same_category(c, name));
                                 if !on {
                                     self.categories.push(name.clone());
                                 }
@@ -3287,7 +3287,7 @@ mod event {
             // A Teams meeting: the link to join it by, as its server gave it. It is shown as it
             // is (where it really leads), copied on request, and followed only on a click.
             if self.online {
-                row(ui, tl!("Teams meeting"), |ui| match mailcraft_model::OnlineMeeting::clean_link(&self.join_url) {
+                row(ui, tl!("Teams meeting"), |ui| match thoxmail_model::OnlineMeeting::clean_link(&self.join_url) {
                     Some(link) => {
                         if ui.button(tl!("Join")).on_hover_text(link.as_str()).clicked() {
                             asked = Some("join");
@@ -3587,7 +3587,7 @@ mod event {
                 Some("importanceLow") => self.importance = if self.importance == Importance::Low { Importance::Normal } else { Importance::Low },
                 // A Teams meeting is made by the server of the calendar the meeting is in: where
                 // that can't make one, the button says so and nothing is switched on.
-                Some("teams") => match mailcraft_engine::cmd::calendar::teams_refusal(&app.session, self.calendar).filter(|_| !self.online) {
+                Some("teams") => match thoxmail_engine::cmd::calendar::teams_refusal(&app.session, self.calendar).filter(|_| !self.online) {
                     Some(why) => self.error = tl!(why.as_str()).to_string(),
                     None => {
                         self.online = !self.online;
@@ -3763,10 +3763,10 @@ mod contact {
     use std::hash::Hash;
 
     use egui::{Key, Modifiers, Rect, Sense, Stroke, Ui, pos2, vec2};
-    use mailcraft_engine::Session;
-    use mailcraft_model::{ContactKey, Id, Labeled, PostalAddress};
-    use mailcraft_time::Date;
     use serde_json::{Map, Value, json};
+    use thoxmail_engine::Session;
+    use thoxmail_model::{ContactKey, Id, Labeled, PostalAddress};
+    use thoxmail_time::Date;
 
     use super::kit::{
         Pass, body, category_chips, changes, date_hint, date_ok, date_value, error, field_id, footer, multiline, object, row, shown, tall_row,
@@ -3810,7 +3810,7 @@ mod contact {
     /// Where a new contact goes, `picked` or by itself: the folder (0: On this computer; `None`:
     /// the account's main folder, made when the contact is) and its account (0: none).
     pub(super) fn destination(s: &Session, picked: Option<Id>) -> (Option<Id>, Id) {
-        use mailcraft_engine::cmd::contacts_remote::{default_contact_folder, home};
+        use thoxmail_engine::cmd::contacts_remote::{default_contact_folder, home};
         let account_of = |f: Id| home(&s.mailbox, f).map_or(0, |f| f.account);
         match picked.map(Ok).unwrap_or_else(|| default_contact_folder(s)) {
             Ok(f) => (Some(f), account_of(f)),
@@ -3841,7 +3841,7 @@ mod contact {
             .map(|_| None)
             .into_iter()
             .chain(
-                mailcraft_engine::cmd::people::contact_accounts(mailbox)
+                thoxmail_engine::cmd::people::contact_accounts(mailbox)
                     .into_iter()
                     .flat_map(|account| crate::address_book::contact_folders(mailbox, account))
                     .filter(writable)
@@ -4134,7 +4134,7 @@ mod contact {
         /// Add a Public key from a file to the card (Add from file…), when there is room and it
         /// isn't there already.
         pub fn add_key(&mut self, key: ContactKey) -> Result<(), String> {
-            if self.keys.len() >= mailcraft_model::Contact::MAX_KEYS {
+            if self.keys.len() >= thoxmail_model::Contact::MAX_KEYS {
                 return Err(tl!("A contact's card keeps at most 32 certificates and keys").to_string());
             }
             if self.keys.iter().any(|k| k.key().data == key.data) {
@@ -4191,7 +4191,7 @@ mod contact {
                 notes: c.notes.clone(),
                 categories: c.categories.clone(),
                 favorite: c.favorite,
-                keys: c.keys.iter().take(mailcraft_model::Contact::MAX_KEYS).cloned().enumerate().map(|(i, k)| CardKey::Had(i, k)).collect(),
+                keys: c.keys.iter().take(thoxmail_model::Contact::MAX_KEYS).cloned().enumerate().map(|(i, k)| CardKey::Had(i, k)).collect(),
                 focus: true,
                 ..Default::default()
             };
@@ -4370,7 +4370,7 @@ mod contact {
             let categories = app.session.mailbox.categories_of(account).to_vec();
             body(ui, |ui| {
                 // Where a new contact goes, where there is more than one place (#1917).
-                if self.id.is_none() && mailcraft_engine::cmd::people::has_contact_accounts(&app.session.mailbox) {
+                if self.id.is_none() && thoxmail_engine::cmd::people::has_contact_accounts(&app.session.mailbox) {
                     row(ui, tl!("Kept in"), |ui| folder_combo(ui, app, &mut self.folder));
                 }
                 // The picture the contact's card carried, as it is: it is shown, not changed here.
@@ -4489,11 +4489,11 @@ mod contact {
 /// The task form.
 mod task {
     use egui::Ui;
-    use mailcraft_engine::Session;
-    use mailcraft_engine::cmd::{tasks, tasks_remote};
-    use mailcraft_model::{Id, Importance, Recurrence, TaskRepeat};
-    use mailcraft_time::{Date, time_short};
     use serde_json::{Map, Value, json};
+    use thoxmail_engine::Session;
+    use thoxmail_engine::cmd::{tasks, tasks_remote};
+    use thoxmail_model::{Id, Importance, Recurrence, TaskRepeat};
+    use thoxmail_time::{Date, time_short};
 
     use super::event::{Left, RecurrenceDialog, Repeat, rule_json};
     use super::kit::{
@@ -4504,7 +4504,7 @@ mod task {
 
     /// The Monday after `today`'s week: where "Next week" puts a date.
     pub fn next_week(today: Date) -> Date {
-        today.start_of_week(mailcraft_time::Weekday::Mon).add_days(7)
+        today.start_of_week(thoxmail_time::Weekday::Mon).add_days(7)
     }
 
     /// The quick choices after a date field: today, tomorrow, next week, no date.
@@ -4978,9 +4978,9 @@ mod account {
 /// The Categories dialog: recolour, rename, delete, add.
 mod categories {
     use egui::{Ui, vec2};
-    use mailcraft_engine::Session;
-    use mailcraft_model::{AccountKind, Category, Id, Mailbox, Rgb};
     use serde_json::{Value, json};
+    use thoxmail_engine::Session;
+    use thoxmail_model::{AccountKind, Category, Id, Mailbox, Rgb};
 
     use super::kit::{ROW_H, body, close_button, error, field_id, shown};
     use crate::MailApp;
@@ -4998,7 +4998,7 @@ mod categories {
     /// The colours a category of `account`'s list can take: Outlook's 25 for a list kept in step
     /// with a Microsoft account's server (#661), the theme's twelve for any other.
     pub fn palette_of(mailbox: &Mailbox, account: Id) -> &'static [Rgb] {
-        if mailbox.synced_list_owner(account).is_some() { &mailcraft_model::outlook_colors::OUTLOOK_COLORS } else { &PALETTE }
+        if mailbox.synced_list_owner(account).is_some() { &thoxmail_model::outlook_colors::OUTLOOK_COLORS } else { &PALETTE }
     }
 
     /// A colour swatch that opens `palette`. Returns the colour picked there, if one was.
@@ -5039,7 +5039,7 @@ mod categories {
             let named = match params.get("account") {
                 None | Some(Value::Null) => None,
                 Some(a) if a.as_u64() == Some(0) => Some(0),
-                Some(_) => Some(mailcraft_engine::cmd::category::list_account(s, params).ok()?),
+                Some(_) => Some(thoxmail_engine::cmd::category::list_account(s, params).ok()?),
             };
             let account = named
                 .or_else(|| s.sel.messages.last().and_then(|m| s.mailbox.message(*m)).map(|m| m.account))
@@ -5099,7 +5099,7 @@ mod categories {
                 .iter()
                 .map(|c| match synced {
                     Some(owner) => app.session.mailbox.category_is_local(owner, &c.name),
-                    None => outlook.is_some_and(|names| !names.iter().any(|o| mailcraft_model::sync::same_category(o, &c.name))),
+                    None => outlook.is_some_and(|names| !names.iter().any(|o| thoxmail_model::sync::same_category(o, &c.name))),
                 })
                 .collect();
             let read_only = app.categories_read_only_line(self.account);
@@ -5124,7 +5124,7 @@ mod categories {
                     });
                     ui.add_space(6.0);
                 }
-                // A list MailCraft may not change on its server is read-only here, and says so.
+                // A list ThoxMail may not change on its server is read-only here, and says so.
                 if let Some((line, allow)) = &read_only {
                     ui.horizontal_wrapped(|ui| {
                         ui.label(egui::RichText::new(line).color(t.text_dim));
@@ -5255,11 +5255,11 @@ mod task_place_tests;
 /// The Rules dialog: the rules, Run Rules Now, and a builder for a new rule.
 pub(crate) mod rules {
     use egui::{Sense, Ui, pos2, vec2};
-    use mailcraft_engine::Session;
-    use mailcraft_engine::cmd::rules::{NotOnServer, by_address, server_cannot, server_cannot_draft, server_cannot_edit_draft};
-    use mailcraft_model::time::Date;
-    use mailcraft_model::{Action, Condition, FlagDue, FolderKind, Id, Importance, Keep, MAX_WORD, MAX_WORDS_EACH, Mailbox, Rule, Sensitivity};
     use serde_json::{Value, json};
+    use thoxmail_engine::Session;
+    use thoxmail_engine::cmd::rules::{NotOnServer, by_address, server_cannot, server_cannot_draft, server_cannot_edit_draft};
+    use thoxmail_model::time::Date;
+    use thoxmail_model::{Action, Condition, FlagDue, FolderKind, Id, Importance, Keep, MAX_WORD, MAX_WORDS_EACH, Mailbox, Rule, Sensitivity};
 
     use super::kit::{Pass, body_over, close_button, error, error_room, footer, row, shown, tall_row};
     use crate::MailApp;
@@ -5409,11 +5409,11 @@ pub(crate) mod rules {
         }
 
         /// What its words are, as `same_word` compares them.
-        fn words(self) -> mailcraft_model::Words {
+        fn words(self) -> thoxmail_model::Words {
             match self {
-                When::Person | When::SentTo => mailcraft_model::Words::Addresses,
-                When::Category => mailcraft_model::Words::Categories,
-                _ => mailcraft_model::Words::Text,
+                When::Person | When::SentTo => thoxmail_model::Words::Addresses,
+                When::Category => thoxmail_model::Words::Categories,
+                _ => thoxmail_model::Words::Text,
             }
         }
     }
@@ -5564,8 +5564,8 @@ pub(crate) mod rules {
     impl Cond {
         /// The condition as the builder shows it, for editing; `None` for one it can't show whole
         /// (a word with a semicolon in it, the kind a field can't hold).
-        fn of(c: &mailcraft_model::Condition) -> Option<Cond> {
-            use mailcraft_model::Condition as C;
+        fn of(c: &thoxmail_model::Condition) -> Option<Cond> {
+            use thoxmail_model::Condition as C;
             let text =
                 |kind: When, w: &[String]| (!w.iter().any(|w| w.contains(';'))).then(|| Cond { kind, text: w.join("; "), ..Default::default() });
             let plain = |kind: When| Some(Cond { kind, ..Default::default() });
@@ -5695,8 +5695,8 @@ pub(crate) mod rules {
 
     impl Act {
         /// The action as the builder shows it, for editing.
-        fn of(a: &mailcraft_model::Action) -> Act {
-            use mailcraft_model::Action as A;
+        fn of(a: &thoxmail_model::Action) -> Act {
+            use thoxmail_model::Action as A;
             let base = Act { kind: Do::Move, folder: 0, category: String::new(), importance: Importance::High, due: None };
             match a {
                 A::MoveTo(folder) => Act { folder: *folder, ..base },
@@ -5785,7 +5785,7 @@ pub(crate) mod rules {
                 egui::ComboBox::from_id_salt((part, "category", i)).width(width).selected_text(current).truncate().show_ui(ui, |ui| {
                     for name in categories {
                         if ui
-                            .selectable_label(mailcraft_model::sync::same_category(name, &c.category), crate::i18n::category_label(&shown(name, 200)))
+                            .selectable_label(thoxmail_model::sync::same_category(name, &c.category), crate::i18n::category_label(&shown(name, 200)))
                             .clicked()
                         {
                             c.category = name.clone();
@@ -5843,8 +5843,8 @@ pub(crate) mod rules {
 
     /// Whether the dialog shows an account's rules: not a shared mailbox's, nor one of a kind this
     /// version doesn't know.
-    fn has_rules(a: &mailcraft_model::Account) -> bool {
-        !a.is_shared() && a.kind != mailcraft_model::AccountKind::Unknown
+    fn has_rules(a: &thoxmail_model::Account) -> bool {
+        !a.is_shared() && a.kind != thoxmail_model::AccountKind::Unknown
     }
 
     /// Whether "Rules for" has All accounts: the rules for every account, from before rules had
@@ -5906,7 +5906,7 @@ pub(crate) mod rules {
     /// agents and logs).
     fn condition_text(c: &Condition, addresses_only: bool) -> String {
         use crate::i18n::fmt;
-        let words = |w: &[String]| w.iter().map(|t| mailcraft_model::said(t)).collect::<Vec<_>>().join(&format!(" {} ", tl!("or")));
+        let words = |w: &[String]| w.iter().map(|t| thoxmail_model::said(t)).collect::<Vec<_>>().join(&format!(" {} ", tl!("or")));
         let one = |s: &str, w: &[String]| fmt(s, &[("words", &words(w))]);
         match c {
             Condition::FromContains(t) if addresses_only => one(tl!("sender's address contains {words}"), t),
@@ -5948,7 +5948,7 @@ pub(crate) mod rules {
             Condition::Category(c) => one(tl!("category is {words}"), c),
             Condition::Flagged => tl!("is flagged").to_string(),
             Condition::ReceivedBetween { from, to } => {
-                let day = |d: &mailcraft_time::Date| crate::dates::medium(*d);
+                let day = |d: &thoxmail_time::Date| crate::dates::medium(*d);
                 match (from, to) {
                     (Some(f), Some(t)) => fmt(tl!("received from {from} to {to}"), &[("from", &day(f)), ("to", &day(t))]),
                     (Some(f), None) => fmt(tl!("received on or after {day}"), &[("day", &day(f))]),
@@ -5964,7 +5964,7 @@ pub(crate) mod rules {
         match a {
             Action::MoveTo(_) => tl!("move it to a folder").to_string(),
             Action::CopyTo(_) => tl!("copy it to a folder").to_string(),
-            Action::Categorize(c) => crate::i18n::fmt(tl!("categorize it as {category}"), &[("category", &mailcraft_model::said(c))]),
+            Action::Categorize(c) => crate::i18n::fmt(tl!("categorize it as {category}"), &[("category", &thoxmail_model::said(c))]),
             Action::Flag => tl!("flag it").to_string(),
             Action::MarkRead => tl!("mark it as read").to_string(),
             Action::SetImportance(i) => {
@@ -6014,10 +6014,10 @@ pub(crate) mod rules {
 
     /// The rule as a rule opened in the list shows it: what it looks for, what it leaves alone,
     /// what it does, and what else (a stop, an alert), each with its label. One with parts
-    /// MailCraft can't show says so.
+    /// ThoxMail can't show says so.
     pub(crate) fn describe_parts(mb: &Mailbox, r: &Rule) -> Vec<(&'static str, String)> {
         if !r.known() {
-            return vec![("", tl!("Made in another program or on the web, with parts MailCraft can't show").to_string())];
+            return vec![("", tl!("Made in another program or on the web, with parts ThoxMail can't show").to_string())];
         }
         let (when, except) = looks_for(mb, r);
         let mut parts = vec![(tlc!("rule", "When"), when)];
@@ -6073,7 +6073,7 @@ pub(crate) mod rules {
         if r.account == 0 {
             return tl!("On this computer, for the mail of every account").to_string();
         }
-        // A change the server isn't told of while MailCraft may not change its rules: the server
+        // A change the server isn't told of while ThoxMail may not change its rules: the server
         // still has the rule as it was, and runs it so.
         if r.changed_here() && app.rules_held(r.account) {
             return tl!("On the server, still as it was: your change waits for permission (File › Info)").to_string();
@@ -6161,7 +6161,7 @@ pub(crate) mod rules {
     /// The mailbox a folder is in, as the rules' words name it: its address (its name while it
     /// has none), and an online archive as the folder pane names it, so that the archive's folders
     /// are never taken for its owner's (#1818).
-    fn mailbox_said(a: &mailcraft_model::Account) -> String {
+    fn mailbox_said(a: &thoxmail_model::Account) -> String {
         if a.is_archive() {
             crate::nav::account_label(a)
         } else if a.email.trim().is_empty() {
@@ -6255,7 +6255,7 @@ pub(crate) mod rules {
             let words = if r.known() {
                 shown(&describe(mb, r), 600)
             } else {
-                tl!("Made in another program or on the web, with parts MailCraft can't show").to_string()
+                tl!("Made in another program or on the web, with parts ThoxMail can't show").to_string()
             };
             // Each opens what the rule does or closes it, and says which, as a folder in the folder
             // pane does.
@@ -6314,7 +6314,7 @@ pub(crate) mod rules {
         } else if r.account == 0 {
             Some(tl!("A rule for every account can't be changed here: make a new rule for one account instead"))
         } else if !r.known() {
-            Some(tl!("Made in another program or on the web, with parts MailCraft can't show"))
+            Some(tl!("Made in another program or on the web, with parts ThoxMail can't show"))
         } else if r.unanswered {
             Some(tl!("The server hasn't said yet whether it made this rule: change it after the next Send/Receive"))
         } else if RulesForm::can_edit(r) {
@@ -6322,7 +6322,7 @@ pub(crate) mod rules {
         } else if RulesForm::parts_of(r).is_none() {
             Some(tl!("The rule's page can't show this rule whole: it looks for several categories at once, or for words with a semicolon in them"))
         } else {
-            Some(tl!("MailCraft hasn't read this rule from the server yet: change it after the next Send/Receive"))
+            Some(tl!("ThoxMail hasn't read this rule from the server yet: change it after the next Send/Receive"))
         };
         let button = ui.add_enabled(why_not_edit.is_none(), egui::Button::new(tl!("Edit Rule")));
         if button.on_disabled_hover_text(why_not_edit.unwrap_or_default()).clicked() && why_not_edit.is_none() {
@@ -6333,7 +6333,7 @@ pub(crate) mod rules {
         let why_not = match rows.folder {
             None => tl!("There is no Inbox to run the rules over"),
             Some(_) if r.known() => tl!("Switch the rule on to run it"),
-            Some(_) => tl!("MailCraft can't run a rule with parts it can't show"),
+            Some(_) => tl!("ThoxMail can't run a rule with parts it can't show"),
         };
         let can_run = r.enabled && r.known() && rows.folder.is_some();
         let button = ui.add_enabled(can_run, egui::Button::new(tl!("Run Rule Now"))).on_hover_text(over.unwrap_or_default());
@@ -6347,7 +6347,7 @@ pub(crate) mod rules {
             [] => {}
             [(only, address)] => {
                 let tip = crate::i18n::fmt(
-                    tl!("Keep this rule on the server of {address}: it then runs there whether MailCraft is open or not, for that account's mail"),
+                    tl!("Keep this rule on the server of {address}: it then runs there whether ThoxMail is open or not, for that account's mail"),
                     &[("address", &shown(address, 80))],
                 );
                 if ui.button(tl!("Keep Rule on Server")).on_hover_text(tip).clicked() {
@@ -6493,7 +6493,7 @@ pub(crate) mod rules {
         }
 
         /// The builder's conditions, exceptions and actions for `rule`, or `None` when it can't
-        /// show them all (a rule with parts MailCraft doesn't know, a word a field can't hold).
+        /// show them all (a rule with parts ThoxMail doesn't know, a word a field can't hold).
         fn parts_of(rule: &Rule) -> Option<(Vec<Cond>, Vec<Cond>, Vec<Act>)> {
             if !rule.known() {
                 return None;
@@ -6531,7 +6531,7 @@ pub(crate) mod rules {
         /// The name Always Move Messages From This Sender gives a rule, as a rule's name is kept.
         fn always_move_name(sender: &str, folder: &str) -> String {
             let name = crate::i18n::fmt(tl!("{sender} to {folder}"), &[("sender", sender), ("folder", folder)]);
-            mailcraft_model::clean_name(&name).unwrap_or_default()
+            thoxmail_model::clean_name(&name).unwrap_or_default()
         }
 
         /// Fill the builder in for the mail of message `id`'s sender to go to `folder`, for the
@@ -6551,7 +6551,7 @@ pub(crate) mod rules {
             }
             self.choose(mb, account);
             // (The sender as names are shown, as `rules.fromMessage` names the rule, #454.)
-            let shown = m.from.shown_name(mailcraft_model::MAX_NAME);
+            let shown = m.from.shown_name(thoxmail_model::MAX_NAME);
             self.name = Self::always_move_name(&shown, &target.name);
             self.named_for = Some((shown, self.name.clone()));
             // By the whole address, as `rules.fromMessage` makes it; a sender's that isn't one is
@@ -6592,10 +6592,10 @@ pub(crate) mod rules {
                 let kind = if by_address(sender) { When::Person } else { When::From };
                 let cond = Cond { kind, text: sender.to_string(), whole: Some(sender.to_string()), ..Default::default() };
                 // (The name as names are shown, #454; the address alone when it shows nothing.)
-                let name = mailcraft_names::shown(&m.from.name, mailcraft_model::MAX_NAME);
+                let name = thoxmail_names::shown(&m.from.name, thoxmail_model::MAX_NAME);
                 let who = if name.is_empty() { sender.to_string() } else { format!("{name} <{sender}>") };
                 let shown = crate::i18n::fmt(tl!("From {sender}"), &[("sender", &who)]);
-                offers.push(Offer { ticked: false, cond, shown, named: m.from.shown_name(mailcraft_model::MAX_NAME) });
+                offers.push(Offer { ticked: false, cond, shown, named: m.from.shown_name(thoxmail_model::MAX_NAME) });
             }
             // A longer subject is looked for by its start: the rule still finds it, where
             // `rules.add` would refuse it whole.
@@ -6633,7 +6633,7 @@ pub(crate) mod rules {
                 if o.cond.kind == When::Subject { o.cond.text.trim() } else { o.named.as_str() }
             }
             let parts: Vec<&str> = self.offers.iter().filter(|o| o.ticked).map(part).filter(|p| !p.is_empty()).collect();
-            parts.join(", ").chars().take(mailcraft_model::MAX_NAME).collect()
+            parts.join(", ").chars().take(thoxmail_model::MAX_NAME).collect()
         }
 
         /// A tick or the subject changed: the rule is named after the ticked offers again, unless
@@ -6723,7 +6723,7 @@ pub(crate) mod rules {
             // (As the rules' words name a mailbox: an account with no address by its name.)
             let address = mb.account(r.account).map(mailbox_said).unwrap_or_default();
             let too = if app.rules_held(r.account) {
-                tl!("It is deleted on the server of {address} too, once MailCraft may change the server's rules (File › Info › Ask again).")
+                tl!("It is deleted on the server of {address} too, once ThoxMail may change the server's rules (File › Info › Ask again).")
             } else {
                 tl!("It is deleted on the server of {address} too.")
             };
@@ -6863,7 +6863,7 @@ pub(crate) mod rules {
                 };
                 if let Some((_, all)) = kinds.get_mut(at) {
                     for w in c.words() {
-                        if !all.iter().any(|a| mailcraft_model::same_word(c.kind.words(), a, &w)) {
+                        if !all.iter().any(|a| thoxmail_model::same_word(c.kind.words(), a, &w)) {
                             all.push(w);
                         }
                     }
@@ -7004,15 +7004,15 @@ pub(crate) mod rules {
                         "Rules from before a rule was for one account. They run on the mail of every account: after a server's rules, before an account's own on this computer."
                     ),
                     (false, true, true) => tl!(
-                        "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down: the server's first, then those of All accounts, then this computer's."
+                        "A rule tells ThoxMail what to do with mail as it arrives. Rules run from the top down: the server's first, then those of All accounts, then this computer's."
                     ),
                     (false, true, false) => tl!(
-                        "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down: those of All accounts first, then these."
+                        "A rule tells ThoxMail what to do with mail as it arrives. Rules run from the top down: those of All accounts first, then these."
                     ),
                     (false, false, true) => tl!(
-                        "A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down: the server's first, then this computer's."
+                        "A rule tells ThoxMail what to do with mail as it arrives. Rules run from the top down: the server's first, then this computer's."
                     ),
-                    (false, false, false) => tl!("A rule tells MailCraft what to do with mail as it arrives. Rules run from the top down."),
+                    (false, false, false) => tl!("A rule tells ThoxMail what to do with mail as it arrives. Rules run from the top down."),
                 };
                 ui.label(egui::RichText::new(said).size(11.5).color(t.text_dim));
                 // Whose rules: Outlook's "Apply changes to this folder".
@@ -7040,8 +7040,8 @@ pub(crate) mod rules {
                 ui.add_space(4.0);
                 // (Any part of the name, ignoring case and accents, as the folder searches find a
                 // folder: `Café` by "cafe".)
-                let wanted = mailcraft_model::words::fold(query);
-                let wanted = |r: &Rule| wanted.is_empty() || mailcraft_model::words::fold(&r.name).contains(&wanted);
+                let wanted = thoxmail_model::words::fold(query);
+                let wanted = |r: &Rule| wanted.is_empty() || thoxmail_model::words::fold(&r.name).contains(&wanted);
                 let mark_of = |id: Id| marks.iter().find(|(m, _)| *m == id).map(|(_, m)| m.as_str()).unwrap_or("");
                 let mut show_list = |ui: &mut Ui, list: &[Rule], server: bool, none: &str| {
                     let shown_here: Vec<(usize, &Rule)> = list.iter().enumerate().filter(|(_, r)| wanted(r)).collect();
@@ -7074,19 +7074,19 @@ pub(crate) mod rules {
                     });
                 };
                 if on_server {
-                    heading(ui, t, tl!("On the server"), tl!("Run by the server as mail arrives, whether MailCraft is open or not"));
+                    heading(ui, t, tl!("On the server"), tl!("Run by the server as mail arrives, whether ThoxMail is open or not"));
                     show_list(ui, &there, true, tl!("None yet."));
                     // Deleted here, and still run by the server while it isn't told.
                     if gone > 0 {
                         let said = tln!(
                             gone,
-                            "{n} rule deleted here is still on the server until MailCraft may change the server's rules (File › Info › Ask again).",
-                            "{n} rules deleted here are still on the server until MailCraft may change the server's rules (File › Info › Ask again)."
+                            "{n} rule deleted here is still on the server until ThoxMail may change the server's rules (File › Info › Ask again).",
+                            "{n} rules deleted here are still on the server until ThoxMail may change the server's rules (File › Info › Ask again)."
                         );
                         ui.label(egui::RichText::new(said).color(t.orange).size(11.5));
                     }
                     ui.add_space(6.0);
-                    heading(ui, t, tl!("On this computer"), tl!("Run by MailCraft as mail arrives, while it is open"));
+                    heading(ui, t, tl!("On this computer"), tl!("Run by ThoxMail as mail arrives, while it is open"));
                     show_list(ui, &here, false, tl!("None yet."));
                 } else {
                     show_list(ui, &here, false, tl!("No rules yet. A rule files, flags or deletes mail as it arrives."));
@@ -7144,7 +7144,7 @@ pub(crate) mod rules {
             let whose = mb.account(self.account).map(mailbox_said).filter(|w| !w.is_empty());
             // Whether the rule could be kept on the server, and why not (an account on this
             // computer alone has none); for an edit, whether the server can keep the change.
-            let place = mb.account(self.account).filter(|a| a.kind != mailcraft_model::AccountKind::Local).map(|a| {
+            let place = mb.account(self.account).filter(|a| a.kind != thoxmail_model::AccountKind::Local).map(|a| {
                 let draft = self.command().1;
                 let cannot = if editing { server_cannot_edit_draft(&app.session, &draft) } else { server_cannot_draft(&app.session, &draft) };
                 (a.email.clone(), cannot)
@@ -7284,7 +7284,7 @@ pub(crate) mod rules {
             row(ui, "", |ui| {
                 ui.checkbox(&mut self.stop, tl!("Stop processing more rules"));
                 ui.checkbox(&mut self.alert, tl!("Show a desktop alert")).on_hover_text(tl!(
-                    "A desktop alert for the mail this rule acts on as it arrives, while MailCraft isn't the window in front, even when the one for new mail is off in File › Options"
+                    "A desktop alert for the mail this rule acts on as it arrives, while ThoxMail isn't the window in front, even when the one for new mail is off in File › Options"
                 ));
             });
             // Where it is kept: the owner says, while the server can do all of it; greyed, with
@@ -7302,31 +7302,31 @@ pub(crate) mod rules {
                 });
                 let (said, warn) = match cannot {
                     Some(NotOnServer::NoServer) => {
-                        (tl!("MailCraft keeps this account's rules on this computer: the rule runs while MailCraft is open.").to_string(), false)
+                        (tl!("ThoxMail keeps this account's rules on this computer: the rule runs while ThoxMail is open.").to_string(), false)
                     }
                     Some(why) if ticked => (
                         crate::i18n::fmt(
-                            tl!("The server can't keep this change: {why}. Untick the box to take the rule off the server and run it on this computer, while MailCraft is open."),
+                            tl!("The server can't keep this change: {why}. Untick the box to take the rule off the server and run it on this computer, while ThoxMail is open."),
                             &[("why", tl!(why.said()))],
                         ),
                         true,
                     ),
                     Some(why) => (
                         crate::i18n::fmt(
-                            tl!("This rule can't be kept on the server: {why}. It runs on this computer, while MailCraft is open."),
+                            tl!("This rule can't be kept on the server: {why}. It runs on this computer, while ThoxMail is open."),
                             &[("why", tl!(why.said()))],
                         ),
                         true,
                     ),
                     None if ticked && held => (
-                        tl!("It goes to the server once MailCraft may change the server's rules (File › Info › Ask again); until then it runs on this computer, while MailCraft is open.")
+                        tl!("It goes to the server once ThoxMail may change the server's rules (File › Info › Ask again); until then it runs on this computer, while ThoxMail is open.")
                             .to_string(),
                         true,
                     ),
                     None if ticked => {
-                        (tl!("It runs there whether MailCraft is open or not, and shows in Outlook on the web and on your phone.").to_string(), false)
+                        (tl!("It runs there whether ThoxMail is open or not, and shows in Outlook on the web and on your phone.").to_string(), false)
                     }
-                    None => (tl!("It runs on this computer, while MailCraft is open.").to_string(), false),
+                    None => (tl!("It runs on this computer, while ThoxMail is open.").to_string(), false),
                 };
                 // Wrapped within the dialog: a reason can be long.
                 tall_row(ui, "", |ui| {
@@ -7384,7 +7384,7 @@ pub(crate) mod rules {
                 let current = if a.category.is_empty() { tl!("Choose a category").to_string() } else { shown(&a.category, 200) };
                 egui::ComboBox::from_id_salt(("do_category", i)).width(width).selected_text(current).truncate().show_ui(ui, |ui| {
                     for name in categories {
-                        if ui.selectable_label(mailcraft_model::sync::same_category(name, &a.category), shown(name, 200)).clicked() {
+                        if ui.selectable_label(thoxmail_model::sync::same_category(name, &a.category), shown(name, 200)).clicked() {
                             a.category = name.clone();
                         }
                     }

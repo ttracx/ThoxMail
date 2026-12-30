@@ -5,10 +5,10 @@
 //! corrected and it goes once; a message that may already have gone, one a Bcc copy of went, and
 //! a 5xx refusal stay held and can't be taken back.
 
-use mailcraft_model::Message;
-use mailcraft_model::sync::SyncResult;
-use mailcraft_model::{FolderKind, Id};
 use serde_json::json;
+use thoxmail_model::Message;
+use thoxmail_model::sync::SyncResult;
+use thoxmail_model::{FolderKind, Id};
 
 use crate::Session;
 use crate::cmd::account::sync_request;

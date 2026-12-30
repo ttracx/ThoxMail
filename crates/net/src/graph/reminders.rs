@@ -11,10 +11,10 @@
 //! owner answered its reminder has another, which is left alone too. Nothing else of the event is
 //! read, nothing is changed, and nothing of it is in an outcome or a log line.
 
-use mailcraft_model::remote::EventResult;
-use mailcraft_model::remote_reminders::{ReminderAction, ReminderDo, ReminderOutcome};
-use mailcraft_proto::ProtoError;
 use serde_json::json;
+use thoxmail_model::remote::EventResult;
+use thoxmail_model::remote_reminders::{ReminderAction, ReminderDo, ReminderOutcome};
+use thoxmail_proto::ProtoError;
 
 use super::{Doing, Found, Graph, MAX_WRITTEN, WRITE_TIMEOUT, climbs, date_time};
 use crate::NetError;

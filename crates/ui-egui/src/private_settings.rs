@@ -15,7 +15,7 @@
 //! - **Asked once, not at every start.** An owner who leaves the store locked when it is asked, with
 //!   nothing sealed yet, isn't asked again while it is ([`crate::UiState::settings_key_declined`]):
 //!   the settings are sealed at the first start that finds it open. What is sealed already can't be
-//!   read without the key, so then it is asked for; and so it is for one who has MailCraft remember
+//!   read without the key, so then it is asked for; and so it is for one who has ThoxMail remember
 //!   sign-ins, which are read from the same store.
 //! - **No store, or one that fails**: the settings are kept as they always were, in plain text. The
 //!   owner's settings aren't dropped for the want of a store.
@@ -24,13 +24,13 @@
 //!   old one sealed is kept as it is beside the new ([`crate::UiState::sealed_aside`]), tried again
 //!   at each start and joined once its key is there. The owner is told when it is set aside.
 //! - The key is no sign-in: it is made whether or not sign-ins are remembered, and goes with
-//!   MailCraft's data (File › Info).
+//!   ThoxMail's data (File › Info).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::mpsc;
 
-use mailcraft_model::Id;
 use serde::{Deserialize, Serialize};
+use thoxmail_model::Id;
 use zeroize::Zeroizing;
 
 use crate::{ConfirmedMailbox, MailApp, SecretStore, StoreState, UiState, own_keys, signature_files};
@@ -275,7 +275,7 @@ mod cipher {
     use super::{KEY, Key};
 
     /// Goes with everything sealed: this use of the key and no other.
-    const LABEL: &[u8] = b"MailCraft settings 1";
+    const LABEL: &[u8] = b"ThoxMail settings 1";
 
     pub(super) fn random_key() -> Option<Key> {
         let mut key = Zeroizing::new([0u8; KEY]);
@@ -402,7 +402,7 @@ impl MailApp {
                     if newly && n == 0 {
                         log::warn!("a part of the settings couldn't be decrypted with the key in the credential store: it is kept aside");
                         self.status(tl!(
-                            "Some of your settings (such as remembered senders and recent files) can't be read: their key isn't in this computer's credential store. MailCraft keeps them, and they come back when the key does."
+                            "Some of your settings (such as remembered senders and recent files) can't be read: their key isn't in this computer's credential store. ThoxMail keeps them, and they come back when the key does."
                         ));
                     }
                     aside.push(sealed);
@@ -440,7 +440,7 @@ impl MailApp {
             self.settings_seal = Seal::Unasked;
         }
         self.status(tl!(
-            "Part of the settings can't be read yet, so sign-ins remembered for other mailboxes may still be in the credential store. MailCraft removes them once it can read which they are."
+            "Part of the settings can't be read yet, so sign-ins remembered for other mailboxes may still be in the credential store. ThoxMail removes them once it can read which they are."
         ));
     }
 

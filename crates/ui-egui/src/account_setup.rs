@@ -15,7 +15,7 @@
 //! functions that say which command a page runs need no window.
 //!
 //! A sign-in on Microsoft's page may end on a page of Microsoft's that says the organisation
-//! has to approve MailCraft first, and nothing may come back from it. The owner is never left
+//! has to approve ThoxMail first, and nothing may come back from it. The owner is never left
 //! with a page that only waits: what to do next is said while the browser has the sign-in, on
 //! a page of its own, and whenever a sign-in ends without having signed anybody in (`help`).
 
@@ -28,9 +28,9 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::Duration;
 
 use egui::{Align, Align2, Layout, Margin, Rect, Response, RichText, Role, Sense, Stroke, StrokeKind, TextEdit, Ui, WidgetInfo, pos2, vec2};
-use mailcraft_model::provider::{Discovered, Via};
-use mailcraft_model::{Account, AccountKind, Directory, Id, KeepOffline, OAuth, OAuthProvider, Rgb, Security, Server, is_within, provider};
 use serde_json::{Map, Value, json};
+use thoxmail_model::provider::{Discovered, Via};
+use thoxmail_model::{Account, AccountKind, Directory, Id, KeepOffline, OAuth, OAuthProvider, Rgb, Security, Server, is_within, provider};
 
 use crate::approval::SignInEnd;
 use crate::forms::kit::{Pass, body, changes, error, field_id, object, shown};
@@ -70,7 +70,7 @@ pub enum Page {
     ApplicationId,
     /// The owner is on the provider's page in the browser, or that came to nothing.
     SignIn,
-    /// The organisation has to approve MailCraft before its people can sign in: why, and what
+    /// The organisation has to approve ThoxMail before its people can sign in: why, and what
     /// to do next. Also the whole dialog for an account that exists and was refused for it.
     Approval,
     /// The owner signed in on the provider's page as somebody other than the address typed:
@@ -204,7 +204,7 @@ pub enum Action {
     GoogleReconnect,
     /// Start over for one more account.
     Another,
-    /// Show what to do when the organisation has to approve MailCraft first.
+    /// Show what to do when the organisation has to approve ThoxMail first.
     Approval,
     /// "I'm an administrator": open Microsoft's approval page in the browser.
     Administrator,
@@ -294,7 +294,7 @@ pub fn address(text: &str) -> Option<(&str, &str)> {
     ok.then_some((text, domain))
 }
 
-/// What `mailcraft-proto`'s IMAP LOGIN says, in English, when the server announces LOGINDISABLED
+/// What `thoxmail-proto`'s IMAP LOGIN says, in English, when the server announces LOGINDISABLED
 /// (RFC 3501 §6.2.3): no password on this connection, an app password included. (The window
 /// says it in its own language from the text the host hands over, #872; this is only to know it
 /// by.)
@@ -531,7 +531,7 @@ pub struct AccountSetup {
     /// servers too and the owner wasn't asked: the IMAP page offers Exchange. Empty otherwise.
     exchange_too: Vec<String>,
     /// Whether the servers took the password, once the host knows.
-    check: Option<Receiver<Result<(), mailcraft_i18n::Text>>>,
+    check: Option<Receiver<Result<(), thoxmail_i18n::Text>>>,
     /// The owner is in the browser, signing in for this wizard.
     waiting: bool,
     /// This is a reconnect of an existing Google OAuth account, not an app-password conversion.
@@ -540,13 +540,13 @@ pub struct AccountSetup {
     mail_only: bool,
     /// How the last sign-in ended, when it ended without signing anybody in.
     ended: Option<SignInEnd>,
-    /// The page that says what to do when the organisation has to approve MailCraft first.
+    /// The page that says what to do when the organisation has to approve ThoxMail first.
     approval: help::Approval,
-    /// An administrator approved MailCraft from this wizard: the sign-in that follows says so.
+    /// An administrator approved ThoxMail from this wizard: the sign-in that follows says so.
     approved: bool,
     /// What a sign-in as somebody other than the address typed brought back, while the owner
     /// says what to do about it. Kept in memory only, and gone with the dialog.
-    someone_else: Option<mailcraft_model::sync::Tokens>,
+    someone_else: Option<thoxmail_model::sync::Tokens>,
     /// The account the approval page is about, when it is one that exists (0: the one that is
     /// being set up), and its organisation's directory, when that is known.
     existing: Id,
@@ -591,7 +591,7 @@ pub struct AccountSetup {
     /// The settings are of a shared mailbox (#70): only its name in the folder pane and its
     /// colour are its own, kept on this computer (#1385); its owner's sign-in reads it.
     shared: Option<String>,
-    /// The settings are of an account a newer MailCraft added: nothing of it can be changed
+    /// The settings are of an account a newer ThoxMail added: nothing of it can be changed
     /// here, and the page says why.
     newer: bool,
     /// The window's context, once a frame has run: what the password field left in its memory
@@ -605,7 +605,7 @@ pub struct AccountSetup {
     /// What the Exchange server pages keep (#252).
     exchange: exchange::Exchange,
     /// The settings are of an Exchange server account: where it connects is shown, not changed.
-    ews: Option<mailcraft_model::EwsServer>,
+    ews: Option<thoxmail_model::EwsServer>,
 }
 
 impl Drop for AccountSetup {
@@ -760,7 +760,7 @@ impl AccountSetup {
     /// #1385).
     pub fn open(app: &MailApp, p: &Value) -> Option<AccountSetup> {
         match p.get("id").and_then(Value::as_u64).filter(|id| *id != 0) {
-            // What to do when its organisation has to approve MailCraft first, for an account
+            // What to do when its organisation has to approve ThoxMail first, for an account
             // that exists and signs in with Microsoft (`ui.approvalHelp`).
             Some(id) if p.get("page").and_then(Value::as_str) == Some("approval") => AccountSetup::approval_for(app, id),
             // The certificate of an Exchange server account's server, asked about again (#252).
@@ -836,7 +836,7 @@ impl AccountSetup {
             w.ask_conversation = Some((!a.skip_conversation_question, !a.skip_conversation_question));
         }
         if !a.is_shared()
-            && (a.kind == AccountKind::Microsoft || a.oauth.as_ref().is_some_and(|o| o.provider == mailcraft_model::OAuthProvider::Microsoft))
+            && (a.kind == AccountKind::Microsoft || a.oauth.as_ref().is_some_and(|o| o.provider == thoxmail_model::OAuthProvider::Microsoft))
         {
             w.ask_sync = Some((!a.skip_sync_question, !a.skip_sync_question));
         }
@@ -885,7 +885,7 @@ impl AccountSetup {
     /// service the owner picked. `None` while the text isn't an address.
     pub fn preset_command(&self, found: Option<&Discovered>, service: Option<&str>) -> Option<(&'static str, Value)> {
         let (email, _) = address(&self.email)?;
-        let mut m = mailcraft_engine::cmd::account::preset_request(email, found);
+        let mut m = thoxmail_engine::cmd::account::preset_request(email, found);
         if let Some(service) = service {
             m.insert("service".into(), json!(service));
         }
@@ -1055,9 +1055,9 @@ impl AccountSetup {
         if incoming.port().is_none() || outgoing.port().is_none() {
             return Some(tl!("A port is a number from 1 to 65535").to_string());
         }
-        if !incoming.host.trim().is_empty() && mailcraft_model::pop::looks_like_pop(&incoming.host, incoming.port().unwrap_or(0)) {
+        if !incoming.host.trim().is_empty() && thoxmail_model::pop::looks_like_pop(&incoming.host, incoming.port().unwrap_or(0)) {
             return Some(
-                tl!("MailCraft doesn't support POP yet. Use your provider's IMAP server instead (usually imap.<your domain>, port 993).").to_string(),
+                tl!("ThoxMail doesn't support POP yet. Use your provider's IMAP server instead (usually imap.<your domain>, port 993).").to_string(),
             );
         }
         if self.edit.is_some() {
@@ -1293,7 +1293,7 @@ impl AccountSetup {
                     self.error = tl!("Google sign-in is not configured for this build. Use an app password instead.").to_string();
                 } else {
                     self.forget_password();
-                    self.oauth = Some(OAuth { provider: mailcraft_model::OAuthProvider::Google, ..Default::default() });
+                    self.oauth = Some(OAuth { provider: thoxmail_model::OAuthProvider::Google, ..Default::default() });
                     self.proceed(app);
                 }
             }
@@ -1655,7 +1655,7 @@ impl AccountSetup {
 
     /// Convert only after the user explicitly chose Google sign-in and the sign-in identified
     /// the SAME existing account. Until this point the app password has not been changed.
-    fn convert_existing_google(&mut self, app: &mut MailApp, tokens: mailcraft_model::sync::Tokens) {
+    fn convert_existing_google(&mut self, app: &mut MailApp, tokens: thoxmail_model::sync::Tokens) {
         let Some(id) = self.edit.as_ref().map(|edit| edit.id) else { return };
         let Some(existing) = app.session.mailbox.account(id).cloned() else {
             // (Its removal couldn't revoke this grant: it came after. It is revoked now, #2427.)
@@ -1697,7 +1697,7 @@ impl AccountSetup {
 
     /// Reauthorize an existing Google OAuth account without changing its account ID,
     /// mail, folders, server settings, or sign-in method.
-    fn reconnect_existing_google(&mut self, app: &mut MailApp, tokens: mailcraft_model::sync::Tokens) {
+    fn reconnect_existing_google(&mut self, app: &mut MailApp, tokens: thoxmail_model::sync::Tokens) {
         let Some(id) = self.edit.as_ref().map(|edit| edit.id) else { return };
         let valid = app.session.mailbox.account(id).is_some_and(|account| {
             account.oauth.as_ref().is_some_and(|oauth| oauth.provider == OAuthProvider::Google)
@@ -1724,7 +1724,7 @@ impl AccountSetup {
     /// Add the account the owner just signed in to, with the tokens that brought back. One that
     /// signed in as somebody other than the address typed is not added: the owner is asked
     /// whether to sign in again, set up that account, or confirm a personal account's alias.
-    fn add_signed_in(&mut self, app: &mut MailApp, tokens: mailcraft_model::sync::Tokens) {
+    fn add_signed_in(&mut self, app: &mut MailApp, tokens: thoxmail_model::sync::Tokens) {
         // (An own identity provider's names needn't be the address: its mail servers judge the token.)
         let own = self.oauth.as_ref().is_some_and(|o| o.provider == OAuthProvider::Custom);
         if !own && tokens.someone_else(self.email.trim(), "") {
@@ -1736,7 +1736,7 @@ impl AccountSetup {
     }
 
     /// Add the identity already checked against the address, or explicitly confirmed as its alias.
-    fn add_confirmed_signed_in(&mut self, app: &mut MailApp, tokens: mailcraft_model::sync::Tokens) {
+    fn add_confirmed_signed_in(&mut self, app: &mut MailApp, tokens: thoxmail_model::sync::Tokens) {
         // Which kind of Microsoft account it is: the directory the sign-in named says; without
         // that, whose servers the address was found to use (work or school mail, or Outlook.com).
         self.directory = match Directory::of_tenant(&tokens.tenant) {
@@ -1748,7 +1748,7 @@ impl AccountSetup {
             Some((command, mut params)) => {
                 // A Microsoft account is kept in step through Microsoft Graph, without mail servers
                 // (R3), unless the owner asked for mail only (that is IMAP's, until R3.8).
-                if !self.mail_only && self.oauth.as_ref().is_some_and(|o| o.provider == mailcraft_model::OAuthProvider::Microsoft) {
+                if !self.mail_only && self.oauth.as_ref().is_some_and(|o| o.provider == thoxmail_model::OAuthProvider::Microsoft) {
                     params["kind"] = json!("microsoft");
                 }
                 app.execute(command, params)
@@ -2138,7 +2138,7 @@ impl AccountSetup {
         let answer = match self.check.as_ref().map(Receiver::try_recv) {
             Some(Err(TryRecvError::Empty)) => return,
             Some(Ok(answer)) => answer,
-            Some(Err(TryRecvError::Disconnected)) | None => Err(mailcraft_i18n::Text::verbatim(tl!("Checking the account stopped unexpectedly"))),
+            Some(Err(TryRecvError::Disconnected)) | None => Err(thoxmail_i18n::Text::verbatim(tl!("Checking the account stopped unexpectedly"))),
         };
         self.check = None;
         match answer {
@@ -2346,7 +2346,7 @@ impl AccountSetup {
         let t = pass.t;
         page(ui, &t, |ui| {
             heading(ui, tl!("Add an account"), &t);
-            note(ui, tl!("Type your address. MailCraft finds your mail servers and how you sign in."), t.text_dim);
+            note(ui, tl!("Type your address. ThoxMail finds your mail servers and how you sign in."), t.text_dim);
             if field(ui, pass, "email", tl!("Email address"), &mut self.email, tl!("you@example.org"), LINE).changed() {
                 self.error.clear();
             }
@@ -2405,7 +2405,7 @@ impl AccountSetup {
             note(
                 ui,
                 tl!(
-                    "Microsoft only lets a registered application show its sign-in page, and this build of MailCraft has no registration of its own yet."
+                    "Microsoft only lets a registered application show its sign-in page, and this build of ThoxMail has no registration of its own yet."
                 ),
                 t.text,
             );
@@ -2420,7 +2420,7 @@ impl AccountSetup {
             {
                 self.error.clear();
             }
-            note(ui, tl!("It is an identifier, not a secret. MailCraft keeps it in its settings (File › Options)."), t.text_dim);
+            note(ui, tl!("It is an identifier, not a secret. ThoxMail keeps it in its settings (File › Options)."), t.text_dim);
             error(ui, &self.error);
         });
         let ready = !self.client_id.trim().is_empty();
@@ -2506,7 +2506,7 @@ impl AccountSetup {
                 note(
                     ui,
                     tl!(
-                        "MailCraft doesn't know the settings for this address. The servers below are only a guess made from its domain: check them with your provider or administrator before you connect."
+                        "ThoxMail doesn't know the settings for this address. The servers below are only a guess made from its domain: check them with your provider or administrator before you connect."
                     ),
                     t.orange,
                 );
@@ -2526,7 +2526,7 @@ impl AccountSetup {
                 note(ui, tl!(&self.note), t.text);
             }
             if oauth_first {
-                note(ui, tl!("Sign in securely with Google in your browser. Your Google password is never entered in MailCraft."), t.text);
+                note(ui, tl!("Sign in securely with Google in your browser. Your Google password is never entered in ThoxMail."), t.text);
                 note(ui, tl!("Recommended"), t.accent);
                 ui.add_space(4.0);
                 if button(ui, tl!("Use an app password instead"), false, true).clicked() {
@@ -2773,7 +2773,7 @@ impl AccountSetup {
         let unchanged = self.unchanged();
         let configured = app.google_registration_ready();
         let how = match &self.oauth {
-            _ if managed => tl!("This account is managed by GNOME Online Accounts. Change its connection or repair its sign-in there. Removing it from MailCraft leaves it in GNOME.").to_string(),
+            _ if managed => tl!("This account is managed by GNOME Online Accounts. Change its connection or repair its sign-in there. Removing it from ThoxMail leaves it in GNOME.").to_string(),
             None if exchange => tl!("Signs in to an Exchange server with a user name and password").to_string(),
             // (An own identity provider has no name to put in a sentence made for one, #1844 review.)
             Some(oauth) if oauth.provider == OAuthProvider::Custom => tl!("Signs in on your identity provider's page in your browser").to_string(),
@@ -2793,7 +2793,7 @@ impl AccountSetup {
             .edit
             .as_ref()
             .and_then(|edit| app.session.mailbox.account(edit.id))
-            .filter(|a| mailcraft_engine::cmd::signing::can_sign(a))
+            .filter(|a| thoxmail_engine::cmd::signing::can_sign(a))
             .map(|a| a.signing.key.as_ref().map(|k| k.label.clone()));
         let signatures: Vec<String> = app.session.mailbox.signatures.iter().map(|x| x.name.clone()).collect();
         page(ui, &t, |ui| {
@@ -2835,7 +2835,7 @@ impl AccountSetup {
                 } else if !unchanged {
                     note(ui, tl!("Save or discard changes here before switching sign-in methods."), t.orange);
                 } else if !configured {
-                    note(ui, tl!("MailCraft's Google Desktop registration is not yet configured for this build."), t.orange);
+                    note(ui, tl!("ThoxMail's Google Desktop registration is not yet configured for this build."), t.orange);
                 }
             }
             let address = shown(self.email.trim(), 120);
@@ -2902,7 +2902,7 @@ impl AccountSetup {
             if let Some((_, ask)) = self.ask_sync.as_mut() {
                 caption(ui, tl!("Keeping in step"), &t);
                 ui.checkbox(ask, tl!("Ask to keep tasks, rules and settings in step with Outlook"))
-                    .on_hover_text(tl!("When this account's sign-in lacks the permission, MailCraft asks for it. Turn off to stop being asked; File › Info › Ask again still asks."));
+                    .on_hover_text(tl!("When this account's sign-in lacks the permission, ThoxMail asks for it. Turn off to stop being asked; File › Info › Ask again still asks."));
             }
             if let Some((_, keep)) = self.categories.as_mut() {
                 caption(ui, tl!("Categories"), &t);
@@ -2975,7 +2975,7 @@ impl AccountSetup {
 
     /// The time zone the times of the account's mail are shown in (#1903): ticked, the one picked
     /// here; unticked, the one in File › Options, this computer's unless another is chosen there.
-    fn zone_row(&mut self, ui: &mut Ui, session: &mailcraft_engine::Session, t: &Tokens) {
+    fn zone_row(&mut self, ui: &mut Ui, session: &thoxmail_engine::Session, t: &Tokens) {
         let (Some((_, zone)), query) = (self.zone.as_mut(), &mut self.zone_query) else { return };
         caption(ui, tl!("Time zone"), t);
         let mut own = !zone.is_empty();
@@ -2983,7 +2983,7 @@ impl AccountSetup {
             // (Ticked, it starts from the zone its mail is shown in now.)
             *zone = if own { Some(session.zone().id()).filter(|id| !id.is_empty()).unwrap_or_else(|| "UTC".into()) } else { String::new() };
         }
-        if let Some(current) = mailcraft_time::Zone::named(zone)
+        if let Some(current) = thoxmail_time::Zone::named(zone)
             && let Some(picked) = crate::zones::picker(ui, egui::Id::unique("account_zone"), session, current, query, 250.0)
         {
             *zone = picked.id();
@@ -3029,7 +3029,7 @@ impl AccountSetup {
         if cancel { Some(Action::Back) } else { (save || pass.submit).then_some(Action::Go) }
     }
 
-    /// The settings of an account a newer MailCraft added: what it is, and nothing to change (its
+    /// The settings of an account a newer ThoxMail added: what it is, and nothing to change (its
     /// settings go back into the mailbox file as that version wrote them).
     fn newer_page(&mut self, ui: &mut Ui, pass: &Pass) -> Option<Action> {
         let t = pass.t;
@@ -3038,7 +3038,7 @@ impl AccountSetup {
             note(
                 ui,
                 tl!(
-                    "This account was added by a newer version of MailCraft. This version keeps it as it is and doesn't send or receive with it: use the newer version for that, and to change its settings."
+                    "This account was added by a newer version of ThoxMail. This version keeps it as it is and doesn't send or receive with it: use the newer version for that, and to change its settings."
                 ),
                 t.text_dim,
             );
@@ -3116,7 +3116,7 @@ impl AccountSetup {
                 note(
                     ui,
                     tl!(
-                        "The system's credential store keeps it for next time when you let MailCraft remember sign-ins. It is never written to the mailbox."
+                        "The system's credential store keeps it for next time when you let ThoxMail remember sign-ins. It is never written to the mailbox."
                     ),
                     pass.t.text_dim,
                 );
@@ -3130,7 +3130,7 @@ fn kept_where(app: &MailApp) -> &'static str {
     if app.ui.remember_sign_in && app.services.secrets.is_some() && app.secrets_trouble.is_none() {
         tl!("Once it has worked, your system's credential store keeps it for next time. It is never written to the mailbox.")
     } else {
-        tl!("MailCraft keeps it in memory until you close the app. It is never written to disk.")
+        tl!("ThoxMail keeps it in memory until you close the app. It is never written to disk.")
     }
 }
 
@@ -3164,7 +3164,7 @@ fn page(ui: &mut Ui, t: &Tokens, add: impl FnOnce(&mut Ui)) {
             let center = pos2(r.min.x + 18.0, r.center().y);
             ui.painter().circle_filled(center, 18.0, t.accent);
             icons::paint(ui.painter(), Rect::from_center_size(center, vec2(20.0, 20.0)), "mail", t.on_accent, t.on_accent);
-            ui.painter().text(pos2(r.min.x + 46.0, r.center().y), Align2::LEFT_CENTER, "MailCraft", semibold(17.0), t.text);
+            ui.painter().text(pos2(r.min.x + 46.0, r.center().y), Align2::LEFT_CENTER, "ThoxMail", semibold(17.0), t.text);
             ui.add_space(10.0);
             add(ui);
         });
@@ -3281,7 +3281,7 @@ fn google_app_password_steps(ui: &mut Ui, t: &Tokens) {
     note(ui, tl!("1. Turn on 2-Step Verification for your Google account, if it isn't on yet: Google offers app passwords only then."), t.text_dim);
     note(
         ui,
-        tl!("2. Open Google's App passwords page, sign in to the account you are adding, type a name such as MailCraft and press Create."),
+        tl!("2. Open Google's App passwords page, sign in to the account you are adding, type a name such as ThoxMail and press Create."),
         t.text_dim,
     );
     ui.hyperlink_to(tl!("Open Google's App passwords page"), GOOGLE_APP_PASSWORDS);
@@ -3309,7 +3309,7 @@ pub(crate) struct AppPasswordPage {
 /// Yahoo's and AOL's account pages are one platform's, so they share their steps.
 const YAHOO_STEPS: &[&str] = &[
     tl_later!("1. Open {service}'s account security page and sign in to the account you are adding."),
-    tl_later!("2. Under External connections, choose Create app password (or Generate app password), type a name such as MailCraft and create it."),
+    tl_later!("2. Under External connections, choose Create app password (or Generate app password), type a name such as ThoxMail and create it."),
     tl_later!("3. Copy the password {service} shows, which it shows only once, and paste it here."),
     tl_later!("If the option isn't there, {service} doesn't offer app passwords for that account."),
 ];
@@ -3335,7 +3335,7 @@ pub(crate) const APP_PASSWORD_PAGES: &[AppPasswordPage] = &[
         steps: &[
             tl_later!("1. Turn on two-factor authentication for your Apple Account, if it isn't on yet: app-specific passwords need it."),
             tl_later!("2. Open the Apple Account page, sign in, choose Sign-In and Security, then App-Specific Passwords."),
-            tl_later!("3. Choose Generate an app-specific password, type a name such as MailCraft, then copy the password and paste it here."),
+            tl_later!("3. Choose Generate an app-specific password, type a name such as ThoxMail, then copy the password and paste it here."),
         ],
     },
     AppPasswordPage {
@@ -3347,7 +3347,7 @@ pub(crate) const APP_PASSWORD_PAGES: &[AppPasswordPage] = &[
             tl_later!("1. Open Fastmail's Privacy & Security settings and sign in."),
             tl_later!("2. Under Connected apps & API tokens, choose Manage app passwords and access, then New app password."),
             tl_later!(
-                "3. Pick a name such as MailCraft, keep access to Mail, Contacts & Calendars, press Generate password, then copy it and paste it here."
+                "3. Pick a name such as ThoxMail, keep access to Mail, Contacts & Calendars, press Generate password, then copy it and paste it here."
             ),
             tl_later!("Fastmail's Basic plan has no app passwords."),
         ],
@@ -3469,8 +3469,8 @@ mod tests {
     use egui::accesskit::Role;
     use egui_kittest::Harness;
     use egui_kittest::kittest::Queryable as _;
-    use mailcraft_engine::Session;
-    use mailcraft_model::sync::{SyncRequest, SyncResult, Tokens as SignedIn};
+    use thoxmail_engine::Session;
+    use thoxmail_model::sync::{SyncRequest, SyncResult, Tokens as SignedIn};
 
     use super::*;
     use crate::dialogs::Dialog;
@@ -3531,7 +3531,7 @@ mod tests {
 
     /// The app over the sample mailbox, or over the empty one of a first run.
     fn app(sample: bool) -> MailApp {
-        let mailbox = if sample { mailcraft_engine::sample::mailbox(NOW, 0) } else { mailcraft_model::Mailbox::with_local_account("", "") };
+        let mailbox = if sample { thoxmail_engine::sample::mailbox(NOW, 0) } else { thoxmail_model::Mailbox::with_local_account("", "") };
         let mut app = MailApp::new(Session::at(mailbox, NOW, 0), Services::default());
         // Nothing happens by itself: what a test sees synchronised, it or the wizard asked for.
         app.autosave = false;
@@ -3589,7 +3589,7 @@ mod tests {
         SignedIn {
             access: "tok-1".into(),
             refresh: "ref-1".into(),
-            expires_at: mailcraft_time::now() + 3600,
+            expires_at: thoxmail_time::now() + 3600,
             name: name.into(),
             email: "noor@example.org".into(),
             tenant: String::new(),
@@ -3600,16 +3600,16 @@ mod tests {
     /// A host that tries accounts on their servers: it answers `answer`, or keeps trying. The log
     /// is the accounts it was handed, each with its secret.
     fn checks(app: &mut MailApp, answer: Option<Result<(), &str>>) -> Log<(Account, String, Option<String>)> {
-        let answer = answer.map(|a| a.map_err(mailcraft_i18n::Text::verbatim));
+        let answer = answer.map(|a| a.map_err(thoxmail_i18n::Text::verbatim));
         checks_said(app, answer)
     }
 
     /// [`checks`] with the answer as the host says it: a text for the window to say in its
     /// language.
-    fn checks_said(app: &mut MailApp, answer: Option<Result<(), mailcraft_i18n::Text>>) -> Log<(Account, String, Option<String>)> {
+    fn checks_said(app: &mut MailApp, answer: Option<Result<(), thoxmail_i18n::Text>>) -> Log<(Account, String, Option<String>)> {
         let asked: Log<(Account, String, Option<String>)> = Default::default();
         let log = asked.clone();
-        let silent: Log<mpsc::Sender<Result<(), mailcraft_i18n::Text>>> = Default::default();
+        let silent: Log<mpsc::Sender<Result<(), thoxmail_i18n::Text>>> = Default::default();
         app.services.test_account = Some(Box::new(move |account, secret, outgoing| {
             log.lock().unwrap().push((account, secret, outgoing));
             let (tx, rx) = mpsc::channel();
@@ -4027,7 +4027,7 @@ mod tests {
         let asked = lookups(&mut a, Some(Ok(vec![MICROSOFT_MX])));
         let signed = sign_ins(&mut a, Some(Ok(signed_in("Noor Haddad"))));
         let synced = syncs(&mut a);
-        let jobs: Log<Option<mailcraft_model::sync::GraphMailRequest>> = Default::default();
+        let jobs: Log<Option<thoxmail_model::sync::GraphMailRequest>> = Default::default();
         let log = jobs.clone();
         a.services.graph = Some(Box::new(move |req: crate::GraphRequest| {
             log.lock().unwrap().push(req.mail.clone());
@@ -4082,7 +4082,7 @@ mod tests {
             rx
         }));
         let imap = syncs(&mut a);
-        let jobs: Log<(String, String, Option<mailcraft_model::sync::GraphMailRequest>)> = Default::default();
+        let jobs: Log<(String, String, Option<thoxmail_model::sync::GraphMailRequest>)> = Default::default();
         let log = jobs.clone();
         a.services.graph = Some(Box::new(move |req: crate::GraphRequest| {
             log.lock().unwrap().push((req.access.clone(), req.refresh.clone(), req.mail.clone()));
@@ -4178,7 +4178,7 @@ mod tests {
         lookups(&mut a, Some(Ok(vec![MICROSOFT_MX])));
         sign_ins(&mut a, Some(Ok(signed_in_as("admin@example.org"))));
         let synced = syncs(&mut a);
-        let jobs: Log<Option<mailcraft_model::sync::GraphMailRequest>> = Default::default();
+        let jobs: Log<Option<thoxmail_model::sync::GraphMailRequest>> = Default::default();
         let log = jobs.clone();
         a.services.graph = Some(Box::new(move |req: crate::GraphRequest| {
             log.lock().unwrap().push(req.mail.clone());
@@ -4772,7 +4772,7 @@ mod tests {
         assert_eq!((account.incoming.as_ref(), account.outgoing.as_ref()), (None, None));
     }
 
-    /// The settings of an account a newer MailCraft added say what it is and offer nothing to
+    /// The settings of an account a newer ThoxMail added say what it is and offer nothing to
     /// change: Close, or Enter, shuts them, and nothing is run.
     #[test]
     fn the_settings_of_an_account_a_newer_version_added_say_so_and_change_nothing() {
@@ -4783,7 +4783,7 @@ mod tests {
         let before = a.session.mailbox.accounts.clone();
         let mut h = open(a, json!({"id": id}));
         assert_eq!((page(&h), wizard(&h).map(|w| w.title())), (Some(Page::Settings), Some("Account Settings".to_string())));
-        assert!(says(&h, "This account was added by a newer version of MailCraft") && says(&h, "this version tells no mail server"));
+        assert!(says(&h, "This account was added by a newer version of ThoxMail") && says(&h, "this version tells no mail server"));
         assert!(!says(&h, "User name") && !says(&h, "Incoming mail (IMAP)") && h.query_by_role(Role::PasswordInput).is_none());
         assert!(wizard(&h).and_then(AccountSetup::edit_command).is_none());
         click(&mut h, "Close");

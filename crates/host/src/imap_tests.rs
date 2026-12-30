@@ -1,20 +1,20 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Send/Receive of a host with no window for accounts over IMAP and SMTP (#2804), against the
-//! fake servers of `mailcraft-net` on this machine. Nothing here leaves it.
+//! fake servers of `thoxmail-net` on this machine. Nothing here leaves it.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use mailcraft_engine::Session;
-use mailcraft_engine::cmd::account::SyncTotals;
-use mailcraft_engine::sync_driver::{ClientIds, SignInFor};
-use mailcraft_model::sync::{SignInNo, SyncResult, Tokens};
-use mailcraft_model::{AccountKind, FolderKind, Id, Mailbox, OAuth, Security, Server};
-use mailcraft_net::fake::{Fake, FakeImap, FakeMailbox, FakeMessage, FakeSmtp, ImapWorld, SmtpWorld};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_engine::cmd::account::SyncTotals;
+use thoxmail_engine::sync_driver::{ClientIds, SignInFor};
+use thoxmail_model::sync::{SignInNo, SyncResult, Tokens};
+use thoxmail_model::{AccountKind, FolderKind, Id, Mailbox, OAuth, Security, Server};
+use thoxmail_net::fake::{Fake, FakeImap, FakeMailbox, FakeMessage, FakeSmtp, ImapWorld, SmtpWorld};
 
 use crate::imap::{Credential, ImapJob, Verdict, run_renewing, sign_in_refused};
 use crate::secrets::{SecretError, SecretStore, mail_password_key};
@@ -378,7 +378,7 @@ fn a_sent_copy_the_server_cant_take_now_is_not_tried_again_at_the_next_look() {
     write(&mut s, id, "Report");
     let _ = round(&mut sr, &mut s, &c, id);
     assert_eq!(smtp.world().delivered.len(), 1);
-    assert!(mailcraft_engine::sync_driver::waiting_to_go(&s, id) > 0, "its copy waits");
+    assert!(thoxmail_engine::sync_driver::waiting_to_go(&s, id) > 0, "its copy waits");
     // It has a few tries in all: they are not used up in seconds.
     let next = Context { now_ms: 12_000.0, minutes: 0.0, ..ctx(&store, 0.0) };
     assert!(matches!(sr.what_to_run(&host(), &mut s, &next), Step::Idle));
@@ -432,7 +432,7 @@ fn an_access_token_goes_the_same_way_renewed_first_and_somebody_elses_stops_the_
     let renewals = Arc::new(AtomicUsize::new(0));
     let (whose, renewed) = (who.clone(), renewals.clone());
     let mut sr = SendReceive::new().with_imap_runner(move |job: ImapJob| {
-        let _allowed = mailcraft_net::graph::standin::allow_loopback_tokens();
+        let _allowed = thoxmail_net::graph::standin::allow_loopback_tokens();
         run_renewing(job, &|_, refresh| {
             assert_eq!(refresh, "refresh-1");
             renewed.fetch_add(1, Ordering::Relaxed);
@@ -541,7 +541,7 @@ fn trouble_with_one_server_does_not_hold_up_the_other() {
     // Nor does a change made here start a run that couldn't tell anybody.
     let one = s.mailbox.messages.values().find(|m| m.subject == "Two").unwrap().id;
     s.run("mail.markRead", &json!({"id": one})).unwrap();
-    assert!(mailcraft_engine::sync_driver::waiting_to_go(&s, id) > 0);
+    assert!(thoxmail_engine::sync_driver::waiting_to_go(&s, id) > 0);
     let mut later = ctx(&store, 10_000.0 + 30_000.0);
     later.minutes = 0.0;
     assert!(matches!(sr.what_to_run(&host(), &mut s, &later), Step::Idle));

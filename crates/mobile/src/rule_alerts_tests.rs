@@ -11,16 +11,16 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
-use mailcraft_engine::Session;
-use mailcraft_engine::cmd::graph_mail::{apply_graph_fetch, apply_graph_mail};
-use mailcraft_host::graph::{GraphRequest, GraphResult};
-use mailcraft_host::secrets::secret_key;
-use mailcraft_host::sync::SendReceive;
-use mailcraft_model::sync::{
+use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_engine::cmd::graph_mail::{apply_graph_fetch, apply_graph_mail};
+use thoxmail_host::graph::{GraphRequest, GraphResult};
+use thoxmail_host::secrets::secret_key;
+use thoxmail_host::sync::SendReceive;
+use thoxmail_model::sync::{
     FolderListing, GraphFetchRequest, GraphFetchResult, GraphFetched, GraphFolder, GraphMailResult, GraphMessage, MessagePage, ServerMessage,
 };
-use mailcraft_model::{Address, FolderKind, GmailCategory, RULE_PERIOD};
-use serde_json::json;
+use thoxmail_model::{Address, FolderKind, GmailCategory, RULE_PERIOD};
 
 use crate::fake_tests::{FakePlatform, block_on};
 use crate::fetch_tests::{drain, id_of, nothing_found, runner, until};
@@ -395,7 +395,7 @@ fn listing(lists: Vec<Vec<String>>) -> SendReceive {
 #[test]
 fn mail_told_of_while_its_rules_wait_is_not_told_of_again_however_much_is_told_of_after_it() {
     // m1, then as much new mail as a round tells of, every rule waiting for its message whole.
-    let more: Vec<String> = (0..mailcraft_engine::arrivals::MOST).map(|i| format!("p{i}")).collect();
+    let more: Vec<String> = (0..thoxmail_engine::arrivals::MOST).map(|i| format!("p{i}")).collect();
     let platform = FakePlatform::new();
     let core = Core::start_with(platform.clone(), || account().0, listing(vec![vec!["m1".to_string()], more])).unwrap();
     sign_in(&core, &platform);
@@ -411,7 +411,7 @@ fn mail_told_of_while_its_rules_wait_is_not_told_of_again_however_much_is_told_o
     assert_eq!(told.len(), 3, "the newest few are told of one by one, the group's summary counts them all: {:?}", said(&told));
     let m1 = id_of(&core, "m1");
     let still = block_on(core.call(|s| Ok(s.mailbox.messages.values().filter(|m| m.rules_waiting.is_some()).count()))).unwrap();
-    assert_eq!(still, mailcraft_engine::arrivals::MOST + 1, "every rule still waits");
+    assert_eq!(still, thoxmail_engine::arrivals::MOST + 1, "every rule still waits");
     // Fetched whole, m1's rule shows an alert: it was told of already, while its rule waited.
     assert_eq!(block_on(core.open_message(m1)).unwrap(), OpenState::Fetching);
     let events = until(&core, |e| matches!(e, Event::MessageFetched { message } if *message == m1));

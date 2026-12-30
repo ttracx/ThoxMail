@@ -34,8 +34,8 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use mailcraft_time::Timestamp;
 use serde_json::{Value, json};
+use thoxmail_time::Timestamp;
 
 use super::{Answer, Asked, Refusal, State, bad, not_found, refuse, stamp};
 
@@ -209,7 +209,7 @@ impl Message {
         if self.draft || !self.attachments.is_empty() {
             return super::drafts::mime_of(self);
         }
-        let date = mailcraft_time::DateTime::from_timestamp(self.received, 0);
+        let date = thoxmail_time::DateTime::from_timestamp(self.received, 0);
         let reply_to = if self.reply_to.is_empty() { String::new() } else { format!("Reply-To: {}\r\n", self.reply_to.join(", ")) };
         format!(
             "From: {}\r\nTo: {}\r\nSubject: {}\r\nDate: {}\r\nMessage-ID: {}\r\n{reply_to}{}MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n{}\r\n",
@@ -288,7 +288,7 @@ pub(super) fn received_from(filter: &str) -> Option<Timestamp> {
     if words.next().is_some() || name != "receivedDateTime" {
         return None;
     }
-    let at = mailcraft_time::iso_to_timestamp(value, 0)?;
+    let at = thoxmail_time::iso_to_timestamp(value, 0)?;
     match op {
         "ge" => Some(at),
         "gt" => Some(at.saturating_add(1)),

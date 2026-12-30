@@ -14,7 +14,7 @@ use crate::{MailApp, Services};
 const NOW: i64 = 1_791_993_600;
 
 fn session() -> Session {
-    Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0)
+    Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0)
 }
 
 fn folder_id(s: &Session, path: &str) -> Id {
@@ -89,12 +89,12 @@ fn the_owner_says_where_a_new_rule_is_kept() {
 
 #[test]
 fn always_move_messages_from_this_sender_fills_the_new_rule_in() {
-    use mailcraft_model::{Address, Message};
+    use thoxmail_model::{Address, Message};
     let mut s = session();
     let noor = s.run("account.add", &json!({"email": "noor@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
     let inbox = s.mailbox.folder_of_kind(noor, FolderKind::Inbox).unwrap();
     let (to, _) = folder_choices(&s.mailbox, noor).into_iter().find(|(id, _)| *id != inbox).unwrap();
-    s.mailbox.folder_mut(to).unwrap().server = Some(mailcraft_model::ServerFolder { id: "news".into(), ..Default::default() });
+    s.mailbox.folder_mut(to).unwrap().server = Some(thoxmail_model::ServerFolder { id: "news".into(), ..Default::default() });
     let from = Address::new("Weekly Digest", "digest@news.example");
     let m = s.mailbox.add_message(Message { folder: inbox, from, subject: "This week".into(), ..Default::default() }).unwrap();
     s.sel.messages = vec![m];
@@ -148,7 +148,7 @@ fn always_move_messages_from_this_sender_adds_the_rule_only_when_asked_then_runs
     let m = mb.messages_in(inbox).find(|m| !m.from.email.is_empty()).map(|m| m.id).unwrap();
     let sender = mb.message(m).unwrap().from.email.clone();
     let account = mb.message(m).unwrap().account;
-    let to = mb.folder_of_kind(account, mailcraft_model::FolderKind::Archive).unwrap();
+    let to = mb.folder_of_kind(account, thoxmail_model::FolderKind::Archive).unwrap();
     let before = mb.rules.len();
     a.session.sel.messages = vec![m];
     a.execute("ui.dialog", json!({"name": "rules", "folder": to})).unwrap();
@@ -159,8 +159,8 @@ fn always_move_messages_from_this_sender_adds_the_rule_only_when_asked_then_runs
     h.run_steps(4);
     let mb = &h.state().session.mailbox;
     let rule = mb.rules.last().unwrap();
-    assert_eq!(rule.conditions, [mailcraft_model::Condition::From(vec![sender])]);
-    assert_eq!(rule.actions, [mailcraft_model::Action::MoveTo(to)]);
+    assert_eq!(rule.conditions, [thoxmail_model::Condition::From(vec![sender])]);
+    assert_eq!(rule.actions, [thoxmail_model::Action::MoveTo(to)]);
     // Then the rules ran over the Inbox, as the menu said: the message is there now.
     assert_eq!(mb.message(m).unwrap().folder, to);
     assert_eq!(h.state().dialog.as_ref().map(Dialog::name), Some("rules"));
@@ -433,7 +433,7 @@ fn with_an_online_archive_in_view_the_dialog_opens_on_its_owner_and_names_its_fo
     assert_eq!(actions_said(&s.mailbox, &r), ["move it to 2019 - Online Archive \u{2013} ada@corp.example"]);
 }
 
-/// #566, #454: the rules' words name an account with no address as the rest of MailCraft shows
+/// #566, #454: the rules' words name an account with no address as the rest of ThoxMail shows
 /// its name: format characters left out, and not named at all when its name shows nothing.
 #[test]
 fn an_account_with_no_address_is_named_in_the_rules_words_as_its_name_is_shown() {
@@ -501,9 +501,9 @@ fn run_rules_now_under_another_accounts_list_leaves_the_account_in_views_mail_al
     assert_eq!(shown, ["Club news"]);
     // Mail of noor's for its rule.
     let noor_inbox = h.state().session.mailbox.folder_of_kind(noor, FolderKind::Inbox).unwrap();
-    let news = mailcraft_model::Message {
+    let news = thoxmail_model::Message {
         folder: noor_inbox,
-        from: mailcraft_model::Address::new("", "news@club.example"),
+        from: thoxmail_model::Address::new("", "news@club.example"),
         subject: subject.clone(),
         ..Default::default()
     };
@@ -522,7 +522,7 @@ fn run_rules_now_under_another_accounts_list_leaves_the_account_in_views_mail_al
 /// Add Rule leaves other people's mail alone.
 #[test]
 fn always_move_keeps_a_semicolon_in_the_senders_text() {
-    use mailcraft_model::{Address, Condition, Message};
+    use thoxmail_model::{Address, Condition, Message};
     let mut s = session();
     let inbox = s.view.folder;
     let account = s.mailbox.folder(inbox).unwrap().account;
@@ -560,7 +560,7 @@ fn always_move_keeps_a_semicolon_in_the_senders_text() {
 /// Inbox, as its hover says: the shared mailbox's mail is left alone.
 #[test]
 fn run_rules_now_with_a_shared_mailboxs_folder_in_view_runs_over_the_accounts_own_inbox() {
-    use mailcraft_model::{Address, Message};
+    use thoxmail_model::{Address, Message};
     let mut a = app();
     let work = a.session.run("account.add", &json!({"email": "work@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
     let team = a.session.run("account.addSharedMailbox", &json!({"account": work, "address": "team@example.org"})).unwrap()["id"].as_u64().unwrap();
@@ -631,7 +631,7 @@ fn saving_an_edit_the_server_cant_keep_never_takes_the_rule_off_it_unasked() {
     let rule = s.mailbox.rules.iter_mut().find(|r| r.id == id).unwrap();
     assert_eq!(rule.keep, Keep::Server);
     // As the server last gave it.
-    rule.server = Some(mailcraft_model::ServerRule {
+    rule.server = Some(thoxmail_model::ServerRule {
         id: "R1".into(),
         synced_name: rule.name.clone(),
         synced_conditions: rule.conditions.clone(),
@@ -674,17 +674,17 @@ fn delete_rules_question_says_the_server_too_only_for_a_rule_it_has() {
     // Still to go to the server: deleted here, it never goes.
     assert_eq!(RulesForm::delete_said(&app, id).as_deref(), Some("The rule \"Club\" will be deleted."));
     let rule = app.session.mailbox.rules.iter_mut().find(|r| r.id == id).unwrap();
-    rule.server = Some(mailcraft_model::ServerRule { id: "R1".into(), ..Default::default() });
+    rule.server = Some(thoxmail_model::ServerRule { id: "R1".into(), ..Default::default() });
     assert_eq!(
         RulesForm::delete_said(&app, id).as_deref(),
         Some("The rule \"Club\" will be deleted. It is deleted on the server of noor@example.org too.")
     );
-    // While MailCraft may not change the server's rules, the server keeps it till then.
+    // While ThoxMail may not change the server's rules, the server keeps it till then.
     app.session.driver.rules.perm.insert(noor, crate::rule_sync::Permission::Needed);
     assert_eq!(
         RulesForm::delete_said(&app, id).as_deref(),
         Some(
-            "The rule \"Club\" will be deleted. It is deleted on the server of noor@example.org too, once MailCraft may change the server's rules (File › Info › Ask again)."
+            "The rule \"Club\" will be deleted. It is deleted on the server of noor@example.org too, once ThoxMail may change the server's rules (File › Info › Ask again)."
         )
     );
     let fixed = app.session.mailbox.rules.iter_mut().find(|r| r.id == id).unwrap().server.as_mut().unwrap();

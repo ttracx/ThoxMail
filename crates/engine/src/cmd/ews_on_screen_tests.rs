@@ -4,9 +4,9 @@
 //! that folder, a run of every folder names it to be read right after the Inbox, and a light look
 //! leaves alone what a whole run of the mailbox noted as lost. Invented addresses only.
 
-use mailcraft_model::sync::{EwsMailRequest, EwsScope};
-use mailcraft_model::{FolderKind, Id, ServerFolder};
 use serde_json::json;
+use thoxmail_model::sync::{EwsMailRequest, EwsScope};
+use thoxmail_model::{FolderKind, Id, ServerFolder};
 
 use crate::Session;
 

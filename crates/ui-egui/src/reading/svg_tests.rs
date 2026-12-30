@@ -6,9 +6,9 @@
 
 use std::time::{Duration, Instant};
 
-use mailcraft_engine::Session;
-use mailcraft_model::{Address, Attachment, Body, Mailbox, Message};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::{Address, Attachment, Body, Mailbox, Message};
 
 use super::images::{self, Pictures};
 use super::svg::{self, MAX_SHAPES, MAX_SVG_BYTES, MAX_SVG_DEPTH, MAX_SVG_PIXELS, MAX_SVG_SIDE};
@@ -130,7 +130,7 @@ fn nothing_an_svg_refers_to_on_the_web_is_fetched() {
 #[test]
 fn no_file_an_svg_refers_to_is_read() {
     // A red drawing on this computer, named every way a drawing could name it.
-    let dir = std::env::temp_dir().join(format!("mailcraft-svg-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("thoxmail-svg-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("red.svg");
     std::fs::write(&file, format!("<svg {NS} width='40' height='40'><rect width='40' height='40' fill='red'/></svg>")).unwrap();
@@ -412,7 +412,7 @@ fn review_6_what_got_past_the_first_plain_rules_is_refused() {
             close.repeat(n)
         );
         // It is known for a drawing (the `>` is in a literal), so it is the nesting that refuses it.
-        assert!(mailcraft_html::looks_like_svg(data.as_bytes()));
+        assert!(thoxmail_html::looks_like_svg(data.as_bytes()));
         assert!(refused(data.as_bytes()));
     }
     // Dashes, many to a path and many paths.

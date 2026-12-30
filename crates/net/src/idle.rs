@@ -25,9 +25,9 @@ use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use mailcraft_model::sync::{IdleEnd, IdleNote, SyncRequest};
-use mailcraft_proto::ProtoError;
-use mailcraft_proto::imap::{IdleEvent, Imap};
+use thoxmail_model::sync::{IdleEnd, IdleNote, SyncRequest};
+use thoxmail_proto::ProtoError;
+use thoxmail_proto::imap::{IdleEvent, Imap};
 
 use crate::NetError;
 use crate::sync::open_imap_with;

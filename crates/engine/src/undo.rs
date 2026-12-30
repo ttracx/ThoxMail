@@ -36,11 +36,11 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
-use mailcraft_model::contact_sync::ContactField;
-use mailcraft_model::keywords::ServerKeywords;
-use mailcraft_model::sync::RemoteFlags;
-use mailcraft_model::sync::{DraftState, MovingOut, ServerMessage, same_category};
-use mailcraft_model::{
+use thoxmail_model::contact_sync::ContactField;
+use thoxmail_model::keywords::ServerKeywords;
+use thoxmail_model::sync::RemoteFlags;
+use thoxmail_model::sync::{DraftState, MovingOut, ServerMessage, same_category};
+use thoxmail_model::{
     Account, AccountKind, Calendar, DavServer, Event, Folder, FolderKind, Id, Mailbox, Message, Pending, Queued, RETURNED_LISTINGS, category_key,
 };
 
@@ -82,12 +82,12 @@ pub(crate) struct Touched {
     /// What the change did to each account's own list of categories (#661).
     categories: BTreeMap<Id, CategoryStep>,
     /// The categories of the list the other accounts share that it made, changed or took away, by
-    /// [`mailcraft_model::category_key`] (#2171).
+    /// [`thoxmail_model::category_key`] (#2171).
     shared_categories: BTreeSet<String>,
     /// What the changes the step added or took away were while they waited for their copy.
     waiting: HashSet<String>,
     /// The Public keys it imported, removed or changed (#30): an undo puts back only those.
-    keys: Vec<mailcraft_model::public_keys::KeyName>,
+    keys: Vec<thoxmail_model::public_keys::KeyName>,
     /// The events whose categories it changed, with the categories it left them (#661).
     event_categories: BTreeMap<Id, Vec<String>>,
     /// Of those, the ones a change waited to go to the server for once it was made: what it did
@@ -114,11 +114,11 @@ fn marked(m: &Message) -> (&[String], bool, &[String], &[String]) {
 
 /// What a change did to one account's own list of categories (#661): each category it made,
 /// changed or took away, or put on or off this computer alone, by
-/// [`mailcraft_model::category_key`], as the change left it (its name and colour, and whether it
+/// [`thoxmail_model::category_key`], as the change left it (its name and colour, and whether it
 /// was kept here alone; `None` when it was off the list).
 #[derive(Clone, Debug, Default)]
 struct CategoryStep {
-    left: BTreeMap<String, Option<(mailcraft_model::Category, bool)>>,
+    left: BTreeMap<String, Option<(thoxmail_model::Category, bool)>>,
     /// When it was made, as [`Mailbox::category_stamp`] dates what a server was found to have.
     stamp: u64,
 }
@@ -345,7 +345,7 @@ pub(crate) fn touched(before: &Mailbox, after: &Mailbox) -> Touched {
         t.changed_events.extend(was.keys().chain(is.keys()).filter(|id| was.get(id) != is.get(id)).copied());
     }
     if !t.event_categories.is_empty() {
-        let update = mailcraft_model::remote::EventChangeKind::Update;
+        let update = thoxmail_model::remote::EventChangeKind::Update;
         // (By the event here and its server's id for it both: another account's server may use
         // the same id.)
         let waiting: HashSet<(Id, &str)> =
@@ -398,7 +398,7 @@ pub(crate) fn touched(before: &Mailbox, after: &Mailbox) -> Touched {
 fn touched_categories(before: &Mailbox, after: &Mailbox) -> BTreeMap<Id, CategoryStep> {
     let mut out: BTreeMap<Id, CategoryStep> = BTreeMap::new();
     let owners: BTreeSet<Id> = before.account_categories.keys().chain(after.account_categories.keys()).copied().collect();
-    let none: Vec<mailcraft_model::Category> = Vec::new();
+    let none: Vec<thoxmail_model::Category> = Vec::new();
     let no_names: Vec<String> = Vec::new();
     for owner in owners {
         let (was, is) = (before.account_categories.get(&owner).unwrap_or(&none), after.account_categories.get(&owner).unwrap_or(&none));
@@ -429,7 +429,7 @@ fn touched_categories(before: &Mailbox, after: &Mailbox) -> BTreeMap<Id, Categor
 }
 
 /// `list` by [`category_key`], the first of two spellings of one name, as a search of it finds.
-fn by_key(list: &[mailcraft_model::Category]) -> BTreeMap<String, &mailcraft_model::Category> {
+fn by_key(list: &[thoxmail_model::Category]) -> BTreeMap<String, &thoxmail_model::Category> {
     let mut keyed = BTreeMap::new();
     for c in list {
         keyed.entry(category_key(&c.name)).or_insert(c);
@@ -468,13 +468,13 @@ fn shown(text: &str) -> String {
 pub(crate) fn said_of(lines: &mut Vec<String>, items: &[String], key: &str, one: &str, many: &str) {
     match items {
         [] => {}
-        [only] => lines.push(mailcraft_i18n::fmt(one, &[(key, &shown(only))])),
-        _ => lines.push(mailcraft_i18n::fmt(many, &[("n", &items.len().to_string())])),
+        [only] => lines.push(thoxmail_i18n::fmt(one, &[(key, &shown(only))])),
+        _ => lines.push(thoxmail_i18n::fmt(many, &[("n", &items.len().to_string())])),
     }
 }
 
 impl Said {
-    fn lines(&self, lang: mailcraft_i18n::Lang) -> Vec<String> {
+    fn lines(&self, lang: thoxmail_i18n::Lang) -> Vec<String> {
         let mut lines = Vec::new();
         match self.deleted.as_slice() {
             [] => {}
@@ -537,7 +537,7 @@ impl Said {
 }
 
 /// `account`'s messages, by Message-ID, that `mb` keeps as sent, waiting for their server's copy to
-/// be listed ([`mailcraft_model::Message::sent_clear`]).
+/// be listed ([`thoxmail_model::Message::sent_clear`]).
 fn kept_as_sent(mb: &Mailbox) -> HashSet<(Id, &str)> {
     mb.messages.values().filter(|m| m.sent_clear && m.server.is_none()).map(|m| (m.account, m.message_id.as_str())).collect()
 }
@@ -559,7 +559,7 @@ fn sent_copies_in_step(out: &mut Mailbox, now: &Mailbox) {
             list.push(entry);
         }
     }
-    let over = list.len().saturating_sub(mailcraft_model::MAX_SENT_COPIES_UNWANTED);
+    let over = list.len().saturating_sub(thoxmail_model::MAX_SENT_COPIES_UNWANTED);
     list.drain(..over);
     // (A copy still waited for now is one the message brought back takes; any other was used up.)
     let waiting: HashSet<(Id, &str)> = now.sent_copies_unwanted.iter().map(|(a, id, _)| (*a, id.as_str())).collect();
@@ -609,7 +609,7 @@ fn server_addresses_stay(accounts: &mut [Account], now: &Mailbox) {
 
 /// Whether an account's categories go to its server is the owner's answer to a question, and no
 /// change: an undo neither takes back a no nor brings back a yes.
-fn categories_answer_stays(accounts: &mut [mailcraft_model::Account], now: &Mailbox) {
+fn categories_answer_stays(accounts: &mut [thoxmail_model::Account], now: &Mailbox) {
     for a in accounts {
         if let Some(is) = now.account(a.id) {
             a.keep_categories.clone_from(&is.keep_categories);
@@ -620,7 +620,7 @@ fn categories_answer_stays(accounts: &mut [mailcraft_model::Account], now: &Mail
 /// Whether changes go to an account's calendar and contacts servers (#209) is the owner's word, and
 /// no step: an undo never turns sending on again, nor off. Where it brings back another server, or
 /// another name that signs in, the answer there is now was not for it: the owner is asked.
-pub(crate) fn dav_sending_stays(accounts: &mut [mailcraft_model::Account], now: &Mailbox) {
+pub(crate) fn dav_sending_stays(accounts: &mut [thoxmail_model::Account], now: &Mailbox) {
     for a in accounts {
         let Some(account) = now.account(a.id) else { continue };
         if let (Some(was), Some(is)) = (a.dav.as_mut(), account.dav.as_ref()) {
@@ -648,7 +648,7 @@ pub(crate) fn accounts_change(to: &Mailbox, now: &Mailbox) -> bool {
 /// `target`, the mailbox an undo (or redo) goes back to, with the Microsoft accounts' mail kept in
 /// step with `now`; `touched` is what the change being undone did. Answers the mailbox and what
 /// couldn't be undone, in words.
-pub(crate) fn keep_in_step(mut out: Mailbox, touched: &Touched, now: &Mailbox, lang: mailcraft_i18n::Lang) -> (Mailbox, Vec<String>) {
+pub(crate) fn keep_in_step(mut out: Mailbox, touched: &Touched, now: &Mailbox, lang: thoxmail_i18n::Lang) -> (Mailbox, Vec<String>) {
     // Ids are never given out twice, whatever the undo brings back.
     out.ids_after(now);
     servers_word_stays(&mut out, now);
@@ -1172,18 +1172,18 @@ fn shared_categories_stay(out: &mut Mailbox, touched: &Touched, now: &Mailbox) {
     let mut have: HashSet<String> = out.categories.iter().map(|c| category_key(&c.name)).collect();
     for c in &now.categories {
         let key = category_key(&c.name);
-        if out.categories.len() >= mailcraft_model::MAX_CATEGORIES || have.contains(&key) {
+        if out.categories.len() >= thoxmail_model::MAX_CATEGORIES || have.contains(&key) {
             continue;
         }
         let color = if !touched.shared_categories.contains(&key) {
             c.color
         } else if given_by_a_rule_since(out, touched, now, &c.name) {
-            mailcraft_model::GREY_CATEGORY
+            thoxmail_model::GREY_CATEGORY
         } else {
             continue;
         };
         have.insert(key);
-        out.categories.push(mailcraft_model::Category { name: c.name.clone(), color });
+        out.categories.push(thoxmail_model::Category { name: c.name.clone(), color });
     }
 }
 
@@ -1191,7 +1191,7 @@ fn shared_categories_stay(out: &mut Mailbox, touched: &Touched, now: &Mailbox) {
 /// change: mail the change didn't touch, which hadn't the category before it (in `out`), and which
 /// a rule that gives it is for.
 fn given_by_a_rule_since(out: &Mailbox, touched: &Touched, now: &Mailbox, name: &str) -> bool {
-    let gives = |action: &mailcraft_model::Action| matches!(action, mailcraft_model::Action::Categorize(n) if same_category(n, name));
+    let gives = |action: &thoxmail_model::Action| matches!(action, thoxmail_model::Action::Categorize(n) if same_category(n, name));
     let accounts: BTreeSet<Id> = now
         .accounts
         .iter()
@@ -1296,7 +1296,7 @@ fn server_lists(out: &mut Mailbox, touched: &Touched, now: &Mailbox, g: &BTreeSe
         // either, so that nothing is deleted there for it: what is only here is nowhere else.
         let only_here = out.local_categories.get(account).cloned().unwrap_or_default();
         if let Some(own) = out.account_categories.get_mut(account) {
-            while own.len() > mailcraft_model::MAX_CATEGORIES {
+            while own.len() > thoxmail_model::MAX_CATEGORIES {
                 let theirs = own.iter().rposition(|c| on(is, &c.name) && !only_here.iter().any(|n| same_category(n, &c.name)));
                 let Some(gone) = theirs.map(|i| own.remove(i)) else { break };
                 if let Some(synced) = out.synced_categories.get_mut(account) {
@@ -1340,7 +1340,7 @@ fn server_lists(out: &mut Mailbox, touched: &Touched, now: &Mailbox, g: &BTreeSe
 /// for one it brings back is a rename's way back: should the server not make the one, the other
 /// stays there.
 fn in_step(out: &mut Mailbox, account: Id, now: &Mailbox, step: Option<&CategoryStep>, said: &mut Said) {
-    use mailcraft_model::Category;
+    use thoxmail_model::Category;
     // (Each list keyed once, each name with its key: a key worked out for each comparison would
     // be millions of them for a full list.)
     let keyed = |list: Option<&Vec<Category>>| list.into_iter().flatten().map(|c| (category_key(&c.name), c.clone())).collect::<Vec<_>>();
@@ -1406,7 +1406,7 @@ fn in_step(out: &mut Mailbox, account: Id, now: &Mailbox, step: Option<&Category
     let was_now = keys_of(&keyed(now.account_categories.get(&account)));
     let (mut synced_keys, mut local_keys) = (keys_of(&synced), local.iter().map(|(k, _)| k.clone()).collect::<HashSet<String>>());
     let touched = |key: &str| keys.is_some_and(|k| k.contains_key(key));
-    while own.len() > mailcraft_model::MAX_CATEGORIES {
+    while own.len() > thoxmail_model::MAX_CATEGORIES {
         let added = own.iter().rposition(|(k, _)| !touched(k) && synced_keys.contains(k) && !then.contains(k) && !local_keys.contains(k));
         let back = || own.iter().rposition(|(k, _)| touched(k) && !was_now.contains(k));
         let (i, no_room) = match added {
@@ -1497,13 +1497,13 @@ fn keywords_back(out: &mut Mailbox, touched: &Touched, now: &Mailbox, g: &BTreeS
         let (mut categories, mut forwarded, mut keywords) = (c.categories.clone(), c.forwarded, c.keywords.clone());
         if let Some(((before, was, unsent), (after, is, unsent_now))) = touched.marks.get(id) {
             // (A sender can write hundreds into a message: each is looked up, not compared with each.)
-            let keys = |list: &[String]| list.iter().map(|c| mailcraft_model::category_key(c)).collect::<HashSet<_>>();
-            let has = |keys: &HashSet<String>, name: &String| keys.contains(&mailcraft_model::category_key(name));
+            let keys = |list: &[String]| list.iter().map(|c| thoxmail_model::category_key(c)).collect::<HashSet<_>>();
+            let has = |keys: &HashSet<String>, name: &String| keys.contains(&thoxmail_model::category_key(name));
             let (had, given) = (keys(before), keys(after));
             categories.retain(|c| has(&had, c) || !has(&given, c));
             let mut here = keys(&categories);
             for name in before.iter().filter(|c| !has(&given, c)) {
-                if here.insert(mailcraft_model::category_key(name)) {
+                if here.insert(thoxmail_model::category_key(name)) {
                     categories.push(name.clone());
                 }
             }
@@ -1614,7 +1614,7 @@ fn leave_alone(out: &mut Mailbox, touched: &Touched, now: &Mailbox, g: &BTreeSet
         let (Some(t), Some(c)) = (out.messages.get(id), now.messages.get(id)) else { continue };
         // A step that left the reminder alone leaves it as it is now (ended, raised, put off);
         // one that changed it goes back to the reminder as it was, with its state now.
-        let undone = if touched.follow_up_changed.contains(id) { mailcraft_model::FollowUp::undone(t.follow_up, c.follow_up) } else { c.follow_up };
+        let undone = if touched.follow_up_changed.contains(id) { thoxmail_model::FollowUp::undone(t.follow_up, c.follow_up) } else { c.follow_up };
         if undone != t.follow_up
             && let Some(t) = out.messages.get_mut(id)
         {
@@ -2031,13 +2031,13 @@ fn fields(t: &Message, a: &Message, c: &Arc<Message>, now: &Mailbox, g: &BTreeSe
                 }
                 return Some(c.clone());
             };
-            let source = mailcraft_model::sync::fingerprint(placed.id.as_bytes());
+            let source = thoxmail_model::sync::fingerprint(placed.id.as_bytes());
             // The stamps of the server it leaves stay behind (#781).
-            mailcraft_model::auth_results::forget_stamps(&mut m);
+            thoxmail_model::auth_results::forget_stamps(&mut m);
             said.queued.push(Queued::PlaceMessage {
                 account: t.account,
                 message: c.id,
-                marker: format!("mailcraft-place-{:x}-u-{source:016x}", c.id),
+                marker: format!("thoxmail-place-{:x}-u-{source:016x}", c.id),
                 copy: false,
                 from: None,
                 tries: 0,
@@ -2109,7 +2109,7 @@ fn fields(t: &Message, a: &Message, c: &Arc<Message>, now: &Mailbox, g: &BTreeSe
     back!(folder, read, flag, flag_due, importance, pinned, answered, forwarded, draft, held, placed, snooze);
     // A reminder as it was, but what has become of it since (raised, put off) stays (#948).
     if t.follow_up != a.follow_up {
-        m.follow_up = mailcraft_model::FollowUp::undone(t.follow_up, c.follow_up);
+        m.follow_up = thoxmail_model::FollowUp::undone(t.follow_up, c.follow_up);
     }
     // Categories as a list that others add to too (R3 spec S17): what the change added is taken
     // off and what it took off is put back; one added in Outlook meanwhile stays.

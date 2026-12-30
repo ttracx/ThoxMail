@@ -1,17 +1,17 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Dates and times as the window shows them: in the interface language
-//! ([`mailcraft_i18n::date`]) the way of the system's region (`i18n::dated`: English in Britain
-//! writes the day first, #978), from `mailcraft_time`'s days and clocks. `mailcraft_time`'s own
+//! ([`thoxmail_i18n::date`]) the way of the system's region (`i18n::dated`: English in Britain
+//! writes the day first, #978), from `thoxmail_time`'s days and clocks. `thoxmail_time`'s own
 //! text (`Date::long`, `list_label`…) stays English for commands, the CLI and agents; the window
 //! says dates through here.
 //!
 //! A time the owner types into a field is the exception: a field is filled with
-//! `mailcraft_time::time_short`, which `mailcraft_time::parse_time` reads back.
+//! `thoxmail_time::time_short`, which `thoxmail_time::parse_time` reads back.
 
-use mailcraft_engine::ListDates;
-use mailcraft_i18n::date::{self, Day};
-use mailcraft_time::{Date, DateTime, Timestamp, Weekday};
+use thoxmail_engine::ListDates;
+use thoxmail_i18n::date::{self, Day};
+use thoxmail_time::{Date, DateTime, Timestamp, Weekday};
 
 use crate::i18n::{Lang, current, dated};
 
@@ -141,16 +141,16 @@ pub fn list_label_in(ts: Timestamp, now: Timestamp, offset_minutes: i32, offset_
 }
 
 /// When mail of `account` came, as a list says it (#1903): by that account's clock, its own zone's
-/// when it has one ([`mailcraft_engine::Session::mail_offset_at`]), with today counted by the same
+/// when it has one ([`thoxmail_engine::Session::mail_offset_at`]), with today counted by the same
 /// clock now.
-pub fn mail_label(s: &mailcraft_engine::Session, account: mailcraft_model::Id, ts: Timestamp) -> String {
+pub fn mail_label(s: &thoxmail_engine::Session, account: thoxmail_model::Id, ts: Timestamp) -> String {
     let now = s.now();
     list_label_in(ts, now, s.mail_offset_at(account, ts), s.mail_offset_at(account, now), s.prefs.twelve_hour)
 }
 
 /// The date column of the message list: [`mail_label`], or the whole date always, as File ›
 /// Options says (#2868).
-pub fn list_date(s: &mailcraft_engine::Session, account: mailcraft_model::Id, ts: Timestamp) -> String {
+pub fn list_date(s: &thoxmail_engine::Session, account: thoxmail_model::Id, ts: Timestamp) -> String {
     match list_date_split(s, account, ts) {
         (date, Some(time)) => format!("{date} {time}"),
         (date, None) => date,
@@ -159,7 +159,7 @@ pub fn list_date(s: &mailcraft_engine::Session, account: mailcraft_model::Id, ts
 
 /// [`list_date`] in two parts where a row has a line for each: the whole date and its time, for
 /// the choice Whole date and time; otherwise the date alone.
-pub fn list_date_split(s: &mailcraft_engine::Session, account: mailcraft_model::Id, ts: Timestamp) -> (String, Option<String>) {
+pub fn list_date_split(s: &thoxmail_engine::Session, account: thoxmail_model::Id, ts: Timestamp) -> (String, Option<String>) {
     let at = DateTime::from_timestamp(ts, s.mail_offset_at(account, ts));
     match s.prefs.list_dates {
         ListDates::Auto => (mail_label(s, account, ts), None),
@@ -283,9 +283,9 @@ mod list_label_tests;
 mod tests {
     use super::*;
 
-    /// In English the window says dates exactly as `mailcraft_time` does (and always did).
+    /// In English the window says dates exactly as `thoxmail_time` does (and always did).
     #[test]
-    fn english_is_mailcraft_time_s_own() {
+    fn english_is_thoxmail_time_s_own() {
         // (The window's language is shared by the tests running alongside: only English here.)
         let now = 1_791_993_600; // Wednesday 2026-10-14 16:00 UTC.
         let mut ts: i64 = 1_600_000_000;
@@ -296,19 +296,19 @@ mod tests {
             assert_eq!(month_year(t.date), t.date.month_year());
             for twelve in [true, false] {
                 assert_eq!(clock(t, twelve), t.time_short(twelve));
-                assert_eq!(list_label(ts, now, 120, twelve), mailcraft_time::list_label(ts, now, 120, twelve), "{ts}");
-                assert_eq!(header_label(ts, 120, twelve), mailcraft_time::header_label(ts, 120, twelve));
+                assert_eq!(list_label(ts, now, 120, twelve), thoxmail_time::list_label(ts, now, 120, twelve), "{ts}");
+                assert_eq!(header_label(ts, 120, twelve), thoxmail_time::header_label(ts, 120, twelve));
             }
             ts += 3 * 86_400 + 3_917;
         }
         for m in [-1, 0, 1, 2, 45, 60, 90, 95, 120, 600, 1439, 1440, 2880, 100_000] {
-            assert_eq!(duration(m), mailcraft_time::duration_label(m));
+            assert_eq!(duration(m), thoxmail_time::duration_label(m));
         }
         for d in Weekday::ALL {
             assert_eq!((weekday_name(d), weekday_short(d)), (d.name(), d.short()));
         }
         for m in 0..=13 {
-            assert_eq!((month_name(m), month_short(m)), (mailcraft_time::month_name(m), mailcraft_time::month_short(m)));
+            assert_eq!((month_name(m), month_short(m)), (thoxmail_time::month_name(m), thoxmail_time::month_short(m)));
         }
     }
 }

@@ -5,30 +5,25 @@
 //! its sign-in doesn't cover sending over SMTP the mail waits and the answer says the owner is to
 //! be asked; a work account's mail goes through Graph as before. (No renewal here hands out a token
 //! for SMTP: the run would then speak to Microsoft's own server, and nothing here leaves this
-//! machine. The sending itself is `mailcraft_net`'s, tested against its fake SMTP server.) Every
+//! machine. The sending itself is `thoxmail_net`'s, tested against its fake SMTP server.) Every
 //! address is invented.
 
 use std::cell::Cell;
 
-use mailcraft_model::sync::{GraphMailRequest, SendUp, Tokens};
-use mailcraft_model::{Account, AccountKind, Address, Directory, Message, OAuth, OAuthProvider};
-use mailcraft_net::NetError;
-use mailcraft_net::graph::standin::{StandIn, TOKEN};
-use mailcraft_net::oauth::GraphTokens;
-use mailcraft_net::oauth::SmtpTokens;
+use thoxmail_model::sync::{GraphMailRequest, SendUp, Tokens};
+use thoxmail_model::{Account, AccountKind, Address, Directory, Message, OAuth, OAuthProvider};
+use thoxmail_net::NetError;
+use thoxmail_net::graph::standin::{StandIn, TOKEN};
+use thoxmail_net::oauth::GraphTokens;
+use thoxmail_net::oauth::SmtpTokens;
 
 use crate::graph::{GraphRequest, GraphResult, graph_sending_smtp_with};
 
 const OWNER: &str = "ada@example.org";
 
 fn granted() -> Result<GraphTokens, NetError> {
-    let tokens = Tokens {
-        access: TOKEN.into(),
-        refresh: "ref-2".into(),
-        expires_at: mailcraft_time::now() + 3_600,
-        email: OWNER.into(),
-        ..Default::default()
-    };
+    let tokens =
+        Tokens { access: TOKEN.into(), refresh: "ref-2".into(), expires_at: thoxmail_time::now() + 3_600, email: OWNER.into(), ..Default::default() };
     Ok(GraphTokens { tokens, extras_missing: false, covers_favorites: false })
 }
 

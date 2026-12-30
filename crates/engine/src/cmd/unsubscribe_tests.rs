@@ -5,9 +5,9 @@
 //!
 //! The people, lists and hosts are invented.
 
-use mailcraft_model::sync::{FolderDelta, SyncResult};
-use mailcraft_model::{Address, FolderKind, Id, Message};
 use serde_json::{Value, json};
+use thoxmail_model::sync::{FolderDelta, SyncResult};
+use thoxmail_model::{Address, FolderKind, Id, Message};
 
 use crate::Session;
 

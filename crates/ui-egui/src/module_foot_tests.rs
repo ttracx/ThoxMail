@@ -63,7 +63,7 @@ fn a_click_at_the_foot_goes_to_that_module() {
     let mut w = window();
     at_foot(&mut w, true);
     for (i, module) in
-        [mailcraft_engine::Module::Calendar, mailcraft_engine::Module::People, mailcraft_engine::Module::Tasks, mailcraft_engine::Module::Mail]
+        [thoxmail_engine::Module::Calendar, thoxmail_engine::Module::People, thoxmail_engine::Module::Tasks, thoxmail_engine::Module::Mail]
             .into_iter()
             .enumerate()
     {
@@ -95,10 +95,10 @@ fn a_screen_reader_hears_which_module_is_in_view() {
 }
 
 /// The pictures for the pull request, in both themes: the row at the foot, in Mail and in the
-/// calendar, when `MAILCRAFT_SHOTS_DIR` names a folder.
+/// calendar, when `THOXMAIL_SHOTS_DIR` names a folder.
 #[test]
 fn shots() {
-    let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") else { return };
+    let Ok(dir) = std::env::var("THOXMAIL_SHOTS_DIR") else { return };
     let dir = std::path::Path::new(&dir);
     let mut w = window();
     at_foot(&mut w, true);

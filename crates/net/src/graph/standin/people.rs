@@ -15,14 +15,14 @@
 //! `ErrorGroupIsUsedInNonGroupURI`; `GET /groups?$filter=mail eq '{address}'` finds it (and a
 //! group that isn't a unified one, without `Unified`); its calendar is at `/groups/{id}/calendar`,
 //! `/calendar/calendarView` and `/events/{id}`, and says `canEdit: true` (where the service says
-//! false), so that only MailCraft's own rule decides whether it is changed. A token that may not
+//! false), so that only ThoxMail's own rule decides whether it is changed. A token that may not
 //! read groups ([`State::groups_refused`]) gets 403 `ErrorAccessDenied` for all of `/groups`; one
 //! that may only read them ([`State::groups_read_only`]), or whose owner isn't a member
 //! ([`Person::member`]), gets it for any change there (#2353). `POST /me/checkMemberGroups`
 //! says which of the groups asked about the owner is a member of.
 
-use mailcraft_time::Timestamp;
 use serde_json::{Value, json};
+use thoxmail_time::Timestamp;
 
 use super::{Answer, Asked, Calendar, Refusal, State, bad, refuse, stamp};
 

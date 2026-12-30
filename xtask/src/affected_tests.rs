@@ -13,15 +13,15 @@ fn pkg(name: &str, dir: &str, deps: &[&str], dev: &[&str]) -> Package {
 /// the UI and the CLI on top, and xtask.
 fn workspace() -> Vec<Package> {
     vec![
-        pkg("mailcraft-model", "crates/model", &[], &[]),
-        pkg("mailcraft-i18n", "crates/i18n", &[], &[]),
-        pkg("mailcraft-mime", "crates/mime", &[], &[]),
-        pkg("mailcraft-smime", "crates/smime", &[], &[]),
-        pkg("mailcraft-engine", "crates/engine", &["mailcraft-model", "mailcraft-i18n", "mailcraft-smime"], &[]),
-        pkg("mailcraft-mobile", "crates/mobile", &["mailcraft-engine"], &[]),
-        pkg("mailcraft-ui-egui", "crates/ui-egui", &["mailcraft-engine"], &[]),
-        pkg("mailcraft-cli", "apps/mailcraft-cli", &["mailcraft-engine"], &["mailcraft-ui-egui"]),
-        pkg("xtask", "xtask", &["mailcraft-i18n"], &[]),
+        pkg("thoxmail-model", "crates/model", &[], &[]),
+        pkg("thoxmail-i18n", "crates/i18n", &[], &[]),
+        pkg("thoxmail-mime", "crates/mime", &[], &[]),
+        pkg("thoxmail-smime", "crates/smime", &[], &[]),
+        pkg("thoxmail-engine", "crates/engine", &["thoxmail-model", "thoxmail-i18n", "thoxmail-smime"], &[]),
+        pkg("thoxmail-mobile", "crates/mobile", &["thoxmail-engine"], &[]),
+        pkg("thoxmail-ui-egui", "crates/ui-egui", &["thoxmail-engine"], &[]),
+        pkg("thoxmail-cli", "apps/thoxmail-cli", &["thoxmail-engine"], &["thoxmail-ui-egui"]),
+        pkg("xtask", "xtask", &["thoxmail-i18n"], &[]),
     ]
 }
 
@@ -55,21 +55,21 @@ fn always() -> String {
 fn a_leaf_crate_runs_its_own_tests_and_its_dependents() {
     let p = pr(&["crates/ui-egui/src/reading.rs", "docs/gaps.md"]);
     assert_eq!(p.full, None);
-    assert_eq!(p.selected, ["mailcraft-ui-egui"]);
-    assert_eq!(p.filter(), format!("rdeps(=mailcraft-ui-egui) | {}", always()));
+    assert_eq!(p.selected, ["thoxmail-ui-egui"]);
+    assert_eq!(p.filter(), format!("rdeps(=thoxmail-ui-egui) | {}", always()));
     assert!(p.rust && !p.linux_only);
     assert_eq!(p.matrix(), NO_MACOS);
     // The UI isn't part of the phone binding.
     assert!(!p.android_rust && !p.android_app);
-    assert!(p.why.iter().any(|w| w == "crates/ui-egui/src/reading.rs -> mailcraft-ui-egui"), "{:?}", p.why);
+    assert!(p.why.iter().any(|w| w == "crates/ui-egui/src/reading.rs -> thoxmail-ui-egui"), "{:?}", p.why);
 }
 
 #[test]
 fn a_core_crate_selects_itself_and_reaches_the_phone_binding() {
     let p = pr(&["crates/model/src/lib.rs", "crates/model/Cargo.toml"]);
     assert_eq!(p.full, None);
-    assert_eq!(p.selected, ["mailcraft-model"]);
-    assert!(p.filter().starts_with("rdeps(=mailcraft-model) | "));
+    assert_eq!(p.selected, ["thoxmail-model"]);
+    assert!(p.filter().starts_with("rdeps(=thoxmail-model) | "));
     // The binding builds with the model through the engine, so its check runs; the app doesn't.
     assert!(p.android_rust);
     assert!(!p.android_app);
@@ -78,8 +78,8 @@ fn a_core_crate_selects_itself_and_reaches_the_phone_binding() {
 #[test]
 fn several_packages_are_joined_in_the_filter() {
     let p = pr(&["crates/mime/src/a.rs", "crates/engine/src/b.rs"]);
-    assert_eq!(p.selected, ["mailcraft-engine", "mailcraft-mime"]);
-    assert_eq!(p.filter(), format!("rdeps(=mailcraft-engine) | rdeps(=mailcraft-mime) | {}", always()));
+    assert_eq!(p.selected, ["thoxmail-engine", "thoxmail-mime"]);
+    assert_eq!(p.filter(), format!("rdeps(=thoxmail-engine) | rdeps(=thoxmail-mime) | {}", always()));
 }
 
 #[test]
@@ -101,7 +101,7 @@ fn the_root_manifest_and_other_global_files_run_everything() {
         assert!(p.rust && p.android_rust, "{f}");
     }
     // A member's own manifest is that member's.
-    assert_eq!(pr(&["crates/engine/Cargo.toml"]).selected, ["mailcraft-engine"]);
+    assert_eq!(pr(&["crates/engine/Cargo.toml"]).selected, ["thoxmail-engine"]);
 }
 
 #[test]
@@ -112,8 +112,8 @@ fn a_file_outside_every_package_runs_everything() {
         "contributors/people.toml",
         "deny.toml",
         "ATTRIBUTION.md",
-        "packaging/linux/mailcraft.desktop",
-        "apps/mailcraft-android/bindgen/src/main.rs",
+        "packaging/linux/thoxmail.desktop",
+        "apps/thoxmail-android/bindgen/src/main.rs",
     ] {
         let p = pr(&[f]);
         assert!(p.full.as_deref().is_some_and(|r| r.contains("outside every package")), "{f}: {:?}", p.full);
@@ -172,7 +172,7 @@ fn a_translation_runs_on_linux_alone() {
     assert_eq!(p.full, None);
     assert!(p.rust && p.linux_only);
     assert_eq!(p.matrix(), LINUX_ONLY);
-    assert_eq!(p.selected, ["mailcraft-i18n"]);
+    assert_eq!(p.selected, ["thoxmail-i18n"]);
     // Code beside it puts the other systems back.
     let p = pr(&["crates/i18n/po/de.po", "crates/i18n/src/lib.rs"]);
     assert!(!p.linux_only);
@@ -181,12 +181,12 @@ fn a_translation_runs_on_linux_alone() {
 
 #[test]
 fn the_android_apps_own_files_run_its_job_and_no_rust_tests() {
-    let p = pr(&["apps/mailcraft-android/app/src/main/kotlin/Main.kt", "apps/mailcraft-android/app/build.gradle.kts", "docs/mobile.md"]);
+    let p = pr(&["apps/thoxmail-android/app/src/main/kotlin/Main.kt", "apps/thoxmail-android/app/build.gradle.kts", "docs/mobile.md"]);
     assert_eq!(p.full, None);
     assert!(!p.rust && p.android_app && p.android_rust);
     assert!(p.reason().contains("Android app"));
     // With Rust beside them, the Rust tests run too.
-    let p = pr(&["apps/mailcraft-android/app/src/main/kotlin/Main.kt", "crates/ui-egui/src/a.rs"]);
+    let p = pr(&["apps/thoxmail-android/app/src/main/kotlin/Main.kt", "crates/ui-egui/src/a.rs"]);
     assert!(p.rust && p.android_app && !p.linux_only);
 }
 
@@ -204,7 +204,7 @@ fn the_binding_and_the_host_crate_run_the_apps_job() {
 #[test]
 fn test_data_read_by_another_package_selects_that_package_too() {
     let p = pr(&["crates/smime/testdata/opaque.eml"]);
-    assert_eq!(p.selected, ["mailcraft-mime", "mailcraft-smime"]);
+    assert_eq!(p.selected, ["thoxmail-mime", "thoxmail-smime"]);
 }
 
 #[test]
@@ -259,7 +259,7 @@ fn walk(dir: &Path, f: &mut dyn FnMut(&Path)) {
         let path = e.path();
         let name = e.file_name();
         if path.is_dir() {
-            if name != "target" && name != "mailcraft-android" {
+            if name != "target" && name != "thoxmail-android" {
                 walk(&path, f);
             }
         } else if path.extension().is_some_and(|x| x == "rs") {

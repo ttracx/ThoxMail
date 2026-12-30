@@ -6,13 +6,13 @@
 //! Nothing is fetched: a picture is the bytes the address carries, checked to be a picture by its
 //! own bytes and kept within the caps of the place it is pasted into (a signature's, a message's).
 //! One that does not fit, or is not one, is left out as before, and the text is pasted without it.
-//! Pictures from any pasted HTML are kept this way, not only those of a copy MailCraft made.
+//! Pictures from any pasted HTML are kept this way, not only those of a copy ThoxMail made.
 
 use std::collections::HashSet;
 
-use mailcraft_mime_model::rich::{self, DataImg, ImgRef};
-use mailcraft_model::RichText;
-use mailcraft_model::pictures::{self as model, MAX_PICTURE_BYTES, picture_mime};
+use thoxmail_mime_model::rich::{self, DataImg, ImgRef};
+use thoxmail_model::RichText;
+use thoxmail_model::pictures::{self as model, MAX_PICTURE_BYTES, picture_mime};
 
 use super::fail;
 use crate::{CmdError, Session};
@@ -62,7 +62,7 @@ fn decode(src: &str) -> Option<Vec<u8>> {
         return None;
     }
     let clean: String = payload.chars().filter(|c| !c.is_whitespace()).collect();
-    let bytes = mailcraft_charset::base64::STANDARD.decode(&clean).or_else(|_| mailcraft_charset::base64::STANDARD_NO_PAD.decode(&clean)).ok()?;
+    let bytes = thoxmail_charset::base64::STANDARD.decode(&clean).or_else(|_| thoxmail_charset::base64::STANDARD_NO_PAD.decode(&clean)).ok()?;
     (!bytes.is_empty() && bytes.len() <= MAX_PICTURE_BYTES).then_some(bytes)
 }
 

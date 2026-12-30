@@ -4,9 +4,9 @@
 //! hands in, kept for the session, given to an agent read only, and the signer's certificate
 //! kept for the sender's address. RFC 9216's example certificates, signed by OpenSSL.
 
-use mailcraft_model::digital_signature::{Verdict, Why};
-use mailcraft_model::{Mailbox, Message};
 use serde_json::json;
+use thoxmail_model::digital_signature::{Verdict, Why};
+use thoxmail_model::{Mailbox, Message};
 
 use crate::Session;
 
@@ -24,7 +24,7 @@ fn session_with(messages: &[&[u8]]) -> (Session, Vec<u64>) {
     let inbox = mb.inbox().unwrap();
     let mut ids = Vec::new();
     for bytes in messages {
-        let mut m = mailcraft_mime_model::parse_fetched(bytes);
+        let mut m = thoxmail_mime_model::parse_fetched(bytes);
         m.folder = inbox;
         ids.push(mb.add_message(m).unwrap());
     }
@@ -67,7 +67,7 @@ fn a_message_that_isnt_signed_has_no_result() {
 fn one_read_before_its_bytes_were_kept_says_check_again() {
     let mut mb = Mailbox::with_local_account("Bob", "bob@smime.example");
     let inbox = mb.inbox().unwrap();
-    let mut m = mailcraft_mime_model::parse(DETACHED);
+    let mut m = thoxmail_mime_model::parse(DETACHED);
     m.folder = inbox;
     let id = mb.add_message(m).unwrap();
     let mut s = Session::new(mb);
@@ -156,9 +156,9 @@ fn a_partly_signed_message_or_one_from_several_people_is_never_verified() {
 
 const ALICE: &[u8] = include_bytes!("../../smime/testdata/alice.sign.der");
 
-fn key_of(der: &[u8]) -> mailcraft_model::public_keys::PublicKey {
-    mailcraft_model::public_keys::PublicKey {
-        format: mailcraft_model::digital_signature::SignatureFormat::Smime,
+fn key_of(der: &[u8]) -> thoxmail_model::public_keys::PublicKey {
+    thoxmail_model::public_keys::PublicKey {
+        format: thoxmail_model::digital_signature::SignatureFormat::Smime,
         data: std::sync::Arc::new(der.to_vec()),
         fingerprint: format!("{:02x?}", &der[der.len() - 8..]),
         not_after: 0,
@@ -192,7 +192,7 @@ fn an_undo_leaves_the_kept_certificates() {
     s.run("mail.flag", &json!({"id": ids[0]})).unwrap();
     assert_eq!(s.mailbox.public_keys.of("alice@smime.example").len(), 1, "kept at that command");
     s.run("edit.undo", &json!({})).unwrap();
-    assert_eq!(s.mailbox.messages.get(&ids[0]).unwrap().flag, mailcraft_model::FlagStatus::None, "the flag was undone");
+    assert_eq!(s.mailbox.messages.get(&ids[0]).unwrap().flag, thoxmail_model::FlagStatus::None, "the flag was undone");
     assert_eq!(s.mailbox.public_keys.of("alice@smime.example").len(), 1, "the certificate stays");
 }
 
@@ -331,21 +331,21 @@ fn the_keys_are_hashed_once_for_each_change() {
 
 /// A session on an opaque signed message as a build before #30's read it: the file it came as,
 /// and nothing else.
-fn old_opaque() -> (Session, mailcraft_model::Id) {
+fn old_opaque() -> (Session, thoxmail_model::Id) {
     let (s, ids) = old_opaques(1);
     (s, ids[0])
 }
 
 /// The message an older build kept of an opaque signed message.
 fn read_bare() -> Message {
-    let mut m = mailcraft_mime_model::parse_fetched(OPAQUE_FILES);
+    let mut m = thoxmail_mime_model::parse_fetched(OPAQUE_FILES);
     m.body = Default::default();
     m.attachments.truncate(1);
     m
 }
 
 /// [`old_opaque`] with `n` of them.
-fn old_opaques(n: usize) -> (Session, Vec<mailcraft_model::Id>) {
+fn old_opaques(n: usize) -> (Session, Vec<thoxmail_model::Id>) {
     let mut mb = Mailbox::with_local_account("Bob", "bob@smime.example");
     let inbox = mb.inbox().unwrap();
     let ids = (0..n).map(|_| mb.add_message(Message { folder: inbox, ..read_bare() }).unwrap()).collect();
@@ -355,7 +355,7 @@ fn old_opaques(n: usize) -> (Session, Vec<mailcraft_model::Id>) {
     (s, ids)
 }
 
-fn is_bare(s: &Session, id: mailcraft_model::Id) -> bool {
+fn is_bare(s: &Session, id: thoxmail_model::Id) -> bool {
     s.mailbox.message(id).unwrap().body.text.trim().is_empty()
 }
 
@@ -415,7 +415,7 @@ fn a_command_inside_another_reads_nothing_again() {
 fn messages_a_command_changes_ask_nothing_of_the_queue_unless_bare() {
     let (mut s, _) = old_opaques(1);
     let inbox = s.mailbox.inbox().unwrap();
-    let plain = mailcraft_mime_model::parse(b"From: ada@example.org\r\nSubject: Plain\r\n\r\nHello.\r\n");
+    let plain = thoxmail_mime_model::parse(b"From: ada@example.org\r\nSubject: Plain\r\n\r\nHello.\r\n");
     let ids: Vec<_> = (0..50).map(|_| s.mailbox.add_message(Message { folder: inbox, ..plain.clone() }).unwrap()).collect();
     let asked = s.signatures.to_read_again.asked;
     s.run("mail.flag", &json!({"ids": ids})).unwrap();
@@ -426,8 +426,8 @@ fn messages_a_command_changes_ask_nothing_of_the_queue_unless_bare() {
 /// `sync.apply`, and is read again at the next command (#30 review 5).
 #[test]
 fn an_old_opaque_message_whose_bytes_arrive_is_read_again() {
-    use mailcraft_model::FolderKind;
-    use mailcraft_model::sync::{FolderDelta, SyncResult};
+    use thoxmail_model::FolderKind;
+    use thoxmail_model::sync::{FolderDelta, SyncResult};
     let mut s = Session::empty();
     s.clock.now = Some(NOW);
     s.set_trust_anchors([CA]);
@@ -440,7 +440,7 @@ fn an_old_opaque_message_whose_bytes_arrive_is_read_again() {
     let id = s.mailbox.messages.values().find(|m| m.account == account).unwrap().id;
     assert!(is_bare(&s, id) && !s.mailbox.message(id).unwrap().has_original());
     s.run("mail.checkAgain", &json!({"id": id})).unwrap();
-    let read = Message { uid: 1, ..mailcraft_mime_model::parse_fetched(OPAQUE_FILES) };
+    let read = Message { uid: 1, ..thoxmail_mime_model::parse_fetched(OPAQUE_FILES) };
     let again = SyncResult { account, folders: vec![delta(FolderDelta { refetched: vec![read], ..Default::default() })], ..Default::default() };
     s.run("sync.apply", &json!({"result": again})).unwrap();
     assert!(s.mailbox.message(id).unwrap().has_original() && is_bare(&s, id));
@@ -490,7 +490,7 @@ fn an_old_opaque_message_cut_short_says_so() {
         let cms = der(0x30, &[&oid(2)[..], &der(0xa0, &signed)].concat());
         let mut bytes = b"From: Ada <ada@example.org>\r\nSubject: Deep\r\nContent-Type: application/pkcs7-mime; smime-type=signed-data; name=smime.p7m\r\nContent-Transfer-Encoding: binary\r\n\r\n".to_vec();
         bytes.extend(cms);
-        let mut old = mailcraft_mime_model::parse_fetched(&bytes);
+        let mut old = thoxmail_mime_model::parse_fetched(&bytes);
         assert!(old.parts_cut && old.has_original());
         (old.body, old.parts_cut) = (Default::default(), false);
         old.hidden_text = "kept".into();
@@ -605,7 +605,7 @@ fn placed(whole: &str, place: Place) -> String {
 #[test]
 fn no_kind_of_signature_is_said_of_words_the_pane_does_not_show() {
     use crate::openpgp_signature_tests::{ALICE_ASC, ALICE_FPR, INLINE, WITH_KEY};
-    use mailcraft_mime::SignedKind;
+    use thoxmail_mime::SignedKind;
     let crlf = |text: &str| text.replace("\r\n", "\n").replace('\n', "\r\n");
     // (Every kind is named: a new one doesn't build until it is in the table.)
     let of = |kind: SignedKind| match kind {
@@ -623,7 +623,7 @@ fn no_kind_of_signature_is_said_of_words_the_pane_does_not_show() {
             s.set_trust_anchors([CA]);
             if *format == "pgp" {
                 s.clock.now = Some(1_794_400_000);
-                s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
+                s.run("keys.import", &json!({"data": thoxmail_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
                 s.set_key_verified("alice@example.org", ALICE_FPR, true).unwrap();
             }
             let what = format!("{format} {place:?}: {message}");
@@ -659,7 +659,7 @@ fn no_kind_of_signature_is_said_of_words_the_pane_does_not_show() {
 /// hands back its signed body alone: it is checked for its sender, and saved whole.
 #[test]
 fn a_signed_message_sent_from_here_is_kept_with_its_header() {
-    use mailcraft_model::sync::{SENT_SIGNED_COPY_MARKER, SignedFiling, SyncResult};
+    use thoxmail_model::sync::{SENT_SIGNED_COPY_MARKER, SignedFiling, SyncResult};
     let whole = String::from_utf8(DETACHED.to_vec()).unwrap();
     let body = &whole[whole.find("MIME-Version").unwrap()..];
     let alice = "alice@smime.example";
@@ -671,14 +671,14 @@ fn a_signed_message_sent_from_here_is_kept_with_its_header() {
         s.clock.now = Some(NOW);
         s.set_trust_anchors([CA]);
         let a = s.run("account.add", &json!({"email": from, "incoming": {"host": "imap.example.org"}})).unwrap()["id"].as_u64().unwrap();
-        let mut m = mailcraft_mime_model::parse(DETACHED);
+        let mut m = thoxmail_mime_model::parse(DETACHED);
         (m.account, m.from.email) = (a, from.into());
-        m.folder = s.mailbox.folder_of_kind(a, mailcraft_model::FolderKind::Outbox).unwrap();
-        m.bcc = vec![mailcraft_model::Address::new("", "hidden@example.org")];
+        m.folder = s.mailbox.folder_of_kind(a, thoxmail_model::FolderKind::Outbox).unwrap();
+        m.bcc = vec![thoxmail_model::Address::new("", "hidden@example.org")];
         let id = s.mailbox.add_message(m).unwrap();
         let signed = SignedFiling {
             message: id,
-            original: mailcraft_model::Original::new(went.as_bytes().to_vec()).unwrap(),
+            original: thoxmail_model::Original::new(went.as_bytes().to_vec()).unwrap(),
             attachments: s.mailbox.message(id).unwrap().attachments.len(),
         };
         let result = SyncResult {
@@ -697,10 +697,10 @@ fn a_signed_message_sent_from_here_is_kept_with_its_header() {
             continue;
         }
         let said = s.run("file.exportMessage", &json!({"id": id})).unwrap();
-        let file = mailcraft_charset::base64::STANDARD.decode(said["data"].as_str().unwrap()).unwrap();
+        let file = thoxmail_charset::base64::STANDARD.decode(said["data"].as_str().unwrap()).unwrap();
         let file = String::from_utf8(file).unwrap();
         assert!(file.contains(&format!("{from}\r\n")) && file.contains("\r\nSubject: Signed minutes\r\n"), "{file}");
         assert!(file.ends_with(body.split_once("\r\n\r\n").unwrap().1), "{file}");
-        assert!(!file.contains("hidden@example.org") && !file.contains("X-Status") && !file.contains("mailcraft-sent"), "{file}");
+        assert!(!file.contains("hidden@example.org") && !file.contains("X-Status") && !file.contains("thoxmail-sent"), "{file}");
     }
 }

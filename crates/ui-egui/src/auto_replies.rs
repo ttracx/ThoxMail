@@ -7,8 +7,8 @@
 //! **Jobs.** The engine says what to ask (`account.automaticReplies`, `account.setAutomaticReplies`)
 //! and takes what came back in (`sync.applyAutomaticReplies`); the host does the asking on a
 //! background thread ([`crate::Services::graph_auto_replies`]): a token of its own (the
-//! calendar's to read them, `mailcraft_net::oauth::refresh_graph`; one for changing the
-//! mailbox's settings to change them, `mailcraft_net::oauth::refresh_graph_replies`), then
+//! calendar's to read them, `thoxmail_net::oauth::refresh_graph`; one for changing the
+//! mailbox's settings to change them, `thoxmail_net::oauth::refresh_graph_replies`), then
 //! Graph's `GET` and `PATCH` of the mailbox settings' automatic replies. They are read when the dialog opens, when File › Info
 //! is shown, and every so often while the window is open, so that the status bar can say they
 //! are on; never while working offline, and never while something else of the account's is
@@ -28,7 +28,7 @@
 //!
 //! **Exchange server accounts** (#2110) have the same dialog, line and status bar: their host
 //! ([`crate::Services::ews_auto_replies`]) reads them with EWS `GetUserOofSettings` and changes
-//! them with `SetUserOofSettings` of what it has just read (`mailcraft_ews::oof`), at the
+//! them with `SetUserOofSettings` of what it has just read (`thoxmail_ews::oof`), at the
 //! account's own server and with its password, which the window has (typed for Send/Receive, or
 //! remembered): no sign-in page and no permission to ask for. A password the server turns down is
 //! forgotten as for Send/Receive.
@@ -41,11 +41,11 @@ use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::Receiver;
 
 use egui::{RichText, Ui, vec2};
-use mailcraft_engine::cmd::auto_replies::{Known, is_ews, reply_accounts};
-use mailcraft_engine::sync_driver::{RepliesCame, RepliesFacts, auto_replies::Change as AutoChange};
-use mailcraft_model::auto_replies::{AutoReplies, AutoReplyStatus, EwsAutoRepliesRequest, ExternalAudience};
-use mailcraft_model::{Account, Id};
 use serde_json::{Value, json};
+use thoxmail_engine::cmd::auto_replies::{Known, is_ews, reply_accounts};
+use thoxmail_engine::sync_driver::{RepliesCame, RepliesFacts, auto_replies::Change as AutoChange};
+use thoxmail_model::auto_replies::{AutoReplies, AutoReplyStatus, EwsAutoRepliesRequest, ExternalAudience};
+use thoxmail_model::{Account, Id};
 
 use crate::forms::kit;
 use crate::graph_fetch::SignedInWith;
@@ -62,7 +62,7 @@ const REPLY_ROWS: usize = 7;
 pub struct AutoRepliesJob {
     pub account: Account,
     /// The account's sign-in settings, with the application id filled in.
-    pub oauth: mailcraft_model::OAuth,
+    pub oauth: thoxmail_model::OAuth,
     /// The account's refresh token: the job gets its own token with it.
     pub refresh: String,
     /// What to change first, in Graph's names (`account.setAutomaticReplies`' answer); `None`
@@ -79,7 +79,7 @@ pub struct EwsAutoRepliesJob {
     pub request: EwsAutoRepliesRequest,
     /// The account's password, as for a run ([`crate::ews_mail::EwsJob::secret`]): it goes only
     /// to the request's server.
-    pub secret: mailcraft_model::secret::Secret,
+    pub secret: thoxmail_model::secret::Secret,
     pub cancel: Arc<AtomicBool>,
 }
 
@@ -111,7 +111,7 @@ pub struct AutoRepliesResult {
 
 /// The job under way, in the window. What is remembered between looks (when each account was
 /// last asked, the change that waits, where the permission stands, what is the matter) is the
-/// engine's ([`mailcraft_engine::sync_driver::AutoRepliesDriver`]).
+/// engine's ([`thoxmail_engine::sync_driver::AutoRepliesDriver`]).
 #[derive(Default)]
 pub struct AutoRepliesSync {
     /// The job under way: for which account, the change it makes, the [`fingerprint`] of the
@@ -120,11 +120,11 @@ pub struct AutoRepliesSync {
     /// Who an Exchange server account's job signed in as, with which password: only that one is
     /// forgotten when the server turns it down.
     used: Option<SignedInWith>,
-    /// The mailbox opening all of this is about ([`mailcraft_engine::Session::openings`]).
+    /// The mailbox opening all of this is about ([`thoxmail_engine::Session::openings`]).
     opening: u64,
 }
 
-pub(crate) use mailcraft_engine::sync_driver::{Permission, RepliesTrouble as Trouble};
+pub(crate) use thoxmail_engine::sync_driver::{Permission, RepliesTrouble as Trouble};
 
 /// The way back that File › Info offers under an account.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -162,12 +162,12 @@ impl Unchanged {
         let reason = match self {
             Unchanged::Offline => tlc!("why automatic replies weren't changed", "you are working offline."),
             Unchanged::NeedsPermission => {
-                tlc!("why automatic replies weren't changed", "MailCraft needs your permission first (File › Info › Ask again).")
+                tlc!("why automatic replies weren't changed", "ThoxMail needs your permission first (File › Info › Ask again).")
             }
-            Unchanged::Denied => tlc!("why automatic replies weren't changed", "your organisation doesn't let MailCraft change them."),
-            Unchanged::NotAllowed => tlc!("why automatic replies weren't changed", "MailCraft wasn't allowed to change them."),
+            Unchanged::Denied => tlc!("why automatic replies weren't changed", "your organisation doesn't let ThoxMail change them."),
+            Unchanged::NotAllowed => tlc!("why automatic replies weren't changed", "ThoxMail wasn't allowed to change them."),
             Unchanged::SignInToRead => {
-                tlc!("why automatic replies weren't changed", "sign in again to let MailCraft read them (File › Info).")
+                tlc!("why automatic replies weren't changed", "sign in again to let ThoxMail read them (File › Info).")
             }
             Unchanged::SignInOver => tlc!("why automatic replies weren't changed", "Microsoft no longer takes your sign-in."),
             Unchanged::Failed(why) => why.as_str(),
@@ -214,7 +214,7 @@ impl MailApp {
 
     /// Read every account's automatic replies when they are due, and start a change the owner
     /// made. Called every frame. (Public for a host's tests.) What is due is the engine's to say
-    /// ([`mailcraft_engine::Session::auto_replies_due`]); this starts the job on the host.
+    /// ([`thoxmail_engine::Session::auto_replies_due`]); this starts the job on the host.
     pub fn auto_replies_tick_at(&mut self, now: f64) -> bool {
         self.auto_replies_forget_if_replaced();
         self.auto_replies_ask_tick();
@@ -280,7 +280,7 @@ impl MailApp {
             }
             return false;
         };
-        let request = match mailcraft_engine::cmd::auto_replies::ews_request(&self.session, account, change.clone()) {
+        let request = match thoxmail_engine::cmd::auto_replies::ews_request(&self.session, account, change.clone()) {
             Ok(request) => request,
             Err(e) => {
                 log::warn!("automatic replies: {e}");
@@ -343,7 +343,7 @@ impl MailApp {
             AutoChange::Held => {}
             AutoChange::MustAsk => {
                 if self.dialog.is_some() || self.signing_in.is_some() || !self.ask_sync_again(account) {
-                    return Err(tl!("MailCraft needs your permission to change your automatic replies first: File › Info › Ask again.").to_string());
+                    return Err(tl!("ThoxMail needs your permission to change your automatic replies first: File › Info › Ask again.").to_string());
                 }
                 self.session.driver.auto_replies.hold(account, change);
             }
@@ -541,7 +541,7 @@ impl MailApp {
     }
 
     /// The automatic replies' part of File › Info's line about keeping in step with Outlook:
-    /// whether MailCraft may change them. `None` while nothing is known of it.
+    /// whether ThoxMail may change them. `None` while nothing is known of it.
     pub(crate) fn auto_replies_sync_part(&self, account: Id) -> Option<(String, bool, crate::server_sync::Perm)> {
         use crate::server_sync::Perm;
         if !self.auto_replies_hosted_for(account) {
@@ -552,12 +552,12 @@ impl MailApp {
         }
         let shown = |why: &str| kit::shown(why, crate::server_sync::REASON_SHOWN);
         Some(match self.session.driver.auto_replies.perm.get(&account)? {
-            Permission::Given => (tl!("Automatic replies: MailCraft may change them").to_string(), false, Perm::Fine),
+            Permission::Given => (tl!("Automatic replies: ThoxMail may change them").to_string(), false, Perm::Fine),
             Permission::Needed | Permission::Declined => {
                 (tl!("Automatic replies: changing them waits for your permission").to_string(), true, Perm::Waits)
             }
             Permission::Asking => (tl!("Automatic replies: asking for your permission to change them…").to_string(), false, Perm::Asking),
-            Permission::Denied => (tl!("Automatic replies: your organisation doesn't let MailCraft change them").to_string(), false, Perm::Waits),
+            Permission::Denied => (tl!("Automatic replies: your organisation doesn't let ThoxMail change them").to_string(), false, Perm::Waits),
             Permission::Refused(why) => {
                 (crate::i18n::fmt(tl!("Automatic replies: changing them not allowed ({why})"), &[("why", shown(why).as_str())]), true, Perm::Waits)
             }
@@ -596,7 +596,7 @@ impl MailApp {
         let shown = |why: &str| kit::shown(why, crate::server_sync::REASON_SHOWN);
         Some(match self.session.driver.auto_replies.trouble.get(&account) {
             Some(Trouble::SignInToRead) => {
-                (tl!("Automatic replies: MailCraft needs you to sign in again to read them").to_string(), Some(Again::SignIn))
+                (tl!("Automatic replies: ThoxMail needs you to sign in again to read them").to_string(), Some(Again::SignIn))
             }
             Some(Trouble::SignInOver(_)) => (tl!("Automatic replies: Microsoft no longer takes the sign-in").to_string(), Some(Again::SignIn)),
             Some(Trouble::Failed(why)) => {
@@ -607,7 +607,7 @@ impl MailApp {
                     (tl!("Automatic replies: changing them waits for your permission").to_string(), None)
                 }
                 Some(Permission::Asking) => (tl!("Automatic replies: asking for your permission to change them…").to_string(), None),
-                Some(Permission::Denied) => (tl!("Automatic replies: your organisation doesn't let MailCraft change them").to_string(), None),
+                Some(Permission::Denied) => (tl!("Automatic replies: your organisation doesn't let ThoxMail change them").to_string(), None),
                 Some(Permission::Refused(why)) => {
                     (crate::i18n::fmt(tl!("Automatic replies: changing them not allowed ({why})"), &[("why", shown(why).as_str())]), None)
                 }
@@ -622,7 +622,7 @@ impl MailApp {
                         None => tl!("Automatic replies: not read yet").to_string(),
                     };
                     if given.is_some() {
-                        (crate::i18n::fmt(tl!("{line} · MailCraft may change them"), &[("line", &line)]), None)
+                        (crate::i18n::fmt(tl!("{line} · ThoxMail may change them"), &[("line", &line)]), None)
                     } else {
                         (line, None)
                     }
@@ -661,7 +661,7 @@ impl MailApp {
 
 /// One line of what is known: off, on, or on between two times.
 fn summary(app: &MailApp, known: &Known) -> String {
-    let when = |at: mailcraft_time::Timestamp| {
+    let when = |at: thoxmail_time::Timestamp| {
         let wall = app.session.zone().wall(at);
         format!("{} {}", crate::dates::medium(wall.date), wall.time_short(app.session.prefs.twelve_hour))
     };
@@ -824,7 +824,7 @@ impl Draft {
             let (text, sign_in) = match trouble {
                 Trouble::SignInToRead => (
                     tl!(
-                        "MailCraft needs you to sign in again to read your automatic replies: Microsoft's page opens in your browser. Mail and your calendar work as they are meanwhile."
+                        "ThoxMail needs you to sign in again to read your automatic replies: Microsoft's page opens in your browser. Mail and your calendar work as they are meanwhile."
                     )
                     .to_string(),
                     true,
@@ -844,7 +844,7 @@ impl Draft {
                 }
             });
         } else if perm == Some(Permission::Denied) {
-            notice(ui, &t, tl!("Your organisation doesn't let MailCraft change your automatic replies. Ask your administrator."), |_| {});
+            notice(ui, &t, tl!("Your organisation doesn't let ThoxMail change your automatic replies. Ask your administrator."), |_| {});
         } else if let Some(Permission::Needed | Permission::Declined | Permission::Refused(_)) = &perm {
             let text = match &perm {
                 Some(Permission::Refused(why)) => crate::i18n::fmt(
@@ -969,7 +969,7 @@ impl Draft {
 }
 
 /// A date and a time of day as the dialog's fields show them.
-fn wall(app: &MailApp, zone: mailcraft_time::Zone, at: mailcraft_time::Timestamp) -> (String, String) {
+fn wall(app: &MailApp, zone: thoxmail_time::Zone, at: thoxmail_time::Timestamp) -> (String, String) {
     let wall = zone.wall(at);
     (wall.date.iso(), wall.time_short(app.session.prefs.twelve_hour))
 }

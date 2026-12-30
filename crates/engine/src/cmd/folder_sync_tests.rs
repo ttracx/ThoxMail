@@ -3,14 +3,14 @@
 //! Folders moved and deleted for good while the server refuses, answers late or lists them again
 //! (#3304, #3343, #3362), for the accounts whose folder changes go up: an Exchange server account,
 //! its online archive and a Microsoft account. Results are made by hand; every name and id is
-//! invented. (The tree itself: `mailcraft-model`'s `folder_tree_tests`. Against the stand-in:
-//! `apps/mailcraft/src/ews_up_flow.rs`.)
+//! invented. (The tree itself: `thoxmail-model`'s `folder_tree_tests`. Against the stand-in:
+//! `apps/thoxmail/src/ews_up_flow.rs`.)
 
-use mailcraft_model::sync::{
+use serde_json::{Value, json};
+use thoxmail_model::sync::{
     ArchiveSeen, ChangeOutcome, EwsFolderDeltas, EwsMailResult, FolderChange, FolderChangeDone, FolderListing, GraphFolder, GraphMailResult, Shown,
 };
-use mailcraft_model::{FolderKind, Id, Queued};
-use serde_json::{Value, json};
+use thoxmail_model::{FolderKind, Id, Queued};
 
 use super::ews_mail::{apply_ews_mail, ews_mail_request};
 use super::graph_mail::{apply_graph_mail, graph_mail_request};
@@ -471,11 +471,11 @@ fn a_folder_list_read_past_folders_it_couldnt_read_is_read_afresh_again_later() 
         desk.s.mailbox = serde_json::from_value(serde_json::to_value(&desk.s.mailbox).unwrap()).unwrap();
         take(&mut desk, EwsFolderDeltas::default());
         assert_eq!(from(&desk), "H2", "a list that goes on proves nothing, and puts nothing off");
-        desk.s.clock.now = Some(start + mailcraft_time::DAY);
+        desk.s.clock.now = Some(start + thoxmail_time::DAY);
         assert_eq!(from(&desk), "", "a day later");
         take(&mut desk, list(&["Hidden"]));
         assert!(desk.find("Hidden").is_some());
-        desk.s.clock.now = Some(start + 3 * mailcraft_time::DAY);
+        desk.s.clock.now = Some(start + 3 * thoxmail_time::DAY);
         assert_eq!(from(&desk), "H2", "read whole: done");
     }
 }

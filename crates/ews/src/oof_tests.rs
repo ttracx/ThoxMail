@@ -5,8 +5,8 @@
 
 use std::sync::atomic::AtomicBool;
 
-use mailcraft_model::auto_replies::{AutoReplies, AutoReplyStatus, ExternalAudience, ZonedTime};
 use proptest::prelude::*;
+use thoxmail_model::auto_replies::{AutoReplies, AutoReplyStatus, ExternalAudience, ZonedTime};
 
 use crate::soap::{MESSAGES, SOAP, TYPES};
 use crate::standin::{AUTHORIZATION, Hostile, StandIn, block_on};
@@ -68,7 +68,7 @@ fn clean(text: &str) -> String {
 }
 
 fn too_long() -> String {
-    "x".repeat(mailcraft_model::auto_replies::MAX_REPLY_HTML + 1)
+    "x".repeat(thoxmail_model::auto_replies::MAX_REPLY_HTML + 1)
 }
 
 #[test]
@@ -457,7 +457,7 @@ fn a_reply_too_long_for_the_server_is_refused_never_cut() {
     let read = OofSettings { internal: "<p>kept</p>".into(), ..OofSettings::default() };
     let long = AutoReplies { external_reply_message: Some(too_long()), ..Default::default() };
     assert_eq!(read.with_change(&long), Err(Error::TooLarge));
-    let fits = "x".repeat(mailcraft_model::auto_replies::MAX_REPLY_HTML);
+    let fits = "x".repeat(thoxmail_model::auto_replies::MAX_REPLY_HTML);
     let changed = read.with_change(&AutoReplies { internal_reply_message: Some(fits.clone()), ..Default::default() }).unwrap();
     assert_eq!(changed.internal, fits);
     // Nothing goes to the server: the run says the change was refused, and why.
@@ -471,7 +471,7 @@ fn a_reply_too_long_for_the_server_is_refused_never_cut() {
 #[test]
 fn a_plain_reply_too_long_to_show_whole_ends_between_characters_never_inside_one() {
     // A server's plain text grows when written as HTML: what is shown stops before what won't fit.
-    let max = mailcraft_model::auto_replies::MAX_REPLY_HTML;
+    let max = thoxmail_model::auto_replies::MAX_REPLY_HTML;
     for text in ["&".repeat(max / 4), "a\n".repeat(max / 3), "é&".repeat(max / 5)] {
         let read = OofSettings { internal: text, ..OofSettings::default() };
         let html = read.to_graph().internal_reply_message.unwrap();

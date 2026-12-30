@@ -3,7 +3,7 @@
 //! One card as a contacts server keeps it: a resource of an address book holds exactly one vCard
 //! (RFC 6352 §5.1).
 
-use mailcraft_model::Contact;
+use thoxmail_model::Contact;
 
 use crate::lines::{ContentLine, Lines};
 

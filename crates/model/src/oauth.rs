@@ -5,7 +5,7 @@
 //! ([`OAuthProvider::Custom`]), with what makes them usable.
 //!
 //! Nothing here goes anywhere: these are settings, checked as text. The host that holds the
-//! sockets uses them (`mailcraft-net`); the tokens and any client secret are never here.
+//! sockets uses them (`thoxmail-net`); the tokens and any client secret are never here.
 //!
 //! **Built in or the owner's.** Microsoft's and Google's addresses, scopes and mechanism are
 //! the program's own ([`OAuthProvider::defaults`]) and can't be changed on such an account: only
@@ -311,7 +311,7 @@ impl OAuth {
             return Ok(());
         }
         if client.is_empty() {
-            return invalid("enter the client id registered for MailCraft at your identity provider".into());
+            return invalid("enter the client id registered for ThoxMail at your identity provider".into());
         }
         for (what, value) in self.addresses() {
             if let Err(why) = endpoint(value) {
@@ -403,7 +403,7 @@ impl Company {
     /// The one that is known to sign people in at `address`; `None` too for what can't be read as
     /// an address, which [`OAuth::check`] refuses by itself.
     fn at(address: &str) -> Option<Company> {
-        let link = mailcraft_link::WebLink::parse(address.trim())?;
+        let link = thoxmail_link::WebLink::parse(address.trim())?;
         let host = link.host().trim_end_matches('.');
         let among = |domains: &[&str]| domains.iter().any(|domain| is_within(host, domain));
         if among(&MICROSOFT_SIGN_IN_DOMAINS) {
@@ -535,7 +535,7 @@ pub fn endpoint(text: &str) -> Result<(), String> {
     if text.chars().any(|c| c.is_whitespace() || c.is_control()) {
         return Err("can't have spaces in it".into());
     }
-    let Some(link) = mailcraft_link::WebLink::parse(text) else { return Err("isn't a web address".into()) };
+    let Some(link) = thoxmail_link::WebLink::parse(text) else { return Err("isn't a web address".into()) };
     if !link.is_https() && !is_loopback(link.host()) {
         return Err("must start with https://".into());
     }
@@ -550,7 +550,7 @@ pub fn endpoint(text: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Whether `host` (as [`mailcraft_link::WebLink::host`] writes it) is this computer.
+/// Whether `host` (as [`thoxmail_link::WebLink::host`] writes it) is this computer.
 pub fn is_loopback(host: &str) -> bool {
     matches!(host, "127.0.0.1" | "[::1]" | "localhost")
 }
@@ -571,7 +571,7 @@ pub(crate) fn provider_read<'de, D: serde::Deserializer<'de>>(deserializer: D) -
 }
 
 /// The kind an IMAP account that signs in with an own identity provider is written with, so that
-/// an earlier MailCraft, which can't read such a sign-in, keeps the account whole as one of a kind
+/// an earlier ThoxMail, which can't read such a sign-in, keeps the account whole as one of a kind
 /// it doesn't know ([`crate::AccountKind::Unknown`]) instead of failing to open the mailbox.
 pub(crate) const OWN_SIGN_IN_KIND: &str = "imapOwnSignIn";
 

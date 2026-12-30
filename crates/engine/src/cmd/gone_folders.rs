@@ -6,13 +6,13 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use mailcraft_model::sync::{RemoteFlags, same_category};
-use mailcraft_model::{Action, FlagStatus, Folder, FolderKind, Id, Importance, MailIdentity, Mailbox, Message, PREVIEW_CHARS, Pending};
+use thoxmail_model::sync::{RemoteFlags, same_category};
+use thoxmail_model::{Action, FlagStatus, Folder, FolderKind, Id, Importance, MailIdentity, Mailbox, Message, PREVIEW_CHARS, Pending};
 
 use super::account::{MAX_NUMBERED, numbered, waiting_messages};
 
 /// Complete listings in a row that must leave a folder out before it is taken for gone: one
-/// may be wrong once ([`mailcraft_model::Folder::unlisted_runs`]).
+/// may be wrong once ([`thoxmail_model::Folder::unlisted_runs`]).
 const GONE_AFTER: u8 = 2;
 
 /// Most names one line names; the rest are counted.
@@ -79,7 +79,7 @@ pub(super) fn due_to_settle(f: &Folder) -> bool {
 ///   it would file the server's new mail out of the account, or nowhere.
 ///
 /// Returns the lines that tell the owner, and whether anything changed.
-pub(super) fn settle(mb: &mut Mailbox, account: Id, lang: mailcraft_i18n::Lang) -> (Vec<String>, Option<HashMap<Id, Id>>) {
+pub(super) fn settle(mb: &mut Mailbox, account: Id, lang: thoxmail_i18n::Lang) -> (Vec<String>, Option<HashMap<Id, Id>>) {
     let gone: HashSet<Id> = mb.folders.iter().filter(|f| f.account == account && f.unlisted_runs >= GONE_AFTER).map(|f| f.id).collect();
     if gone.is_empty() {
         return (Vec::new(), None);
@@ -125,7 +125,7 @@ pub(super) fn settle(mb: &mut Mailbox, account: Id, lang: mailcraft_i18n::Lang) 
     // Deleted Items as it is): what is there is on its way out.
     let in_bin = |id: Id| {
         let mut at = Some(id);
-        for _ in 0..=mailcraft_model::MAX_FOLDER_DEPTH {
+        for _ in 0..=thoxmail_model::MAX_FOLDER_DEPTH {
             let Some((parent, kind)) = at.and_then(|id| up.get(&id)) else { return false };
             if matches!(kind, FolderKind::Deleted | FolderKind::Junk) {
                 return true;
@@ -140,14 +140,14 @@ pub(super) fn settle(mb: &mut Mailbox, account: Id, lang: mailcraft_i18n::Lang) 
         .queued
         .iter()
         .filter_map(|q| match q {
-            mailcraft_model::Queued::CopyMessage { account: a, copy, .. } if *a == account => Some(*copy),
+            thoxmail_model::Queued::CopyMessage { account: a, copy, .. } if *a == account => Some(*copy),
             _ => None,
         })
         .collect();
     // A message waiting to be placed on another server goes back to the folder it came from
     // when that server refuses it: that folder is still needed, empty or not.
     for q in &mb.queued {
-        if let mailcraft_model::Queued::PlaceMessage { from: Some(from), .. } = q
+        if let thoxmail_model::Queued::PlaceMessage { from: Some(from), .. } = q
             && gone.contains(from)
         {
             stuck.insert(*from);
@@ -253,7 +253,7 @@ pub(super) fn settle(mb: &mut Mailbox, account: Id, lang: mailcraft_i18n::Lang) 
         if !only_here.is_empty() {
             // Under `Kept from` it is one folder further down: one that would be too deep there
             // stays as it is, as does one with no name left.
-            if kept_depth.saturating_add(height) > mailcraft_model::MAX_FOLDER_DEPTH {
+            if kept_depth.saturating_add(height) > thoxmail_model::MAX_FOLDER_DEPTH {
                 continue;
             }
             let name = names.get(&top).copied().unwrap_or_default();
@@ -374,7 +374,7 @@ pub(super) fn settle(mb: &mut Mailbox, account: Id, lang: mailcraft_i18n::Lang) 
 }
 
 /// The lines that tell the owner what [`settle`] did.
-fn said(lang: mailcraft_i18n::Lang, removed: &[String], kept: &[String], kept_in: &str, off: &[String]) -> Vec<String> {
+fn said(lang: thoxmail_i18n::Lang, removed: &[String], kept: &[String], kept_in: &str, off: &[String]) -> Vec<String> {
     let named = |names: &[String]| {
         let mut shown: Vec<String> = names.iter().take(MAX_NAMED).map(|n| format!("\"{}\"", super::sync_progress::shown(n))).collect();
         if names.len() > MAX_NAMED {
@@ -391,7 +391,7 @@ fn said(lang: mailcraft_i18n::Lang, removed: &[String], kept: &[String], kept_in
             "{n} folder was removed because its mail server no longer has it: {names}",
             "{n} folders were removed because their mail server no longer has them: {names}",
         );
-        said.push(mailcraft_i18n::fmt(text, &[("n", &n.to_string()), ("names", &named(removed))]));
+        said.push(thoxmail_i18n::fmt(text, &[("n", &n.to_string()), ("names", &named(removed))]));
     }
     if !kept.is_empty() {
         let n = count(kept);
@@ -400,7 +400,7 @@ fn said(lang: mailcraft_i18n::Lang, removed: &[String], kept: &[String], kept_in
             "{n} folder is no longer on its mail server; it's kept on this computer in \"{kept}\", with the mail only this computer has: {names}",
             "{n} folders are no longer on their mail server; they're kept on this computer in \"{kept}\", with the mail only this computer has: {names}",
         );
-        said.push(mailcraft_i18n::fmt(text, &[("n", &n.to_string()), ("kept", &super::sync_progress::shown(kept_in)), ("names", &named(kept))]));
+        said.push(thoxmail_i18n::fmt(text, &[("n", &n.to_string()), ("kept", &super::sync_progress::shown(kept_in)), ("names", &named(kept))]));
     }
     if !off.is_empty() {
         let n = count(off);
@@ -409,7 +409,7 @@ fn said(lang: mailcraft_i18n::Lang, removed: &[String], kept: &[String], kept_in
             "{n} rule was turned off because the folder it files into is no longer on the mail server: {names}",
             "{n} rules were turned off because the folders they file into are no longer on the mail server: {names}",
         );
-        said.push(mailcraft_i18n::fmt(text, &[("n", &n.to_string()), ("names", &named(off))]));
+        said.push(thoxmail_i18n::fmt(text, &[("n", &n.to_string()), ("names", &named(off))]));
     }
     said
 }
@@ -443,7 +443,7 @@ fn same_mail(m: &Message, c: &Message) -> bool {
 #[derive(Clone, Copy)]
 pub(super) enum Part<'a> {
     Here(&'a [u8]),
-    Kept(mailcraft_model::ContentRef),
+    Kept(thoxmail_model::ContentRef),
 }
 
 impl Part<'_> {
@@ -478,7 +478,7 @@ fn content(m: &Message) -> Option<Vec<Part<'_>>> {
     if kept.is_some_and(|k| k.failed) {
         return None;
     }
-    fn part(bytes: &[u8], kept: Option<mailcraft_model::ContentRef>) -> Part<'_> {
+    fn part(bytes: &[u8], kept: Option<thoxmail_model::ContentRef>) -> Part<'_> {
         match kept {
             Some(k) if bytes.is_empty() => Part::Kept(k),
             _ => Part::Here(bytes),
@@ -502,7 +502,7 @@ fn content(m: &Message) -> Option<Vec<Part<'_>>> {
 #[derive(Clone, Debug, PartialEq)]
 struct Local {
     categories: Vec<String>,
-    follow_up: Option<mailcraft_model::FollowUp>,
+    follow_up: Option<thoxmail_model::FollowUp>,
     flag: FlagStatus,
     flag_due: Option<i64>,
     importance: Importance,

@@ -8,7 +8,7 @@ use super::*;
 
 /// A lock file of this test's own, so that a real run of the tests on this machine is not waited on.
 fn lock_named(name: &str) -> PathBuf {
-    std::env::temp_dir().join(format!("mailcraft-xtask-alone-{}-{name}.lock", std::process::id()))
+    std::env::temp_dir().join(format!("thoxmail-xtask-alone-{}-{name}.lock", std::process::id()))
 }
 
 /// Waits for the lock at `path` on another thread: what it says it waits for, then when it has it.

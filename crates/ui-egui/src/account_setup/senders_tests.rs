@@ -3,8 +3,8 @@
 //! Account Settings › sender addresses (#797), aliases and send-as addresses (#1313): edited for
 //! an IMAP account, saved through `account.setSenderAddresses`, and an address that isn't one
 //! keeps the page open; shown read only for a JMAP account, whose list is its server's (#2377).
-use mailcraft_engine::Session;
-use mailcraft_model::SenderKind;
+use thoxmail_engine::Session;
+use thoxmail_model::SenderKind;
 
 use super::senders::Row;
 use super::*;
@@ -15,7 +15,7 @@ const NOW: i64 = 1_791_993_600;
 
 /// A window with an IMAP account and a Microsoft account; their ids.
 fn app() -> (MailApp, Id, Id) {
-    let mut a = MailApp::new(Session::at(mailcraft_model::Mailbox::default(), NOW, 0), Services::default());
+    let mut a = MailApp::new(Session::at(thoxmail_model::Mailbox::default(), NOW, 0), Services::default());
     a.autosave = false;
     a.session.driver.set_auto_sync(false);
     let add = |a: &mut MailApp, params: Value| a.session.run("account.add", &params).unwrap()["id"].as_u64().unwrap();
@@ -113,7 +113,7 @@ fn a_jmap_accounts_addresses_are_the_servers_and_shown_only() {
         .unwrap()["id"]
         .as_u64()
         .unwrap();
-    let listed = vec![mailcraft_model::SenderAddress { email: "info@jmap.example".into(), display_name: "Info".into(), ..Default::default() }];
+    let listed = vec![thoxmail_model::SenderAddress { email: "info@jmap.example".into(), display_name: "Info".into(), ..Default::default() }];
     assert!(a.session.mailbox.account_mut(jmap).unwrap().take_server_senders(&listed));
     let mut w = AccountSetup::open(&a, &json!({"id": jmap})).unwrap();
     let senders = w.senders.as_mut().expect("shown for a JMAP account");

@@ -11,8 +11,8 @@ on:
     paths:
       - 'packaging/windows/**'
       - 'packaging/ci/planted-dll.ps1'
-      - 'apps/mailcraft/build.rs'
-      - 'apps/mailcraft-cli/build.rs'
+      - 'apps/thoxmail/build.rs'
+      - 'apps/thoxmail-cli/build.rs'
       - '.github/workflows/windows-hardening.yml'
   workflow_dispatch:
 
@@ -54,7 +54,7 @@ jobs:
           gh release download --repo $env:GITHUB_REPOSITORY --pattern '*-windows-${{ matrix.arch }}-portable.zip' --dir $released
           if ($LASTEXITCODE) { throw 'the last release could not be downloaded' }
           Expand-Archive "$released/*.zip" "$released/files"
-          $program = Get-ChildItem "$released/files" -Recurse -Filter mailcraft.exe | Select-Object -First 1
+          $program = Get-ChildItem "$released/files" -Recurse -Filter thoxmail.exe | Select-Object -First 1
           ./packaging/ci/planted-dll.ps1 -Bin target/${{ matrix.target }}/release -Released $program.DirectoryName
       - name: Control Flow Guard and the import flag
         if: always()
@@ -62,7 +62,7 @@ jobs:
         run: |
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
           $dumpbin = Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe" | Select-Object -Last 1
-          foreach ($p in 'mailcraft.exe', 'mailcraft-cli.exe') {
+          foreach ($p in 'thoxmail.exe', 'thoxmail-cli.exe') {
             $out = & $dumpbin.FullName /headers /loadconfig "target/${{ matrix.target }}/release/$p" | Out-String
             if ($out -notmatch 'Control Flow Guard') { throw "${p}: no Control Flow Guard" }
             if ($out -notmatch '(?m)^\s+0*800 Dependent Load Flag') { throw "${p}: imports aren't limited to System32" }

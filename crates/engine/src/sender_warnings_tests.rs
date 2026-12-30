@@ -5,9 +5,9 @@
 //!
 //! The people, hosts and addresses are invented.
 
-use mailcraft_model::sync::{FolderDelta, SyncResult};
-use mailcraft_model::{Address, Body, FolderKind, Id, Message};
 use serde_json::{Value, json};
+use thoxmail_model::sync::{FolderDelta, SyncResult};
+use thoxmail_model::{Address, Body, FolderKind, Id, Message};
 
 use crate::Session;
 
@@ -83,7 +83,7 @@ fn a_lifted_authentication_result_updates_the_sender_warning() {
     let id = id_of(&s, "Invoice");
     let m = s.mailbox.message_mut(id).unwrap();
     m.read = true;
-    m.header_block = mailcraft_model::HeaderBlock::of(&[mailcraft_model::HeaderLine {
+    m.header_block = thoxmail_model::HeaderBlock::of(&[thoxmail_model::HeaderLine {
         at: 0,
         name: "Authentication-Results".into(),
         value: "mx.lumen.example; dmarc=fail header.from=harborworks.example".into(),
@@ -210,7 +210,7 @@ fn the_knowledge_follows_another_mailbox() {
     let (mut s, _) = imap(vec![]);
     s.run("people.new", &json!({"displayName": "Lin Zhao", "email": "lin.zhao@harborworks.example"})).unwrap();
     assert!(s.knows("lin.zhao@harborworks.example"));
-    s.replace_mailbox(mailcraft_model::Mailbox::with_local_account("", ""), None);
+    s.replace_mailbox(thoxmail_model::Mailbox::with_local_account("", ""), None);
     assert!(!s.knows("lin.zhao@harborworks.example"));
 }
 
@@ -232,7 +232,7 @@ fn hostile_messages_never_panic_mail_get() {
 fn banner_dismissed(s: &mut Session, subject: &str) -> bool {
     let m = s.mailbox.messages.get(&id_of(s, subject)).unwrap().clone();
     let warnings = s.sender_warnings(&m, true);
-    mailcraft_model::sender_warnings::dismissed(&warnings, &m.warnings_dismissed)
+    thoxmail_model::sender_warnings::dismissed(&warnings, &m.warnings_dismissed)
 }
 
 #[test]
@@ -372,7 +372,7 @@ fn a_message_with_more_looks_than_are_checked_says_so() {
     assert!(found.contains(&"linksUnchecked".to_string()), "{found:?}");
 }
 
-/// R7, link warnings: a verdict the sender wrote, or one MailCraft left behind, takes no warning
+/// R7, link warnings: a verdict the sender wrote, or one ThoxMail left behind, takes no warning
 /// away from a link (they are judged by the link alone).
 #[test]
 fn a_forged_verdict_takes_no_link_warning_away() {

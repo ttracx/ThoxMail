@@ -34,8 +34,8 @@ use std::sync::Arc;
 use egui::text::{CCursor, CCursorRange, CharIndex};
 use egui::text_selection::LabelSelectionState;
 use egui::{Color32, Galley, PointerButton, Pos2, Rect, Response, Sense, Ui, Vec2, vec2};
-use mailcraft_model::{Id, Message};
 use serde_json::{Value, json};
+use thoxmail_model::{Id, Message};
 
 use super::Place;
 use super::layout::{ItemKind, Laid};
@@ -743,7 +743,7 @@ impl PlaceState {
     /// The picture as Save Picture As and Open take it. (A drawing is shown, but is not one of the
     /// kinds they write: none for it, #565.)
     pub(super) fn pick(&self, picture: &super::layout::PictureItem) -> Option<Pick> {
-        (!mailcraft_html::looks_like_svg(&picture.data)).then(|| Pick::new(self.message, picture))
+        (!thoxmail_html::looks_like_svg(&picture.data)).then(|| Pick::new(self.message, picture))
     }
 
     pub(super) fn can_open_with(&self) -> bool {
@@ -1022,16 +1022,16 @@ impl Pick {
     /// opened is never in the stored message (no command reads what a message opened to, #30),
     /// whether or not the opened view is still kept when Save is chosen; and a part of the stored
     /// one with the same address lies outside what was encrypted, not the picture shown (#2423).
-    pub(super) fn params(&self, session: &mailcraft_engine::Session) -> Value {
+    pub(super) fn params(&self, session: &thoxmail_engine::Session) -> Value {
         let stored = |src: &str| {
             session
                 .mailbox
                 .message(self.message)
-                .is_some_and(|m| !session.stored_encrypted(m) && mailcraft_model::shown::part_for(&m.attachments, src).is_some())
+                .is_some_and(|m| !session.stored_encrypted(m) && thoxmail_model::shown::part_for(&m.attachments, src).is_some())
         };
         match &self.cid {
             Some(src) if stored(src) => json!({"id": self.message, "src": &**src}),
-            _ => json!({"data": mailcraft_engine::cmd::base64_encode(&self.data)}),
+            _ => json!({"data": thoxmail_engine::cmd::base64_encode(&self.data)}),
         }
     }
 
@@ -1040,7 +1040,7 @@ impl Pick {
     /// about first (`attachment_open::picture_question`): the message it is shown in, also when
     /// its bytes are given; and for the original quoted below a message being written, that it is
     /// that quote's, which keeps whether its original was Encrypted even once that is deleted.
-    pub(super) fn open_params(&self, session: &mailcraft_engine::Session, place: Place, with: bool) -> Value {
+    pub(super) fn open_params(&self, session: &thoxmail_engine::Session, place: Place, with: bool) -> Value {
         let mut params = self.params(session);
         if let Some(map) = params.as_object_mut() {
             map.insert("with".into(), json!(with));
@@ -1531,7 +1531,7 @@ fn select_all(app: &mut MailApp, p: &Value) -> Result<Value, String> {
 /// Copy a link's address: the one a message's link really leads to.
 fn copy_link(app: &mut MailApp, p: &Value) -> Result<Value, String> {
     let url = p.get("url").and_then(Value::as_str).ok_or_else(|| "missing `url`".to_string())?.trim();
-    if url.len() > MAX_LINK || !mailcraft_html::is_safe_url(url) || mailcraft_html::is_embedded(url) {
+    if url.len() > MAX_LINK || !thoxmail_html::is_safe_url(url) || thoxmail_html::is_embedded(url) {
         return Err(tl!("That is not a link's address").to_string());
     }
     let ctx = app.ctx.clone().ok_or_else(|| tl!("No message is being read there").to_string())?;

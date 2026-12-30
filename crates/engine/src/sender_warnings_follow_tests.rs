@@ -7,8 +7,8 @@
 
 use proptest::prelude::*;
 
-use mailcraft_model::messages::CHUNK;
-use mailcraft_model::{Address, Mailbox, Message};
+use thoxmail_model::messages::CHUNK;
+use thoxmail_model::{Address, Mailbox, Message};
 
 use super::*;
 

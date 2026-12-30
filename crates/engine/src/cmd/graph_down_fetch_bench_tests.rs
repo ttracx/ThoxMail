@@ -5,7 +5,7 @@
 //! headers only. Ignored by `cargo test`; run it with
 //!
 //! ```text
-//! cargo test --release -p mailcraft-engine fetch_bench -- --ignored --nocapture
+//! cargo test --release -p thoxmail-engine fetch_bench -- --ignored --nocapture
 //! ```
 //!
 //! Measured on 2026-12-18 (32 threads, release build), `main` (79ab6d2) before and after the tests
@@ -26,8 +26,8 @@
 use std::collections::HashSet;
 use std::time::Instant;
 
-use mailcraft_model::sync::ServerMessage;
-use mailcraft_model::{AccountKind, Folder, FolderKind, KeepOffline, Mailbox, Message, ServerFolder};
+use thoxmail_model::sync::ServerMessage;
+use thoxmail_model::{AccountKind, Folder, FolderKind, KeepOffline, Mailbox, Message, ServerFolder};
 
 use super::*;
 
@@ -82,7 +82,7 @@ fn median_ms(mut f: impl FnMut()) -> f64 {
 #[test]
 #[ignore]
 fn fetch_bench() {
-    let n: usize = std::env::var("MAILCRAFT_FETCH_BENCH_MESSAGES").ok().and_then(|v| v.parse().ok()).unwrap_or(212_000);
+    let n: usize = std::env::var("THOXMAIL_FETCH_BENCH_MESSAGES").ok().and_then(|v| v.parse().ok()).unwrap_or(212_000);
     for (label, fetched_every, keep) in [
         ("headers only, keep all", 1_000_000, KeepOffline::All),
         ("one in ten whole, keep all", 10, KeepOffline::All),

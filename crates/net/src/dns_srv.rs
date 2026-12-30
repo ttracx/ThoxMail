@@ -19,8 +19,8 @@
 //! capped by the HTTP layer, the records looked at and the hosts handed back are capped, and a
 //! target that isn't a plain host name is passed over.
 
-use mailcraft_proto::ProtoError;
 use serde_json::Value;
+use thoxmail_proto::ProtoError;
 
 use crate::NetError;
 use crate::dns::{LOOKUP_TIMEOUT, MAX_RECORDS, MAX_RESOLVERS, NO_ERROR, NO_SUCH_DOMAIN, RESOLVERS, domain_name};

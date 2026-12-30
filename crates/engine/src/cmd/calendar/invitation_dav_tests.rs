@@ -4,8 +4,8 @@
 //! mail as before it had one, the meeting shown from there left as the server has it, and the one
 //! answered here left as it is, whatever the server brings.
 
-use mailcraft_model::{Event, Id, OAuth, OAuthProvider};
 use serde_json::{Value, json};
+use thoxmail_model::{Event, Id, OAuth, OAuthProvider};
 
 use super::tests::{clock, mail, now, outbox, run, serve, theirs};
 use crate::Session;
@@ -121,7 +121,7 @@ fn a_meeting_answered_here_stays_whatever_the_calendar_server_brings() {
     assert_eq!(both(&s, "uid-weekly").0, own);
     // Nor when the account is a JMAP one, whose own calendars do take the place of what was
     // answered before they showed it.
-    s.mailbox.account_mut(account).unwrap().kind = mailcraft_model::AccountKind::Jmap;
+    s.mailbox.account_mut(account).unwrap().kind = thoxmail_model::AccountKind::Jmap;
     assert_eq!(super::merge_answered_copies(&mut s, account), 0);
     assert_eq!(both(&s, "uid-weekly").0, own);
 }
@@ -143,7 +143,7 @@ fn a_later_mail_changes_the_meeting_here_and_never_the_calendar_servers() {
     assert_eq!((said["event"].as_u64(), said["blocked"].clone(), &said["conflicts"]), (Some(own.id), Value::Null, &json!([])), "{said}");
     run(&mut s, "calendar.respond", json!({"message": request, "response": "tentative", "send": true}));
     let (now, theirs) = both(&s, "uid-twice");
-    assert_eq!((now.id, now.show_as, &theirs), (own.id, mailcraft_model::ShowAs::Tentative, &servers));
+    assert_eq!((now.id, now.show_as, &theirs), (own.id, thoxmail_model::ShowAs::Tentative, &servers));
     // Moved by its organizer.
     let update = mail(&mut s, account, "REQUEST", "uid-twice", "SEQUENCE:1\r\nDTSTART:20261016T100000Z\r\nDTEND:20261016T110000Z\r\n");
     run(&mut s, "calendar.respond", json!({"message": update, "response": "accept", "send": true}));
@@ -254,7 +254,7 @@ fn an_accepted_meeting_the_calendar_server_has_otherwise_is_here_as_the_mail_has
         assert_eq!(theirs, before, "{which}");
         let [own] = own.as_slice() else { panic!("{which}: {own:?}") };
         assert_eq!(answered["event"].as_u64(), Some(own.id), "{which}");
-        let iso = |at: mailcraft_time::DateTime| if own.all_day { at.date.iso() } else { at.iso() };
+        let iso = |at: thoxmail_time::DateTime| if own.all_day { at.date.iso() } else { at.iso() };
         assert_eq!(Some(iso(own.start).as_str()), said["start"].as_str(), "{which}");
         // Then it is this one that the mail is about.
         assert_eq!(run(&mut s, "calendar.invitation", json!({"message": update}))["event"].as_u64(), Some(own.id), "{which}");
@@ -297,7 +297,7 @@ fn an_occurrence_moved_within_the_hour_that_comes_twice_is_another_time() {
     let on = |hour: &str| format!("RECURRENCE-ID:20261025T003000Z\r\nDTSTART:20261025T{hour}3000Z\r\nDTEND:20261025T{hour}5000Z\r\n");
     for (mails, here) in [(on("00"), false), (on("01"), true)] {
         let (mut s, account) = with_dav();
-        (s.clock.offset, s.clock.zone) = (None, mailcraft_time::Zone::named("Europe/London"));
+        (s.clock.offset, s.clock.zone) = (None, thoxmail_time::Zone::named("Europe/London"));
         s.settle_zone();
         brings(&mut s, account, &[("a.ics", "uid-night", first)]);
         let before = copies(&s, "uid-night");
@@ -330,8 +330,8 @@ fn an_occurrence_named_by_another_zones_clock_is_the_one_at_that_instant() {
 #[test]
 fn an_accepted_whole_day_stands_in_for_the_day_the_mail_names() {
     for named in [";VALUE=DATE:20261021", ":20261021T000000", ":20261021T000000Z", ";TZID=Europe/Berlin:20261021T000000"] {
-        let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), now(), 0);
-        (s.clock.offset, s.clock.zone) = (None, mailcraft_time::Zone::named("America/New_York"));
+        let mut s = Session::at(thoxmail_model::Mailbox::with_local_account("", ""), now(), 0);
+        (s.clock.offset, s.clock.zone) = (None, thoxmail_time::Zone::named("America/New_York"));
         s.settle_zone();
         let incoming = json!({"host": "imap.example.org"});
         let account = run(&mut s, "account.add", json!({"email": "ada@example.org", "name": "Ada", "incoming": incoming}))["id"].as_u64().unwrap();
@@ -366,7 +366,7 @@ fn a_meeting_two_calendars_have_is_the_one_the_mail_says() {
         let first = copies(&s, "uid-two").remove(0);
         let calendar = s.mailbox.calendar(first.calendar).unwrap().clone();
         let other = s.mailbox.alloc_id();
-        s.mailbox.calendars.push(mailcraft_model::Calendar { id: other, ..calendar });
+        s.mailbox.calendars.push(thoxmail_model::Calendar { id: other, ..calendar });
         let mut second = Event { id: 0, calendar: other, ..first.clone() };
         second.origin.id.push('2');
         // (The stale one starts earlier, so it is looked at first.)
@@ -405,17 +405,17 @@ fn only_an_occurrence_of_the_meeting_is_left_out_of_its_clashes() {
 #[test]
 fn an_occurrence_a_jmap_calendar_shows_comes_before_a_calendar_servers_series() {
     let (mut s, account) = with_dav();
-    let server = mailcraft_model::JmapServer { session: "https://jmap.example/.well-known/jmap".into(), bearer: true };
+    let server = thoxmail_model::JmapServer { session: "https://jmap.example/.well-known/jmap".into(), bearer: true };
     let a = s.mailbox.account_mut(account).unwrap();
-    (a.kind, a.jmap) = (mailcraft_model::AccountKind::Jmap, Some(server));
-    let work = mailcraft_model::remote::RemoteCalendar {
+    (a.kind, a.jmap) = (thoxmail_model::AccountKind::Jmap, Some(server));
+    let work = thoxmail_model::remote::RemoteCalendar {
         id: "K1".into(),
         name: "Work".into(),
-        rights: mailcraft_model::Rights::Read,
+        rights: thoxmail_model::Rights::Read,
         main: true,
         ..Default::default()
     };
-    let list = mailcraft_model::remote::CalendarsDownload {
+    let list = thoxmail_model::remote::CalendarsDownload {
         account,
         email: "ada@example.org".into(),
         complete: true,

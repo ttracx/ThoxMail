@@ -5,10 +5,10 @@
 use std::sync::{Arc, Mutex, mpsc};
 
 use egui_kittest::Harness;
-use mailcraft_engine::Session;
-use mailcraft_model::sync::{FolderDelta, SyncRequest, SyncResult, SyncStage, SyncStep};
-use mailcraft_model::{Address, FolderKind, Message};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::sync::{FolderDelta, SyncRequest, SyncResult, SyncStage, SyncStep};
+use thoxmail_model::{Address, FolderKind, Message};
 
 use super::*;
 use crate::Services;
@@ -24,7 +24,7 @@ type Pipe = Arc<Mutex<Option<mpsc::Sender<SyncResult>>>>;
 fn app() -> (MailApp, Vec<Id>, Pipe) {
     // (Not the sample: its reminders would come up over the window.)
     let mut a =
-        MailApp::new(Session::at(mailcraft_model::Mailbox::with_local_account("Noor Haddad", "noor@example.org"), NOW, 0), Services::default());
+        MailApp::new(Session::at(thoxmail_model::Mailbox::with_local_account("Noor Haddad", "noor@example.org"), NOW, 0), Services::default());
     a.autosave = false;
     a.session.driver.set_auto_sync(false);
     let pipe: Pipe = Default::default();
@@ -535,7 +535,7 @@ fn the_skip_button_is_on_waiting_rows() {
 /// the next row starts below them, not over them.
 #[test]
 fn a_waiting_rows_lines_are_not_covered_by_the_next_row() {
-    use mailcraft_model::sync::{SyncPhase, Timings};
+    use thoxmail_model::sync::{SyncPhase, Timings};
     let (mut a, ids, _) = app();
     a.execute("ui.sync", json!({})).unwrap();
     let mut timings = Timings::default();
@@ -557,8 +557,8 @@ fn a_waiting_rows_lines_are_not_covered_by_the_next_row() {
 /// them, and the next run, the owner's or one by itself, has them go on.
 #[test]
 fn full_messages_pause_with_stop_and_go_on_with_the_next_run() {
-    use mailcraft_engine::cmd::graph_mail;
-    use mailcraft_model::sync::{GraphFetchResult, GraphFetched, ServerMessage, Tokens};
+    use thoxmail_engine::cmd::graph_mail;
+    use thoxmail_model::sync::{GraphFetchResult, GraphFetched, ServerMessage, Tokens};
 
     use crate::graph_fetch::GraphFetchJob;
 
@@ -579,10 +579,7 @@ fn full_messages_pause_with_stop_and_go_on_with_the_next_run() {
         };
         a.session.mailbox.add_message(m).unwrap();
     }
-    a.seed_graph_token(
-        ms,
-        Tokens { access: "stand-in".into(), refresh: "r".into(), expires_at: mailcraft_time::now() + 3_600, ..Default::default() },
-    );
+    a.seed_graph_token(ms, Tokens { access: "stand-in".into(), refresh: "r".into(), expires_at: thoxmail_time::now() + 3_600, ..Default::default() });
     let jobs: Arc<Mutex<Vec<(GraphFetchJob, mpsc::Sender<GraphFetchResult>)>>> = Default::default();
     let asked = jobs.clone();
     a.services.graph_fetch = Some(Box::new(move |job: GraphFetchJob| {
@@ -676,7 +673,7 @@ fn a_span_of_time_is_short() {
 /// one names only the phases that are through.
 #[test]
 fn a_row_says_how_long_it_took_and_each_phase() {
-    use mailcraft_model::sync::{SyncPhase, Timings};
+    use thoxmail_model::sync::{SyncPhase, Timings};
     let mut timings = Timings::default();
     timings.add(SyncPhase::Sending, 400, 2);
     timings.add(SyncPhase::Folders, 1_200, 4);
@@ -701,7 +698,7 @@ fn a_row_says_how_long_it_took_and_each_phase() {
 /// for each account, with no address or name in it.
 #[test]
 fn copy_diagnostics_has_each_accounts_timings_and_no_addresses() {
-    use mailcraft_model::sync::{SyncPhase, Timings};
+    use thoxmail_model::sync::{SyncPhase, Timings};
     let (mut a, ids, _) = app();
     assert!(a.execute("ui.copyDiagnostics", json!({})).unwrap()["text"].as_str().unwrap().contains("- none yet"));
     let mut timings = Timings::default();
@@ -722,7 +719,7 @@ fn copy_diagnostics_has_each_accounts_timings_and_no_addresses() {
 /// What a row says, whatever the numbers.
 #[test]
 fn a_row_says_where_it_is_in_one_line() {
-    use mailcraft_model::sync::SyncPhase;
+    use thoxmail_model::sync::SyncPhase;
     let row = |run: AccountRun, problems: usize| Row {
         account: 1,
         name: "A".into(),

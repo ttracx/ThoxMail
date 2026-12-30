@@ -3,7 +3,7 @@
 //! The folder pane: what it lists, its counts and its chevrons.
 
 use egui_kittest::kittest::Queryable;
-use mailcraft_engine::Session;
+use thoxmail_engine::Session;
 
 use super::*;
 use crate::Services;
@@ -25,10 +25,10 @@ fn folders_are_named_in_the_interface_language_by_their_kind() {
     assert_eq!(named_by(&folder("Sent Items", FolderKind::Sent, "")), Some(Named::Kind(FolderKind::Sent)));
     assert_eq!(named_by(&folder("Old mail", FolderKind::Archive, "")), None);
     assert_eq!(named_by(&folder("Sent Mail", FolderKind::Sent, "[Gmail]/Sent Mail")), Some(Named::Kind(FolderKind::Sent)));
-    assert_eq!(named_by(&folder(mailcraft_model::IMPORTED, FolderKind::Custom, "")), Some(Named::Imported));
+    assert_eq!(named_by(&folder(thoxmail_model::IMPORTED, FolderKind::Custom, "")), Some(Named::Imported));
     assert_eq!(named_by(&folder("Imported", FolderKind::Custom, "Imported")), None);
     assert_eq!(named_by(&folder("Projects", FolderKind::Custom, "")), None);
-    assert_eq!(mailcraft_model::IMPORTED, "Imported", "the text `folder_name` translates");
+    assert_eq!(thoxmail_model::IMPORTED, "Imported", "the text `folder_name` translates");
     // (The tests' window is in English: every folder by its own name.)
     assert_eq!(folder_name(&folder("Sent Mail", FolderKind::Sent, "[Gmail]/Sent Mail")), "Sent Mail");
     // A tangled tree still ends.
@@ -104,7 +104,7 @@ fn folders_are_listed_leading_four_then_by_name() {
     assert_eq!(listed(&[inbox]).iter().filter(|(_, depth, _)| *depth > 0).count(), 0);
 
     // Another account's folders are its own, in the same order.
-    let other = mb.add_account(mailcraft_model::Account { name: "studio".into(), ..Default::default() });
+    let other = mb.add_account(thoxmail_model::Account { name: "studio".into(), ..Default::default() });
     mb.add_folder(other, None, "aardvark").unwrap();
     assert_eq!(names(&ordered(&mb, other, None)).iter().take(5).collect::<Vec<_>>(), ["Inbox", "Drafts", "Sent Items", "Deleted Items", "aardvark"]);
     assert_eq!(ordered(&mb, account, None).len(), 13);
@@ -155,7 +155,7 @@ fn counts_are_unread_or_a_total_in_brackets() {
     assert_eq!(Count::of(FolderKind::Deleted, 5, 5), Count::Nothing);
 
     // The counts behind them, against the mailbox's own counting.
-    let mut s = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let mut s = Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0);
     let counts = s.folder_counts();
     let mb = &s.mailbox;
     assert!(mb.folders.iter().any(|f| mb.unread_count(f.id) > 0));
@@ -202,7 +202,7 @@ fn painted_texts(app: &mut MailApp) -> Vec<String> {
 /// alone and goes when its mail is read.
 #[test]
 fn junk_emails_total_is_drawn_in_brackets_and_stays_after_mark_all_as_read() {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     let mb = &app.session.mailbox;
     let account = mb.accounts.first().unwrap().id;
@@ -229,7 +229,7 @@ fn junk_emails_total_is_drawn_in_brackets_and_stays_after_mark_all_as_read() {
 }
 
 pub(crate) fn window() -> egui_kittest::Harness<'static, MailApp> {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     let mut harness =
         egui_kittest::Harness::builder().with_accessibility_check(false).allow_missing_glyphs().with_size(egui::vec2(1280.0, 800.0)).build_ui_state(
@@ -261,11 +261,11 @@ fn click(harness: &mut egui_kittest::Harness<'static, MailApp>, pos: Pos2) {
 /// mailbox; under each account's own heading they stay plain Inbox.
 #[test]
 fn two_accounts_inboxes_among_the_favorites_are_told_apart() {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     let mb = &mut app.session.mailbox;
     let first = mb.inbox().unwrap();
-    let work = mb.add_account(mailcraft_model::Account { name: "Work".into(), email: "me@work.example".into(), ..Default::default() });
+    let work = mb.add_account(thoxmail_model::Account { name: "Work".into(), email: "me@work.example".into(), ..Default::default() });
     let second = mb.folder_of_kind(work, FolderKind::Inbox).unwrap();
     for id in [first, second] {
         app.execute("folder.favorite", serde_json::json!({"id": id, "value": true})).unwrap();
@@ -712,8 +712,8 @@ fn an_accounts_menu_moves_it_up_and_down() {
 /// read out with its unread count, the arrow keys go from one to the next, and Enter shows it.
 #[test]
 fn gmail_categories_are_reached_and_chosen_with_the_keyboard() {
-    use mailcraft_model::sync::{FolderDelta, SyncResult};
-    use mailcraft_model::{GmailCategory, Message};
+    use thoxmail_model::sync::{FolderDelta, SyncResult};
+    use thoxmail_model::{GmailCategory, Message};
     let mut harness = window();
     let app = harness.state_mut();
     let servers = serde_json::json!({"email": "ada@mail.example", "incoming": {"host": "imap.gmail.com"}, "outgoing": {"host": "smtp.gmail.com"}});
@@ -735,7 +735,7 @@ fn gmail_categories_are_reached_and_chosen_with_the_keyboard() {
     harness.key_press(egui::Key::Enter);
     harness.run_steps(3);
     assert_eq!(harness.state().session.view.gmail, Some((inbox, GmailCategory::Promotions)));
-    assert_eq!(mailcraft_engine::gmail::in_view(&harness.state().session), Some(GmailCategory::Promotions));
+    assert_eq!(thoxmail_engine::gmail::in_view(&harness.state().session), Some(GmailCategory::Promotions));
 }
 
 /// #1514: a folder let go over the upper half of a row beside it goes before that row, over the
@@ -804,7 +804,7 @@ fn a_folder_is_dragged_and_moved_with_its_menu() {
     assert!(harness.query_by_label("Move Up").is_none());
 }
 
-/// #1514: the Favorites kept in MailCraft move with their menu too.
+/// #1514: the Favorites kept in ThoxMail move with their menu too.
 #[test]
 fn a_favorite_is_moved_with_its_menu() {
     let mut harness = window();
@@ -817,7 +817,7 @@ fn a_favorite_is_moved_with_its_menu() {
         harness.state_mut().execute("ui.toggleFolder", serde_json::json!({"id": id})).unwrap();
     }
     harness.run_steps(3);
-    let own = |h: &egui_kittest::Harness<'static, MailApp>| mailcraft_engine::cmd::folder::own_favorites(&h.state().session);
+    let own = |h: &egui_kittest::Harness<'static, MailApp>| thoxmail_engine::cmd::folder::own_favorites(&h.state().session);
     let last_two = |v: Vec<Id>| v.into_iter().rev().take(2).collect::<Vec<_>>();
     assert_eq!(last_two(own(&harness)), [beta, alpha]);
     let at = harness.state().hit.rect("folder", beta).unwrap().center();
@@ -832,7 +832,7 @@ fn a_favorite_is_moved_with_its_menu() {
 /// a screen reader hears it with the name.
 #[test]
 fn a_folded_account_shows_its_unread_mail() {
-    use mailcraft_model::Message;
+    use thoxmail_model::Message;
     let mut harness = window();
     let app = harness.state_mut();
     let work = app.execute("account.add", serde_json::json!({"email": "me@work.example"})).unwrap()["id"].as_u64().unwrap();
@@ -879,7 +879,7 @@ fn a_folded_account_shows_its_unread_mail() {
 /// together, every account's.
 #[test]
 fn folded_all_accounts_shows_every_accounts_unread_mail() {
-    use mailcraft_model::Message;
+    use thoxmail_model::Message;
     let mut harness = window();
     let app = harness.state_mut();
     let work = app.execute("account.add", serde_json::json!({"email": "me@work.example"})).unwrap()["id"].as_u64().unwrap();
@@ -889,7 +889,7 @@ fn folded_all_accounts_shows_every_accounts_unread_mail() {
     let mb = &app.session.mailbox;
     let expected: usize = [FolderKind::Inbox, FolderKind::Archive]
         .into_iter()
-        .flat_map(|kind| mailcraft_engine::unified::folders(mb, kind))
+        .flat_map(|kind| thoxmail_engine::unified::folders(mb, kind))
         .map(|f| counts.folder(f).unread)
         .sum();
     assert!(expected > 1, "the sample's unread mail and work's");
@@ -903,7 +903,7 @@ fn folded_all_accounts_shows_every_accounts_unread_mail() {
 /// Email's, Drafts', the Outbox's, sent and deleted mail; only for the accounts asked about.
 #[test]
 fn unread_by_account_counts_what_the_rows_show_unread() {
-    let mut s = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let mut s = Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0);
     let counts = s.folder_counts();
     let mb = &s.mailbox;
     let account = mb.accounts[0].id;
@@ -926,8 +926,8 @@ fn unread_by_account_counts_what_the_rows_show_unread() {
 /// folded, what the folder itself holds.
 #[test]
 fn a_folded_folder_shows_the_unread_mail_under_it() {
-    use mailcraft_model::Message;
-    let mut s = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    use thoxmail_model::Message;
+    let mut s = Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0);
     let account = s.mailbox.accounts[0].id;
     let mut new = |name: &str, parent: Option<Id>| {
         s.run("folder.new", &serde_json::json!({"name": name, "account": account, "parent": parent})).unwrap()["id"].as_u64().unwrap()
@@ -966,7 +966,7 @@ fn a_folded_folder_shows_the_unread_mail_under_it() {
 /// it is opened.
 #[test]
 fn folding_a_folder_brings_its_number_up() {
-    use mailcraft_model::Message;
+    use thoxmail_model::Message;
     let mut harness = window();
     let (account, [alpha, ..]) = three_folders(&mut harness);
     let app = harness.state_mut();
@@ -1000,7 +1000,7 @@ fn folding_a_folder_brings_its_number_up() {
 #[test]
 fn an_account_is_named_as_names_are_shown_in_the_folder_pane() {
     // #454: one line, without what shows nothing; the address when the name shows nothing.
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     let id = app.session.mailbox.accounts[0].id;
     app.session.mailbox.accounts[0].name = "Work\n\u{200b}Mail".into();
     let a = app.session.mailbox.account(id).unwrap().clone();
@@ -1011,9 +1011,9 @@ fn an_account_is_named_as_names_are_shown_in_the_folder_pane() {
     assert_eq!((account_label(&a).as_str(), account_title(&a).as_str()), (a.email.trim(), a.email.trim()));
     // Where the address goes beside the name, an account without one says it once.
     assert_eq!(account_name(&a), a.email.trim());
-    let odd = mailcraft_model::Account { name: String::new(), email: "me\u{200b}@example.org".into(), ..Default::default() };
+    let odd = thoxmail_model::Account { name: String::new(), email: "me\u{200b}@example.org".into(), ..Default::default() };
     assert_eq!(account_name(&odd), "me@example.org");
-    let named = mailcraft_model::Account { name: "Work".into(), ..odd };
+    let named = thoxmail_model::Account { name: "Work".into(), ..odd };
     assert_eq!(account_name(&named), "Work (me@example.org)");
     // A name as long as Account Settings keeps is all there, and a folder search finds the
     // account's folders by its last word.
@@ -1021,8 +1021,8 @@ fn an_account_is_named_as_names_are_shown_in_the_folder_pane() {
     let a = app.session.mailbox.account(id).unwrap().clone();
     assert!(account_label(&a).ends_with(" ProjectZephyr"), "{}", account_label(&a));
     let (rows, _) = crate::ribbon::folder_rows(&app, crate::ribbon::FolderScope::EveryAccount);
-    let wanted = mailcraft_model::words::fold("ProjectZephyr");
-    let words = mailcraft_model::words::words("ProjectZephyr");
+    let wanted = thoxmail_model::words::fold("ProjectZephyr");
+    let words = thoxmail_model::words::words("ProjectZephyr");
     assert!(rows.iter().any(|row| row.matches(&wanted, &words)));
 }
 
@@ -1123,7 +1123,7 @@ fn an_imap_servers_subfolder_isnt_dragged_to_another_level() {
     let mut harness = window();
     let (account, [alpha, beta, _]) = three_folders(&mut harness);
     let mb = &mut harness.state_mut().session.mailbox;
-    mb.accounts.iter_mut().find(|a| a.id == account).unwrap().kind = mailcraft_model::AccountKind::Imap;
+    mb.accounts.iter_mut().find(|a| a.id == account).unwrap().kind = thoxmail_model::AccountKind::Imap;
     let sub = harness.state_mut().session.run("folder.new", &serde_json::json!({"name": "Sub", "parent": alpha})).unwrap()["id"].as_u64().unwrap();
     let to = |h: &egui_kittest::Harness<'static, MailApp>, parent: Option<Id>| {
         let mb = &h.state().session.mailbox;
@@ -1145,7 +1145,7 @@ fn an_imap_servers_subfolder_isnt_dragged_to_another_level() {
 /// A total is its brackets and digits alone, with no pill under them.
 #[test]
 fn a_total_has_no_pill() {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     let mut h =
         egui_kittest::Harness::builder().with_accessibility_check(false).allow_missing_glyphs().with_size(egui::vec2(1280.0, 800.0)).build_ui_state(

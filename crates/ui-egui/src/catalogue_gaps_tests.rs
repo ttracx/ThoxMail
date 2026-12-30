@@ -4,7 +4,7 @@
 //! has a translation in every language, and the default category names read in the interface
 //! language.
 
-use mailcraft_i18n::{Lang, po};
+use thoxmail_i18n::{Lang, po};
 
 const POS: [(&str, &str); 17] = [
     ("cs", include_str!("../../i18n/po/cs.po")),

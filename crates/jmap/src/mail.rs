@@ -64,7 +64,7 @@
 //! as they come has what became of the changes and of the Outbox even when the reading fails after.
 //!
 //! **A change the server refuses, and a message it will not send**, are told where they belong
-//! ([`JmapOutcome`](mailcraft_model::sync::JmapOutcome), [`SendOutcome`](mailcraft_model::sync::SendOutcome))
+//! ([`JmapOutcome`](thoxmail_model::sync::JmapOutcome), [`SendOutcome`](thoxmail_model::sync::SendOutcome))
 //! and are nothing wrong with the run: no line, and `whole` as the reading has it. A change that got no
 //! answer and a message that was not taken are not reported at all, so the engine brings them again. Only
 //! a step that could not be asked (the call for the changes failed as a whole, the identities could not be
@@ -126,14 +126,14 @@ use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use mailcraft_jmap_types::{Comparator, EmailFilterCondition, EmailQueryRequest, Filter, GetRequest, QueryRequest};
-use mailcraft_model::FolderKind;
-use mailcraft_model::sync::{
+use serde::Serialize;
+use serde_json::{Map, Value};
+use thoxmail_jmap_types::{Comparator, EmailFilterCondition, EmailQueryRequest, Filter, GetRequest, QueryRequest};
+use thoxmail_model::FolderKind;
+use thoxmail_model::sync::{
     FolderListing, GraphMessage, GraphProgress, JmapMailRequest, JmapMailResult, JmapScope, MAX_JMAP_WINDOW, MAX_THREAD_ASKS, MessagePage, ThreadOf,
     thread_id,
 };
-use serde::Serialize;
-use serde_json::{Map, Value};
 
 use self::message::{Marks, claims};
 use crate::connection::{busy_seconds, unusable};
@@ -227,7 +227,7 @@ pub async fn sync_mail<H: HttpExchange>(
     // Then the contacts (#1068, #1076), as long as the server answers. Trouble with them is a line, and a run
     // with a line to say is not whole (what the mail windows left out is then not removed this time).
     if let Some(asked) = request.contacts.as_ref().filter(|_| !out.stopped && !out.auth_refused && out.busy_for.is_none() && out.halted.is_none()) {
-        let done = run.contacts(asked, mailcraft_time::now()).await;
+        let done = run.contacts(asked, thoxmail_time::now()).await;
         if done.sent.is_some() || !done.downloads.is_empty() || !done.listed.is_empty() {
             emit(run.piece(JmapMailResult {
                 contacts_sent: done.sent,

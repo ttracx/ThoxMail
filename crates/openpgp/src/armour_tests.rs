@@ -131,7 +131,7 @@ fn a_cleartext_signature_block_is_all_signed_only_as_programs_write_it() {
         assert!(unsigned(block), "{block:?}");
     }
     let bytes: Vec<u8> = (0..150u8).collect();
-    let all = mailcraft_charset::base64::STANDARD.encode(&bytes);
+    let all = thoxmail_charset::base64::STANDARD.encode(&bytes);
     for columns in 1..=200usize {
         let lines: Vec<&str> = all.as_bytes().chunks(columns).map(|l| std::str::from_utf8(l).unwrap()).collect();
         assert_eq!(!unsigned(&format!("\n{}\n", lines.join("\n"))), (60..=76).contains(&columns), "{columns}");

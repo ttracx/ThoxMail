@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<!-- SPDX-FileCopyrightText: MailCraft contributors
+     SPDX-License-Identifier: MIT OR Apache-2.0 -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>ThoxMail</title>
+  <link data-trunk rel="icon" href="../../assets/app-icon/hicolor/64x64/apps/ai.thox.thoxmail.png" />
+  <!-- Fetched by the page only when the interface language is Georgian (src/web.rs `load_face`). -->
+  <link data-trunk rel="copy-file" href="../../assets/fonts/NotoSansGeorgian-Regular.ttf" />
+  <link data-trunk rel="copy-file" href="../../assets/fonts/OFL-NotoSansGeorgian.txt" />
+  <link data-trunk rel="rust" data-bin="thoxmail-web" data-wasm-opt="z" data-weak-refs />
+  <link data-trunk rel="css" href="style.css" />
+</head>
+<body>
+  <canvas id="thoxmail_canvas"></canvas>
+  <div id="thoxmail_loading">Loading ThoxMail&hellip;</div>
+</body>
+</html>

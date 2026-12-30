@@ -1,4 +1,4 @@
-# Sequoia's half of the interoperability check of `mailcraft-keylock` (#2336), with
+# Sequoia's half of the interoperability check of `thoxmail-keylock` (#2336), with
 # `crates/keylock/examples/interop.rs` the other: Sequoia, another RFC 9980 implementation, reads a
 # `p1` key, a message and a public-key Key Lock that keylock made, and writes a message to the key.
 # CI only (`.github/workflows/keylock-interop.yml`), never a dependency of anything shipped: a

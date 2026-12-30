@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! The messages here whole whose rules wait for a turn ([`mailcraft_model::Message::rules_due`]),
-//! kept per chunk of the map of messages ([`mailcraft_model::Messages::chunks`]), so that the
+//! The messages here whole whose rules wait for a turn ([`thoxmail_model::Message::rules_due`]),
+//! kept per chunk of the map of messages ([`thoxmail_model::Messages::chunks`]), so that the
 //! rules' turn at every frame or wake ([`crate::Session::rules_tick`]) and at each answer taken
 //! in ([`crate::cmd::with_rule_work`]) looks again only into the chunks changed since (#2142):
 //! with nothing changed, at no message at all.
@@ -19,8 +19,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Weak};
 
-use mailcraft_model::messages::Chunk;
-use mailcraft_model::{Id, Messages};
+use thoxmail_model::messages::Chunk;
+use thoxmail_model::{Id, Messages};
 
 #[derive(Default)]
 pub(crate) struct RulesDue {
@@ -35,7 +35,7 @@ pub(crate) struct RulesDue {
 
 impl RulesDue {
     /// The messages of `messages` here whole whose rules wait
-    /// ([`mailcraft_model::Message::rules_due`]), the oldest first.
+    /// ([`thoxmail_model::Message::rules_due`]), the oldest first.
     pub(crate) fn of(&mut self, messages: &Messages) -> Vec<Id> {
         self.update(messages);
         self.ids().collect()
@@ -47,7 +47,7 @@ impl RulesDue {
         self.chunks.values().flat_map(|(_, due)| due.iter().copied())
     }
 
-    /// Whether any message has a snooze ([`mailcraft_model::Mailbox::has_snoozes`]), as of the
+    /// Whether any message has a snooze ([`thoxmail_model::Mailbox::has_snoozes`]), as of the
     /// last [`RulesDue::update`].
     pub(crate) fn any_snoozed(&self) -> bool {
         !self.snoozed.is_empty()

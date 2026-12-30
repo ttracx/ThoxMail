@@ -7,7 +7,7 @@
 use std::cell::RefCell;
 use std::sync::atomic::AtomicBool;
 
-use mailcraft_model::sync::{EwsMailRequest, EwsMailResult, EwsScope};
+use thoxmail_model::sync::{EwsMailRequest, EwsMailResult, EwsScope};
 
 use crate::standin::{AUTHORIZATION, StandIn, block_on};
 use crate::*;

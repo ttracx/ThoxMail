@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! The display blocks of a message as UniFFI records, mirroring `mailcraft_html`'s `Block`,
+//! The display blocks of a message as UniFFI records, mirroring `thoxmail_html`'s `Block`,
 //! `Span`, `Table`, `Row` and `Cell` (which stays free of UniFFI). Only what the native drawing
 //! needs is carried; nothing is fetched, and a picture's bytes come through `Core::picture` by
 //! the reference a block names.
 
-use mailcraft_html::fonts::{self, Generic};
-use mailcraft_html::{
+use thoxmail_html::fonts::{self, Generic};
+use thoxmail_html::{
     Align, Block, BlockKind, Cell, Insets, Length, LineHeight, LineStyle, MAX_TABLE_DEPTH, Marker, Place, Rgb, Row, Sides, Span, Table, VAlign,
     reading,
 };
@@ -35,7 +35,7 @@ pub struct SpanView {
     pub background: Option<u32>,
     /// CSS pixels.
     pub size: Option<u8>,
-    /// The phone font the families asked for come to ([`mailcraft_html::fonts::stand_in`]).
+    /// The phone font the families asked for come to ([`thoxmail_html::fonts::stand_in`]).
     pub face: FaceView,
     /// A link drawn without its line: the message says so.
     #[uniffi(default = false)]
@@ -201,7 +201,7 @@ pub struct TableView {
     pub box_margin_right: u8,
     pub float: bool,
     /// A layout table is stacked rather than given columns that hold something narrower than
-    /// this, in dp: the desktop's rule (`mailcraft_html::reading::MIN_LAYOUT_COLUMN`).
+    /// this, in dp: the desktop's rule (`thoxmail_html::reading::MIN_LAYOUT_COLUMN`).
     #[uniffi(default = 110)]
     pub min_column: u8,
     /// A box on a line: the gap in front of it when it follows another, in dp.
@@ -228,7 +228,7 @@ pub struct CellView {
     pub padding: Option<InsetsView>,
     pub radius: u8,
     pub valign: Option<VAlignView>,
-    /// Its place in the table's grid, as the reading pane puts it (`mailcraft_html::grid`): its
+    /// Its place in the table's grid, as the reading pane puts it (`thoxmail_html::grid`): its
     /// first row and column and the rows and columns it covers. No two cells overlap.
     #[uniffi(default = 0)]
     pub row: u32,
@@ -244,7 +244,7 @@ fn rgb(c: Rgb) -> u32 {
     (u32::from(c.0) << 16) | (u32::from(c.1) << 8) | u32::from(c.2)
 }
 
-fn line(l: &mailcraft_html::Line) -> LineView {
+fn line(l: &thoxmail_html::Line) -> LineView {
     LineView {
         width: l.width,
         style: match l.style {
@@ -321,7 +321,7 @@ pub(crate) struct Pictures<'a> {
 }
 
 /// Records for `blocks`, at most [`MAX_NODES`] of them in all. The parts of a span that links cut
-/// ([`Span::cut`], which [`mailcraft_html::link_addresses`] bounds) count as the one it was, so
+/// ([`Span::cut`], which [`thoxmail_html::link_addresses`] bounds) count as the one it was, so
 /// what is shown ends where it would without the links.
 pub(crate) fn views(blocks: &[Block], pictures: &Pictures<'_>) -> Vec<BlockView> {
     let mut budget = Budget { nodes: MAX_NODES, data: 0 };
@@ -686,7 +686,7 @@ fn block(b: &Block, pictures: &Pictures<'_>, budget: &mut Budget, depth: usize) 
 }
 
 fn table(t: &Table, pictures: &Pictures<'_>, budget: &mut Budget, depth: usize) -> TableView {
-    let mut places = mailcraft_html::grid(t).places.into_iter();
+    let mut places = thoxmail_html::grid(t).places.into_iter();
     let mut rows = Vec::new();
     for r in &t.rows {
         if !budget.take() {

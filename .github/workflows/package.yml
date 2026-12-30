@@ -6,10 +6,10 @@ name: Package
 # public repository, a fork included.
 #
 # File names follow the Craft apps' releases, which is what lets ArtCraft Launcher find them:
-#   mailcraft-<ver>-windows-{x64,x86,arm64}.msi, mailcraft-<ver>-windows-{x64,x86,arm64}-portable.zip
-#   mailcraft-<ver>-macos-universal.dmg, mailcraft-cli-<ver>-macos-universal.zip
-#   mailcraft-<ver>-linux-{x86_64,aarch64}.{AppImage,AppImage.zsync,deb,rpm,tar.gz,flatpak}
-#   mailcraft-<ver>-freebsd-x86_64.tar.gz, mailcraft-web-<ver>.tar.gz
+#   thoxmail-<ver>-windows-{x64,x86,arm64}.msi, thoxmail-<ver>-windows-{x64,x86,arm64}-portable.zip
+#   thoxmail-<ver>-macos-universal.dmg, thoxmail-cli-<ver>-macos-universal.zip
+#   thoxmail-<ver>-linux-{x86_64,aarch64}.{AppImage,AppImage.zsync,deb,rpm,tar.gz,flatpak}
+#   thoxmail-<ver>-freebsd-x86_64.tar.gz, thoxmail-web-<ver>.tar.gz
 #
 # Building and signing are separate jobs. A job that compiles (cargo, and every build script and
 # macro of every dependency) or runs what was compiled has no signing secret, no Azure sign-in, no
@@ -69,9 +69,9 @@ on:
       # credentials: a desktop client's id and secret ship inside the binary, so a dependency's
       # build script seeing them reveals nothing the program doesn't. Without them (a dry run),
       # Google accounts fall back to an app password.
-      MAILCRAFT_GOOGLE_CLIENT_ID:
+      THOXMAIL_GOOGLE_CLIENT_ID:
         required: false
-      MAILCRAFT_GOOGLE_CLIENT_SECRET:
+      THOXMAIL_GOOGLE_CLIENT_SECRET:
         required: false
     # The digest of each release-* artifact's list of files (packaging/ci/handoff.sh).
     outputs:
@@ -134,8 +134,8 @@ jobs:
       - name: Build
         shell: pwsh
         env:
-          MAILCRAFT_GOOGLE_CLIENT_ID: ${{ secrets.MAILCRAFT_GOOGLE_CLIENT_ID }}
-          MAILCRAFT_GOOGLE_CLIENT_SECRET: ${{ secrets.MAILCRAFT_GOOGLE_CLIENT_SECRET }}
+          THOXMAIL_GOOGLE_CLIENT_ID: ${{ secrets.THOXMAIL_GOOGLE_CLIENT_ID }}
+          THOXMAIL_GOOGLE_CLIENT_SECRET: ${{ secrets.THOXMAIL_GOOGLE_CLIENT_SECRET }}
         run: ./packaging/windows/package.ps1 -Arch ${{ matrix.arch }} -BuildOnly
       - name: Hand the programs on by digest
         id: seal
@@ -145,7 +145,7 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: |
           mkdir -p "handoff/$TARGET/release"
-          cp "target/$TARGET/release/mailcraft.exe" "target/$TARGET/release/mailcraft-cli.exe" "handoff/$TARGET/release/"
+          cp "target/$TARGET/release/thoxmail.exe" "target/$TARGET/release/thoxmail-cli.exe" "handoff/$TARGET/release/"
           digest=$(bash packaging/ci/handoff.sh seal handoff "build-windows-$ARCH")
           echo "$ARCH=$digest" >>"$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -289,10 +289,10 @@ jobs:
           $zip = (Get-Item dist/release/*-portable.zip).FullName
           $dir = Join-Path $env:RUNNER_TEMP 'portable'
           Expand-Archive -Path $zip -DestinationPath $dir -Force
-          $cli = (Get-ChildItem -Path $dir -Recurse -Filter mailcraft-cli.exe | Select-Object -First 1).FullName
-          if (-not $cli) { throw 'no mailcraft-cli.exe in the portable zip' }
+          $cli = (Get-ChildItem -Path $dir -Recurse -Filter thoxmail-cli.exe | Select-Object -First 1).FullName
+          if (-not $cli) { throw 'no thoxmail-cli.exe in the portable zip' }
           & $cli --version
-          if ($LASTEXITCODE -ne 0) { throw "mailcraft-cli --version failed ($LASTEXITCODE)" }
+          if ($LASTEXITCODE -ne 0) { throw "thoxmail-cli --version failed ($LASTEXITCODE)" }
       # The Start menu shortcut is a plain one to the installed program, with the AppUserModelID the
       # desktop alerts need, after an install and after an update from the released 0.19.0 (whose
       # shortcut was advertised: a taskbar pin made from that broke at each update, #1875). Only
@@ -302,8 +302,8 @@ jobs:
         shell: pwsh
         run: |
           $new = (Get-Item dist/release/*.msi).FullName
-          $old = Join-Path $env:RUNNER_TEMP 'mailcraft-0.19.0-windows-x64.msi'
-          Invoke-WebRequest -Uri 'https://github.com/UCSLabs/mailcraft/releases/download/v0.19.0/mailcraft-0.19.0-windows-x64.msi' -OutFile $old
+          $old = Join-Path $env:RUNNER_TEMP 'thoxmail-0.19.0-windows-x64.msi'
+          Invoke-WebRequest -Uri 'https://github.com/ttracx/ThoxMail/releases/download/v0.19.0/thoxmail-0.19.0-windows-x64.msi' -OutFile $old
           $got = (Get-FileHash -Algorithm SHA256 $old).Hash
           if ($got -ne 'b5ab2464c50dd017a749a3b4fc7a379d6d87c54adf6e558c68b61a3fd76a2af7') { throw "0.19.0 does not match its pinned sha256 (got $got)" }
           $log = Join-Path $env:RUNNER_TEMP 'shortcut.log'
@@ -312,33 +312,33 @@ jobs:
             if ($p.ExitCode -ne 0) { Get-Content $log -Tail 60; throw "msiexec $what failed ($($p.ExitCode))" }
           }
           $menu = [Environment]::GetFolderPath('CommonPrograms')
-          $exe = Join-Path $env:ProgramFiles 'MailCraft\mailcraft.exe'
+          $exe = Join-Path $env:ProgramFiles 'ThoxMail\thoxmail.exe'
           function Assert-Shortcut([string]$when) {
-            $lnk = Join-Path $menu 'MailCraft.lnk'
-            if (-not (Test-Path $lnk)) { throw "$when`: no MailCraft shortcut in the Start menu" }
-            $n = @(Get-ChildItem $menu -Recurse -Filter '*MailCraft*.lnk').Count
-            if ($n -ne 1) { throw "$when`: $n MailCraft shortcuts in the Start menu" }
+            $lnk = Join-Path $menu 'ThoxMail.lnk'
+            if (-not (Test-Path $lnk)) { throw "$when`: no ThoxMail shortcut in the Start menu" }
+            $n = @(Get-ChildItem $menu -Recurse -Filter '*ThoxMail*.lnk').Count
+            if ($n -ne 1) { throw "$when`: $n ThoxMail shortcuts in the Start menu" }
             $target = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk).TargetPath
             if ($target -ne $exe) { throw "$when`: the shortcut points at '$target', not $exe" }
-            $item = (New-Object -ComObject Shell.Application).NameSpace($menu).ParseName('MailCraft.lnk')
+            $item = (New-Object -ComObject Shell.Application).NameSpace($menu).ParseName('ThoxMail.lnk')
             $id = $item.ExtendedProperty('System.AppUserModel.ID')
-            if ($id -ne 'MailCraft.MailCraft') { throw "$when`: its AppUserModelID is '$id'" }
+            if ($id -ne 'ThoxMail.ThoxMail') { throw "$when`: its AppUserModelID is '$id'" }
             Write-Host "$when`: $lnk -> $target ($id)"
           }
-          function Remove-MailCraft {
-            $entries = @(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -eq 'MailCraft' })
-            if ($entries.Count -ne 1) { throw "$($entries.Count) installed-programs entries named MailCraft" }
+          function Remove-ThoxMail {
+            $entries = @(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -eq 'ThoxMail' })
+            if ($entries.Count -ne 1) { throw "$($entries.Count) installed-programs entries named ThoxMail" }
             Invoke-Msi @('/x', $entries[0].PSChildName)
-            if (Test-Path (Join-Path $menu 'MailCraft.lnk')) { throw 'uninstall left the Start menu shortcut behind' }
+            if (Test-Path (Join-Path $menu 'ThoxMail.lnk')) { throw 'uninstall left the Start menu shortcut behind' }
           }
           Invoke-Msi @('/i', "`"$new`"")
           Assert-Shortcut 'installed'
-          Remove-MailCraft
+          Remove-ThoxMail
           Invoke-Msi @('/i', "`"$old`"")
-          if (-not (Test-Path (Join-Path $menu 'MailCraft.lnk'))) { throw '0.19.0 made no shortcut: the update below would prove nothing' }
+          if (-not (Test-Path (Join-Path $menu 'ThoxMail.lnk'))) { throw '0.19.0 made no shortcut: the update below would prove nothing' }
           Invoke-Msi @('/i', "`"$new`"")
           Assert-Shortcut 'updated from 0.19.0'
-          Remove-MailCraft
+          Remove-ThoxMail
       - name: Install, check and uninstall the MSI
         if: matrix.arch == 'x64'
         shell: pwsh
@@ -346,24 +346,24 @@ jobs:
           $msi = (Get-Item dist/release/*.msi).FullName
           $p = Start-Process msiexec.exe -ArgumentList @('/i', "`"$msi`"", '/qn', '/norestart', '/l*v', "$env:RUNNER_TEMP\install.log") -Wait -PassThru
           if ($p.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\install.log" -Tail 60; throw "install failed ($($p.ExitCode))" }
-          $dir = Join-Path $env:ProgramFiles 'MailCraft'
-          foreach ($f in 'mailcraft.exe', 'mailcraft-cli.exe') { if (-not (Test-Path (Join-Path $dir $f))) { throw "$f missing in $dir" } }
-          & (Join-Path $dir 'mailcraft-cli.exe') --version
-          $entry = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -eq 'MailCraft' }
-          if (-not $entry) { throw 'no installed-programs entry named MailCraft' }
+          $dir = Join-Path $env:ProgramFiles 'ThoxMail'
+          foreach ($f in 'thoxmail.exe', 'thoxmail-cli.exe') { if (-not (Test-Path (Join-Path $dir $f))) { throw "$f missing in $dir" } }
+          & (Join-Path $dir 'thoxmail-cli.exe') --version
+          $entry = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -eq 'ThoxMail' }
+          if (-not $entry) { throw 'no installed-programs entry named ThoxMail' }
           $entry | Format-List DisplayName, DisplayVersion, Publisher, PSChildName
-          if (-not (Get-ItemProperty 'HKLM:\SOFTWARE\RegisteredApplications').MailCraft) { throw 'MailCraft is not offered as a mail program' }
+          if (-not (Get-ItemProperty 'HKLM:\SOFTWARE\RegisteredApplications').ThoxMail) { throw 'ThoxMail is not offered as a mail program' }
           $p = Start-Process msiexec.exe -ArgumentList @('/x', $entry.PSChildName, '/qn', '/norestart') -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "uninstall failed ($($p.ExitCode))" }
-          if (Test-Path (Join-Path $dir 'mailcraft.exe')) { throw 'uninstall left mailcraft.exe behind' }
+          if (Test-Path (Join-Path $dir 'thoxmail.exe')) { throw 'uninstall left thoxmail.exe behind' }
       # The same .msi twice is a repair, not an update: the install that is replaced is a released one.
       - name: An update keeps the folder of the install it replaces (#3337)
         if: matrix.arch == 'x64'
         shell: pwsh
         run: |
           $new = (Get-Item dist/release/*.msi).FullName
-          $old = Join-Path $env:RUNNER_TEMP 'mailcraft-0.19.0-windows-x64.msi'
-          Invoke-WebRequest -Uri 'https://github.com/UCSLabs/mailcraft/releases/download/v0.19.0/mailcraft-0.19.0-windows-x64.msi' -OutFile $old
+          $old = Join-Path $env:RUNNER_TEMP 'thoxmail-0.19.0-windows-x64.msi'
+          Invoke-WebRequest -Uri 'https://github.com/ttracx/ThoxMail/releases/download/v0.19.0/thoxmail-0.19.0-windows-x64.msi' -OutFile $old
           $got = (Get-FileHash -Algorithm SHA256 $old).Hash
           if ($got -ne 'b5ab2464c50dd017a749a3b4fc7a379d6d87c54adf6e558c68b61a3fd76a2af7') { throw "0.19.0 does not match its pinned sha256 (got $got)" }
           $log = Join-Path $env:RUNNER_TEMP 'folder.log'
@@ -372,34 +372,34 @@ jobs:
             if ($p.ExitCode -ne 0) { Get-Content $log -Tail 60; throw "msiexec $what failed ($($p.ExitCode))" }
           }
           function Assert-OnlyIn([string]$dir, [string[]]$others) {
-            if (-not (Test-Path (Join-Path $dir 'mailcraft.exe'))) { throw "mailcraft.exe is not in $dir" }
-            foreach ($o in $others) { if (Test-Path (Join-Path $o 'mailcraft.exe')) { throw "mailcraft.exe is in $o" } }
+            if (-not (Test-Path (Join-Path $dir 'thoxmail.exe'))) { throw "thoxmail.exe is not in $dir" }
+            foreach ($o in $others) { if (Test-Path (Join-Path $o 'thoxmail.exe')) { throw "thoxmail.exe is in $o" } }
           }
-          function Remove-MailCraft {
-            $entries = @(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -eq 'MailCraft' })
-            if ($entries.Count -ne 1) { throw "$($entries.Count) installed-programs entries named MailCraft" }
+          function Remove-ThoxMail {
+            $entries = @(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -eq 'ThoxMail' })
+            if ($entries.Count -ne 1) { throw "$($entries.Count) installed-programs entries named ThoxMail" }
             Invoke-Msi @('/x', $entries[0].PSChildName)
           }
           # (With a space and a letter outside ASCII.)
           $custom = Join-Path $env:RUNNER_TEMP "Mail Craft $([char]0xFC)"
-          $other = Join-Path $env:RUNNER_TEMP 'MailCraft other'
-          $default = Join-Path $env:ProgramFiles 'MailCraft'
+          $other = Join-Path $env:RUNNER_TEMP 'ThoxMail other'
+          $default = Join-Path $env:ProgramFiles 'ThoxMail'
           # No folder given, as the program's own update and a newer .msi run by hand do.
           Invoke-Msi @('/i', "`"$old`"", "INSTALLFOLDER=`"$custom`"")
           Assert-OnlyIn $custom @($default)
           Invoke-Msi @('/i', "`"$new`"")
           Assert-OnlyIn $custom @($default)
-          Remove-MailCraft
+          Remove-ThoxMail
           # A folder given on the command line wins.
           Invoke-Msi @('/i', "`"$old`"", "INSTALLFOLDER=`"$custom`"")
           Invoke-Msi @('/i', "`"$new`"", "INSTALLFOLDER=`"$other`"")
           Assert-OnlyIn $other @($custom, $default)
-          Remove-MailCraft
+          Remove-ThoxMail
           # One in the usual folder stays there.
           Invoke-Msi @('/i', "`"$old`"")
           Invoke-Msi @('/i', "`"$new`"")
           Assert-OnlyIn $default @($custom, $other)
-          Remove-MailCraft
+          Remove-ThoxMail
 
   # Compiles the two macOS programs for both architectures. No signing secret, no environment.
   macos-build:
@@ -417,15 +417,15 @@ jobs:
           targets: aarch64-apple-darwin, x86_64-apple-darwin
       - name: Build
         env:
-          MAILCRAFT_GOOGLE_CLIENT_ID: ${{ secrets.MAILCRAFT_GOOGLE_CLIENT_ID }}
-          MAILCRAFT_GOOGLE_CLIENT_SECRET: ${{ secrets.MAILCRAFT_GOOGLE_CLIENT_SECRET }}
+          THOXMAIL_GOOGLE_CLIENT_ID: ${{ secrets.THOXMAIL_GOOGLE_CLIENT_ID }}
+          THOXMAIL_GOOGLE_CLIENT_SECRET: ${{ secrets.THOXMAIL_GOOGLE_CLIENT_SECRET }}
         run: bash packaging/macos/package.sh --arch universal --build-only
       - name: Hand the programs on by digest
         id: seal
         run: |
           for t in aarch64-apple-darwin x86_64-apple-darwin; do
             mkdir -p "handoff/$t/release"
-            cp "target/$t/release/mailcraft" "target/$t/release/mailcraft-cli" "handoff/$t/release/"
+            cp "target/$t/release/thoxmail" "target/$t/release/thoxmail-cli" "handoff/$t/release/"
           done
           digest=$(bash packaging/ci/handoff.sh seal handoff build-macos)
           echo "digest=$digest" >>"$GITHUB_OUTPUT"
@@ -515,7 +515,7 @@ jobs:
           dmg=$(ls dist/release/*-macos-universal.dmg)
           mnt=$(mktemp -d)
           hdiutil attach "$dmg" -nobrowse -readonly -mountpoint "$mnt"
-          app="$mnt/MailCraft.app"
+          app="$mnt/ThoxMail.app"
           # The app as somebody gets it: the signature holds for the copy in the image too. When
           # it doesn't, say what the image attached to which file.
           if ! codesign --verify --deep --strict --verbose=4 "$app"; then
@@ -527,14 +527,14 @@ jobs:
             exit 1
           fi
           plutil -p "$app/Contents/Info.plist" | grep -E "CFBundleIdentifier|CFBundleIconFile|CFBundleShortVersionString"
-          lipo -info "$app/Contents/MacOS/MailCraft"
-          "$app/Contents/MacOS/MailCraft" --version
+          lipo -info "$app/Contents/MacOS/ThoxMail"
+          "$app/Contents/MacOS/ThoxMail" --version
           hdiutil detach "$mnt"
       - name: Run the CLI from its zip
         run: |
           dir=$(mktemp -d)
-          ditto -x -k dist/release/mailcraft-cli-*-macos-universal.zip "$dir"
-          cli=$(ls "$dir"/*/mailcraft-cli)
+          ditto -x -k dist/release/thoxmail-cli-*-macos-universal.zip "$dir"
+          cli=$(ls "$dir"/*/thoxmail-cli)
           codesign --verify --strict --verbose=2 "$cli"
           "$cli" --version
 
@@ -577,8 +577,8 @@ jobs:
           toolchain: 1.98.1
       - name: Build and package (AppImage, deb, rpm, tar.gz)
         env:
-          MAILCRAFT_GOOGLE_CLIENT_ID: ${{ secrets.MAILCRAFT_GOOGLE_CLIENT_ID }}
-          MAILCRAFT_GOOGLE_CLIENT_SECRET: ${{ secrets.MAILCRAFT_GOOGLE_CLIENT_SECRET }}
+          THOXMAIL_GOOGLE_CLIENT_ID: ${{ secrets.THOXMAIL_GOOGLE_CLIENT_ID }}
+          THOXMAIL_GOOGLE_CLIENT_SECRET: ${{ secrets.THOXMAIL_GOOGLE_CLIENT_SECRET }}
         run: bash packaging/linux/package.sh
       # The .deb for real: installed with its dependencies, the window started on a virtual
       # display, and removed again.
@@ -586,12 +586,12 @@ jobs:
         run: |
           dpkg-deb --info dist/release/*.deb
           sudo apt-get install -y ./dist/release/*.deb
-          mailcraft-cli --version
-          desktop-file-validate /usr/share/applications/*mailcraft.desktop
-          MAILCRAFT_NO_PREFS=1 timeout 20 xvfb-run -a mailcraft --sample >"$RUNNER_TEMP/window.log" 2>&1 || code=$?
+          thoxmail-cli --version
+          desktop-file-validate /usr/share/applications/*thoxmail.desktop
+          THOXMAIL_NO_PREFS=1 timeout 20 xvfb-run -a thoxmail --sample >"$RUNNER_TEMP/window.log" 2>&1 || code=$?
           # Still running when the time was up (124) is what a window that started looks like.
           if [ "${code:-0}" != 124 ]; then cat "$RUNNER_TEMP/window.log"; echo "::error::the window did not stay up (exit ${code:-0})"; exit 1; fi
-          sudo apt-get remove -y mailcraft
+          sudo apt-get remove -y thoxmail
       - name: Hand the release files on by digest
         id: seal
         env:
@@ -637,7 +637,7 @@ jobs:
           ARCH: ${{ matrix.arch }}
           DIST: ${{ github.workspace }}/dist/flatpak
         run: |
-          set -- dist/linux/mailcraft-*-linux-"$ARCH".tar.gz
+          set -- dist/linux/thoxmail-*-linux-"$ARCH".tar.gz
           if [ ! -f "$1" ]; then echo "::error::no tar.gz for $ARCH in dist/linux"; exit 1; fi
           bash packaging/linux/flatpak-bundle.sh "$1"
       - name: Hand the bundle on by digest
@@ -670,12 +670,12 @@ jobs:
         # no FreeBSD tarball, and this step shows as failed.
         continue-on-error: true
         env:
-          MAILCRAFT_GOOGLE_CLIENT_ID: ${{ secrets.MAILCRAFT_GOOGLE_CLIENT_ID }}
-          MAILCRAFT_GOOGLE_CLIENT_SECRET: ${{ secrets.MAILCRAFT_GOOGLE_CLIENT_SECRET }}
+          THOXMAIL_GOOGLE_CLIENT_ID: ${{ secrets.THOXMAIL_GOOGLE_CLIENT_ID }}
+          THOXMAIL_GOOGLE_CLIENT_SECRET: ${{ secrets.THOXMAIL_GOOGLE_CLIENT_SECRET }}
         uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1
         with:
           release: "15.1"
-          envs: "MAILCRAFT_GOOGLE_CLIENT_ID MAILCRAFT_GOOGLE_CLIENT_SECRET"
+          envs: "THOXMAIL_GOOGLE_CLIENT_ID THOXMAIL_GOOGLE_CLIENT_SECRET"
           usesh: true
           cpu: 4
           mem: 12288
@@ -691,9 +691,9 @@ jobs:
             set -e
             . "$HOME/.cargo/env"
             git config --global --add safe.directory "*"
-            export CARGO_TARGET_DIR=/var/tmp/mailcraft-target CARGO_BUILD_JOBS=4
+            export CARGO_TARGET_DIR=/var/tmp/thoxmail-target CARGO_BUILD_JOBS=4
             bash packaging/freebsd/package.sh
-            rm -rf /var/tmp/mailcraft-target
+            rm -rf /var/tmp/thoxmail-target
       - name: Hand the tarball on by digest
         id: seal
         run: |

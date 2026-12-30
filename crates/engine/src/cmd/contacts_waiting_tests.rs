@@ -5,14 +5,14 @@
 
 use std::collections::BTreeSet;
 
-use mailcraft_model::contact_sync::{
+use proptest::prelude::*;
+use serde_json::{Value, json};
+use thoxmail_model::contact_sync::{
     ContactChange, ContactField, ContactOp, ContactOutcome, ContactResult, ContactsUpload, ContactsUploaded, MAX_CONTACT_CHANGES,
     RemoteContactFolder, ews_places, graph_places,
 };
-use mailcraft_model::remote::{ContactsDownload, RemoteContact};
-use mailcraft_model::{Id, Labeled, Mailbox};
-use proptest::prelude::*;
-use serde_json::{Value, json};
+use thoxmail_model::remote::{ContactsDownload, RemoteContact};
+use thoxmail_model::{Id, Labeled, Mailbox};
 
 use crate::Session;
 

@@ -5,9 +5,9 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use mailcraft_model::device_limits::DeviceRoom;
-use mailcraft_model::sync::{FolderState, SyncRequest, SyncResult};
-use mailcraft_model::{Account, AccountKind, FolderKind, Security, Server};
+use thoxmail_model::device_limits::DeviceRoom;
+use thoxmail_model::sync::{FolderState, SyncRequest, SyncResult};
+use thoxmail_model::{Account, AccountKind, FolderKind, Security, Server};
 
 use crate::fake::{Fake, FakeImap, FakeMailbox, FakeMessage, ImapWorld};
 
@@ -295,7 +295,7 @@ fn a_message_given_up_on_is_not_more_mail_on_the_server() {
     device.run();
     let lists = device.state("Lists", FolderKind::Custom);
     lists.known_uids.retain(|uid| *uid != 3);
-    lists.failing.insert(3, mailcraft_model::sync::MAX_TRIES);
+    lists.failing.insert(3, thoxmail_model::sync::MAX_TRIES);
     imap.world().mailboxes[1].messages.push(FakeMessage::new(6, "", eml("New", "")));
     device.run();
     assert_eq!((device.have("Lists"), device.not_here["Lists"]), (vec![1, 2, 4, 5, 6], (0, 0)));

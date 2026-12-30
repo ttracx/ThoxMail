@@ -3,8 +3,8 @@
 //! A paste that brings a look of its own (a colour, a font, a size…) offers to take that look off
 //! that text alone: written as the rest of the message is, one undo step, links and lists kept.
 
-use mailcraft_time::{Date, DateTime};
 use serde_json::{Value, json};
+use thoxmail_time::{Date, DateTime};
 
 use crate::{Compose, Session, sample};
 

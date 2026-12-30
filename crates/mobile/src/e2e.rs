@@ -2,16 +2,16 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The end-to-end run's one seam (MB3.15), in the `e2e` build alone: every call of the process
 //! to Microsoft Graph and to the sign-in's token endpoint goes to the Graph stand-in
-//! (`cargo run -p mailcraft-net --features stand-in --example standin -- --port 8780 --e2e`) on
+//! (`cargo run -p thoxmail-net --features stand-in --example standin -- --port 8780 --e2e`) on
 //! the device's own loopback address, which `adb reverse` joins to the computer's. The sign-in
 //! page is named at an address that is never found, for the instrumented test to play. No domain
 //! is looked up either: the one mail account with a password the run adds (#2804) is at the
 //! stand-in's IMAP and SMTP servers, on the same loopback address. Nothing
 //! reaches Microsoft or any real account; a release build never has this module (the Android
-//! build refuses to make one with `mailcraft.e2e` set).
+//! build refuses to make one with `thoxmail.e2e` set).
 
 // The token the stand-in takes: a made-up word, no service's.
-use mailcraft_net::graph::standin::TOKEN;
+use thoxmail_net::graph::standin::TOKEN;
 
 use crate::CoreError;
 
@@ -20,7 +20,7 @@ pub(crate) const STAND_IN: &str = "http://127.0.0.1:8780";
 
 /// Send the process's sign-ins and Graph to [`STAND_IN`]; before the core opens.
 pub(crate) fn route() -> Result<(), CoreError> {
-    if mailcraft_net::graph::standin::route_this_process(STAND_IN) {
+    if thoxmail_net::graph::standin::route_this_process(STAND_IN) {
         Ok(())
     } else {
         Err(CoreError::Init { reason: "the end-to-end build could not be pointed at the stand-in".into() })
@@ -33,9 +33,9 @@ const MAIL_PORTS: (u16, u16) = (8781, 8782);
 
 /// What the look-up of a domain's mail servers finds: the stand-in's, whatever the domain.
 #[cfg(not(test))]
-pub(crate) fn discovered(_domain: &str) -> Option<mailcraft_model::provider::Discovered> {
-    use mailcraft_model::provider::{Discovered, FoundServer, Via};
-    use mailcraft_model::{Security, Server};
+pub(crate) fn discovered(_domain: &str) -> Option<thoxmail_model::provider::Discovered> {
+    use thoxmail_model::provider::{Discovered, FoundServer, Via};
+    use thoxmail_model::{Security, Server};
     let found = |port| Some(FoundServer { server: Server { host: "127.0.0.1".into(), port, security: Security::Tls }, via: Via::Srv });
     Some(Discovered { incoming: found(MAIL_PORTS.0), outgoing: found(MAIL_PORTS.1), ..Default::default() })
 }

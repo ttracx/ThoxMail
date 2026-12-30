@@ -8,11 +8,11 @@
 //! [`Session::free_busy_answered`], which takes it in through `calendar.freeBusy` and keeps what
 //! was found out. Asking reads; it writes nothing and tells nobody.
 
-use mailcraft_i18n::Lang;
-use mailcraft_model::remote::{FreeBusy, FreeBusyAsk, MAX_SCHEDULES};
-use mailcraft_model::{Account, Address, Id, OAuthProvider, ShowAs};
-use mailcraft_time::{Date, DateTime};
 use serde_json::{Value, json};
+use thoxmail_i18n::Lang;
+use thoxmail_model::remote::{FreeBusy, FreeBusyAsk, MAX_SCHEDULES};
+use thoxmail_model::{Account, Address, Id, OAuthProvider, ShowAs};
+use thoxmail_time::{Date, DateTime};
 
 use super::{Busy, Start};
 use crate::Session;
@@ -158,7 +158,7 @@ fn stretch(day: Date) -> (String, String) {
 pub fn days_of(answer: &Value, day: Date) -> Vec<(String, Day)> {
     let midnight = DateTime::at_midnight(day);
     let minute = |v: Option<&Value>| -> Option<u32> {
-        let (at, _) = mailcraft_time::parse_iso(v?.as_str()?)?;
+        let (at, _) = thoxmail_time::parse_iso(v?.as_str()?)?;
         u32::try_from(midnight.minutes_until(at).clamp(0, i64::from(DAY))).ok()
     };
     let people = answer.get("people").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
@@ -187,7 +187,7 @@ pub fn days_of(answer: &Value, day: Date) -> Vec<(String, Day)> {
 
 impl Session {
     /// The account whose server keeps `calendar`, when it is one that can be asked about other
-    /// people's time ([`mailcraft_model::AccountRow::can_see_attendees_free_busy`]); else why not,
+    /// people's time ([`thoxmail_model::AccountRow::can_see_attendees_free_busy`]); else why not,
     /// in words (said in `lang`).
     pub fn free_busy_account(&self, calendar: Id, reachable: bool, lang: Lang) -> Result<Account, String> {
         let mailbox = &self.mailbox;
@@ -203,7 +203,7 @@ impl Session {
             return Err(if personal {
                 said!("Microsoft doesn't tell a personal account (Outlook.com) when other people are busy: only your own calendar is shown.")
             } else {
-                said!("MailCraft can't ask the server that keeps this calendar when other people are busy: only your own calendar is shown.")
+                said!("ThoxMail can't ask the server that keeps this calendar when other people are busy: only your own calendar is shown.")
             }
             .in_lang(lang));
         }

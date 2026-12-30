@@ -4,8 +4,8 @@
 //! made with the archive's mail is the owner's, Run Rules Now over the archive runs the owner's,
 //! and an agent's question says so and names the archive's folders apart from the owner's.
 
-use mailcraft_model::{Address, Id, Message};
 use serde_json::json;
+use thoxmail_model::{Address, Id, Message};
 
 use crate::Session;
 use crate::agent::{Access, Class, classify, describe};

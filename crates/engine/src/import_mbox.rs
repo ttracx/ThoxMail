@@ -26,9 +26,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
-use mailcraft_mime_model::{MboxItem, MboxReader};
-use mailcraft_model::{AccountKind, Id, Message};
 use serde_json::Value;
+use thoxmail_mime_model::{MboxItem, MboxReader};
+use thoxmail_model::{AccountKind, Id, Message};
 
 use crate::cmd::fail;
 use crate::cmd::imported_dupes::{Key, Twins, identity};

@@ -15,7 +15,7 @@
 //! when it has one, is typed here and kept in the system's credential store alone; the mailbox
 //! says only that there is one. Saving goes through `account.add` and `account.edit`.
 
-use mailcraft_model::{ClientAuth, OAuthProvider, SaslChoice};
+use thoxmail_model::{ClientAuth, OAuthProvider, SaslChoice};
 
 use super::*;
 
@@ -94,7 +94,7 @@ impl OwnFields {
     /// Nothing typed yet, with the identity provider the domain's document named offered.
     pub(super) fn offering(issuer: String) -> OwnFields {
         // (One that would be refused isn't offered.)
-        let offered = if mailcraft_model::oauth::is_providers_own_sign_in(&issuer) { String::new() } else { issuer };
+        let offered = if thoxmail_model::oauth::is_providers_own_sign_in(&issuer) { String::new() } else { issuer };
         OwnFields { offered, ..OwnFields::default() }
     }
 
@@ -314,7 +314,7 @@ impl AccountSetup {
         servers.dedup();
         let servers = if servers.is_empty() { tl!("the incoming and outgoing servers above").to_string() } else { servers.join(", ") };
         note(ui, &fmt(tl!("The sign-in is only sent to: {servers}"), &[("servers", &servers)]), t.text_dim);
-        if [&self.incoming.host, &self.outgoing.host].into_iter().any(|host| mailcraft_model::is_microsoft_or_google_host(host)) {
+        if [&self.incoming.host, &self.outgoing.host].into_iter().any(|host| thoxmail_model::is_microsoft_or_google_host(host)) {
             note(
                 ui,
                 tl!(
@@ -352,7 +352,7 @@ impl AccountSetup {
         }
         // Nor while they are Microsoft's or Google's: an own provider's token is never sent there,
         // so the servers change first (#1844 review).
-        if [&self.incoming.host, &self.outgoing.host].into_iter().any(|host| mailcraft_model::is_microsoft_or_google_host(host)) {
+        if [&self.incoming.host, &self.outgoing.host].into_iter().any(|host| thoxmail_model::is_microsoft_or_google_host(host)) {
             note(
                 ui,
                 &fmt(
@@ -374,7 +374,7 @@ impl AccountSetup {
         }
         let question = fmt(
             tl!(
-                "These settings will no longer be {provider}'s: MailCraft will treat this account as one with your own identity provider. Enter its addresses, and sign in again."
+                "These settings will no longer be {provider}'s: ThoxMail will treat this account as one with your own identity provider. Enter its addresses, and sign in again."
             ),
             &[("provider", provider.label())],
         );
@@ -427,7 +427,7 @@ impl AccountSetup {
             self.own.outside.clear();
         }
         // (An issuer that would be refused is never asked anything.)
-        let refused = mailcraft_model::oauth::is_providers_own_sign_in(&oauth.issuer);
+        let refused = thoxmail_model::oauth::is_providers_own_sign_in(&oauth.issuer);
         let can_discover = app.services.oauth_discover.is_some() && !oauth.issuer.trim().is_empty() && !refused && self.own.discovering.is_none();
         let mut discover = false;
         ui.horizontal(|ui| {
@@ -462,7 +462,7 @@ impl AccountSetup {
         field(ui, pass, "authorizeUrl", tl!("Sign-in address"), &mut oauth.authorize, "https://…/auth", 2048);
         field(ui, pass, "tokenUrl", tl!("Token address"), &mut oauth.token, "https://…/token", 2048);
         field(ui, pass, "revokeUrl", tl!("Revocation address (optional)"), &mut oauth.revoke, "https://…/revoke", 2048);
-        field(ui, pass, "clientId", tl!("Client ID"), &mut self.client_id, tl!("The one registered for MailCraft"), 200);
+        field(ui, pass, "clientId", tl!("Client ID"), &mut self.client_id, tl!("The one registered for ThoxMail"), 200);
         caption(ui, tl!("Client secret (optional)"), &t);
         let hint = if has_secret && !self.own.forget_secret && !kept_for_others {
             tl!("Kept: type a new one to replace it")

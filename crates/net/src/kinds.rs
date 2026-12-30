@@ -4,8 +4,8 @@
 
 use std::collections::HashMap;
 
-use mailcraft_model::FolderKind;
-use mailcraft_proto::imap::{Mailbox, Namespaces};
+use thoxmail_model::FolderKind;
+use thoxmail_proto::imap::{Mailbox, Namespaces};
 
 /// Where the server keeps mailboxes that are not the account's own (RFC 2342): other users'
 /// mailboxes shared with it (Dovecot's `shared/alice/INBOX`) and mailboxes everyone shares
@@ -42,12 +42,12 @@ impl Others {
 }
 
 /// Whether the mailbox named `raw` is in the namespace of `prefix`, or is its top
-/// ([`mailcraft_model::sync::in_namespace`]). A flat namespace (NIL delimiter) takes in every
+/// ([`thoxmail_model::sync::in_namespace`]). A flat namespace (NIL delimiter) takes in every
 /// name that begins with its prefix. That errs on the safe side: an account's own mailbox taken for another's only loses a standard job, while
 /// another's taken for the account's own could be filled with its sent mail or emptied as its
 /// Deleted Items.
 fn within(raw: &str, prefix: &str, delimiter: Option<char>) -> bool {
-    mailcraft_model::sync::in_namespace(raw, prefix, delimiter)
+    thoxmail_model::sync::in_namespace(raw, prefix, delimiter)
 }
 
 /// Whether the mailbox can be opened at all.

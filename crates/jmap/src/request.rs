@@ -11,8 +11,8 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use mailcraft_jmap_types as wire;
 use serde_json::{Map, Value};
+use thoxmail_jmap_types as wire;
 
 use crate::error::BuildError;
 use crate::id::Id;

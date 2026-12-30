@@ -6,12 +6,12 @@
 
 use std::collections::BTreeSet;
 
-use mailcraft_model::contact_sync::{ContactChangeKind, ContactField, ContactOp, ContactResult, FolderOwner};
-use mailcraft_model::remote::{ContactsDownload, RemoteContact};
-use mailcraft_model::sync::{JmapContactPlace, JmapContactsRequest, JmapMailRequest, JmapMailResult};
-use mailcraft_model::{Labeled, PostalAddress};
 use proptest::prelude::*;
 use serde_json::{Value, json};
+use thoxmail_model::contact_sync::{ContactChangeKind, ContactField, ContactOp, ContactResult, FolderOwner};
+use thoxmail_model::remote::{ContactsDownload, RemoteContact};
+use thoxmail_model::sync::{JmapContactPlace, JmapContactsRequest, JmapMailRequest, JmapMailResult};
+use thoxmail_model::{Labeled, PostalAddress};
 
 use super::changes_tests::{Fake, ME, api_reply, asks, json_reply, last, run_fake, run_stand_in};
 use crate::connection::tests::any_json;
@@ -216,7 +216,7 @@ fn many_changes_come_in_rounds_and_books_are_capped() {
         }
     });
     let got = downloads(&run_stand_in(&stand_in, &ask(JmapContactsRequest::default())));
-    assert_eq!(got.len(), mailcraft_model::contact_sync::MAX_CONTACT_FOLDERS);
+    assert_eq!(got.len(), thoxmail_model::contact_sync::MAX_CONTACT_FOLDERS);
 }
 
 fn op(kind: ContactChangeKind, contact: u64, remote: &str, fields: &[ContactField], values: RemoteContact) -> ContactOp {
@@ -250,7 +250,7 @@ fn changes_go_up_as_a_new_card_a_patch_of_what_changed_and_a_destroy() {
         let card = d.contacts.get(made).unwrap();
         assert_eq!(card["addressBookIds"], json!({personal.clone(): true}));
         assert!(card["uid"].as_str().unwrap().starts_with("urn:uuid:"));
-        // Only the full name went: the e-mail addresses and what MailCraft doesn't show are as they were.
+        // Only the full name went: the e-mail addresses and what ThoxMail doesn't show are as they were.
         assert_eq!(d.contacts.patches, vec![(bo.clone(), json!({"name/full": "Bo Parker"}))]);
         assert_eq!(d.contacts.get(&bo).unwrap()["imAddresses"], json!({"i1": {"handle": "kept"}}));
         assert!(d.contacts.get(&cy).is_none());
@@ -658,7 +658,7 @@ fn a_get_that_lists_a_card_twice_and_leaves_one_out_is_no_complete_read() {
 
 #[test]
 fn a_whole_read_whose_last_page_crosses_the_cap_is_not_complete() {
-    let total = mailcraft_model::remote::MAX_CONTACTS + 3;
+    let total = thoxmail_model::remote::MAX_CONTACTS + 3;
     let fake = Fake::new(move |req, _| {
         if req.method() == Method::Get {
             return json_reply(

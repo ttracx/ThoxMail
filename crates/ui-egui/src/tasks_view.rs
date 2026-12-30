@@ -15,12 +15,12 @@ use std::sync::Arc;
 use egui::{Align2, Color32, FontId, Rect, RichText, Sense, Shape, Stroke, Ui, pos2, vec2};
 use std::collections::HashMap;
 
-use mailcraft_engine::cmd::todo::{self, Flagged, Item};
-use mailcraft_engine::cmd::{tasks, tasks_remote};
-use mailcraft_engine::{TaskFilter, TaskSort};
-use mailcraft_model::{AccountChoice, Id, Importance, Task};
-use mailcraft_time::{Date, Weekday, Zone};
 use serde_json::json;
+use thoxmail_engine::cmd::todo::{self, Flagged, Item};
+use thoxmail_engine::cmd::{tasks, tasks_remote};
+use thoxmail_engine::{TaskFilter, TaskSort};
+use thoxmail_model::{AccountChoice, Id, Importance, Task};
+use thoxmail_time::{Date, Weekday, Zone};
 
 use crate::people_view::{
     Layout, by_category, chips, choose_copy, chosen_row, clip_chars, listed, one_line, row_selected, section, selection_changed, show_rows,
@@ -388,7 +388,7 @@ fn select_row(app: &mut MailApp, lists: &Lists, id: Id) {
 
 /// Ticks a flagged message off, or back on: Mark Complete, or flagged again.
 fn tick_message(app: &mut MailApp, id: Id) {
-    let complete = app.session.mailbox.message(id).is_some_and(|m| m.flag == mailcraft_model::FlagStatus::Complete);
+    let complete = app.session.mailbox.message(id).is_some_and(|m| m.flag == thoxmail_model::FlagStatus::Complete);
     let _ = app.run(if complete { "mail.flag" } else { "mail.complete" }, json!({"ids": [id]}));
 }
 
@@ -773,7 +773,7 @@ fn task_menu(app: &mut MailApp, ui: &mut Ui, id: Id, done: bool, importance: Imp
             account.as_slice(),
             &carried,
             "tasks.categorize",
-            |app, name| app.session.mailbox.task(id).is_some_and(|x| x.categories.iter().any(|c| mailcraft_model::sync::same_category(c, name))),
+            |app, name| app.session.mailbox.task(id).is_some_and(|x| x.categories.iter().any(|c| thoxmail_model::sync::same_category(c, name))),
             None,
         );
     });
@@ -1476,7 +1476,7 @@ mod tests {
         w.state_mut().execute("edit.undo", json!({})).unwrap();
         assert_eq!((lists(w.state(), &ctx).counts, &*lists(w.state(), &ctx).layout), (first.counts, &*first.layout));
         // Midnight passes: what was due today is late, with nothing else changed.
-        w.state_mut().session.clock.now = Some(testing::now() + mailcraft_time::DAY);
+        w.state_mut().session.clock.now = Some(testing::now() + thoxmail_time::DAY);
         let tomorrow = lists(w.state(), &ctx);
         assert_eq!(tomorrow.counts, [5, 3, 2, 1, 6]);
         let buckets: Vec<Bucket> = tomorrow.layout.rows.iter().filter_map(|r| r.heading.and_then(Heading::due)).collect();
@@ -1486,7 +1486,7 @@ mod tests {
     #[test]
     fn a_very_long_list_paints_only_what_shows() {
         use crate::people_view::testing;
-        let mut mb = mailcraft_model::Mailbox::with_local_account("Me", "me@example.org");
+        let mut mb = thoxmail_model::Mailbox::with_local_account("Me", "me@example.org");
         let start = day(2026, 10, 1);
         for i in 0..50_000u32 {
             mb.add_task(Task {

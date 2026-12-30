@@ -3,7 +3,7 @@
 //! Messages dragged out of the window are written as `.eml` files once the pointer is outside it.
 
 use egui::{Event, Modifiers, PointerButton, Pos2, pos2};
-use mailcraft_engine::Session;
+use thoxmail_engine::Session;
 
 use crate::mail_view::MessageDrag;
 use crate::{MailApp, Services};
@@ -14,7 +14,7 @@ const NOW: i64 = 1_791_993_600;
 static ONE_AT_A_TIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 fn app() -> MailApp {
-    let mut a = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut a = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     a.autosave = false;
     a
 }
@@ -74,11 +74,11 @@ fn the_folder_is_this_runs_own_and_its_files_are_known_as_ours() {
     let (mut a, ctx) = (app(), egui::Context::default());
     let id = a.session.mailbox.messages.values().find(|m| !m.draft && !m.subject.trim().is_empty()).map(|m| m.id).expect("sample mail");
     // Another running copy's folder, written a moment ago: a sweep leaves it alone.
-    let other = std::env::temp_dir().join(format!("mailcraft-drag-{}", u32::MAX));
+    let other = std::env::temp_dir().join(format!("thoxmail-drag-{}", u32::MAX));
     std::fs::create_dir_all(&other).expect("other folder");
     let out = dragged_out(&mut a, &ctx, vec![id]).expect("written");
     let run = out.folder.parent().expect("the run's folder");
-    assert!(run.ends_with(format!("mailcraft-drag-{}", std::process::id())), "{}", out.folder.display());
+    assert!(run.ends_with(format!("thoxmail-drag-{}", std::process::id())), "{}", out.folder.display());
     assert!(super::drag_out::is_ours(&out.files[0]));
     assert!(!super::drag_out::is_ours(&other.join("0").join("a.eml")));
     assert!(other.exists(), "another copy's drag is not swept away");
@@ -125,17 +125,17 @@ fn more_messages_than_the_most_are_left_out_and_the_status_bar_says_so() {
 
 /// The sample message dragged out, made one of an Exchange account that keeps no bytes it came as:
 /// the kind Save Message As asks the server's copy of.
-fn exchange_message(a: &mut MailApp) -> mailcraft_model::Id {
+fn exchange_message(a: &mut MailApp) -> thoxmail_model::Id {
     let id = a.session.mailbox.messages.values().find(|m| !m.draft && !m.subject.trim().is_empty()).map(|m| m.id).expect("sample mail");
     let account = a.session.mailbox.message(id).expect("message").account;
-    a.session.mailbox.account_mut(account).expect("account").kind = mailcraft_model::AccountKind::Exchange;
+    a.session.mailbox.account_mut(account).expect("account").kind = thoxmail_model::AccountKind::Exchange;
     let m = std::sync::Arc::make_mut(a.session.mailbox.messages.get_mut(&id).expect("message"));
-    m.server = Some(mailcraft_model::sync::ServerMessage { id: "A1".into(), ..Default::default() });
+    m.server = Some(thoxmail_model::sync::ServerMessage { id: "A1".into(), ..Default::default() });
     id
 }
 
 /// Drags `ids` out of the window and takes what is written.
-fn dragged_out(a: &mut MailApp, ctx: &egui::Context, ids: Vec<mailcraft_model::Id>) -> Option<super::drag_out::Outgoing> {
+fn dragged_out(a: &mut MailApp, ctx: &egui::Context, ids: Vec<thoxmail_model::Id>) -> Option<super::drag_out::Outgoing> {
     frame(ctx, vec![Event::PointerMoved(pos2(100.0, 100.0)), button(pos2(100.0, 100.0), true)], |ctx| {
         egui::DragAndDrop::set_payload(ctx, MessageDrag(ids));
     });
@@ -151,7 +151,7 @@ fn a_message_of_an_exchange_account_is_written_rebuilt_at_once_and_nothing_is_sa
     let (mut a, ctx) = (app(), egui::Context::default());
     let id = exchange_message(&mut a);
     let m = a.session.mailbox.message(id).expect("message");
-    assert!(mailcraft_engine::sync_driver::as_received::to_ask(&a.session, m), "one Save Message As asks the server for");
+    assert!(thoxmail_engine::sync_driver::as_received::to_ask(&a.session, m), "one Save Message As asks the server for");
     let out = dragged_out(&mut a, &ctx, vec![id]).expect("written");
     assert_eq!(out.files.len(), 1);
     let text = String::from_utf8_lossy(&std::fs::read(&out.files[0]).expect("the file is there")).into_owned();
@@ -183,7 +183,7 @@ fn nothing_is_written_when_no_message_is_dragged() {
 #[test]
 fn a_folder_that_cannot_be_taken_away_is_a_failure_said_and_one_gone_already_is_none() {
     use std::os::unix::fs::PermissionsExt;
-    let folder = std::env::temp_dir().join(format!("mailcraft-drag-test-held-{}", std::process::id()));
+    let folder = std::env::temp_dir().join(format!("thoxmail-drag-test-held-{}", std::process::id()));
     let file = folder.join("0").join("a.eml");
     std::fs::create_dir_all(file.parent().unwrap()).unwrap();
     std::fs::write(&file, b"Subject: a\r\n\r\n").unwrap();
@@ -277,7 +277,7 @@ fn a_link_where_the_runs_folder_should_be_is_never_followed() {
     let id = a.session.mailbox.messages.values().find(|m| !m.draft && !m.subject.trim().is_empty()).map(|m| m.id).expect("sample mail");
     let out = dragged_out(&mut a, &ctx, vec![id]).expect("written");
     let run = out.folder.parent().expect("the run's folder").to_path_buf();
-    let elsewhere = std::env::temp_dir().join(format!("mailcraft-test-elsewhere-{}", std::process::id()));
+    let elsewhere = std::env::temp_dir().join(format!("thoxmail-test-elsewhere-{}", std::process::id()));
     let theirs = elsewhere.join(out.folder.file_name().expect("the drag's folder")).join("theirs.txt");
     std::fs::create_dir_all(theirs.parent().unwrap()).unwrap();
     std::fs::write(&theirs, b"theirs").unwrap();

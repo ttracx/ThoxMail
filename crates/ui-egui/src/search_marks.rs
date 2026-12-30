@@ -9,8 +9,8 @@ use std::sync::Arc;
 
 use egui::Color32;
 use egui::text::{ByteIndex, LayoutJob, LayoutSection};
-use mailcraft_model::search::Query;
-use mailcraft_model::words;
+use thoxmail_model::search::Query;
+use thoxmail_model::words;
 
 /// What the search in view looks for in one part of a message (a bit of [`words`]: the subject,
 /// the body): each run of words it must find there, folded.

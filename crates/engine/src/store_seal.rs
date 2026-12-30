@@ -6,16 +6,16 @@
 //! as any other, each sealed:
 //!
 //! ```text
-//! mailbox.mailcraft             the log of records (store_index.rs), its header in the clear and
+//! mailbox.thoxmail             the log of records (store_index.rs), its header in the clear and
 //!                               each record's payload encrypted
-//! mailbox.mailcraft.sealed/     the content: one sealed file per body or attachment, and the
+//! mailbox.thoxmail.sealed/     the content: one sealed file per body or attachment, and the
 //!                               packs of header blocks (store_pack.rs), each block sealed
-//! mailbox.mailcraft.sealed-dav/ calendar and contact documents (dav_raw.rs), sealed
+//! mailbox.thoxmail.sealed-dav/ calendar and contact documents (dav_raw.rs), sealed
 //! ```
 //!
 //! ```text
-//! header   16 bytes  "MailCraft sealed" (crate::io::SEALED_MAGIC): begins as every file of ours
-//!                    does, so a MailCraft from before it says a newer one wrote it, and leaves it
+//! header   16 bytes  "ThoxMail sealed" (crate::io::SEALED_MAGIC): begins as every file of ours
+//!                    does, so a ThoxMail from before it says a newer one wrote it, and leaves it
 //!           4 bytes  this sealing's version, little-endian: 1
 //!           4 bytes  the format number of the log inside (index::VERSION)
 //!          16 bytes  the mailbox's id: random, made when it was encrypted; the credential store's
@@ -69,7 +69,7 @@ const SALT: usize = 32;
 const TAG: usize = 16;
 
 /// Goes into everything made from a mailbox's key: this use of it and no other.
-const LABEL: &[u8] = b"MailCraft sealed mailbox 1";
+const LABEL: &[u8] = b"ThoxMail sealed mailbox 1";
 
 /// The end of a sealed content folder's name (`<file>.sealed`).
 pub const FOLDER: &str = ".sealed";
@@ -170,7 +170,7 @@ impl std::fmt::Display for BadRecovery {
         match self {
             BadRecovery::Length(n) => write!(f, "a recovery key has {RECOVERY_DIGITS} letters and digits; this has {n}"),
             BadRecovery::Digit => f.write_str("a recovery key has only letters and digits, in groups of four"),
-            BadRecovery::Check => f.write_str("that isn't a recovery key as MailCraft writes them: look for a mistyped letter or digit"),
+            BadRecovery::Check => f.write_str("that isn't a recovery key as ThoxMail writes them: look for a mistyped letter or digit"),
         }
     }
 }
@@ -184,7 +184,7 @@ impl MailboxKey {
 
     fn check(key: &[u8; 32]) -> [u8; 3] {
         let mut ctx = digest::Context::new(&digest::SHA256);
-        ctx.update(b"MailCraft recovery key");
+        ctx.update(b"ThoxMail recovery key");
         ctx.update(key);
         let sum = ctx.finish();
         let mut out = [0u8; 3];

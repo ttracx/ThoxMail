@@ -12,10 +12,10 @@
 
 use std::collections::BTreeMap;
 
-use mailcraft_model::Id;
-use mailcraft_model::remote::{EventsDownload, RemoteEvent};
-use mailcraft_time::{Date, DateTime, Timestamp, Zone};
 use serde_json::{Value, json};
+use thoxmail_model::Id;
+use thoxmail_model::remote::{EventsDownload, RemoteEvent};
+use thoxmail_time::{Date, DateTime, Timestamp, Zone};
 
 use crate::Session;
 

@@ -3,7 +3,7 @@
 //! #344: column commands, saved settings and metadata-only sort keys.
 use super::*;
 use crate::{Prefs, sample};
-use mailcraft_model::{Attachment, FlagStatus};
+use thoxmail_model::{Attachment, FlagStatus};
 
 const NOW: i64 = 1_791_993_600;
 fn session() -> Session {
@@ -95,7 +95,7 @@ fn attachment_and_flag_sorts_reverse_and_keep_pins_on_top() {
 /// part is a file until it is read; the kinds this one writes come back.
 #[test]
 fn an_index_that_names_no_kind_of_meeting_leaves_the_paperclip() {
-    use mailcraft_model::{ContentRef, MeetingMail, Message};
+    use thoxmail_model::{ContentRef, MeetingMail, Message};
     let read = |more: Value| {
         let mut part = json!({"name": "invite.ics", "mime": "text/calendar", "data": ""});
         part.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
@@ -115,7 +115,7 @@ fn an_index_that_names_no_kind_of_meeting_leaves_the_paperclip() {
 
 #[test]
 fn an_invitations_calendar_part_is_not_a_file() {
-    use mailcraft_model::Message;
+    use thoxmail_model::Message;
     let mut m = Message::default();
     assert!(!has_files(&m));
     // A calendar exported to a file, or one that can't be read, is a file as any other.
@@ -157,7 +157,7 @@ fn arranged_by_attachments_an_invitation_counts_as_without() {
 
 #[test]
 fn in_sent_items_from_arranges_by_who_the_mail_is_to() {
-    use mailcraft_model::{Address, FolderKind, Message};
+    use thoxmail_model::{Address, FolderKind, Message};
     let mut s = session();
     let account = s.mailbox.default_account().unwrap().id;
     let sent = s.mailbox.folder_of_kind(account, FolderKind::Sent).unwrap();
@@ -185,7 +185,7 @@ fn in_sent_items_from_arranges_by_who_the_mail_is_to() {
 
 #[test]
 fn arranged_by_from_a_name_is_as_the_row_shows_it() {
-    use mailcraft_model::{Address, FolderKind, Message};
+    use thoxmail_model::{Address, FolderKind, Message};
     let mut s = session();
     let account = s.mailbox.default_account().unwrap().id;
     let (inbox, sent) = (s.mailbox.inbox().unwrap(), s.mailbox.folder_of_kind(account, FolderKind::Sent).unwrap());

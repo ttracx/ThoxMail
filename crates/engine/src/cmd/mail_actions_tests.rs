@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Reply and Delete, View Source and Save All Attachments.
 
-use mailcraft_model::sync::ServerMessage;
-use mailcraft_model::{AccountKind, Address, Attachment, Body, FolderKind, Id, Message};
-use mailcraft_time::{Date, DateTime};
 use serde_json::json;
+use thoxmail_model::sync::ServerMessage;
+use thoxmail_model::{AccountKind, Address, Attachment, Body, FolderKind, Id, Message};
+use thoxmail_time::{Date, DateTime};
 
 use crate::agent::{self, Verdict};
 use crate::cmd::mail::{mail_source, save_all};
@@ -99,7 +99,7 @@ fn view_source_is_text_with_what_hides_made_visible() {
     assert!(source.contains("<a href=\"https://example.org/t\">there</a>"));
     // Nothing that hides or turns text is left as it was.
     assert!(source.contains("<U+202E>exe.txt<U+200B>\u{241b}[31m\u{2400}</p>\n"), "{source}");
-    assert!(!source.chars().any(|c| (c.is_control() && c != '\n' && c != '\t') || mailcraft_names::is_format(c)));
+    assert!(!source.chars().any(|c| (c.is_control() && c != '\n' && c != '\t') || thoxmail_names::is_format(c)));
     // A message with no HTML shows its text.
     let plain = message(&mut s, Vec::new(), None);
     assert!(s.run("mail.viewSource", &json!({"id": plain})).unwrap()["source"].as_str().unwrap().ends_with("\n\nThe plans."));
@@ -245,7 +245,7 @@ fn details_keep_the_server_a_line_came_from_when_the_line_before_names_another()
 fn a_received_spf_line_is_never_shown_as_the_servers_check() {
     let line = |name: &str, value: &str| (name.to_string(), value.to_string());
     // (With the stamps taken to be Exchange's: what is asked here is which line stands for the server's.)
-    let spf = |lines: &[(String, String)], auth: Option<mailcraft_model::auth_results::Summary>| {
+    let spf = |lines: &[(String, String)], auth: Option<thoxmail_model::auth_results::Summary>| {
         mail_source::trace(lines, auth, true).into_iter().find(|(key, _)| *key == "spf").map(|(_, value)| value)
     };
     let ours = line("Received", "from relay.example.net (203.0.113.7) by mx.example.org with SMTP; Sat, 28 Nov 2026 19:01:18 +0100");
@@ -269,7 +269,7 @@ fn a_received_spf_line_is_never_shown_as_the_servers_check() {
         assert_eq!(spf(&lines, None), None, "{lines:?}");
     }
     // The verdict the account's own server wrote is the one shown, however the lines read.
-    let server_says = mailcraft_model::auth_results::Summary { spf: Some("fail".into()), ..Default::default() };
+    let server_says = thoxmail_model::auth_results::Summary { spf: Some("fail".into()), ..Default::default() };
     assert_eq!(spf(&[forged.clone(), ours, source], Some(server_says.clone())).as_deref(), Some("fail"));
     assert_eq!(spf(std::slice::from_ref(&forged), Some(server_says)).as_deref(), Some("fail"));
 }
@@ -441,7 +441,7 @@ fn save_all_names_are_made_safe_and_numbered() {
 
 #[test]
 fn save_all_never_writes_over_a_file() {
-    let dir = std::env::temp_dir().join(format!("mailcraft-save-all-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("thoxmail-save-all-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("report.pdf"), b"mine").unwrap();

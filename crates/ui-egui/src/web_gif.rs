@@ -20,13 +20,13 @@ use serde_json::json;
 use crate::MailApp;
 
 /// The most bytes of a GIF taken (the most a picture in a message may have).
-const MAX_BYTES: usize = mailcraft_model::pictures::MAX_PICTURE_BYTES;
+const MAX_BYTES: usize = thoxmail_model::pictures::MAX_PICTURE_BYTES;
 
 /// The address of the GIF the clipboard's HTML is, when it is that picture alone and the address
 /// is a secure web address whose path ends in `.gif`.
 pub fn gif_address(html: &str) -> Option<String> {
-    use mailcraft_html::BlockKind;
-    let blocks = mailcraft_html::parse_text(html);
+    use thoxmail_html::BlockKind;
+    let blocks = thoxmail_html::parse_text(html);
     let mut pictures = blocks.iter().filter_map(|b| match &b.kind {
         BlockKind::Image { src, .. } => Some(src.as_str()),
         _ => None,

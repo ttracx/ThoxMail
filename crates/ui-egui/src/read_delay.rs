@@ -5,7 +5,7 @@
 //! counts the seconds from the frame it first sees it in the reading pane, and then runs
 //! `mail.markShownRead`, which marks it only if the pane still shows it.
 //!
-//! [`Session::read_waiting`]: mailcraft_engine::Session::read_waiting
+//! [`Session::read_waiting`]: thoxmail_engine::Session::read_waiting
 
 use std::time::Duration;
 
@@ -28,7 +28,7 @@ impl MailApp {
         // when it is back. (Current or not: between frames the current one is the message of the
         // window with the keyboard, and the main window shows the pane's all the same, #2004.)
         let writing = crate::windows::compose_window::pane_compose(self).is_some();
-        if self.session.view.module != mailcraft_engine::Module::Mail || self.ui.backstage || writing {
+        if self.session.view.module != thoxmail_engine::Module::Mail || self.ui.backstage || writing {
             self.read_wait = None;
             return;
         }

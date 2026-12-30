@@ -7,10 +7,10 @@ use std::sync::{Arc, Mutex};
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use mailcraft_engine::Session;
-use mailcraft_model::sync::{DirectoryKind, DirectoryPerson, EwsResolveResult, EwsResolved};
-use mailcraft_model::{Id, Mailbox};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::sync::{DirectoryKind, DirectoryPerson, EwsResolveResult, EwsResolved};
+use thoxmail_model::{Id, Mailbox};
 
 use crate::dialogs::Dialog;
 use crate::{MailApp, Services};

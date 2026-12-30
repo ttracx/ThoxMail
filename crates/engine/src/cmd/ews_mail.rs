@@ -5,7 +5,7 @@
 //!
 //! As for IMAP, Microsoft Graph and JMAP, the engine never talks to a server: [`ews_mail_request`]
 //! (`sync.ewsRequest`) says what a run should read, a host that can reach the server does it
-//! (`mailcraft_ews::sync_mail`, on a background thread), and [`apply_ews_mail`]
+//! (`thoxmail_ews::sync_mail`, on a background thread), and [`apply_ews_mail`]
 //! (`sync.applyEws`) takes in what it brought back, piece by piece. The same goes for messages
 //! fetched whole: [`ews_fetch_request`] (`sync.ewsFetchRequest`) and [`apply_ews_fetch`]
 //! (`sync.applyEwsFetch`). All four are the host's side of a synchronisation, never an agent's.
@@ -19,7 +19,7 @@
 //! account's is. Undo is a reverse change, which the next run sends.
 //!
 //! **What comes back is hostile** (a host may hand over anything): the model holds a piece to
-//! sizes ([`mailcraft_model::sync::EwsMailResult::check`]), then [`super::ews_down::bounded`] cuts
+//! sizes ([`thoxmail_model::sync::EwsMailResult::check`]), then [`super::ews_down::bounded`] cuts
 //! its text to what is shown and passes over what has an id that is no id. A piece that had to be
 //! cut removes nothing, as a run that went wrong removes nothing.
 //!
@@ -31,13 +31,13 @@
 //! with a message while it is where it is. A mark the server changed comes down, but for one
 //! changed here since the server last said. No server id and no sync state is logged.
 
-use mailcraft_model::sync::{
+use serde_json::{Value, json};
+use thoxmail_model::sync::{
     ArchiveSeen, ChangeOutcome, EwsFetchRequest, EwsFolderState, EwsMailRequest, EwsMailResult, EwsResolveRequest, EwsScope, FolderChange,
     FolderChangeDone, GraphFetchResult, MAX_DRAFTS, MAX_EWS_STATE_BYTES, MAX_EWS_STATES, MAX_FOLDER_CHANGES, MAX_MESSAGE_CHANGES, MAX_RESOLVE_TEXT,
     MAX_RESOLVE_TEXTS, MessageOutcome, SendOutcome, SyncPhase, one_line,
 };
-use mailcraft_model::{Account, AccountKind, EwsServer, FolderKind, Id, Mailbox};
-use serde_json::{Value, json};
+use thoxmail_model::{Account, AccountKind, EwsServer, FolderKind, Id, Mailbox};
 
 use super::graph_down::{self, Down};
 use super::graph_mail::{self, Taken};
@@ -473,7 +473,7 @@ pub fn run_is_for(mb: &Mailbox, account: Id, email: &str, url: &str, username: &
 /// run that went well, the messages that a fresh read left out are removed. Not an undo step: the
 /// server is the source of truth, but for what was changed here since it last said.
 ///
-/// The piece is held to sizes first ([`mailcraft_model::sync::EwsMailResult::check`], then
+/// The piece is held to sizes first ([`thoxmail_model::sync::EwsMailResult::check`], then
 /// [`ews_down::bounded`]); a piece that had to be cut, a run that went wrong, was stopped, or was
 /// not a read of every folder removes nothing.
 ///
@@ -500,10 +500,10 @@ fn apply_ews_news(s: &mut Session, result: EwsMailResult) -> CmdResult {
 }
 
 /// How long a server that said twice there is no online archive isn't asked again, in seconds (#2683).
-const ARCHIVE_ABSENT_REST: i64 = 7 * mailcraft_time::DAY;
+const ARCHIVE_ABSENT_REST: i64 = 7 * thoxmail_time::DAY;
 
 /// How long after a folder list read past folders it couldn't read it is read afresh again (#3343).
-const WHOLE_DELETES_REST: i64 = mailcraft_time::DAY;
+const WHOLE_DELETES_REST: i64 = thoxmail_time::DAY;
 
 /// What a run said of `owner`'s online archive (#1818): one that is there is added (unless the
 /// owner hid it); one the server said twice in a row is not there goes, with what was held of it
@@ -578,14 +578,14 @@ const MAX_RUN_FOLDERS: usize = 4_096;
 
 /// The end of a clean run of an online archive (#1834 review): of its messages, those the
 /// server said are gone from a folder this run read go, and no other.
-fn sweep_read(mb: &mut mailcraft_model::Mailbox, account: Id, read: &std::collections::HashSet<String>, down: &mut graph_down::Down) {
+fn sweep_read(mb: &mut thoxmail_model::Mailbox, account: Id, read: &std::collections::HashSet<String>, down: &mut graph_down::Down) {
     let before = mb.messages.len();
     mb.messages.retain(|_, m| !(m.account == account && m.server.as_ref().is_some_and(|s| s.gone && read.contains(&s.folder))));
     down.removed += before - mb.messages.len();
 }
 
 fn take_in(s: &mut Session, result: EwsMailResult) -> CmdResult {
-    result.check().map_err(|why| failed!("the result {why}", why = mailcraft_i18n::Arg::words(why)))?;
+    result.check().map_err(|why| failed!("the result {why}", why = thoxmail_i18n::Arg::words(why)))?;
     let account = result.account;
     let name = receiving(&s.mailbox, account, &result.email, &result.url, &result.username)?;
     let (mut result, cut) = ews_down::bounded(result);
@@ -672,9 +672,9 @@ fn take_in(s: &mut Session, result: EwsMailResult) -> CmdResult {
     }
     // The draft of a message told of as sent in this same answer, and taken away since: its
     // deletion, taken in above, is what the send has just queued.
-    let taken_away = |done: &&mailcraft_model::sync::MessageChangeDone| {
+    let taken_away = |done: &&thoxmail_model::sync::MessageChangeDone| {
         matches!(done.outcome, MessageOutcome::Done { .. } | MessageOutcome::Gone)
-            && matches!(&done.change, mailcraft_model::sync::MessageChange::Delete { id } if result.sent.iter().any(|sent| sent.draft_left == *id))
+            && matches!(&done.change, thoxmail_model::sync::MessageChange::Delete { id } if result.sent.iter().any(|sent| sent.draft_left == *id))
     };
     for done in result.messages.iter().filter(taken_away) {
         graph_up::message_done(&mut s.mailbox, account, done, &mut Refusals::default());
@@ -710,7 +710,7 @@ fn take_in(s: &mut Session, result: EwsMailResult) -> CmdResult {
                 "{n} message that was only on this computer was in a folder the server no longer lists. It is now in the folder \"{name}\".",
                 "{n} messages that were only on this computer were in a folder the server no longer lists. They are now in the folder \"{name}\".",
             );
-            errors.push(mailcraft_i18n::fmt(line, &[("n", &kept.count.to_string()), ("name", &sync_progress::shown(&kept.folder))]));
+            errors.push(thoxmail_i18n::fmt(line, &[("n", &kept.count.to_string()), ("name", &sync_progress::shown(&kept.folder))]));
         }
         // The folder list goes on from here (with the folders it brought, in one step), or from
         // its start when one of the server's own folders is missing here (#779). (A read from its
@@ -744,7 +744,7 @@ fn take_in(s: &mut Session, result: EwsMailResult) -> CmdResult {
         for there in &page.messages {
             let passed_over = (account, there.server.id.clone());
             let (draft, key) = (there.draft, there.server.change_key.as_str());
-            let older = |m: &mailcraft_model::Message| {
+            let older = |m: &thoxmail_model::Message| {
                 let another = m.server.as_ref().is_some_and(|s| !key.is_empty() && !s.change_key.is_empty() && s.change_key != key);
                 (m.draft && another) || draft.is_some_and(|draft| draft != m.draft)
             };
@@ -810,7 +810,7 @@ fn take_in(s: &mut Session, result: EwsMailResult) -> CmdResult {
     // (An online archive is only ever read in part, its folder list and the folders opened, so a
     // run of it is never `whole`: what the folders it read said is gone goes when it went well.
     // Only those folders mark anything gone, so nothing of a folder not read goes, #1834 review.)
-    let archive = s.mailbox.account(account).is_some_and(mailcraft_model::Account::is_archive);
+    let archive = s.mailbox.account(account).is_some_and(thoxmail_model::Account::is_archive);
     // Whether this piece's reading failed: the server's errors, a sign-in turned down, a folder or
     // a page that couldn't be read or taken in. A change of the owner's the server refused is
     // said, but is no failed read (#1834 review); the window judges a read by this too.
@@ -821,7 +821,7 @@ fn take_in(s: &mut Session, result: EwsMailResult) -> CmdResult {
         if result.whole && !archive {
             // (Of what is gone, a draft that waits to go up stays, as this computer's; and a message
             // put back after a refused copy is one run nearer to being any other: not counted.)
-            let swept = |m: &mailcraft_model::Message| m.returned > 0 || m.server.as_ref().is_some_and(|s| s.gone);
+            let swept = |m: &thoxmail_model::Message| m.returned > 0 || m.server.as_ref().is_some_and(|s| s.gone);
             to_save |= s.mailbox.messages.values().any(|m| m.account == account && swept(m));
             graph_down::sweep(&mut s.mailbox, account, None, &mut down);
         } else if archive_clean {
@@ -860,10 +860,10 @@ fn take_in(s: &mut Session, result: EwsMailResult) -> CmdResult {
     }
     let lang = s.interface_language;
     if result.auth_refused {
-        errors.insert(0, mailcraft_i18n::fmt(lang.t("The server turned down the sign-in for {name}: sign in again"), &[("name", &name)]));
+        errors.insert(0, thoxmail_i18n::fmt(lang.t("The server turned down the sign-in for {name}: sign in again"), &[("name", &name)]));
     }
     if !result.untrusted.is_empty() {
-        errors.insert(0, mailcraft_i18n::fmt(lang.t("The certificate of the server of {name} needs your say"), &[("name", &name)]));
+        errors.insert(0, thoxmail_i18n::fmt(lang.t("The certificate of the server of {name} needs your say"), &[("name", &name)]));
     }
     // The folders that hold a change that can't be taken in stay where they were, and are named as
     // the owner knows them (no id, no state): one line each, up to a few.
@@ -874,7 +874,7 @@ fn take_in(s: &mut Session, result: EwsMailResult) -> CmdResult {
         .take(MAX_BLOCKED_SHOWN)
         .collect();
     for folder in &blocked {
-        errors.push(mailcraft_i18n::fmt(lang.t("{folder} couldn't be read from the server"), &[("folder", folder)]));
+        errors.push(thoxmail_i18n::fmt(lang.t("{folder} couldn't be read from the server"), &[("folder", folder)]));
     }
     // Send/Receive Progress: where the run is, what it brought, what went wrong.
     let step = match (&result.progress, &result.folders) {
@@ -997,13 +997,13 @@ pub(super) fn take_too_large(s: &mut Session, account: Id, result: &GraphFetchRe
 
 /// What the owner is told of a message that is larger than is taken: of an IMAP account, or of an
 /// Exchange server's.
-pub(crate) fn too_large_said(s: &Session, m: &mailcraft_model::Message) -> String {
+pub(crate) fn too_large_said(s: &Session, m: &thoxmail_model::Message) -> String {
     let imap = s.mailbox.account(m.account).is_some_and(|a| a.kind == AccountKind::Imap);
-    let most = if imap { mailcraft_model::MAX_IMAP_MESSAGE } else { u64::try_from(ews_down::MAX_MESSAGE).unwrap_or(u64::MAX) };
+    let most = if imap { thoxmail_model::MAX_IMAP_MESSAGE } else { u64::try_from(ews_down::MAX_MESSAGE).unwrap_or(u64::MAX) };
     let lang = s.interface_language;
-    let most = mailcraft_model::size_label_in(lang, most);
+    let most = thoxmail_model::size_label_in(lang, most);
     failed!(
-        "“{subject}” is larger than {most}, the most MailCraft downloads: only what its server lists of it is here, and the message stays on the server",
+        "“{subject}” is larger than {most}, the most ThoxMail downloads: only what its server lists of it is here, and the message stays on the server",
         subject = super::compose::subject_of(m),
         most
     )

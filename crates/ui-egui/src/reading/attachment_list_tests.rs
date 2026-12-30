@@ -6,7 +6,7 @@
 use egui::accesskit::Role;
 use egui::{Event, Modifiers, MouseWheelSource, MouseWheelUnit, TouchPhase};
 use egui_kittest::kittest::Queryable as _;
-use mailcraft_model::Attachment;
+use thoxmail_model::Attachment;
 
 use super::tests::{app_with, select, web_message, window};
 use super::{attachment_key, attachment_pictures, attachments_room};

@@ -71,9 +71,9 @@ fn drawn(h: &Window) -> (Vec<(f32, f32)>, Option<f32>) {
     (paras, picture)
 }
 
-/// Pictures of the message being written, in both themes, when `MAILCRAFT_SHOTS_DIR` is set.
+/// Pictures of the message being written, in both themes, when `THOXMAIL_SHOTS_DIR` is set.
 fn shots(h: &mut Window, name: &str) {
-    if let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") {
+    if let Ok(dir) = std::env::var("THOXMAIL_SHOTS_DIR") {
         for theme in ["light", "dark"] {
             h.state_mut().execute("ui.theme", json!({"value": theme})).unwrap();
             h.run_steps(3);

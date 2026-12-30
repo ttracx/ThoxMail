@@ -163,13 +163,13 @@ impl<'a> PartIndex<'a> {
 }
 
 /// The content ids the `<img>` elements of `html` ask for (`src="cid:…"`), at most
-/// [`MAX_SHOWN_IDS`], read as the reading pane reads them ([`mailcraft_html::cid_sources`]):
+/// [`MAX_SHOWN_IDS`], read as the reading pane reads them ([`thoxmail_html::cid_sources`]):
 /// an `<img>` counts exactly where the pane reads one, by the address it takes for its picture
 /// (the element's first `src`), and only as far as the pane reads the HTML. A `cid:` the pane
 /// reads as text or passes over (in a comment, a doctype, another tag's attribute value, or the
 /// content of `<script>`, `<style>`, `<title>`, `<textarea>` and the like) asks for nothing.
 ///
-/// Of those, the ones some look of the message has a place for ([`mailcraft_html::cids_shown`]).
+/// Of those, the ones some look of the message has a place for ([`thoxmail_html::cids_shown`]).
 /// One look may draw a picture another leaves out (a style under `@media` hides it in the wide
 /// pane, the narrow one draws it), and these ids also choose the parts brought in for the pane to
 /// draw, in any look; a picture of two pixels or less is a spacer, no file to list: both count. A
@@ -188,7 +188,7 @@ pub fn shown_ids(html: &str) -> ShownIds {
 /// `budget` (which it then spends, as [`Message::shown_within`] does); `None`: not worked out. For
 /// those who ask of many bodies at once (a search) and must stop in time.
 pub fn shown_ids_within(html: &str, budget: &mut ShownBudget<'_>) -> Option<ShownIds> {
-    let sources = mailcraft_html::cid_sources(html, MAX_TOKENS);
+    let sources = thoxmail_html::cid_sources(html, MAX_TOKENS);
     // (No `<img>`: told without a look at the rest.)
     if sources.is_done() {
         return Some(ShownIds::default());
@@ -197,7 +197,7 @@ pub fn shown_ids_within(html: &str, budget: &mut ShownBudget<'_>) -> Option<Show
     if let Some(ids) = remembered_ids::get(&key) {
         return Some(ids);
     }
-    let read = html.len().min(mailcraft_html::MAX_INPUT_WITH_PICTURES) as u64;
+    let read = html.len().min(thoxmail_html::MAX_INPUT_WITH_PICTURES) as u64;
     if read > budget.work || (budget.out_of_time)() {
         return None;
     }
@@ -212,13 +212,13 @@ pub fn shown_ids_within(html: &str, budget: &mut ShownBudget<'_>) -> Option<Show
 /// pictures the original shows and in which each one kept needs its part, though the quote's own
 /// header lines may push it past what the pane lays out.
 pub fn asked_ids(html: &str) -> ShownIds {
-    let (_, ids, cut) = asked(mailcraft_html::cid_sources(html, MAX_TOKENS));
+    let (_, ids, cut) = asked(thoxmail_html::cid_sources(html, MAX_TOKENS));
     ShownIds { shown: Arc::new(ids), unsettled: Arc::default(), cut }
 }
 
 /// The addresses `sources` gives, as written, for the layout to find; the ids they name, which are
 /// capped (however many ways one id is written, it is one); and whether a cap was met.
-fn asked(mut sources: mailcraft_html::CidSources<'_>) -> (HashSet<String>, HashSet<String>, bool) {
+fn asked(mut sources: thoxmail_html::CidSources<'_>) -> (HashSet<String>, HashSet<String>, bool) {
     let (mut asked, mut ids) = (HashSet::new(), HashSet::new());
     for src in sources.by_ref() {
         if ids.len() >= MAX_SHOWN_IDS {
@@ -234,9 +234,9 @@ fn asked(mut sources: mailcraft_html::CidSources<'_>) -> (HashSet<String>, HashS
 
 /// [`shown_ids`], worked out: `sources` are the addresses `html` asks for. With how many looks it
 /// was laid out in.
-fn ids_of(html: &str, sources: mailcraft_html::CidSources<'_>) -> (ShownIds, usize) {
+fn ids_of(html: &str, sources: thoxmail_html::CidSources<'_>) -> (ShownIds, usize) {
     let (asked, ids, cut) = asked(sources);
-    let (found, every, looks) = mailcraft_html::cids_shown(html, &asked);
+    let (found, every, looks) = thoxmail_html::cids_shown(html, &asked);
     let shown: HashSet<String> = found.iter().filter_map(|src| names(src)).flatten().collect();
     let unsettled = if every { HashSet::new() } else { ids.difference(&shown).cloned().collect() };
     (ShownIds { shown: Arc::new(shown), unsettled: Arc::new(unsettled), cut }, looks)
@@ -277,7 +277,7 @@ fn strip_suffix_ignore_case<'a>(bytes: &'a [u8], suffix: &[u8]) -> Option<&'a [u
 
 /// Whether this build's window can download pictures on the web when the owner asks: a desktop
 /// or phone one can, the browser's can't. What the pane shows of a message made of nothing but
-/// such pictures turns on it ([`mailcraft_html::shows_html`]).
+/// such pictures turns on it ([`thoxmail_html::shows_html`]).
 pub const CAN_DOWNLOAD: bool = cfg!(not(target_arch = "wasm32"));
 
 /// The part of `m` a picture's `cid:` address refers to ([`part_for`]): the reading pane's
@@ -289,7 +289,7 @@ pub fn part<'a>(m: &'a Message, src: &str) -> Option<&'a Attachment> {
 /// How much work reading what bodies show may take ([`Message::shown_within`],
 /// [`shown_ids_within`]): a body's HTML is
 /// read only while `work` holds its bytes and time is left; each reading spends its bytes times
-/// the looks it was read in (`mailcraft_html::shown_counted`), which only reading it tells, so the
+/// the looks it was read in (`thoxmail_html::shown_counted`), which only reading it tells, so the
 /// last body read may take the work (and the time) past what was given, by its other looks.
 pub struct ShownBudget<'a> {
     /// Bytes of HTML that may still be read, each look of it counting once.
@@ -317,15 +317,15 @@ impl Message {
         self.shown().text
     }
 
-    /// What its body says to everyone who isn't the reading pane ([`mailcraft_html::shown`]): an
+    /// What its body says to everyone who isn't the reading pane ([`thoxmail_html::shown`]): an
     /// agent, search, a rule read this as what the message says. Its HTML as text, else its text
     /// part, never the one the owner isn't shown, nor words one pane width or theme hides; with
     /// why something was left out, when it was. Nothing while its HTML is kept outside memory
     /// ([`Message::html_kept`]): bring it in first, or give it ([`Message::shown_text_of`]).
     /// Worked out once for a body and remembered ([`remembered`]).
-    pub fn shown(&self) -> mailcraft_html::Shown<'_> {
+    pub fn shown(&self) -> thoxmail_html::Shown<'_> {
         if self.html_kept() {
-            return mailcraft_html::Shown { text: Cow::Borrowed(""), withheld: None };
+            return thoxmail_html::Shown { text: Cow::Borrowed(""), withheld: None };
         }
         self.shown_of(self.body.html.as_deref(), &self.body.text)
     }
@@ -340,13 +340,13 @@ impl Message {
     /// [`Message::shown`], when it is remembered, or its body has no HTML, or working it out fits
     /// in `budget` (which it then spends); `None`: not worked out, its words not read. For those
     /// who read many bodies at once (a search) and must stop in time.
-    pub fn shown_within(&self, budget: &mut ShownBudget<'_>) -> Option<mailcraft_html::Shown<'_>> {
+    pub fn shown_within(&self, budget: &mut ShownBudget<'_>) -> Option<thoxmail_html::Shown<'_>> {
         if self.html_kept() {
-            return Some(mailcraft_html::Shown { text: Cow::Borrowed(""), withheld: None });
+            return Some(thoxmail_html::Shown { text: Cow::Borrowed(""), withheld: None });
         }
         match self.body.html.as_deref() {
             Some(html) => self.shown_html(html, &self.body.text, Some(budget)),
-            None => Some(mailcraft_html::Shown { text: Cow::Borrowed(&self.body.text), withheld: None }),
+            None => Some(thoxmail_html::Shown { text: Cow::Borrowed(&self.body.text), withheld: None }),
         }
     }
 
@@ -360,21 +360,21 @@ impl Message {
         }
     }
 
-    fn shown_of<'a>(&self, html: Option<&str>, text: &'a str) -> mailcraft_html::Shown<'a> {
-        let Some(html) = html else { return mailcraft_html::Shown { text: Cow::Borrowed(text), withheld: None } };
-        self.shown_html(html, text, None).unwrap_or(mailcraft_html::Shown { text: Cow::Borrowed(""), withheld: None })
+    fn shown_of<'a>(&self, html: Option<&str>, text: &'a str) -> thoxmail_html::Shown<'a> {
+        let Some(html) = html else { return thoxmail_html::Shown { text: Cow::Borrowed(text), withheld: None } };
+        self.shown_html(html, text, None).unwrap_or(thoxmail_html::Shown { text: Cow::Borrowed(""), withheld: None })
     }
 
     /// What the body whose HTML is `html` and text part `text` shows: remembered, or worked out
     /// (only within `budget`, when there is one).
-    fn shown_html<'a>(&self, html: &str, text: &'a str, budget: Option<&mut ShownBudget<'_>>) -> Option<mailcraft_html::Shown<'a>> {
+    fn shown_html<'a>(&self, html: &str, text: &'a str, budget: Option<&mut ShownBudget<'_>>) -> Option<thoxmail_html::Shown<'a>> {
         let parts = self.attachments.iter().filter(|a| !a.content_id.is_empty()).map(|a| (a.content_id.as_str(), is_picture_part(a)));
         let key = remembered::key(text, html, parts);
         if let Some((shown, withheld)) = remembered::get(&key) {
             let text = shown.map_or(Cow::Borrowed(text), |t| Cow::Owned(t.to_string()));
-            return Some(mailcraft_html::Shown { text, withheld });
+            return Some(thoxmail_html::Shown { text, withheld });
         }
-        let read = html.len().min(mailcraft_html::MAX_INPUT_WITH_PICTURES) as u64;
+        let read = html.len().min(thoxmail_html::MAX_INPUT_WITH_PICTURES) as u64;
         if let Some(b) = &budget
             && (read > b.work || (b.out_of_time)())
         {
@@ -382,7 +382,7 @@ impl Message {
         }
         remembered::count_worked();
         let index = PartIndex::new(&self.attachments);
-        let (shown, looks) = mailcraft_html::shown_counted(Some(html), text, CAN_DOWNLOAD, |src| index.find(src).map(|(_, a)| is_picture_part(a)));
+        let (shown, looks) = thoxmail_html::shown_counted(Some(html), text, CAN_DOWNLOAD, |src| index.find(src).map(|(_, a)| is_picture_part(a)));
         if let Some(b) = budget {
             b.work = b.work.saturating_sub(read.saturating_mul(looks as u64));
         }
@@ -408,7 +408,7 @@ pub mod remembered {
     use std::hash::{BuildHasher, Hash, Hasher, RandomState};
     use std::sync::{Arc, Mutex, OnceLock};
 
-    use mailcraft_html::Withheld;
+    use thoxmail_html::Withheld;
 
     /// Most bytes of shown text remembered, with [`ENTRY`] more for each body: the text of some
     /// 15,000 messages (10,000 in the browser), so that a search through them with no word index

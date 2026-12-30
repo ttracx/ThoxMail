@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The To-Do List: the tasks and the flagged messages in one list (#2369).
 
-use mailcraft_model::sync::ServerMessage;
-use mailcraft_model::{FlagStatus, FolderKind, Id};
 use serde_json::{Value, json};
+use thoxmail_model::sync::ServerMessage;
+use thoxmail_model::{FlagStatus, FolderKind, Id};
 
 use super::todo::{self, Item};
 use crate::{Session, TaskFilter};
@@ -48,7 +48,7 @@ fn flagged_messages_are_listed_with_the_tasks() {
     let mut mail = listed_messages(&s, TaskFilter::Active);
     mail.sort_unstable();
     assert_eq!(mail, ids);
-    let f = todo::flagged(&s, mailcraft_model::AccountChoice::All);
+    let f = todo::flagged(&s, thoxmail_model::AccountChoice::All);
     let one = f.iter().find(|f| f.id == ids[0]).unwrap();
     assert!(!one.complete && one.due.is_none());
     assert_eq!(s.mailbox.folder(one.folder).unwrap().kind, FolderKind::Inbox);
@@ -214,7 +214,7 @@ fn the_servers_start_and_completed_dates_are_shown() {
     let out = run(&mut s, "todo.list", json!({"filter": "completed"}));
     let one = out["items"].as_array().unwrap().iter().find(|i| i["id"] == id).unwrap().clone();
     assert_eq!(one["start"], today.add_days(-3).iso());
-    assert_eq!(one["completed"], mailcraft_time::format_iso_utc(NOW - 60));
+    assert_eq!(one["completed"], thoxmail_time::format_iso_utc(NOW - 60));
 }
 
 #[test]

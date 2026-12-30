@@ -11,8 +11,8 @@
 //! left.
 
 use egui::{Ui, vec2};
-use mailcraft_model::signature::{HEAVY_BYTES, Layout, MAX_HTML, MAX_PICTURE_BYTES, MAX_PICTURES_BYTES, MAX_WIDTH};
 use serde_json::json;
+use thoxmail_model::signature::{HEAVY_BYTES, Layout, MAX_HTML, MAX_PICTURE_BYTES, MAX_PICTURES_BYTES, MAX_WIDTH};
 
 use crate::MailApp;
 use crate::compose::editor::{self, Which};
@@ -194,7 +194,7 @@ fn list(app: &mut MailApp, ui: &mut Ui, t: &Tokens, names: &[String], open: Opti
             }
         }
     });
-    let field = egui::Id::unique("mailcraft-signature-rename-field");
+    let field = egui::Id::unique("thoxmail-signature-rename-field");
     // Whether the field was open when this frame began: the Rename button below keeps what
     // was typed while it is (#1156), and opens the field while it isn't.
     let was_open = app.signature_rename.is_some();
@@ -289,7 +289,7 @@ fn editing(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
                     app.signature_note = None;
                     // HTML starts from what the signature is now.
                     let source = match (&html, app.session.signature_edit.as_ref()) {
-                        (None, Some(e)) => json!(mailcraft_engine::mime::rich::to_html(e.body.text())),
+                        (None, Some(e)) => json!(thoxmail_engine::mime::rich::to_html(e.body.text())),
                         _ => serde_json::Value::Null,
                     };
                     if let Err(why) = app.run("signature.html", json!({"html": source})) {
@@ -496,7 +496,7 @@ struct Form {
     seen: Option<[String; 8]>,
 }
 
-fn fields_of(d: mailcraft_model::signature::Details) -> [String; 8] {
+fn fields_of(d: thoxmail_model::signature::Details) -> [String; 8] {
     [d.name, d.title, d.organisation, d.phone, d.mobile, d.email, d.website, d.address]
 }
 
@@ -517,15 +517,15 @@ fn details_form(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     let Some(e) = app.session.signature_edit.as_ref() else { return };
     let name = e.signature.name.clone();
     let kept = e.signature.details.clone();
-    let hand_edited = kept.as_ref().is_some_and(|d| d.made != 0 && d.made != mailcraft_model::signature::text_hash(e.body.text()));
-    let key = egui::Id::unique("mailcraft-signature-details");
+    let hand_edited = kept.as_ref().is_some_and(|d| d.made != 0 && d.made != thoxmail_model::signature::text_hash(e.body.text()));
+    let key = egui::Id::unique("thoxmail-signature-details");
     let seen = kept.clone().map(fields_of);
     let mut form: Form =
         ui.data(|d| d.get_temp(key)).filter(|f: &Form| f.signature == name && (seen.is_none() || f.seen == seen)).unwrap_or_else(|| {
             // The details kept, or what the default account knows of the owner to start from.
             let d = kept.clone().unwrap_or_else(|| {
                 let a = app.session.mailbox.default_account();
-                mailcraft_model::signature::Details {
+                thoxmail_model::signature::Details {
                     name: a.map(|a| a.display_name.clone()).unwrap_or_default(),
                     email: a.map(|a| a.email.clone()).unwrap_or_default(),
                     ..Default::default()
@@ -543,7 +543,7 @@ fn details_form(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
             }
             if let Some(text) = form.fields.get_mut(i) {
                 let field = if i == 7 { egui::TextEdit::multiline(text).desired_rows(2) } else { egui::TextEdit::singleline(text) };
-                let field = crate::text_menu::field(ui.add(field.desired_width(320.0).char_limit(mailcraft_model::signature::MAX_DETAIL)));
+                let field = crate::text_menu::field(ui.add(field.desired_width(320.0).char_limit(thoxmail_model::signature::MAX_DETAIL)));
                 changed |= field.changed();
             }
         };
@@ -583,35 +583,35 @@ fn details_form(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
 }
 
 /// An HTML signature as it is sent, with embedded pictures in its own inline parts.
-pub(crate) fn html_message(html: &str) -> mailcraft_model::Message {
+pub(crate) fn html_message(html: &str) -> thoxmail_model::Message {
     html_message_with_parts(html, &[])
 }
 
-pub(crate) fn html_message_with_parts(html: &str, parts: &[mailcraft_model::Attachment]) -> mailcraft_model::Message {
-    let (html, mut attachments) = mailcraft_engine::mime::rich::html_signature_parts(html, &|n| format!("sig-{n}.html@preview.invalid"));
+pub(crate) fn html_message_with_parts(html: &str, parts: &[thoxmail_model::Attachment]) -> thoxmail_model::Message {
+    let (html, mut attachments) = thoxmail_engine::mime::rich::html_signature_parts(html, &|n| format!("sig-{n}.html@preview.invalid"));
     attachments.extend_from_slice(parts);
-    mailcraft_model::Message { body: mailcraft_model::Body { text: String::new(), html: Some(html) }, attachments, ..Default::default() }
+    thoxmail_model::Message { body: thoxmail_model::Body { text: String::new(), html: Some(html) }, attachments, ..Default::default() }
 }
 
 /// A message that is only `html`, with `pictures` as its own pictures, each at the `cid:` that
 /// `cid` names: what the reading pane draws for a signature that is not in a message yet.
 pub(crate) fn message_of(
     html: String,
-    pictures: &[mailcraft_model::signature::Picture],
-    cid: impl Fn(&mailcraft_model::signature::Picture) -> String,
-) -> mailcraft_model::Message {
-    mailcraft_model::Message {
-        body: mailcraft_model::Body { text: String::new(), html: Some(html) },
+    pictures: &[thoxmail_model::signature::Picture],
+    cid: impl Fn(&thoxmail_model::signature::Picture) -> String,
+) -> thoxmail_model::Message {
+    thoxmail_model::Message {
+        body: thoxmail_model::Body { text: String::new(), html: Some(html) },
         attachments: pictures
             .iter()
-            .map(|p| mailcraft_model::Attachment {
+            .map(|p| thoxmail_model::Attachment {
                 content_id: cid(p),
                 inline: true,
                 data: p.data.clone(),
-                ..mailcraft_model::Attachment::new(p.name.clone(), p.mime.clone(), Vec::new())
+                ..thoxmail_model::Attachment::new(p.name.clone(), p.mime.clone(), Vec::new())
             })
             .collect(),
-        ..mailcraft_model::Message::default()
+        ..thoxmail_model::Message::default()
     }
 }
 
@@ -636,14 +636,14 @@ fn preview(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
         }
     }
     let ctx = ui.ctx().clone();
-    let key = egui::Id::unique("mailcraft-signature-preview");
+    let key = egui::Id::unique("thoxmail-signature-preview");
     let stamp = (
-        mailcraft_model::signature::text_hash(sig.body()),
+        thoxmail_model::signature::text_hash(sig.body()),
         format!("{:?}", sig.layout),
         sig.pictures().iter().map(|p| (p.id, p.width, p.alt.clone(), p.data.clone())).collect::<Vec<_>>(),
         sig.html().map(str::to_string),
     );
-    let kept: Option<(u64, std::sync::Arc<mailcraft_model::Message>, Option<mailcraft_i18n::Text>)> = ctx.data(|d| d.get_temp(key));
+    let kept: Option<(u64, std::sync::Arc<thoxmail_model::Message>, Option<thoxmail_i18n::Text>)> = ctx.data(|d| d.get_temp(key));
     let hash = {
         use std::hash::{Hash, Hasher};
         let mut h = std::collections::hash_map::DefaultHasher::new();
@@ -653,17 +653,17 @@ fn preview(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     let (message, file_picture) = match kept.filter(|(k, ..)| *k == hash) {
         Some((_, m, file_picture)) => (m, file_picture),
         None => {
-            let cid = |p: &mailcraft_model::signature::Picture| format!("sig-{}@preview.invalid", p.id);
+            let cid = |p: &thoxmail_model::signature::Picture| format!("sig-{}@preview.invalid", p.id);
             // An HTML signature as it is sent: cleaned.
             let mut message = match sig.html() {
                 Some(html) => html_message(html),
-                None => message_of(mailcraft_engine::mime::rich::signature_html(&sig, &cid), sig.pictures(), cid),
+                None => message_of(thoxmail_engine::mime::rich::signature_html(&sig, &cid), sig.pictures(), cid),
             };
             if let Some(html) = &mut message.body.html {
                 *html = format!("<p>{}</p>\r\n{html}", tl!("Thanks, Thursday at ten works for me. I'll bring the drawings."));
             }
             let m = std::sync::Arc::new(message);
-            let file_picture = sig.html().and_then(mailcraft_engine::cmd::signature::file_picture);
+            let file_picture = sig.html().and_then(thoxmail_engine::cmd::signature::file_picture);
             ctx.data_mut(|d| d.insert_temp(key, (hash, m.clone(), file_picture.clone())));
             (m, file_picture)
         }
@@ -748,7 +748,7 @@ fn picture(app: &mut MailApp, ui: &mut Ui) {
 
 /// Each account's signature for new messages, and for replies and forwards: a shared mailbox's
 /// under its owner's account, as the folder pane lists them (#70), each with its own (none until
-/// one is chosen for it); not of an account a newer MailCraft added, which keeps its own as that
+/// one is chosen for it); not of an account a newer ThoxMail added, which keeps its own as that
 /// version wrote them.
 fn defaults(app: &mut MailApp, ui: &mut Ui, names: &[String]) {
     let accounts: Vec<(u64, String, String, String)> = app
@@ -756,7 +756,7 @@ fn defaults(app: &mut MailApp, ui: &mut Ui, names: &[String]) {
         .mailbox
         .accounts_in_order()
         .into_iter()
-        .filter(|a| a.kind != mailcraft_model::AccountKind::Unknown)
+        .filter(|a| a.kind != thoxmail_model::AccountKind::Unknown)
         .map(|a| {
             let shown = if a.is_shared() {
                 format!("    {}", crate::i18n::fmt(tl!("{address} (shared mailbox)"), &[("address", &a.email)]))

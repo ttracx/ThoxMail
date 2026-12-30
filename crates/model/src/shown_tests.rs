@@ -69,9 +69,9 @@ fn a_comment_ends_where_the_reading_pane_ends_it() {
         (format!("<!-- a --!{img}"), false),
         (format!("<!-- a {img}"), false),
     ] {
-        let drawn = mailcraft_html::images(&mailcraft_html::parse(&html))
+        let drawn = thoxmail_html::images(&thoxmail_html::parse(&html))
             .iter()
-            .any(|b| matches!(&b.kind, mailcraft_html::BlockKind::Image { src, .. } if src == "cid:logo@a.example"));
+            .any(|b| matches!(&b.kind, thoxmail_html::BlockKind::Image { src, .. } if src == "cid:logo@a.example"));
         assert_eq!(drawn, shown, "the pane: {html:?}");
         assert_eq!(shown_ids(&html).shows("logo@a.example"), shown, "{html:?}");
     }
@@ -232,7 +232,7 @@ fn a_message_whose_html_is_kept_on_disk_reads_as_nothing_until_it_is_brought_in(
     assert_eq!(stub.body.text, "Only text.");
 }
 
-/// Rough cost of the shown text (`cargo test -p mailcraft-model --release shown_text_cost -- --ignored --nocapture`).
+/// Rough cost of the shown text (`cargo test -p thoxmail-model --release shown_text_cost -- --ignored --nocapture`).
 #[test]
 #[ignore = "a timing note, not a check"]
 fn shown_text_cost() {
@@ -297,7 +297,7 @@ fn a_costly_body_is_worked_out_once() {
     assert_eq!(remembered::worked(), before + 2);
 }
 
-/// Rough cost (`cargo test -p mailcraft-model --release costly_body_cost -- --ignored --nocapture`).
+/// Rough cost (`cargo test -p thoxmail-model --release costly_body_cost -- --ignored --nocapture`).
 #[test]
 #[ignore = "a timing note, not a check"]
 fn costly_body_cost() {
@@ -348,7 +348,7 @@ fn what_is_remembered_stays_within_its_budget() {
 /// alt text the pane writes.
 #[test]
 fn a_search_finds_every_word_a_body_shows() {
-    use mailcraft_html::corpus::*;
+    use thoxmail_html::corpus::*;
     let corpus = [
         OUTLOOK_REPLY,
         GMAIL_REPLY,
@@ -404,7 +404,7 @@ fn found(html: &str, text: &str, word: &str) -> bool {
 }
 
 /// Rough cost of a search through 10,000 bodies with no word index
-/// (`cargo test -p mailcraft-model --release search_without_index_cost -- --ignored --nocapture`).
+/// (`cargo test -p thoxmail-model --release search_without_index_cost -- --ignored --nocapture`).
 #[test]
 #[ignore = "a timing note, not a check"]
 fn search_without_index_cost() {

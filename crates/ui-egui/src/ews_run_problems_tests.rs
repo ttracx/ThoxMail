@@ -5,10 +5,10 @@
 //! for the first run and for one beside it. A run that only goes up says nothing of an online
 //! archive's reads (#3486). Every name and id is invented.
 
-use mailcraft_engine::cmd::ews_mail::apply_ews_mail;
-use mailcraft_model::FolderKind;
-use mailcraft_model::sync::{ChangeOutcome, EwsFolderDeltas, EwsMailResult, FolderChange, FolderChangeDone, GraphFolder, Shown};
 use serde_json::json;
+use thoxmail_engine::cmd::ews_mail::apply_ews_mail;
+use thoxmail_model::FolderKind;
+use thoxmail_model::sync::{ChangeOutcome, EwsFolderDeltas, EwsMailResult, FolderChange, FolderChangeDone, GraphFolder, Shown};
 
 use crate::MailApp;
 use crate::ews_push_lane_tests::{Pipes, account, app, piece, two_together};

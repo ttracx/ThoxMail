@@ -3,9 +3,9 @@
 //! React (#1544): a message answered with one emoji, as a short mail (RFC 9078) through the
 //! account's normal sending.
 
-use mailcraft_model::sync::{FolderDelta, SyncResult};
-use mailcraft_model::{Address, Body, FolderKind, Id, Message};
 use serde_json::{Value, json};
+use thoxmail_model::sync::{FolderDelta, SyncResult};
+use thoxmail_model::{Address, Body, FolderKind, Id, Message};
 
 use crate::agent::{Class, Verdict, check, describe};
 use crate::cmd::account::sync_request;
@@ -61,7 +61,7 @@ fn first_received(s: &Session) -> Id {
 /// The bytes that go out for message `id`.
 fn written(s: &Session, id: Id) -> String {
     let m = s.mailbox.message(id).unwrap();
-    String::from_utf8(mailcraft_mime_model::write(m, &mailcraft_mime_model::WriteOptions::default())).unwrap()
+    String::from_utf8(thoxmail_mime_model::write(m, &thoxmail_mime_model::WriteOptions::default())).unwrap()
 }
 
 #[test]
@@ -215,7 +215,7 @@ fn junk_mail_mail_without_a_sender_or_an_id_is_refused() {
 /// doesn't know) are refused; IMAP, JMAP and local accounts work.
 #[test]
 fn microsoft_and_exchange_accounts_are_refused() {
-    use mailcraft_model::AccountKind;
+    use thoxmail_model::AccountKind;
     for kind in [AccountKind::Microsoft, AccountKind::Exchange, AccountKind::Unknown] {
         let (mut s, a, id) = imap();
         s.mailbox.account_mut(a).unwrap().kind = kind;

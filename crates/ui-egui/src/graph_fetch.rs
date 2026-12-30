@@ -7,7 +7,7 @@
 //! and Save Attachment, which then go on. Only while a Graph token from this session is good:
 //! each Send/Receive renews it. Cancel (Stop) stops it all until the next Send/Receive starts,
 //! the owner's or one by itself; Send/Receive Progress says how far it has got, account by account
-//! (the engine counts them as they come in, [`mailcraft_engine::cmd::sync_progress::FullMessages`]).
+//! (the engine counts them as they come in, [`thoxmail_engine::cmd::sync_progress::FullMessages`]).
 //! A forward of several messages (#360) waits for every one of them, an account's at a time.
 //!
 //! A JMAP account's messages come the same way (M6), at once and before a reply alike, through
@@ -19,13 +19,13 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Receiver;
 
-use mailcraft_engine::cmd::{ews_mail, graph_mail, imap_fetch, jmap_mail};
-use mailcraft_engine::sync_driver::fetch::apply_fetch as take_in_fetch;
-use mailcraft_engine::sync_driver::fetch_flow::{FirstNote, NowNext, NowNote, Waiting};
-use mailcraft_engine::sync_driver::{FETCH_BATCH, FetchProgress, SignInFor};
-use mailcraft_model::sync::{GraphFetchResult, ImapFetchRequest};
-use mailcraft_model::{AccountKind, Id};
 use serde_json::{Value, json};
+use thoxmail_engine::cmd::{ews_mail, graph_mail, imap_fetch, jmap_mail};
+use thoxmail_engine::sync_driver::fetch::apply_fetch as take_in_fetch;
+use thoxmail_engine::sync_driver::fetch_flow::{FirstNote, NowNext, NowNote, Waiting};
+use thoxmail_engine::sync_driver::{FETCH_BATCH, FetchProgress, SignInFor};
+use thoxmail_model::sync::{GraphFetchResult, ImapFetchRequest};
+use thoxmail_model::{AccountKind, Id};
 
 use crate::ews_mail::EwsFetchJob;
 use crate::jmap_mail::JmapFetchJob;
@@ -41,22 +41,22 @@ const IMAP_BATCH: usize = 100;
 const EWS_BATCH: usize = 100;
 // How long the background waits before looking again when there was nothing to fetch, and how
 // long at most after batches that brought nothing, one after another, are the engine's
-// ([`mailcraft_engine::sync_driver::fetch`]), as are the decisions about which messages a command
+// ([`thoxmail_engine::sync_driver::fetch`]), as are the decisions about which messages a command
 // needs and which are still to fetch.
 #[cfg(test)]
-use mailcraft_engine::sync_driver::FETCH_IDLE_MS as IDLE_MS;
+use thoxmail_engine::sync_driver::FETCH_IDLE_MS as IDLE_MS;
 
 /// What the host is asked to fetch ([`crate::Services::graph_fetch`]).
-pub use mailcraft_host::fetch::GraphFetchJob;
+pub use thoxmail_host::fetch::GraphFetchJob;
 
 /// What the host is asked to fetch of an IMAP account ([`crate::Services::imap_fetch`], #653):
 /// messages its mail to keep offline left as their headers and preview.
 pub struct ImapFetchJob {
     pub request: ImapFetchRequest,
-    pub language: mailcraft_i18n::Lang,
+    pub language: thoxmail_i18n::Lang,
     /// The password, or the access token of an account that signs in with OAuth: what its
     /// Send/Receive goes with. Never logged.
-    pub secret: mailcraft_model::secret::Secret,
+    pub secret: thoxmail_model::secret::Secret,
     pub cancel: Arc<AtomicBool>,
 }
 
@@ -64,7 +64,7 @@ pub struct ImapFetchJob {
 #[derive(Default)]
 pub struct Fetching {
     /// The background's batch under way: for which account, under which opening of the mailbox
-    /// ([`mailcraft_engine::Session::openings`]), and the answer to come.
+    /// ([`thoxmail_engine::Session::openings`]), and the answer to come.
     background: Option<(Id, u64, Receiver<GraphFetchResult>)>,
     /// The owner's messages under way: which ones (one, or of a forward of several, #360), under
     /// which opening, what calls it off, and the answer to come.
@@ -76,7 +76,7 @@ pub struct Fetching {
     /// messages at a time over the next frames ([`MailApp::take_in_leftover`]).
     leftover: Option<(u64, GraphFetchResult)>,
     /// The secret an IMAP account's fetch under way signs in with: what its server says is about that one.
-    pub(crate) with: std::collections::HashMap<SignInFor, mailcraft_model::secret::Secret>,
+    pub(crate) with: std::collections::HashMap<SignInFor, thoxmail_model::secret::Secret>,
 }
 
 impl Fetching {
@@ -121,7 +121,7 @@ fn next_part(rest: &mut GraphFetchResult, most: usize) -> GraphFetchResult {
 
 /// A Graph token of this session for `account` that is still good.
 fn access(app: &MailApp, account: Id) -> Option<String> {
-    app.graph_tokens.get(&account).filter(|t| t.fresh(mailcraft_time::now())).map(|t| t.access.to_string())
+    app.graph_tokens.get(&account).filter(|t| t.fresh(thoxmail_time::now())).map(|t| t.access.to_string())
 }
 
 /// How messages of an account are fetched now, when they can be: by a host that fetches for its
@@ -134,7 +134,7 @@ enum Way {
 }
 
 impl Way {
-    fn imap_secret(&self) -> Option<mailcraft_model::secret::Secret> {
+    fn imap_secret(&self) -> Option<thoxmail_model::secret::Secret> {
         if let Way::Imap(secret) = self { Some(secret.as_str().into()) } else { None }
     }
 }
@@ -145,7 +145,7 @@ impl Way {
 fn imap_secret(app: &MailApp, account: Id, by: SignInFor) -> Option<String> {
     let a = app.session.mailbox.account(account)?;
     if a.oauth.is_some() {
-        return app.tokens.get(&account).filter(|t| t.fresh(mailcraft_time::now() + 60)).map(|t| t.access.to_string());
+        return app.tokens.get(&account).filter(|t| t.fresh(thoxmail_time::now() + 60)).map(|t| t.access.to_string());
     }
     app.mail_password(account, by).map(|p| p.to_string())
 }
@@ -181,9 +181,9 @@ fn fetched(app: &MailApp, kind: AccountKind) -> bool {
 
 /// Take in messages fetched whole in the background, as the engine takes them in for their
 /// account's kind (a JMAP account's are held to sizes first; the owner's are taken in with what
-/// waits for them, [`mailcraft_engine::Session::fetch_now_answered`]). A rule's desktop alert for
+/// waits for them, [`thoxmail_engine::Session::fetch_now_answered`]). A rule's desktop alert for
 /// one of them comes once the download is over.
-fn take_in(app: &mut MailApp, result: GraphFetchResult) -> Result<Value, mailcraft_engine::CmdError> {
+fn take_in(app: &mut MailApp, result: GraphFetchResult) -> Result<Value, thoxmail_engine::CmdError> {
     let account = result.account;
     let said = take_in_fetch(&mut app.session, result);
     if let Ok(said) = &said {
@@ -207,7 +207,7 @@ fn too_large(app: &mut MailApp, account: Id, said: &Value) {
 impl MailApp {
     /// A command that needs its message whole waits for it to be fetched, and then runs. What is
     /// fetched, and for what the command waits, is the engine's to say
-    /// ([`mailcraft_engine::Session::fetch_first_plan`]); this hands the host the fetch.
+    /// ([`thoxmail_engine::Session::fetch_first_plan`]); this hands the host the fetch.
     pub(crate) fn fetch_first(&mut self, id: &str, params: &Value) -> Option<Result<Value, String>> {
         let plan = match self.session.fetch_first_plan(id, params) {
             Ok(plan) => plan?,
@@ -268,7 +268,7 @@ impl MailApp {
     }
 
     /// The engine's refusal `e`, kept to be said in the interface language ([`MailApp::run`]).
-    fn kept(&mut self, e: mailcraft_engine::CmdError) -> String {
+    fn kept(&mut self, e: thoxmail_engine::CmdError) -> String {
         let said = e.to_string();
         self.last_error = Some(e);
         said
@@ -298,7 +298,7 @@ impl MailApp {
     }
 
     /// A fetch of `account` for `by` begins, that signs in `with` this if it is an IMAP account's.
-    fn fetch_begins(&mut self, account: Id, by: SignInFor, with: Option<mailcraft_model::secret::Secret>) {
+    fn fetch_begins(&mut self, account: Id, by: SignInFor, with: Option<thoxmail_model::secret::Secret>) {
         self.session.sign_in_begins(account, by);
         match with {
             Some(with) => self.fetching.with.insert(by, with),
@@ -345,7 +345,7 @@ impl MailApp {
     /// Each frame: take in what came, fetch what the owner opened, and keep the background going.
     /// (Public for a host's tests, which have no window.)
     pub fn drive_fetch(&mut self) {
-        let started = mailcraft_time::Stopwatch::start();
+        let started = thoxmail_time::Stopwatch::start();
         self.run_held();
         self.poll_fetch_now();
         self.poll_fetch_background();
@@ -476,7 +476,7 @@ impl MailApp {
     /// batch of a hundred Exchange messages read in one frame is a window that stops for most of
     /// a second.
     fn take_in_leftover(&mut self) {
-        let started = mailcraft_time::Stopwatch::start();
+        let started = thoxmail_time::Stopwatch::start();
         loop {
             let Some((opening, rest)) = &mut self.fetching.leftover else { return };
             // The mailbox of another opening: what is left is nobody's here.
@@ -621,9 +621,9 @@ mod tests {
     use std::sync::mpsc;
     use std::sync::{Arc, Mutex};
 
-    use mailcraft_engine::Session;
-    use mailcraft_model::sync::{GraphFetchResult, ServerMessage, Tokens};
-    use mailcraft_model::{FolderKind, Message};
+    use thoxmail_engine::Session;
+    use thoxmail_model::sync::{GraphFetchResult, ServerMessage, Tokens};
+    use thoxmail_model::{FolderKind, Message};
 
     use super::*;
     use crate::Services;
@@ -645,7 +645,7 @@ mod tests {
                     Message { account, folder: inbox, received: 1_800_000_000 - m, unfetched: true, server: Some(server), ..Default::default() };
                 app.session.mailbox.add_message(message).unwrap();
             }
-            let tokens = Tokens { access: "stand-in".into(), refresh: "r".into(), expires_at: mailcraft_time::now() + 3_600, ..Default::default() };
+            let tokens = Tokens { access: "stand-in".into(), refresh: "r".into(), expires_at: thoxmail_time::now() + 3_600, ..Default::default() };
             app.seed_graph_token(account, tokens);
             accounts[k] = account;
         }

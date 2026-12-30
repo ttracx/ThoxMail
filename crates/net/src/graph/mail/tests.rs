@@ -83,7 +83,7 @@ fn every_folder_is_listed_whole_under_its_parent() {
 
 #[test]
 fn the_servers_outbox_is_left_out_while_it_holds_nothing() {
-    // MailCraft's own Outbox is the one shown: an empty one of the server's beside it made the
+    // ThoxMail's own Outbox is the one shown: an empty one of the server's beside it made the
     // folder pane show two Outboxes.
     let server = StandIn::start().unwrap();
     let outbox = server.state().well_known("outbox");
@@ -165,7 +165,7 @@ fn a_folder_made_before_whose_answer_was_lost_is_found_not_made_twice() {
     assert_eq!(server.state().folders.iter().filter(|f| f.name.eq_ignore_ascii_case("receipts")).count(), 1);
 }
 
-/// #3382: a folder another change of the run names is one MailCraft knows, never the new one of its
+/// #3382: a folder another change of the run names is one ThoxMail knows, never the new one of its
 /// name. The new one is made once that change has gone up, in the same run, and so is what goes in it.
 #[test]
 fn a_new_folder_is_never_taken_for_one_that_goes_away_in_the_same_run() {
@@ -190,7 +190,7 @@ fn a_new_folder_is_never_taken_for_one_that_goes_away_in_the_same_run() {
                 FolderChange::Create { folder: 41, name: "2027".into(), parent: String::new(), parent_folder: Some(40) },
                 away,
             ],
-            messages: vec![mailcraft_model::sync::MessageChange::Move { message: 1, id: kickoff.clone(), to: String::new(), to_folder: Some(40) }],
+            messages: vec![thoxmail_model::sync::MessageChange::Move { message: 1, id: kickoff.clone(), to: String::new(), to_folder: Some(40) }],
             ..request(Vec::new())
         };
         let result = sync_folders_with(&server.url(), TOKEN, &request, Arc::new(Gate::new()), QUICK);
@@ -254,7 +254,7 @@ fn a_folder_found_after_a_conflict_is_the_one_of_that_name() {
     let there = server.state().add_folder("Team Projects", None);
     let request = GraphMailRequest {
         changes: vec![FolderChange::Create { folder: 41, name: "Team Projects".into(), parent: String::new(), parent_folder: None }],
-        messages: vec![mailcraft_model::sync::MessageChange::Move { message: 1, id: id.clone(), to: String::new(), to_folder: Some(41) }],
+        messages: vec![thoxmail_model::sync::MessageChange::Move { message: 1, id: id.clone(), to: String::new(), to_folder: Some(41) }],
         ..request(Vec::new())
     };
     let result = sync_folders_with(&server.url(), TOKEN, &request, Arc::new(Gate::new()), QUICK);
@@ -316,7 +316,7 @@ fn a_folder_the_server_says_is_its_own_is_answered_so_and_the_run_goes_on() {
         &server,
         vec![
             FolderChange::Move { folder: 40, id: rss.clone(), name: String::new(), parent: deleted.clone() },
-            FolderChange::Delete { id: feeds.clone(), shown: mailcraft_model::sync::Shown::of("Feeds kept", [feeds.as_str()], []) },
+            FolderChange::Delete { id: feeds.clone(), shown: thoxmail_model::sync::Shown::of("Feeds kept", [feeds.as_str()], []) },
             FolderChange::Move { folder: 42, id: kept, name: String::new(), parent: deleted.clone() },
             FolderChange::Move { folder: 43, id: odd, name: String::new(), parent: deleted },
         ],
@@ -538,7 +538,7 @@ proptest! {
     fn any_answer_is_a_folder_or_nothing(value in any_json(), bytes in proptest::collection::vec(any::<u8>(), 0..200)) {
         if let Some(entry) = entry_of(&value) {
             prop_assert!(!entry.id.is_empty() && entry.id.len() <= MAX_ID && entry.id.bytes().all(|b| b.is_ascii_graphic()));
-            prop_assert!(!entry.name.is_empty() && entry.name.chars().count() <= mailcraft_model::MAX_NAME && !entry.name.chars().any(char::is_control));
+            prop_assert!(!entry.name.is_empty() && entry.name.chars().count() <= thoxmail_model::MAX_NAME && !entry.name.chars().any(char::is_control));
         }
         // A page of anything at all: a list of entries, or an error, never a panic.
         if let Ok(page) = crate::graph::page_of(&bytes) {

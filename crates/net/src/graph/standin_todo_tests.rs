@@ -6,10 +6,10 @@
 use std::io::{Read, Write};
 use std::net::TcpStream;
 
-use mailcraft_model::TaskPatch;
-use mailcraft_model::remote_tasks::{TaskOp, TaskOpKind, TaskResult, TasksUpload};
-use mailcraft_time::Zone;
 use serde_json::{Value, json};
+use thoxmail_model::TaskPatch;
+use thoxmail_model::remote_tasks::{TaskOp, TaskOpKind, TaskResult, TasksUpload};
+use thoxmail_time::Zone;
 
 use super::standin::{StandIn, TOKEN};
 use super::tasks::{push_tasks_at, tasks_at};
@@ -79,7 +79,7 @@ fn a_client_reads_and_writes_to_dos_through_it() {
         kind: TaskOpKind::Update,
         id: made.id.clone(),
         list: list.clone(),
-        patch: TaskPatch { completed: Some(Some(1_790_000_000)), importance: Some(mailcraft_model::Importance::High), ..Default::default() },
+        patch: TaskPatch { completed: Some(Some(1_790_000_000)), importance: Some(thoxmail_model::Importance::High), ..Default::default() },
         ..Default::default()
     };
     let delete = TaskOp { kind: TaskOpKind::Delete, id: made.id.clone(), list: list.clone(), ..Default::default() };

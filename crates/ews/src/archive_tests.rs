@@ -6,8 +6,8 @@
 
 use std::sync::atomic::AtomicBool;
 
-use mailcraft_model::FolderKind;
-use mailcraft_model::sync::{ChangeOutcome, EwsMailRequest, EwsMailResult, FolderChange};
+use thoxmail_model::FolderKind;
+use thoxmail_model::sync::{ChangeOutcome, EwsMailRequest, EwsMailResult, FolderChange};
 
 use crate::changes::{CreateFolder, MoveFolder};
 use crate::standin::{AUTHORIZATION, Hostile, NameTrouble, StandIn, block_on};

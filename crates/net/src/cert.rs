@@ -10,8 +10,8 @@
 //! (`crate::tls`), which also checks the dates and the name for itself, so a certificate this
 //! cannot read is simply one nobody can be offered.
 
-use mailcraft_time::{Date, DateTime};
 use ring::digest;
+use thoxmail_time::{Date, DateTime};
 
 /// What a person is shown about a certificate.
 #[derive(Clone, PartialEq, Eq)]

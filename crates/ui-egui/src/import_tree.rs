@@ -9,8 +9,8 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use egui::{RichText, Ui, vec2};
-use mailcraft_engine::import_tree::{Parsed, Progress};
 use serde_json::{Value, json};
+use thoxmail_engine::import_tree::{Parsed, Progress};
 
 use crate::MailApp;
 use crate::dialogs::{button_row, buttons};
@@ -27,7 +27,7 @@ pub struct TreeJob {
     pub path: String,
     pub count_only: bool,
     /// What the mailbox allows: where content goes, and how many messages may come in.
-    pub room: mailcraft_engine::import_tree::Room,
+    pub room: thoxmail_engine::import_tree::Room,
     pub progress: Arc<Progress>,
 }
 
@@ -84,7 +84,7 @@ impl ImportTree {
     /// Start the work off the window's thread, or, where there is no host for it, do it now.
     fn start(&mut self, app: &mut MailApp, count_only: bool) {
         self.progress = Arc::default();
-        let room = match mailcraft_engine::import_tree::Room::of(&app.session) {
+        let room = match thoxmail_engine::import_tree::Room::of(&app.session) {
             Ok(room) => room,
             Err(e) => {
                 self.phase = Phase::Preview(Err(e.in_lang(crate::i18n::current())));
@@ -102,7 +102,7 @@ impl ImportTree {
             return;
         }
         #[cfg(not(target_arch = "wasm32"))]
-        let done = mailcraft_engine::import_tree::load_path(&self.path, None, count_only, &room, &self.progress).map_err(|e| e.to_string());
+        let done = thoxmail_engine::import_tree::load_path(&self.path, None, count_only, &room, &self.progress).map_err(|e| e.to_string());
         #[cfg(target_arch = "wasm32")]
         let done: Result<Parsed, String> = Err(tl!("the browser can't read folders by path").to_string());
         self.arrived(app, count_only, done);
@@ -121,7 +121,7 @@ impl ImportTree {
         match done {
             Err(why) => self.phase = Phase::Preview(Err(app.refusal_said(&why))),
             Ok(parsed) if count_only => {
-                let preview = mailcraft_engine::import_tree::finish(&mut app.session, parsed, true).map_err(|e| e.to_string());
+                let preview = thoxmail_engine::import_tree::finish(&mut app.session, parsed, true).map_err(|e| e.to_string());
                 self.total = preview.as_ref().ok().and_then(|p| p.get("messages")).and_then(Value::as_u64).unwrap_or(0);
                 self.phase = Phase::Preview(preview);
             }

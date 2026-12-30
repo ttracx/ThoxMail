@@ -25,17 +25,17 @@ use std::collections::HashMap;
 use std::sync::{Arc, PoisonError};
 use std::time::Instant;
 
-use mailcraft_engine::Session;
-use mailcraft_engine::cmd::tasks_remote::task_accounts;
-use mailcraft_engine::sync_driver::{AskWindow, Busy, CalendarFacts, TasksFacts, TasksQuestion, effective_oauth};
-use mailcraft_host::NetworkState;
-use mailcraft_host::calendar_job::{CalendarAuth, CalendarJobs, CalendarPolled, take_answer};
-use mailcraft_host::graph::{GraphRequest, GraphResult};
-use mailcraft_host::sync::Adopted;
-use mailcraft_host::tasks::{TasksJob, TasksResult};
-use mailcraft_host::tasks_job::TasksJobs;
-use mailcraft_model::Id;
-use mailcraft_model::sync::Tokens;
+use thoxmail_engine::Session;
+use thoxmail_engine::cmd::tasks_remote::task_accounts;
+use thoxmail_engine::sync_driver::{AskWindow, Busy, CalendarFacts, TasksFacts, TasksQuestion, effective_oauth};
+use thoxmail_host::NetworkState;
+use thoxmail_host::calendar_job::{CalendarAuth, CalendarJobs, CalendarPolled, take_answer};
+use thoxmail_host::graph::{GraphRequest, GraphResult};
+use thoxmail_host::sync::Adopted;
+use thoxmail_host::tasks::{TasksJob, TasksResult};
+use thoxmail_host::tasks_job::TasksJobs;
+use thoxmail_model::Id;
+use thoxmail_model::sync::Tokens;
 
 use crate::Permission;
 use crate::events::Event;
@@ -68,7 +68,7 @@ pub(crate) fn default_runners() -> Runners {
 #[cfg_attr(test, allow(dead_code))]
 fn real_runners() -> Runners {
     #[cfg(not(target_arch = "wasm32"))]
-    return Runners { calendar: Arc::new(mailcraft_host::graph::graph), tasks: Arc::new(mailcraft_host::tasks::run) };
+    return Runners { calendar: Arc::new(thoxmail_host::graph::graph), tasks: Arc::new(thoxmail_host::tasks::run) };
     #[cfg(target_arch = "wasm32")]
     Runners {
         calendar: Arc::new(|req: GraphRequest| GraphResult { account: req.account.id, ..Default::default() }),
@@ -243,7 +243,7 @@ impl SyncHost {
             let auth = CalendarAuth { oauth: effective_oauth(oauth, &ctx.ids), refresh, access: String::new(), favorites: false };
             let run = runners.calendar.clone();
             let wake = self.pacer.clone();
-            let launch = |req: GraphRequest| Some(self.host.run_job("mailcraft-calendar", move |_| run(req), move || wake.poke()));
+            let launch = |req: GraphRequest| Some(self.host.run_job("thoxmail-calendar", move |_| run(req), move || wake.poke()));
             if inner.jobs.calendar.start(session, plan, auth, now, launch) {
                 inner.jobs.calendar_began = Some((plan.account, Instant::now()));
                 return 1;
@@ -262,7 +262,7 @@ impl SyncHost {
             let refresh = refreshes.get(&account).cloned();
             let run = runners.tasks.clone();
             let wake = self.pacer.clone();
-            let launch = |job: TasksJob| Some(self.host.run_job("mailcraft-tasks", move |_| run(job), move || wake.poke()));
+            let launch = |job: TasksJob| Some(self.host.run_job("thoxmail-tasks", move |_| run(job), move || wake.poke()));
             if inner.jobs.tasks.start(session, account, |_| refresh, |o| effective_oauth(o, &ctx.ids), now, launch) {
                 inner.jobs.tasks_began = Some((account, Instant::now()));
                 return 1;

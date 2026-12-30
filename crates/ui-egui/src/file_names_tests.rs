@@ -9,12 +9,12 @@ use super::names_only;
 #[test]
 fn a_path_is_cut_to_its_last_part() {
     for (said, shown) in [
-        ("/home/ada/.config/mailcraft/mailbox.mailcraft: this mailbox file is damaged", "mailbox.mailcraft: this mailbox file is damaged"),
-        (r"C:\Users\ada\AppData\Roaming\MailCraft\mailbox.mailcraft: access is denied", "mailbox.mailcraft: access is denied"),
-        (r"\\server\ada$\mail.mailcraft: not found", "mail.mailcraft: not found"),
+        ("/home/ada/.config/thoxmail/mailbox.thoxmail: this mailbox file is damaged", "mailbox.thoxmail: this mailbox file is damaged"),
+        (r"C:\Users\ada\AppData\Roaming\ThoxMail\mailbox.thoxmail: access is denied", "mailbox.thoxmail: access is denied"),
+        (r"\\server\ada$\mail.thoxmail: not found", "mail.thoxmail: not found"),
         (
-            "/Users/ada/My Mail/Old mail.mailcraft: MailCraft couldn't look at the file (denied)",
-            "Old mail.mailcraft: MailCraft couldn't look at the file (denied)",
+            "/Users/ada/My Mail/Old mail.thoxmail: ThoxMail couldn't look at the file (denied)",
+            "Old mail.thoxmail: ThoxMail couldn't look at the file (denied)",
         ),
         ("cannot create /home/ada/x/key: permission denied", "cannot create key: permission denied"),
         ("couldn't move \"/home/ada/a.eml\" to \"/home/ada/b/c.eml\"", "couldn't move \"a.eml\" to \"c.eml\""),
@@ -59,7 +59,7 @@ proptest! {
     /// No folder of a path in the shape our errors have is left.
     #[test]
     fn no_folder_is_left(user in "[a-z]{4,8}", folder in "[a-z]{1,5} ?[a-z]{1,5}", why in "[a-z ]{0,20}") {
-        let said = names_only(&format!("/home/{user}00/{folder}11/kept.mailcraft: {why}"));
-        prop_assert_eq!(said, format!("kept.mailcraft: {why}"));
+        let said = names_only(&format!("/home/{user}00/{folder}11/kept.thoxmail: {why}"));
+        prop_assert_eq!(said, format!("kept.thoxmail: {why}"));
     }
 }

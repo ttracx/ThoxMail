@@ -7,7 +7,7 @@
 //! ignored by `cargo test`:
 //!
 //! ```text
-//! cargo test --release -p mailcraft-engine unpushed_chunks_bench -- --ignored --nocapture
+//! cargo test --release -p thoxmail-engine unpushed_chunks_bench -- --ignored --nocapture
 //! ```
 //!
 //! Measured on 2026-12-18 (32 threads, release build): 212,000 messages of an Exchange account in
@@ -24,8 +24,8 @@
 
 use std::time::Instant;
 
-use mailcraft_model::sync::{MovingOut, ServerDraft, ServerMessage};
-use mailcraft_model::{Account, AccountKind, Folder, FolderKind, Mailbox, Message, ServerFolder};
+use thoxmail_model::sync::{MovingOut, ServerDraft, ServerMessage};
+use thoxmail_model::{Account, AccountKind, Folder, FolderKind, Mailbox, Message, ServerFolder};
 
 use super::*;
 
@@ -226,7 +226,7 @@ fn the_count_follows_each_change_as_a_walk_over_every_message_would() {
 #[test]
 #[ignore]
 fn unpushed_chunks_bench() {
-    let n: usize = std::env::var("MAILCRAFT_CHANGES_BENCH_MESSAGES").ok().and_then(|v| v.parse().ok()).unwrap_or(212_000);
+    let n: usize = std::env::var("THOXMAIL_CHANGES_BENCH_MESSAGES").ok().and_then(|v| v.parse().ok()).unwrap_or(212_000);
     let (mut s, account, _) = session(300, n, false);
     let ms = |f: &mut dyn FnMut()| {
         let start = Instant::now();

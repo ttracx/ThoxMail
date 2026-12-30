@@ -10,8 +10,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use mailcraft_model::{DavAsk, DavProblem, Id, origin_of};
 use serde_json::{Value, json};
+use thoxmail_model::{DavAsk, DavProblem, Id, origin_of};
 
 use crate::{MailApp, now_ms};
 
@@ -84,7 +84,7 @@ impl MailApp {
         held.extend(waiting);
         // (What has more to come, and what the owner changed: that waits for no other account.)
         if between {
-            let changed: Vec<Id> = mailcraft_engine::cmd::dav_contacts_up::waiting(&self.session).collect();
+            let changed: Vec<Id> = thoxmail_engine::cmd::dav_contacts_up::waiting(&self.session).collect();
             let accounts = self.session.mailbox.accounts.iter().map(|a| a.id);
             held.extend(accounts.filter(|id| !self.dav.arriving(*id, true) && !changed.contains(id)));
         }
@@ -110,7 +110,7 @@ impl MailApp {
     /// Whether a contact changed here is due to go to the contacts server of an account that isn't
     /// `held`.
     pub(crate) fn dav_contacts_due(&self, held: &[Id]) -> bool {
-        mailcraft_engine::cmd::dav_contacts_up::waiting(&self.session).any(|account| !held.contains(&account))
+        thoxmail_engine::cmd::dav_contacts_up::waiting(&self.session).any(|account| !held.contains(&account))
     }
 
     /// Says what became of changes of the owner's that a server didn't take, in one go (the status bar
@@ -123,7 +123,7 @@ impl MailApp {
         // (After what was said before this start, which "Clear" would take away unread.)
         self.dav_said_tick();
         self.show_dav_said(account, &lines);
-        mailcraft_engine::cmd::dav_account::keep_said(&mut self.session, account, &lines);
+        thoxmail_engine::cmd::dav_account::keep_said(&mut self.session, account, &lines);
         self.status(lines.join(" "));
     }
 
@@ -138,7 +138,7 @@ impl MailApp {
 
     /// Once for each mailbox opened, what was kept with it before and not cleared is among the
     /// problems again. (Not a file's from elsewhere before its owner confirmed it: its words aren't
-    /// MailCraft's.)
+    /// ThoxMail's.)
     pub(crate) fn dav_said_tick(&mut self) {
         let opening = self.session.openings();
         if self.unconfirmed || self.dav.said_for == Some(opening) {
@@ -147,7 +147,7 @@ impl MailApp {
         self.dav.said_for = Some(opening);
         // (All that is said is kept, what was said before this too.)
         self.forget_dav_said();
-        for (account, lines) in mailcraft_engine::cmd::dav_account::said_before(&self.session) {
+        for (account, lines) in thoxmail_engine::cmd::dav_account::said_before(&self.session) {
             self.show_dav_said(account, &lines);
         }
     }
@@ -160,7 +160,7 @@ impl MailApp {
     /// The owner has read what [`MailApp::say_dav`] kept: it is gone from the mailbox too.
     pub(crate) fn clear_dav_said(&mut self) {
         self.forget_dav_said();
-        mailcraft_engine::cmd::dav_account::forget_said(&mut self.session);
+        thoxmail_engine::cmd::dav_account::forget_said(&mut self.session);
     }
 
     /// Whether [`MailApp::say_dav`] kept anything.
@@ -209,19 +209,19 @@ impl MailApp {
         }
         let said = match problem {
             DavProblem::WrongPassword | DavProblem::NeedsPassword | DavProblem::UnsupportedSignIn => {
-                tl!("The contacts server of {account} wouldn't sign in. MailCraft will try again later, or when the password changes.")
+                tl!("The contacts server of {account} wouldn't sign in. ThoxMail will try again later, or when the password changes.")
             }
             DavProblem::Certificate => {
                 tl!("The contacts server of {account} has a certificate that isn't trusted, so nothing was sent to it.")
             }
             DavProblem::NotCalendarServer => tl!("No contacts were found at the address kept for {account}. File › Info says what to do."),
             DavProblem::ServerErrors => {
-                tl!("The contacts server of {account} answered with errors, so some contacts may be out of date. MailCraft will try again later.")
+                tl!("The contacts server of {account} answered with errors, so some contacts may be out of date. ThoxMail will try again later.")
             }
             DavProblem::CutShort => {
                 tl!("The contacts server of {account} gives only part of an address book at a time: some contacts are missing here.")
             }
-            DavProblem::Full => tl!("MailCraft holds as much from the contacts server of {account} as it can: some contacts were left out."),
+            DavProblem::Full => tl!("ThoxMail holds as much from the contacts server of {account} as it can: some contacts were left out."),
             _ => return,
         };
         // As names are shown (#454), as the calendar server's are.

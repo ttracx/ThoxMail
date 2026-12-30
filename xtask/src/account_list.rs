@@ -84,7 +84,7 @@ fn item(marked: &str) -> &str {
 }
 
 /// The files the `#[cfg(test)] mod name;`s of `text`, the file at `path`, may be in: tests under
-/// any name (`apps/mailcraft/src/favorites_flow.rs`). A `#[path]` isn't followed:
+/// any name (`apps/thoxmail/src/favorites_flow.rs`). A `#[path]` isn't followed:
 /// such a file is a `_tests.rs` one, or is checked.
 pub fn test_modules(path: &str, text: &str) -> Vec<String> {
     let folder = match path.rsplit_once('/') {

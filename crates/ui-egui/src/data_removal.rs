@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! File › Info › Remove MailCraft's data from this computer (#177): everything MailCraft keeps
+//! File › Info › Remove ThoxMail's data from this computer (#177): everything ThoxMail keeps
 //! here, gone, for an installed or a portable copy alike.
 //!
 //! - **The command does the work, the dialog only asks.** `ui.removeAllData` removes the data;
@@ -14,12 +14,12 @@
 //!   removes nothing outside the ones it resolves itself), and only then forgets the sign-ins
 //!   the system's credential store keeps for every account here (through
 //!   [`Services::secrets`]).
-//! - **A failure is a line in a report, never a panic**, and the rest still goes. MailCraft quits
+//! - **A failure is a line in a report, never a panic**, and the rest still goes. ThoxMail quits
 //!   once the report is read, or at once when there is nothing to report.
 //! - Removing one account is `account.remove` (the same files, for that account alone).
-//! - **Beside it, Open MailCraft's data folder** (#460, `ui.openDataFolder`): the host shows a
+//! - **Beside it, Open ThoxMail's data folder** (#460, `ui.openDataFolder`): the host shows a
 //!   folder in the system's file manager ([`DataFolder`]): the folder of the mailbox open now when
-//!   the owner keeps it outside MailCraft's own folder (File › Open, `--mailbox`), else the
+//!   the owner keeps it outside ThoxMail's own folder (File › Open, `--mailbox`), else the
 //!   settings folder the host resolved, which holds the mailbox and the settings. Decided when it
 //!   is pressed, never from a param; an agent may never run it (it starts another program on the
 //!   owner's screen, as opening an attachment does).
@@ -50,14 +50,14 @@ pub enum Why {
     Io(String),
     /// A link: it is removed itself and never followed.
     IsLink,
-    /// Not a folder MailCraft keeps its data in: nothing in it is touched.
+    /// Not a folder ThoxMail keeps its data in: nothing in it is touched.
     NotOurs,
     NotFolder,
     TooDeep,
     TooMany,
     /// A path that was not inside the folder being cleared.
     Outside,
-    /// A mailbox the owner keeps outside MailCraft's own folder (the file, its content folder
+    /// A mailbox the owner keeps outside ThoxMail's own folder (the file, its content folder
     /// and its word index): theirs.
     KeptByOwner,
     /// Not removed because the mailbox file of its folder could not be: a mailbox without its
@@ -74,13 +74,13 @@ impl Why {
         match self {
             Why::Io(e) => e.clone(),
             Why::IsLink => tl!("is a link: not followed, and nothing in it was removed").to_string(),
-            Why::NotOurs => tl!("isn't a folder MailCraft keeps its data in: left alone").to_string(),
+            Why::NotOurs => tl!("isn't a folder ThoxMail keeps its data in: left alone").to_string(),
             Why::NotFolder => tl!("isn't a folder: left alone").to_string(),
             Why::TooDeep => tl!("is nested too deep: left alone").to_string(),
             Why::TooMany => tl!("has too many files: the rest was not removed").to_string(),
             Why::Outside => tl!("is outside the folder being cleared: left alone").to_string(),
             Why::KeptByOwner => {
-                tl!("is part of a mailbox you opened from outside MailCraft's own folder: it is yours and was not touched").to_string()
+                tl!("is part of a mailbox you opened from outside ThoxMail's own folder: it is yours and was not touched").to_string()
             }
             Why::MailboxStays => tl!("was kept because the mailbox file beside it could not be removed: remove them together").to_string(),
             Why::KeyNeeded => tl!("it was kept, because encrypted copies of the mailbox can't be opened without it").to_string(),
@@ -93,7 +93,7 @@ fn line((path, why): &(String, Why)) -> String {
     format!("{path}: {}", why.text())
 }
 
-/// The host's way of removing what MailCraft keeps on this computer ([`Services::data_wipe`]).
+/// The host's way of removing what ThoxMail keeps on this computer ([`Services::data_wipe`]).
 ///
 /// By hand the window calls it on a thread of its own (#1876), so a host is `Send`.
 pub trait DataWipe: Send {
@@ -349,12 +349,12 @@ struct SealedKeys {
 fn sealed_keys(mailbox: Option<&std::path::Path>) -> SealedKeys {
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let entry = mailcraft_host::mailbox_keys::entry;
+        let entry = thoxmail_host::mailbox_keys::entry;
         let Some(mailbox) = mailbox else { return SealedKeys::default() };
         SealedKeys {
-            file: Some(mailcraft_engine::store::convert::file_of(mailbox)),
-            current: mailcraft_engine::store::sealed_id(mailbox).ok().flatten().map(|id| entry(&id)),
-            earlier: mailcraft_engine::store::convert::earlier_ids(mailbox).iter().map(entry).collect(),
+            file: Some(thoxmail_engine::store::convert::file_of(mailbox)),
+            current: thoxmail_engine::store::sealed_id(mailbox).ok().flatten().map(|id| entry(&id)),
+            earlier: thoxmail_engine::store::convert::earlier_ids(mailbox).iter().map(entry).collect(),
         }
     }
     #[cfg(target_arch = "wasm32")]
@@ -383,7 +383,7 @@ fn sort_sealed_keys(mailbox: Option<&std::path::Path>, keys: SealedKeys) -> Mail
     let gone = places.iter().flatten().all(|place| matches!(place.try_exists(), Ok(false)));
     #[cfg(not(target_arch = "wasm32"))]
     let needed = {
-        use mailcraft_engine::store::convert::{sealed_copy_remains, sealed_remains};
+        use thoxmail_engine::store::convert::{sealed_copy_remains, sealed_remains};
         // (Content alone, with the file that names it gone, is of no use to anybody.)
         places.iter().flatten().any(|place| if gone { sealed_copy_remains(place) } else { sealed_remains(place) })
     };
@@ -409,12 +409,12 @@ fn sort_sealed_keys(mailbox: Option<&std::path::Path>, keys: SealedKeys) -> Mail
 /// What a removal whose thread died says.
 fn died() -> WipeReport {
     WipeReport {
-        failed: vec![(tl!("MailCraft's data").to_string(), Why::Io(tl!("the removal stopped before it was done").to_string()))],
+        failed: vec![(tl!("ThoxMail's data").to_string(), Why::Io(tl!("the removal stopped before it was done").to_string()))],
         ..Default::default()
     }
 }
 
-/// The folder MailCraft keeps its settings (and, unless the owner keeps it elsewhere, the
+/// The folder ThoxMail keeps its settings (and, unless the owner keeps it elsewhere, the
 /// mailbox) in, and the host's way of showing a folder in the system's file manager
 /// ([`Services::data_folder`], #460).
 pub struct DataFolder {
@@ -443,7 +443,7 @@ impl FolderTrouble {
     }
 }
 
-/// Which folder Open MailCraft's data folder shows now.
+/// Which folder Open ThoxMail's data folder shows now.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Shown {
     /// The settings folder, which holds the mailbox too (or there is no mailbox file).
@@ -464,7 +464,7 @@ impl Shown {
 const IDLE_WAIT: std::time::Duration = if cfg!(test) { std::time::Duration::from_millis(100) } else { std::time::Duration::from_secs(5) };
 
 impl MailApp {
-    /// `ui.removeAllData`: remove all of MailCraft's data from this computer, then quit. This is
+    /// `ui.removeAllData`: remove all of ThoxMail's data from this computer, then quit. This is
     /// the call that waits for it and answers the report: a script and the control channel run it
     /// while the window answers them, and the browser can't spawn a thread. By hand
     /// [`MailApp::start_data_removal`] does the same on a thread of its own.
@@ -473,7 +473,7 @@ impl MailApp {
         let Some(host) = self.services.data_wipe.as_ref() else { return Err(String::new()) };
         let sealed = sealed_keys(mailbox.as_deref());
         let report = host.erase(mailbox.as_deref());
-        // Only now the sign-ins the system remembers: every entry MailCraft noted putting there,
+        // Only now the sign-ins the system remembers: every entry ThoxMail noted putting there,
         // whichever mailbox it was for, and those of the accounts here. What stays is listed.
         // (The private keys imported in File › Options › Security too, #30.)
         let (imported, keys, parts) = self.entries_to_forget();
@@ -530,20 +530,20 @@ impl MailApp {
     /// The mailbox the window had open is handed back.
     fn stop_writing(&mut self) -> Result<Option<std::path::PathBuf>, String> {
         if self.data_removal.is_some() {
-            return Err(tl!("MailCraft's data is being removed").to_string());
+            return Err(tl!("ThoxMail's data is being removed").to_string());
         }
         if self.data_removed {
-            return Err(tl!("MailCraft's data has been removed already").to_string());
+            return Err(tl!("ThoxMail's data has been removed already").to_string());
         }
         if self.services.data_wipe.is_none() {
-            return Err(tl!("Removing MailCraft's data isn't available here").to_string());
+            return Err(tl!("Removing ThoxMail's data isn't available here").to_string());
         }
         // A save still running would write the mailbox back after (or while) it is removed: the
         // saver is waited for, and when it is not idle by then nothing has been touched.
         // (That wait, up to five seconds, is still on the window's thread, before any progress.)
         if let Some(saver) = &self.services.saver {
             saver.flush();
-            let waited = mailcraft_time::Stopwatch::start();
+            let waited = thoxmail_time::Stopwatch::start();
             while saver.progress().is_some() {
                 // (The browser can't sleep, #1337: there a save still running is said at once.)
                 if cfg!(target_arch = "wasm32") || waited.so_far() >= IDLE_WAIT {
@@ -589,7 +589,7 @@ impl MailApp {
             report.failed.push((
                 tl!("The system's credential store").to_string(),
                 Why::Io(
-                    tl!("the names of some sign-ins and private keys kept there couldn't be read, so they may still be there: look for entries named MailCraft, but keep those with “mailbox-key” in the name, unless this list says that they could not be removed: a mailbox may still need them")
+                    tl!("the names of some sign-ins and private keys kept there couldn't be read, so they may still be there: look for entries named ThoxMail, but keep those with “mailbox-key” in the name, unless this list says that they could not be removed: a mailbox may still need them")
                         .to_string(),
                 ),
             ));
@@ -606,7 +606,7 @@ impl MailApp {
             report.failed.push((
                 tl!("The system's credential store").to_string(),
                 Why::Io(
-                    tl!("something MailCraft kept there may still be there: unlock it if it is locked, look for entries named MailCraft and delete them, but keep those with “mailbox-key” in the name, unless this list says that they could not be removed: a mailbox may still need them")
+                    tl!("something ThoxMail kept there may still be there: unlock it if it is locked, look for entries named ThoxMail and delete them, but keep those with “mailbox-key” in the name, unless this list says that they could not be removed: a mailbox may still need them")
                         .to_string(),
                 ),
             ));
@@ -617,7 +617,7 @@ impl MailApp {
             let in_browser = self.services.data_wipe.as_ref().is_some_and(|host| host.in_browser());
             self.set_dialog(Some(Dialog::Report {
                 name: "dataRemoval",
-                title: tl!("Remove MailCraft's Data").to_string(),
+                title: tl!("Remove ThoxMail's Data").to_string(),
                 lines: lines(&report, in_browser),
             }));
             // By hand the owner reads it, wherever the window is (minimised, or behind another).
@@ -709,14 +709,14 @@ impl MailApp {
         let t = Tokens::get(ctx);
         let id = egui::Id::unique("data_removal");
         crate::dialogs::scrim(ctx, &t, egui::LayerId::new(egui::Order::Middle, egui::Id::unique("data_removal_scrim")));
-        crate::dialogs::window_in(ctx, id, false, tl!("Remove MailCraft's Data"), 420.0, |ui| {
+        crate::dialogs::window_in(ctx, id, false, tl!("Remove ThoxMail's Data"), 420.0, |ui| {
             ui.horizontal(|ui| {
                 crate::software::spinner(ui, ui.spacing().interact_size.y, None);
                 ui.label(removal.progress.area().text());
             });
             ui.label(tln!(removal.progress.removed() as u64, "{n} file or folder removed", "{n} files and folders removed"));
             ui.label(
-                egui::RichText::new(tl!("This can't be stopped. When it is done, MailCraft says what couldn't be removed, if anything, and quits."))
+                egui::RichText::new(tl!("This can't be stopped. When it is done, ThoxMail says what couldn't be removed, if anything, and quits."))
                     .color(t.text_dim),
             );
         });
@@ -725,10 +725,10 @@ impl MailApp {
         ctx.move_to_top(layer);
     }
 
-    /// The folder Open MailCraft's data folder shows now: the open mailbox's own folder when it
+    /// The folder Open ThoxMail's data folder shows now: the open mailbox's own folder when it
     /// is kept outside the settings folder, else the settings folder. `None` without a host.
     ///
-    /// A mailbox named relative to where MailCraft was started (`--mailbox work.mailcraft`) is
+    /// A mailbox named relative to where ThoxMail was started (`--mailbox work.thoxmail`) is
     /// made whole first (by the path alone). Whether it is inside the settings folder is asked
     /// of the paths as they are (one with `..` in it is elsewhere), and with `resolve` also of
     /// them as they really are (`..`, links, `\\?\` and letter case on Windows): inside by
@@ -753,10 +753,10 @@ impl MailApp {
         })
     }
 
-    /// `ui.openDataFolder`: show the folder MailCraft keeps its data in, in the file manager.
+    /// `ui.openDataFolder`: show the folder ThoxMail keeps its data in, in the file manager.
     pub(crate) fn open_data_folder(&mut self) -> Result<Value, String> {
         if self.data_removed {
-            return Err(tl!("MailCraft's data has been removed already").to_string());
+            return Err(tl!("ThoxMail's data has been removed already").to_string());
         }
         let (Some(folder), Some(shown)) = (&self.services.data_folder, self.data_folder_shown(true)) else {
             return Err(tl!("There is no data folder to open here").to_string());
@@ -770,7 +770,7 @@ impl MailApp {
         Ok(json!({"opened": which}))
     }
 
-    /// Once the data is gone and nothing is left to read, MailCraft goes.
+    /// Once the data is gone and nothing is left to read, ThoxMail goes.
     pub(crate) fn data_removal_tick(&mut self) {
         if self.data_removed && self.dialog.is_none() && self.data_removal.is_none() {
             self.quit_requested = true;
@@ -791,10 +791,10 @@ fn lines(report: &WipeReport, in_browser: bool) -> Vec<String> {
     }
     // By outcome: a folder that was left (a link, a locked file) is still there.
     let then = match (report.failed.is_empty(), in_browser) {
-        (true, false) => tl!("Everything else is gone. MailCraft quits when you close this."),
-        (false, false) => tl!("Some of it is still there, as listed above. MailCraft quits when you close this."),
-        (true, true) => tl!("Everything else is gone. MailCraft starts again when you close this."),
-        (false, true) => tl!("Some of it is still there, as listed above. MailCraft starts again when you close this."),
+        (true, false) => tl!("Everything else is gone. ThoxMail quits when you close this."),
+        (false, false) => tl!("Some of it is still there, as listed above. ThoxMail quits when you close this."),
+        (true, true) => tl!("Everything else is gone. ThoxMail starts again when you close this."),
+        (false, true) => tl!("Some of it is still there, as listed above. ThoxMail starts again when you close this."),
     };
     lines.push(then.to_string());
     lines
@@ -804,11 +804,11 @@ fn lines(report: &WipeReport, in_browser: bool) -> Vec<String> {
 pub(crate) fn question(in_browser: bool) -> Question {
     if in_browser {
         return Question::new(
-            tl!("Remove MailCraft's Data"),
+            tl!("Remove ThoxMail's Data"),
             format!(
                 "{}\n\n{}",
                 tl!(
-                    "This removes everything MailCraft keeps in this browser: the mailbox with its mail, contacts, calendar and tasks, and the settings. Changes that aren't saved are lost, and MailCraft starts again with nothing."
+                    "This removes everything ThoxMail keeps in this browser: the mailbox with its mail, contacts, calendar and tasks, and the settings. Changes that aren't saved are lost, and ThoxMail starts again with nothing."
                 ),
                 tl!("Mail on the servers is not touched. This can't be undone."),
             ),
@@ -818,13 +818,13 @@ pub(crate) fn question(in_browser: bool) -> Question {
         .permanent();
     }
     Question::new(
-        tl!("Remove MailCraft's Data"),
+        tl!("Remove ThoxMail's Data"),
         format!(
             "{}\n\n{}\n\n{}",
             tl!(
-                "This removes everything MailCraft keeps on this computer: every account's mail, attachments, contacts, calendar and settings, the sign-ins remembered in the system's credential store, downloaded pictures, opened attachments and logs."
+                "This removes everything ThoxMail keeps on this computer: every account's mail, attachments, contacts, calendar and settings, the sign-ins remembered in the system's credential store, downloaded pictures, opened attachments and logs."
             ),
-            tl!("It is the same for an installed and a portable copy. MailCraft quits afterwards."),
+            tl!("It is the same for an installed and a portable copy. ThoxMail quits afterwards."),
             tl!("Mail on the servers is not touched. This can't be undone."),
         ),
         tl!("Remove Everything"),
@@ -842,9 +842,9 @@ pub(crate) fn section(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     if app.services.data_wipe.as_ref().is_some_and(|host| host.in_browser()) {
         ui.label(egui::RichText::new(tl!("Data in this browser")).font(crate::theme::semibold(14.0)).color(t.accent_text));
         ui.label(
-            egui::RichText::new(tl!("Take everything MailCraft keeps here with you when you are done with a shared computer.")).color(t.text_dim),
+            egui::RichText::new(tl!("Take everything ThoxMail keeps here with you when you are done with a shared computer.")).color(t.text_dim),
         );
-        if ui.button(tl!("Remove MailCraft's data from this browser…")).on_hover_text(tl!("Mail on the servers is not touched.")).clicked() {
+        if ui.button(tl!("Remove ThoxMail's data from this browser…")).on_hover_text(tl!("Mail on the servers is not touched.")).clicked() {
             let _ = app.run("ui.removeAllData", json!({}));
         }
         return;
@@ -852,7 +852,7 @@ pub(crate) fn section(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     ui.label(egui::RichText::new(tl!("Data on this computer")).font(crate::theme::semibold(14.0)).color(t.accent_text));
     ui.label(
         egui::RichText::new(tl!(
-            "Take everything MailCraft keeps here with you when you are done: for a shared or work computer, or before deleting a portable copy."
+            "Take everything ThoxMail keeps here with you when you are done: for a shared or work computer, or before deleting a portable copy."
         ))
         .color(t.text_dim),
     );
@@ -861,14 +861,14 @@ pub(crate) fn section(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
             let path = shown.path().to_string_lossy().to_string();
             let (label, tip) = match &shown {
                 Shown::Settings(_) => (
-                    tl!("Open MailCraft's data folder"),
+                    tl!("Open ThoxMail's data folder"),
                     crate::i18n::fmt(tl!("Shows {path}, which holds the mailbox and the settings, in your file manager."), &[("path", &path)]),
                 ),
                 Shown::Mailbox(_) => (
                     tl!("Open the mailbox's folder"),
                     crate::i18n::fmt(
                         tl!(
-                            "Shows {path}, which holds the mailbox open now, in your file manager. MailCraft's settings are in a folder of their own."
+                            "Shows {path}, which holds the mailbox open now, in your file manager. ThoxMail's settings are in a folder of their own."
                         ),
                         &[("path", &path)],
                     ),
@@ -879,7 +879,7 @@ pub(crate) fn section(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
             }
         }
         if app.services.data_wipe.is_some()
-            && ui.button(tl!("Remove MailCraft's data from this computer…")).on_hover_text(tl!("Mail on the servers is not touched.")).clicked()
+            && ui.button(tl!("Remove ThoxMail's data from this computer…")).on_hover_text(tl!("Mail on the servers is not touched.")).clicked()
         {
             let _ = app.run("ui.removeAllData", json!({}));
         }

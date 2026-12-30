@@ -6,10 +6,10 @@
 
 use egui::{Event, Key, Modifiers};
 use egui_kittest::Harness;
-use mailcraft_engine::Session;
-use mailcraft_model::rich::{ListKind, Selection};
-use mailcraft_model::{Address, Attachment, Body, Message};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::rich::{ListKind, Selection};
+use thoxmail_model::{Address, Attachment, Body, Message};
 
 use super::editor;
 use crate::{MailApp, Services};
@@ -20,7 +20,7 @@ const NOW: i64 = 1_791_993_600;
 pub(super) type Window = Harness<'static, MailApp>;
 
 pub(super) fn app() -> MailApp {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app
 }
@@ -327,7 +327,7 @@ fn the_formatting_keys_are_the_bodys_only_while_it_has_the_keyboard() {
     a.run("mail.select", json!({"id": id})).unwrap();
     a.run("mail.markRead", json!({"ids": [id]})).unwrap();
     a.run("mail.flag", json!({"ids": [id]})).unwrap();
-    let flagged = |h: &Window| h.state().session.mailbox.message(id).unwrap().flag == mailcraft_model::FlagStatus::Flagged;
+    let flagged = |h: &Window| h.state().session.mailbox.message(id).unwrap().flag == thoxmail_model::FlagStatus::Flagged;
     let read = |h: &Window| h.state().session.mailbox.message(id).unwrap().read;
     a.run("mail.reply", json!({"id": id})).unwrap();
     a.run("compose.formatHtml", json!({})).unwrap();
@@ -349,10 +349,10 @@ fn the_formatting_keys_are_the_bodys_only_while_it_has_the_keyboard() {
     let writing = |h: &Window| h.state().session.composing_count();
     let (one, first) = (writing(&h), h.state().session.compose_id().unwrap());
     key_with(&mut h, Modifiers::COMMAND, Key::R);
-    assert_eq!(here(&h), mailcraft_model::rich::Align::Right);
+    assert_eq!(here(&h), thoxmail_model::rich::Align::Right);
     assert_eq!(writing(&h), one, "no other reply was started");
     key_with(&mut h, Modifiers::COMMAND, Key::E);
-    assert_eq!(here(&h), mailcraft_model::rich::Align::Center);
+    assert_eq!(here(&h), thoxmail_model::rich::Align::Center);
     let search = |h: &Window| h.ctx.memory(|m| m.has_focus(crate::chrome::search_box_id()));
     assert!(editor::has_focus(&h.ctx) && !search(&h));
     // Out of the body: the same keys are the mailbox's.
@@ -369,11 +369,11 @@ fn the_formatting_keys_are_the_bodys_only_while_it_has_the_keyboard() {
     key_with(&mut h, Modifiers::COMMAND, Key::R);
     assert_eq!(writing(&h), one + 1, "Ctrl+R started a reply beside the message (#286)");
     let current = h.state().session.compose.as_ref().unwrap();
-    assert!(current.id != first && current.mode == mailcraft_engine::ComposeMode::Reply, "a reply");
+    assert!(current.id != first && current.mode == thoxmail_engine::ComposeMode::Reply, "a reply");
     let typed_in = h.state().session.composing.iter().find(|c| c.id == first).unwrap();
     assert_eq!(
         typed_in.body.text().align_at(typed_in.body.selection().head),
-        mailcraft_model::rich::Align::Center,
+        thoxmail_model::rich::Align::Center,
         "the message typed in is as it was"
     );
 }
@@ -392,7 +392,7 @@ fn in_a_plain_text_message_ctrl_r_and_ctrl_e_are_the_mailboxs_even_from_the_body
         let mut h = window(a);
         h.run_steps(2);
         assert!(editor::has_focus(&h.ctx));
-        assert_eq!(h.state().session.compose.as_ref().unwrap().format, mailcraft_engine::BodyFormat::Plain);
+        assert_eq!(h.state().session.compose.as_ref().unwrap().format, thoxmail_engine::BodyFormat::Plain);
         h
     };
     let writing = |h: &Window| h.state().session.composing_count();
@@ -410,7 +410,7 @@ fn in_a_plain_text_message_ctrl_r_and_ctrl_e_are_the_mailboxs_even_from_the_body
     h.state_mut().run("compose.formatHtml", json!({})).unwrap();
     key_with(&mut h, Modifiers::COMMAND, Key::R);
     let body = &h.state().session.compose.as_ref().unwrap().body;
-    assert_eq!(body.text().align_at(body.selection().head), mailcraft_model::rich::Align::Right);
+    assert_eq!(body.text().align_at(body.selection().head), thoxmail_model::rich::Align::Right);
     assert_eq!(writing(&h), one, "no reply was started");
     // Closed between two frames, the body that had the keyboard takes neither: Ctrl+E searches.
     let mut a = app();
@@ -466,7 +466,7 @@ fn the_alignment_keys_with_shift_or_alt_are_the_mailboxs_even_from_the_body() {
     assert!(editor::has_focus(&h.ctx));
     let left = |h: &Window| {
         let body = &h.state().session.compose.as_ref().unwrap().body;
-        body.text().paragraphs().iter().all(|p| p.align == mailcraft_model::rich::Align::Left)
+        body.text().paragraphs().iter().all(|p| p.align == thoxmail_model::rich::Align::Left)
     };
     let writing = |h: &Window| h.state().session.composing_count();
     let (one, reply) = (writing(&h), h.state().session.compose_id().unwrap());
@@ -475,9 +475,9 @@ fn the_alignment_keys_with_shift_or_alt_are_the_mailboxs_even_from_the_body() {
     key_with(&mut h, Modifiers::COMMAND | Modifiers::SHIFT, Key::R);
     assert_eq!(writing(&h), one + 1, "Ctrl+Shift+R started another message beside the reply (#286)");
     let current = h.state().session.compose.as_ref().unwrap();
-    assert!(current.id != reply && current.mode == mailcraft_engine::ComposeMode::ReplyAll, "a reply to all");
+    assert!(current.id != reply && current.mode == thoxmail_engine::ComposeMode::ReplyAll, "a reply to all");
     let first = h.state().session.composing.iter().find(|c| c.id == reply).unwrap();
-    assert!(first.body.text().paragraphs().iter().all(|p| p.align == mailcraft_model::rich::Align::Left), "the reply typed in is as it was");
+    assert!(first.body.text().paragraphs().iter().all(|p| p.align == thoxmail_model::rich::Align::Left), "the reply typed in is as it was");
     // In the body of the new reply.
     h.state_mut().want_body_focus();
     h.run_steps(2);
@@ -912,7 +912,7 @@ fn tab_takes_a_list_item_a_level_deeper_and_shift_tab_out() {
     let levels = |h: &Window| h.state().session.compose.as_ref().unwrap().body.text().paragraphs().iter().map(|p| p.level).collect::<Vec<_>>();
     assert_eq!(levels(&h), [0, 1, 1], "Enter goes on at the same level");
     assert_eq!(plain(&h), "One\none.one\none.two", "Tab at an item's start is no tab character");
-    assert_eq!(mailcraft_model::rich::numbers(h.state().session.compose.as_ref().unwrap().body.text().paragraphs()), [1, 1, 2]);
+    assert_eq!(thoxmail_model::rich::numbers(h.state().session.compose.as_ref().unwrap().body.text().paragraphs()), [1, 1, 2]);
     // Tab inside an item's text is a tab; the ribbon buttons do what the keys do.
     type_in(&mut h, "");
     key(&mut h, Key::Tab);
@@ -1347,7 +1347,7 @@ fn plain_text_forward_draft_is_not_auto_converted_and_keeps_its_picture() {
     h.run_steps(2);
     {
         let c = h.state().session.compose.as_ref().unwrap();
-        assert_eq!(c.format, mailcraft_engine::BodyFormat::Plain);
+        assert_eq!(c.format, thoxmail_engine::BodyFormat::Plain);
         assert!(c.quote.is_some());
         assert!(c.pictures.is_empty());
     }
@@ -1379,7 +1379,7 @@ fn an_agent_forward_keeps_the_original_when_edit_original_is_on() {
     let agent = |h: &mut Window, command: &str, params: serde_json::Value| {
         let (req, _rx) = crate::control::ControlRequest::new("engine.execute", json!({"command": command, "params": params}));
         let ctx = h.ctx.clone();
-        match crate::control::handle(h.state_mut(), &ctx, &req.from_agent(vec![mailcraft_engine::agent::Class::Send])) {
+        match crate::control::handle(h.state_mut(), &ctx, &req.from_agent(vec![thoxmail_engine::agent::Class::Send])) {
             crate::control::Outcome::Done(v) => {
                 assert_eq!(v["ok"], json!(true), "{command}: {v}");
                 v["result"].clone()
@@ -1401,7 +1401,7 @@ fn an_agent_forward_keeps_the_original_when_edit_original_is_on() {
     let m = h.state().session.mailbox.message(sent).unwrap();
     let html = m.body.html.clone().unwrap_or_default();
     assert!(m.body.text.contains("Please see below."), "{}", m.body.text);
-    assert!(html.contains("84.00") && html.contains("mailcraft-quote"), "{html}");
+    assert!(html.contains("84.00") && html.contains("thoxmail-quote"), "{html}");
 }
 
 /// The owner opening a draft an agent started still leaves the original, so the agent can
@@ -1415,7 +1415,7 @@ fn opening_an_agent_started_draft_does_not_fold_the_original() {
     let agent = |h: &mut Window, command: &str, params: serde_json::Value| {
         let (req, _rx) = crate::control::ControlRequest::new("engine.execute", json!({"command": command, "params": params}));
         let ctx = h.ctx.clone();
-        match crate::control::handle(h.state_mut(), &ctx, &req.from_agent(vec![mailcraft_engine::agent::Class::Send])) {
+        match crate::control::handle(h.state_mut(), &ctx, &req.from_agent(vec![thoxmail_engine::agent::Class::Send])) {
             crate::control::Outcome::Done(v) => {
                 assert_eq!(v["ok"], json!(true), "{command}: {v}");
                 v["result"].clone()
@@ -1449,7 +1449,7 @@ fn opening_an_agent_started_draft_does_not_fold_the_original() {
     assert!(h.state().session.compose.as_ref().unwrap().quote.is_some());
     let sent = agent(&mut h, "compose.send", json!({}))["id"].as_u64().unwrap();
     let html = h.state().session.mailbox.message(sent).unwrap().body.html.clone().unwrap_or_default();
-    assert!(html.contains("84.00") && html.contains("mailcraft-quote"), "{html}");
+    assert!(html.contains("84.00") && html.contains("thoxmail-quote"), "{html}");
 }
 
 /// Close without Save Draft still keeps an agent's draft as one an agent started: the engine
@@ -1464,7 +1464,7 @@ fn closing_an_agent_started_forward_without_saving_keeps_the_original() {
     let agent = |h: &mut Window, command: &str, params: serde_json::Value| {
         let (req, _rx) = crate::control::ControlRequest::new("engine.execute", json!({"command": command, "params": params}));
         let ctx = h.ctx.clone();
-        match crate::control::handle(h.state_mut(), &ctx, &req.from_agent(vec![mailcraft_engine::agent::Class::Send])) {
+        match crate::control::handle(h.state_mut(), &ctx, &req.from_agent(vec![thoxmail_engine::agent::Class::Send])) {
             crate::control::Outcome::Done(v) => {
                 assert_eq!(v["ok"], json!(true), "{command}: {v}");
                 v["result"].clone()
@@ -1506,7 +1506,7 @@ fn an_agent_started_draft_stays_unfolded_after_a_restart() {
     let agent = |h: &mut Window, command: &str, params: serde_json::Value| {
         let (req, _rx) = crate::control::ControlRequest::new("engine.execute", json!({"command": command, "params": params}));
         let ctx = h.ctx.clone();
-        match crate::control::handle(h.state_mut(), &ctx, &req.from_agent(vec![mailcraft_engine::agent::Class::Send])) {
+        match crate::control::handle(h.state_mut(), &ctx, &req.from_agent(vec![thoxmail_engine::agent::Class::Send])) {
             crate::control::Outcome::Done(v) => {
                 assert_eq!(v["ok"], json!(true), "{command}: {v}");
                 v["result"].clone()
@@ -1527,11 +1527,11 @@ fn an_agent_started_draft_stays_unfolded_after_a_restart() {
     let owner_draft = h.state_mut().execute("compose.saveDraft", json!({})).unwrap()["draft"].as_u64().unwrap();
     h.state_mut().execute("compose.close", json!({})).unwrap();
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("restart.mailcraft");
+    let path = dir.path().join("restart.thoxmail");
     h.state_mut().execute("file.save", json!({"path": path.to_string_lossy()})).unwrap();
     drop(h);
 
-    let opened = mailcraft_engine::store::open(&path).expect("the saved mailbox");
+    let opened = thoxmail_engine::store::open(&path).expect("the saved mailbox");
     let mut restarted = MailApp::new(Session::at(opened.mailbox, NOW, 0), Services::default());
     restarted.autosave = false;
     restarted.execute("file.options", json!({"editOriginal": true})).unwrap();
@@ -1565,7 +1565,7 @@ fn replacing_a_pathless_mailbox_does_not_keep_the_last_mailboxs_agent_drafts() {
     let agent = |h: &mut Window, command: &str, params: serde_json::Value| {
         let (req, _rx) = crate::control::ControlRequest::new("engine.execute", json!({"command": command, "params": params}));
         let ctx = h.ctx.clone();
-        match crate::control::handle(h.state_mut(), &ctx, &req.from_agent(vec![mailcraft_engine::agent::Class::Send])) {
+        match crate::control::handle(h.state_mut(), &ctx, &req.from_agent(vec![thoxmail_engine::agent::Class::Send])) {
             crate::control::Outcome::Done(v) => {
                 assert_eq!(v["ok"], json!(true), "{command}: {v}");
                 v["result"].clone()
@@ -1582,8 +1582,8 @@ fn replacing_a_pathless_mailbox_does_not_keep_the_last_mailboxs_agent_drafts() {
 
     let mut other = h.state().session.mailbox.clone();
     other.message_mut(draft).unwrap().agent_started = false;
-    let data = crate::files::base64_lite::encode(&mailcraft_engine::io::write_mailbox(&other).unwrap());
-    h.state_mut().execute("file.open", json!({"name": "other.mailcraft", "data": data})).unwrap();
+    let data = crate::files::base64_lite::encode(&thoxmail_engine::io::write_mailbox(&other).unwrap());
+    h.state_mut().execute("file.open", json!({"name": "other.thoxmail", "data": data})).unwrap();
     assert!(h.state().session.path.is_none());
     h.state_mut().execute("file.options", json!({"editOriginal": true})).unwrap();
     h.state_mut().execute("mail.editDraft", json!({"id": draft})).unwrap();

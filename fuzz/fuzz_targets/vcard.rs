@@ -5,7 +5,7 @@
 #![no_main]
 
 libfuzzer_sys::fuzz_target!(|data: &[u8]| {
-    let _ = mailcraft_vcard::mended(data);
-    let contacts = mailcraft_vcard::parse_bytes(data);
-    let _ = mailcraft_vcard::parse(&mailcraft_vcard::write(&contacts.iter().collect::<Vec<_>>()));
+    let _ = thoxmail_vcard::mended(data);
+    let contacts = thoxmail_vcard::parse_bytes(data);
+    let _ = thoxmail_vcard::parse(&thoxmail_vcard::write(&contacts.iter().collect::<Vec<_>>()));
 });

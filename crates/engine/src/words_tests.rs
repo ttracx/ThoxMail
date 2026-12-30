@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use mailcraft_model::{Address, Attachment, Body, Message, words};
+use thoxmail_model::{Address, Attachment, Body, Message, words};
 
 use super::*;
 
@@ -17,14 +17,14 @@ impl Temp {
     pub(crate) fn new(name: &str) -> Temp {
         static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let dir = std::env::temp_dir().join(format!("mailcraft-words-{}-{n}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("thoxmail-words-{}-{n}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Temp(dir)
     }
 
     pub(crate) fn file(&self) -> PathBuf {
-        self.0.join("mailbox.mailcraft.words")
+        self.0.join("mailbox.thoxmail.words")
     }
 }
 
@@ -105,7 +105,7 @@ fn a_message_put_in_again_replaces_what_it_held_and_one_taken_out_goes() {
     assert_eq!(index.len(), 2);
     // A flag or a folder isn't read: the same fingerprint.
     let before = fingerprint(&m);
-    (m.read, m.folder, m.flag) = (true, 9, mailcraft_model::FlagStatus::Flagged);
+    (m.read, m.folder, m.flag) = (true, 9, thoxmail_model::FlagStatus::Flagged);
     assert_eq!(fingerprint(&m), before);
     m.to.push(Address::new("Kit", "kit@example.org"));
     assert_ne!(fingerprint(&m), before);
@@ -114,10 +114,10 @@ fn a_message_put_in_again_replaces_what_it_held_and_one_taken_out_goes() {
 #[test]
 fn a_body_kept_on_disk_has_the_fingerprint_it_has_in_memory() {
     let m = message(4, "Long", "Ada", "A long text that lives in the content folder.");
-    let r = mailcraft_model::ContentRef { sha256: sha256(m.body.text.as_bytes()), len: m.body.text.len() as u64 };
+    let r = thoxmail_model::ContentRef { sha256: sha256(m.body.text.as_bytes()), len: m.body.text.len() as u64 };
     let mut lean = m.clone();
     lean.body.text.clear();
-    lean.kept = Some(Box::new(mailcraft_model::KeptBody { text: Some(r), ..Default::default() }));
+    lean.kept = Some(Box::new(thoxmail_model::KeptBody { text: Some(r), ..Default::default() }));
     assert_eq!(fingerprint(&lean), fingerprint(&m));
     assert!(body_on_disk(&lean) && !body_on_disk(&m));
     // Its reading failed and its text says so: still the file it is kept in.
@@ -333,8 +333,8 @@ proptest::proptest! {
 // ---- kept in step with a session's mailbox ----
 
 mod in_step {
-    use mailcraft_model::{Account, FolderKind, Mailbox};
     use serde_json::json;
+    use thoxmail_model::{Account, FolderKind, Mailbox};
 
     use super::*;
     use crate::Session;
@@ -342,7 +342,7 @@ mod in_step {
     /// A mailbox of two accounts, each with an Inbox of messages whose texts are long enough to be
     /// kept outside the mailbox file; saved in `tmp`.
     pub(crate) fn kept(tmp: &Temp) -> (PathBuf, Id, Id) {
-        let path = tmp.0.join("mailbox.mailcraft");
+        let path = tmp.0.join("mailbox.thoxmail");
         let mut mb = Mailbox::with_local_account("Avery", "avery@mail.example");
         let work = mb.add_account(Account { name: "Work".into(), email: "avery@work.example".into(), ..Default::default() });
         let inbox = |mb: &Mailbox, account: Id| mb.folders.iter().find(|f| f.account == account && f.kind == FolderKind::Inbox).unwrap().id;
@@ -402,9 +402,9 @@ mod in_step {
         s.search_work = 0;
         s.view.search = "zebrafish".into();
         s.view.scope = crate::Scope::Everywhere;
-        let before = mailcraft_model::shown::remembered::worked();
+        let before = thoxmail_model::shown::remembered::worked();
         let _ = s.rows();
-        let worked = mailcraft_model::shown::remembered::worked() - before;
+        let worked = thoxmail_model::shown::remembered::worked() - before;
         // Four looks of a megabyte each: four bodies' worth, the fifth begun within it.
         assert!((1..=5).contains(&worked), "{worked} bodies read at once");
         // What wasn't read is said to be unsearched (unless the background has read it already).
@@ -430,8 +430,8 @@ mod in_step {
                 let mut m = message(0, &format!("Hidden {i}"), "Shop", "");
                 (m.folder, m.account, m.date, m.received) = (folder, first, 2_000_000_000 + 3600 * i, 0);
                 m.body.html = Some(format!("<p>Hidden picture, indexed {i}</p>{filler}<p hidden><img src=\"cid:logo@a.example\"></p>"));
-                let logo = mailcraft_model::Attachment::new("logo.png", "image/png", b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec());
-                m.attachments = vec![mailcraft_model::Attachment { content_id: "logo@a.example".into(), inline: true, ..logo }];
+                let logo = thoxmail_model::Attachment::new("logo.png", "image/png", b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec());
+                m.attachments = vec![thoxmail_model::Attachment { content_id: "logo@a.example".into(), inline: true, ..logo }];
                 (m.date, s.mailbox.add_message(m).unwrap())
             })
             .collect::<std::collections::BTreeMap<_, _>>()
@@ -457,7 +457,7 @@ mod in_step {
     #[test]
     fn a_whole_address_finds_one_sender_from_the_index() {
         let tmp = Temp::new("address");
-        let path = tmp.0.join("mailbox.mailcraft");
+        let path = tmp.0.join("mailbox.thoxmail");
         let mut mb = Mailbox::with_local_account("Avery", "avery@mail.example");
         let account = mb.accounts[0].id;
         let folder = mb.folders.iter().find(|f| f.account == account && f.kind == FolderKind::Inbox).unwrap().id;
@@ -492,11 +492,11 @@ mod in_step {
     #[test]
     fn a_word_from_the_index_and_a_day_in_words() {
         let tmp = Temp::new("dated");
-        let path = tmp.0.join("mailbox.mailcraft");
+        let path = tmp.0.join("mailbox.thoxmail");
         let mut mb = Mailbox::with_local_account("Avery", "avery@mail.example");
         let account = mb.accounts[0].id;
         let folder = mb.folders.iter().find(|f| f.account == account && f.kind == FolderKind::Inbox).unwrap().id;
-        let noon = |d: u8| mailcraft_time::DateTime::new(mailcraft_time::Date::new(2026, 10, d).unwrap(), 12, 0, 0).unwrap().civil_seconds();
+        let noon = |d: u8| thoxmail_time::DateTime::new(thoxmail_time::Date::new(2026, 10, d).unwrap(), 12, 0, 0).unwrap().civil_seconds();
         for (subject, d) in [("Old", 22), ("Yesterday", 25), ("Today", 26)] {
             mb.add_message(Message { folder, account, date: noon(d), received: noon(d), ..message(0, subject, "Ada", "About the zymurgy.") })
                 .unwrap();
@@ -593,11 +593,11 @@ mod in_step {
         let tmp = Temp::new("archive");
         let (path, _, _) = kept(&tmp);
         let mut s = session(&path);
-        let ews = mailcraft_model::EwsServer { url: "https://mail.example.org/EWS/Exchange.asmx".into(), ..Default::default() };
+        let ews = thoxmail_model::EwsServer { url: "https://mail.example.org/EWS/Exchange.asmx".into(), ..Default::default() };
         let owner = s.mailbox.add_account(Account {
             name: "Exchange".into(),
             email: "avery@corp.example".into(),
-            kind: mailcraft_model::AccountKind::Exchange,
+            kind: thoxmail_model::AccountKind::Exchange,
             ews: Some(ews),
             ..Default::default()
         });
@@ -629,7 +629,7 @@ mod in_step {
         assert_eq!(finds(&mut s, "zymurgy").len(), 1);
     }
 
-    /// #325: an account removed where no word index is kept (`mailcraft-cli`, an agent without
+    /// #325: an account removed where no word index is kept (`thoxmail-cli`, an agent without
     /// the window) has its mail's words taken off the disk the first time the index is brought in
     /// step after it is opened again, not only once enough has been taken out.
     #[test]
@@ -841,7 +841,7 @@ mod in_step {
 
         // The other mailbox lacks the first one's second account.
         let other = Temp::new("other-mailbox-b");
-        let other_path = other.0.join("mailbox.mailcraft");
+        let other_path = other.0.join("mailbox.thoxmail");
         let mut mb = Mailbox::with_local_account("Avery", "avery@mail.example");
         let folder = mb.inbox().unwrap();
         mb.add_message(Message { folder, ..message(0, "Birds", "Kit", "The quetzal came by.") }).unwrap();
@@ -888,14 +888,14 @@ mod in_step {
 // ---- built in the background ----
 
 mod background {
-    use mailcraft_model::Mailbox;
+    use thoxmail_model::Mailbox;
 
     use super::in_step::session;
     use super::*;
     use crate::{Session, WordIndex};
 
     fn many(tmp: &Temp, n: usize) -> PathBuf {
-        let path = tmp.0.join("mailbox.mailcraft");
+        let path = tmp.0.join("mailbox.thoxmail");
         let mut mb = Mailbox::with_local_account("Avery", "avery@mail.example");
         let folder = mb.inbox().unwrap();
         for i in 0..n {
@@ -962,8 +962,8 @@ mod background {
 mod answered {
     use std::time::Duration;
 
-    use mailcraft_model::{FolderKind, Mailbox};
     use serde_json::json;
+    use thoxmail_model::{FolderKind, Mailbox};
 
     use super::in_step::{id_of, session};
     use super::*;
@@ -971,7 +971,7 @@ mod answered {
 
     /// A mailbox whose texts are kept outside the mailbox file, with words to find in every part.
     fn mailbox(tmp: &Temp) -> PathBuf {
-        let path = tmp.0.join("mailbox.mailcraft");
+        let path = tmp.0.join("mailbox.thoxmail");
         let mut mb = Mailbox::with_local_account("Avery", "avery@mail.example");
         let inbox = mb.inbox().unwrap();
         let junk = mb.folders.iter().find(|f| f.kind == FolderKind::Junk).unwrap().id;
@@ -1191,10 +1191,10 @@ fn the_index_reads_what_the_pane_shows_its_html_kept_on_disk_or_not() {
     let words = doc(&shown);
     assert!(words.contains(&"lunch".to_string()) && !words.contains(&"money".to_string()), "{words:?}");
     // Its HTML kept on disk, its short text in memory: read from there, the same fingerprint.
-    let r = mailcraft_model::ContentRef { sha256: sha256(html.as_bytes()), len: html.len() as u64 };
+    let r = thoxmail_model::ContentRef { sha256: sha256(html.as_bytes()), len: html.len() as u64 };
     let mut lean = m.clone();
     lean.body.html = None;
-    lean.kept = Some(Box::new(mailcraft_model::KeptBody { html: Some(r), ..Default::default() }));
+    lean.kept = Some(Box::new(thoxmail_model::KeptBody { html: Some(r), ..Default::default() }));
     assert_eq!(fingerprint(&lean), fingerprint(&m));
     assert!(body_on_disk(&lean));
     assert_eq!(body_text(&lean, &|asked| (*asked == r).then(|| html.as_bytes().to_vec())), "Lunch on Friday?");
@@ -1206,14 +1206,14 @@ fn the_index_reads_what_the_pane_shows_its_html_kept_on_disk_or_not() {
     assert_ne!(fingerprint(&other), fingerprint(&m));
 }
 
-type Files = Vec<(mailcraft_model::ContentRef, Vec<u8>)>;
+type Files = Vec<(thoxmail_model::ContentRef, Vec<u8>)>;
 
 /// A message whose HTML (and, when given, text) is kept on disk, with what is in those files.
 fn on_disk_message(id: u64, text: Option<&str>, html: &str) -> (Message, Files) {
     let mut m = message(id, &format!("Offer {id}"), "Shop", "");
     let mut files = Files::new();
     let mut keep = |bytes: &[u8]| {
-        let r = mailcraft_model::ContentRef { sha256: sha256(bytes), len: bytes.len() as u64 };
+        let r = thoxmail_model::ContentRef { sha256: sha256(bytes), len: bytes.len() as u64 };
         files.push((r, bytes.to_vec()));
         r
     };
@@ -1223,11 +1223,11 @@ fn on_disk_message(id: u64, text: Option<&str>, html: &str) -> (Message, Files) 
     if text.is_some() {
         m.body.text.clear();
     }
-    m.kept = Some(Box::new(mailcraft_model::KeptBody { text, html: Some(html), ..Default::default() }));
+    m.kept = Some(Box::new(thoxmail_model::KeptBody { text, html: Some(html), ..Default::default() }));
     (m, files)
 }
 
-fn found_in(files: &Files, asked: &mailcraft_model::ContentRef) -> Option<Vec<u8>> {
+fn found_in(files: &Files, asked: &thoxmail_model::ContentRef) -> Option<Vec<u8>> {
     files.iter().find(|(r, _)| r == asked).map(|(_, b)| b.clone())
 }
 
@@ -1285,7 +1285,7 @@ fn html_read_from_disk_that_decodes_past_the_budget_is_still_charged() {
 fn nothing_is_read_from_disk_that_the_budget_cannot_hold() {
     let (m, _) = on_disk_message(8, Some("Quokka 2150 text"), &format!("<p>Quokka 2150 {}</p>", "x".repeat(100)));
     let reads = std::cell::Cell::new(0usize);
-    let counting = |_: &mailcraft_model::ContentRef| {
+    let counting = |_: &thoxmail_model::ContentRef| {
         reads.set(reads.get() + 1);
         Some(b"<p>Quokka</p>".to_vec())
     };
@@ -1302,9 +1302,9 @@ fn nothing_is_read_from_disk_that_the_budget_cannot_hold() {
 #[test]
 fn in_step_charges_each_look_of_a_body_read_from_disk() {
     let tmp = Temp::new("in-step-looks");
-    let path = tmp.0.join("mailbox.mailcraft");
+    let path = tmp.0.join("mailbox.thoxmail");
     let mut mb = Mailbox::with_local_account("Avery", "avery@mail.example");
-    let (account, folder) = (mb.accounts[0].id, mb.folders.iter().find(|f| f.kind == mailcraft_model::FolderKind::Inbox).unwrap().id);
+    let (account, folder) = (mb.accounts[0].id, mb.folders.iter().find(|f| f.kind == thoxmail_model::FolderKind::Inbox).unwrap().id);
     let filler = "<p class=c>Autumn offers on everything in store, this week only.</p>".repeat((1 << 18) / 66);
     let mut files = Files::new();
     for i in 0..40u64 {
@@ -1343,7 +1343,7 @@ fn a_text_on_disk_is_not_read_when_the_html_in_memory_does_not_fit() {
     m.kept.as_mut().unwrap().html = None;
     m.body.html = Some(format!("<p>Quokka 2150 {}</p>", "y".repeat(119)));
     let reads = std::cell::Cell::new(0usize);
-    let counting = |_: &mailcraft_model::ContentRef| {
+    let counting = |_: &thoxmail_model::ContentRef| {
         reads.set(reads.get() + 1);
         Some(b"Quokka".to_vec())
     };
@@ -1646,7 +1646,7 @@ fn parking_a_different_mailbox_does_not_wait_for_an_old_index_open() {
         std::fs::OpenOptions::new().write(true).open(index).unwrap();
         parking_returned
     });
-    session.path = Some(tmp.0.join("other.mailcraft"));
+    session.path = Some(tmp.0.join("other.thoxmail"));
     let parked = session.let_go_of_words();
     let cancelled = shared.cancel.load(Ordering::Relaxed);
     let _ = returned.send(());
@@ -1676,7 +1676,7 @@ fn switching_visible_mailbox_returns_rows_before_the_old_worker_can_finish() {
         std::fs::OpenOptions::new().write(true).open(index).unwrap();
         rows_returned
     });
-    session.path = Some(tmp.0.join("other.mailcraft"));
+    session.path = Some(tmp.0.join("other.thoxmail"));
     session.view.search = "Meeting".into();
     let after = session.rows();
     let _ = returned.send(());
@@ -1717,9 +1717,9 @@ fn cancelling_an_index_read_leaves_the_file_for_the_next_open() {
 #[test]
 fn the_index_worker_keeps_the_original_target_when_the_mailbox_alias_changes() {
     let tmp = Temp::new("worker-mailbox-target");
-    let previous = tmp.0.join("previous.mailcraft");
-    let current = tmp.0.join("current.mailcraft");
-    let alias = tmp.0.join("alias.mailcraft");
+    let previous = tmp.0.join("previous.thoxmail");
+    let current = tmp.0.join("current.thoxmail");
+    let alias = tmp.0.join("alias.thoxmail");
     let mailbox = Mailbox::with_local_account("Avery", "avery@example.org");
     crate::store::save(&previous, &mailbox).unwrap();
     crate::store::save(&current, &mailbox).unwrap();

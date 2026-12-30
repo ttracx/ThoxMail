@@ -9,7 +9,7 @@ fn greeting(caps: &str, replies: &str) -> String {
 
 #[test]
 fn plain_uses_an_initial_response_only_when_advertised() {
-    let payload = mailcraft_charset::base64::STANDARD.encode(b"\0user@example.org\0invented");
+    let payload = thoxmail_charset::base64::STANDARD.encode(b"\0user@example.org\0invented");
     for inline in [false, true] {
         let caps = if inline { "AUTH=PLAIN SASL-IR LOGINDISABLED" } else { "AUTH=PLAIN LOGINDISABLED" };
         let replies = if inline {
@@ -35,7 +35,7 @@ fn login_remains_available_when_plain_is_not_advertised() {
 
 #[test]
 fn a_plain_refusal_is_redacted_and_never_retried_with_login() {
-    let payload = mailcraft_charset::base64::STANDARD.encode(b"\0user@example.org\0invented");
+    let payload = thoxmail_charset::base64::STANDARD.encode(b"\0user@example.org\0invented");
     let mut stream = Script::new(greeting("AUTH=PLAIN SASL-IR", &format!("A0001 NO [AUTHENTICATIONFAILED] invented {payload}\r\n")));
     let mut imap = Imap::connect(&mut stream).unwrap();
     let error = imap.authenticate_password("user@example.org", "invented").unwrap_err();
@@ -63,7 +63,7 @@ fn a_bad_plain_command_falls_back_to_login() {
 fn a_bad_plain_response_after_a_continuation_is_not_retried_with_login() {
     // A `+` shows the server implements AUTHENTICATE: BAD after the response is about the
     // response, not a missing command, so LOGIN is not tried and the password is not sent again.
-    let payload = mailcraft_charset::base64::STANDARD.encode(b"\0user@example.org\0invented");
+    let payload = thoxmail_charset::base64::STANDARD.encode(b"\0user@example.org\0invented");
     let mut stream = Script::new(greeting("AUTH=PLAIN", "+ continue\r\nA0001 BAD invalid response\r\n"));
     let mut imap = Imap::connect(&mut stream).unwrap();
     let error = imap.authenticate_password("user@example.org", "invented").unwrap_err();
@@ -78,7 +78,7 @@ fn a_bad_plain_response_after_a_continuation_is_not_retried_with_login() {
 fn a_bad_answer_to_an_inline_password_is_not_retried_with_login() {
     // SASL-IR: the password went out with the command, so BAD is about it and LOGIN would only
     // send it a second time.
-    let payload = mailcraft_charset::base64::STANDARD.encode(b"\0user@example.org\0invented");
+    let payload = thoxmail_charset::base64::STANDARD.encode(b"\0user@example.org\0invented");
     let mut stream = Script::new(greeting("AUTH=PLAIN SASL-IR", "A0001 BAD invalid response\r\n"));
     let mut imap = Imap::connect(&mut stream).unwrap();
     let error = imap.authenticate_password("user@example.org", "invented").unwrap_err();
@@ -133,7 +133,7 @@ fn utf8_and_line_breaks_are_encoded_not_protocol_lines() {
     let mut stream = Script::new(greeting("auth=plain sasl-ir", "A0001 OK [CAPABILITY IMAP4rev1 AUTH=PLAIN SASL-IR] welcome\r\n"));
     Imap::connect(&mut stream).unwrap().authenticate_password("user@example.org", "päss\r\nword").unwrap();
     assert_eq!(stream.sent().lines().count(), 1);
-    assert!(stream.sent().contains(&mailcraft_charset::base64::STANDARD.encode("\0user@example.org\0päss\r\nword".as_bytes())));
+    assert!(stream.sent().contains(&thoxmail_charset::base64::STANDARD.encode("\0user@example.org\0päss\r\nword".as_bytes())));
 }
 
 #[test]
@@ -169,8 +169,8 @@ fn an_empty_user_name_is_explained_before_any_commands() {
 /// signed in, as Coremail's servers need before they will open a mailbox.
 #[test]
 fn a_server_that_offers_id_is_told_which_client_this_is() {
-    let id = "(\"name\" \"MailCraft\")";
-    let payload = mailcraft_charset::base64::STANDARD.encode(b"\0user@example.org\0invented");
+    let id = "(\"name\" \"ThoxMail\")";
+    let payload = thoxmail_charset::base64::STANDARD.encode(b"\0user@example.org\0invented");
     let mut stream =
         Script::new(greeting("AUTH=PLAIN SASL-IR ID", "A0001 OK [CAPABILITY IMAP4rev1 AUTH=PLAIN SASL-IR ID] welcome\r\nA0002 OK ID done\r\n"));
     let mut imap = Imap::connect(&mut stream).unwrap();
@@ -184,7 +184,7 @@ fn a_server_that_offers_id_is_told_which_client_this_is() {
 fn login_falls_back_then_tells_the_server_which_client_this_is() {
     let mut stream = Script::new(greeting("ID", "A0001 OK [CAPABILITY IMAP4rev1 ID] welcome\r\nA0002 OK ID done\r\n"));
     Imap::connect(&mut stream).unwrap().authenticate_password("user@example.org", "invented").unwrap();
-    assert_eq!(stream.sent(), "A0001 LOGIN \"user@example.org\" \"invented\"\r\nA0002 ID (\"name\" \"MailCraft\")\r\n");
+    assert_eq!(stream.sent(), "A0001 LOGIN \"user@example.org\" \"invented\"\r\nA0002 ID (\"name\" \"ThoxMail\")\r\n");
 }
 
 #[test]
@@ -205,7 +205,7 @@ fn a_refused_id_command_still_leaves_the_owner_signed_in() {
 /// response leaves the owner signed in all the same, as one that refuses it does.
 #[test]
 fn an_id_exchange_that_fails_still_leaves_the_owner_signed_in() {
-    let payload = mailcraft_charset::base64::STANDARD.encode(b"\0user@example.org\0invented");
+    let payload = thoxmail_charset::base64::STANDARD.encode(b"\0user@example.org\0invented");
     let mut stream = Script::new(greeting(
         "AUTH=PLAIN SASL-IR ID",
         "A0001 OK [CAPABILITY IMAP4rev1 AUTH=PLAIN SASL-IR ID] welcome\r\nthis is not an IMAP response\r\n",
@@ -213,14 +213,14 @@ fn an_id_exchange_that_fails_still_leaves_the_owner_signed_in() {
     let mut imap = Imap::connect(&mut stream).unwrap();
     imap.authenticate_password("user@example.org", "invented").unwrap();
     assert!(imap.is_authenticated());
-    assert_eq!(stream.sent(), format!("A0001 AUTHENTICATE PLAIN {payload}\r\nA0002 ID (\"name\" \"MailCraft\")\r\n"));
+    assert_eq!(stream.sent(), format!("A0001 AUTHENTICATE PLAIN {payload}\r\nA0002 ID (\"name\" \"ThoxMail\")\r\n"));
 }
 
 /// #1147: the capabilities asked for after a sign-in that didn't restate them are a step towards
 /// `ID`, and a server that fails them still leaves the owner signed in.
 #[test]
 fn a_failed_capability_query_after_sign_in_still_leaves_the_owner_signed_in() {
-    let payload = mailcraft_charset::base64::STANDARD.encode(b"\0user@example.org\0invented");
+    let payload = thoxmail_charset::base64::STANDARD.encode(b"\0user@example.org\0invented");
     let mut stream =
         Script::new("* CAPABILITY IMAP4rev1 AUTH=PLAIN SASL-IR\r\nA0001 OK done\r\nA0002 OK welcome\r\nthis is not an IMAP response\r\n");
     let mut imap = Imap::resume(&mut stream);
@@ -234,13 +234,13 @@ fn a_failed_capability_query_after_sign_in_still_leaves_the_owner_signed_in() {
 /// differ once signed in).
 #[test]
 fn a_server_that_offers_id_only_when_signed_in_is_asked_again_and_told_which_client_this_is() {
-    let payload = mailcraft_charset::base64::STANDARD.encode(b"\0user@example.org\0invented");
+    let payload = thoxmail_charset::base64::STANDARD.encode(b"\0user@example.org\0invented");
     let mut stream =
         Script::new(greeting("AUTH=PLAIN SASL-IR", "A0001 OK welcome\r\n* CAPABILITY IMAP4rev1 ID\r\nA0002 OK done\r\nA0003 OK ID done\r\n"));
     let mut imap = Imap::connect(&mut stream).unwrap();
     imap.authenticate_password("user@example.org", "invented").unwrap();
     assert!(imap.is_authenticated());
-    assert_eq!(stream.sent(), format!("A0001 AUTHENTICATE PLAIN {payload}\r\nA0002 CAPABILITY\r\nA0003 ID (\"name\" \"MailCraft\")\r\n"));
+    assert_eq!(stream.sent(), format!("A0001 AUTHENTICATE PLAIN {payload}\r\nA0002 CAPABILITY\r\nA0003 ID (\"name\" \"ThoxMail\")\r\n"));
 }
 
 #[test]

@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! An Exchange server account's Archive that holds mail and isn't on the server, beside the
 //! server's folder of that name that is here as another folder (#2797): they become one, with all
-//! that named either, and only when they are surely the same. (Against `mailcraft-ews`'s stand-in:
-//! `apps/mailcraft/src/ews_archive_exists_tests.rs`.)
+//! that named either, and only when they are surely the same. (Against `thoxmail-ews`'s stand-in:
+//! `apps/thoxmail/src/ews_archive_exists_tests.rs`.)
 
-use mailcraft_model::sync::{ChangeOutcome, EwsFolderDeltas, EwsMailResult, FolderChange, FolderChangeDone, GraphFolder, MessageChange};
-use mailcraft_model::{Action, FolderKind, Id, Pending, Queued, RulesWaiting, SearchFavorite, ServerFavorites, Snooze};
 use serde_json::json;
+use thoxmail_model::sync::{ChangeOutcome, EwsFolderDeltas, EwsMailResult, FolderChange, FolderChangeDone, GraphFolder, MessageChange};
+use thoxmail_model::{Action, FolderKind, Id, Pending, Queued, RulesWaiting, SearchFavorite, ServerFavorites, Snooze};
 
 use super::ews_mail_request;
 use super::up_tests::{folder_at, piece, setup, took};
@@ -70,7 +70,7 @@ fn all_that_named_the_archive_that_went_names_the_one_there_is() {
     s.view.folder = archive;
     let mb = &mut s.mailbox;
     mb.folder_mut(archive).unwrap().favorite = true;
-    mb.rules.push(mailcraft_model::Rule { actions: vec![Action::MoveTo(archive), Action::CopyTo(archive)], ..Default::default() });
+    mb.rules.push(thoxmail_model::Rule { actions: vec![Action::MoveTo(archive), Action::CopyTo(archive)], ..Default::default() });
     mb.search_favorites.push(SearchFavorite { folder: archive, name: "Old".into(), query: "old".into(), ..Default::default() });
     mb.favorites_from_server.push(ServerFavorites { account, folders: vec![archive] });
     let elsewhere = mb.messages.values().find(|m| m.account == account && m.id != a).map(|m| m.id).unwrap();

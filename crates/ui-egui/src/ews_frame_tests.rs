@@ -9,11 +9,11 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 
-use mailcraft_engine::Session;
-use mailcraft_engine::cmd::ews_mail::apply_ews_mail;
-use mailcraft_model::sync::{EwsFolderDeltas, EwsMailResult, EwsMessagePage, GraphFolder, GraphMessage, ServerMessage};
-use mailcraft_model::{Address, FolderKind};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_engine::cmd::ews_mail::apply_ews_mail;
+use thoxmail_model::sync::{EwsFolderDeltas, EwsMailResult, EwsMessagePage, GraphFolder, GraphMessage, ServerMessage};
+use thoxmail_model::{Address, FolderKind};
 
 use crate::{MailApp, Services};
 

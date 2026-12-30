@@ -6,9 +6,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, mpsc::Receiver};
 use std::time::Duration;
 
-use mailcraft_engine::{Module, Pane};
-use mailcraft_model::{Attachment, Id, Message};
 use serde_json::{Value, json};
+use thoxmail_engine::{Module, Pane};
+use thoxmail_model::{Attachment, Id, Message};
 
 use crate::MailApp;
 
@@ -615,7 +615,7 @@ fn show_page(app: &mut MailApp, ui: &mut egui::Ui, id: Id, index: usize) {
             // One scroll state for the preview, at the top again for another attachment: not one
             // in egui's memory for every attachment ever previewed.
             let mut area = egui::ScrollArea::both().auto_shrink([false, false]).id_salt("attachment-preview");
-            let shown = egui::Id::unique(("mailcraft-attachment-preview-shown", ui.ctx().viewport_id()));
+            let shown = egui::Id::unique(("thoxmail-attachment-preview-shown", ui.ctx().viewport_id()));
             if ui.ctx().data(|d| d.get_temp::<(Id, usize)>(shown)) != Some((id, index)) {
                 ui.ctx().data_mut(|d| d.insert_temp(shown, (id, index)));
                 area = area.scroll_offset(egui::Vec2::ZERO);

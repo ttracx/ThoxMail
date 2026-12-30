@@ -81,7 +81,7 @@ fn a_drawing_that_is_shown_offers_no_save_picture_as() {
             laid.items
                 .iter()
                 .filter_map(|i| match &i.kind {
-                    ItemKind::Picture(p) => Some((mailcraft_html::looks_like_svg(&p.data), origin + i.rect.center().to_vec2())),
+                    ItemKind::Picture(p) => Some((thoxmail_html::looks_like_svg(&p.data), origin + i.rect.center().to_vec2())),
                     _ => None,
                 })
                 .collect::<Vec<_>>()

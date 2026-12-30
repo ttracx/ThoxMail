@@ -112,7 +112,7 @@ fn a_full_list_and_a_name_that_is_none_leave_the_list_as_it_is() {
     assert!(mb.message(m).unwrap().has_category("Rule Made"), "the mail carries it all the same");
 }
 
-/// A list kept in step with a server that MailCraft may not change takes nothing; one it may
+/// A list kept in step with a server that ThoxMail may not change takes nothing; one it may
 /// change takes the name, to go there.
 #[test]
 fn a_read_only_list_takes_nothing() {

@@ -5,9 +5,9 @@
 //! it, never a second one. (Before, the message was forgotten when it went and its copy was in no
 //! list, and in no conversation, for the two or three runs it took to come down.)
 
-use mailcraft_model::sync::{EwsMailResult, EwsMessagePage, GraphMessage, SendDone, SendOutcome, ServerMessage};
-use mailcraft_model::{Address, FolderKind, Id};
 use serde_json::json;
+use thoxmail_model::sync::{EwsMailResult, EwsMessagePage, GraphMessage, SendDone, SendOutcome, ServerMessage};
+use thoxmail_model::{Address, FolderKind, Id};
 
 use super::up_tests::{outbox_left_out, piece, setup, took, with_listed_outbox};
 use super::{apply_ews_mail, ews_mail_request};
@@ -125,8 +125,8 @@ fn a_message_moved_out_of_sent_items_before_the_servers_copy_is_listed_is_still_
 
 #[test]
 fn a_reply_sent_signed_is_not_kept_here_in_the_clear() {
-    use mailcraft_model::digital_signature::SignatureFormat;
-    use mailcraft_model::signing::SigningKey;
+    use thoxmail_model::digital_signature::SignatureFormat;
+    use thoxmail_model::signing::SigningKey;
     let (mut s, account, original, _) = setup();
     let id = reply_queued(&mut s, original);
     s.mailbox.message_mut(id).unwrap().sign_with =
@@ -154,7 +154,7 @@ fn a_reply_the_server_has_not_taken_waits_in_the_outbox_and_is_offered_again() {
 /// account's settings, never stored on it.
 fn queued_elsewhere(s: &mut Session, account: Id, held: bool) -> Id {
     let outbox = s.mailbox.folder_of_kind(account, FolderKind::Outbox).unwrap();
-    let m = mailcraft_model::Message {
+    let m = thoxmail_model::Message {
         account,
         folder: outbox,
         message_id: "answer@example.org".into(),
@@ -177,8 +177,8 @@ fn queued_elsewhere(s: &mut Session, account: Id, held: bool) -> Id {
 /// and is kept as any other.
 #[test]
 fn a_message_queued_without_compose_that_may_have_gone_protected_is_not_kept_in_the_clear() {
-    use mailcraft_model::digital_signature::SignatureFormat;
-    use mailcraft_model::signing::SigningKey;
+    use thoxmail_model::digital_signature::SignatureFormat;
+    use thoxmail_model::signing::SigningKey;
     for setting in ["none", "encrypt", "sign"] {
         for send_again in [false, true] {
             let (mut s, account, _, _) = setup();
@@ -208,8 +208,8 @@ fn a_message_queued_without_compose_that_may_have_gone_protected_is_not_kept_in_
 
 /// An Exchange server account that always signs, or one that never does.
 fn always_signs(s: &mut Session, account: Id, signs: bool) {
-    use mailcraft_model::digital_signature::SignatureFormat;
-    use mailcraft_model::signing::SigningKey;
+    use thoxmail_model::digital_signature::SignatureFormat;
+    use thoxmail_model::signing::SigningKey;
     let a = s.mailbox.account_mut(account).unwrap();
     a.signing.always = signs;
     a.signing.key = Some(SigningKey { format: SignatureFormat::Smime, fingerprint: "AB".repeat(32), label: String::new() });
@@ -272,7 +272,7 @@ fn a_sent_message_deleted_for_good_before_its_copy_is_listed_does_not_come_back(
     assert!(!s.mailbox.messages_in(sent).any(|m| m.message_id == message_id));
     let request = ews_mail_request(&s, account, false).unwrap();
     assert!(
-        request.messages.iter().any(|c| matches!(c, mailcraft_model::sync::MessageChange::Delete { id } if id == "S1")),
+        request.messages.iter().any(|c| matches!(c, thoxmail_model::sync::MessageChange::Delete { id } if id == "S1")),
         "the server's copy is deleted there: {:?}",
         request.messages
     );
@@ -293,12 +293,12 @@ fn a_sent_message_deleted_for_good_before_its_copy_is_listed_does_not_come_back(
 fn sent_copies_to_delete_are_capped() {
     let (mut s, account, _, _) = setup();
     let sent = s.mailbox.folder_of_kind(account, FolderKind::Sent).unwrap();
-    for n in 0..(mailcraft_model::MAX_SENT_COPIES_UNWANTED + 5) {
-        let m = mailcraft_model::Message { account, folder: sent, message_id: format!("m{n}@example.org"), sent_clear: true, ..Default::default() };
+    for n in 0..(thoxmail_model::MAX_SENT_COPIES_UNWANTED + 5) {
+        let m = thoxmail_model::Message { account, folder: sent, message_id: format!("m{n}@example.org"), sent_clear: true, ..Default::default() };
         let id = s.mailbox.add_message(m).unwrap();
         s.mailbox.remove_message(id).unwrap();
     }
-    assert_eq!(s.mailbox.sent_copies_unwanted.len(), mailcraft_model::MAX_SENT_COPIES_UNWANTED);
+    assert_eq!(s.mailbox.sent_copies_unwanted.len(), thoxmail_model::MAX_SENT_COPIES_UNWANTED);
     assert_eq!(s.mailbox.sent_copies_unwanted.first().map(|(_, id, _)| id.as_str()), Some("m5@example.org"));
 }
 
@@ -324,7 +324,7 @@ fn listed(s: &mut Session, account: Id, message_id: &str, server: &str) {
 /// Whether the next run deletes the server's item `server`.
 fn deletes(s: &Session, account: Id, server: &str) -> bool {
     let request = ews_mail_request(s, account, false).unwrap();
-    request.messages.iter().any(|c| matches!(c, mailcraft_model::sync::MessageChange::Delete { id } if id == server))
+    request.messages.iter().any(|c| matches!(c, thoxmail_model::sync::MessageChange::Delete { id } if id == server))
 }
 
 /// A reply kept as sent, then deleted for good before its copy is listed: its id and Message-ID.
@@ -398,14 +398,14 @@ fn undo_and_redo_of_the_delete_before_the_copy_is_listed_keep_the_entry_in_step(
     assert!(!deletes(&s, account, "S1"));
 }
 
-/// #2211 review: a copy waited for past [`mailcraft_model::SENT_COPY_UNWANTED_KEPT`] (one the
+/// #2211 review: a copy waited for past [`thoxmail_model::SENT_COPY_UNWANTED_KEPT`] (one the
 /// server never filed) is let go of: a later item of that Message-ID comes down, not deleted.
 #[test]
 fn a_sent_copy_to_delete_is_waited_for_only_so_long() {
     let (mut s, account, _, _) = setup();
     let now = s.now();
     s.mailbox.sent_copies_unwanted =
-        vec![(account, "old@example.org".into(), now - mailcraft_model::SENT_COPY_UNWANTED_KEPT - 1), (account, "new@example.org".into(), now - 60)];
+        vec![(account, "old@example.org".into(), now - thoxmail_model::SENT_COPY_UNWANTED_KEPT - 1), (account, "new@example.org".into(), now - 60)];
     listed(&mut s, account, "old@example.org", "S1");
     assert!(s.mailbox.messages.values().any(|m| m.message_id == "old@example.org"), "it comes down");
     assert!(!deletes(&s, account, "S1"));
@@ -447,8 +447,8 @@ fn a_copy_or_a_move_to_another_account_is_not_kept_as_sent() {
 /// #2211 review: a request never decides again for a message a run already carries.
 #[test]
 fn a_request_leaves_alone_how_a_message_in_flight_went() {
-    use mailcraft_model::digital_signature::SignatureFormat;
-    use mailcraft_model::signing::SigningKey;
+    use thoxmail_model::digital_signature::SignatureFormat;
+    use thoxmail_model::signing::SigningKey;
     let (mut s, account, original, _) = setup();
     let id = reply(&mut s, account, original);
     let mut sends = ews_mail_request(&s, account, false).unwrap().sends;
@@ -471,8 +471,8 @@ fn a_request_leaves_alone_how_a_message_in_flight_went() {
 fn a_sent_message_long_in_the_outbox_deleted_for_good_still_has_its_copy_deleted() {
     let (mut s, account, _, _) = setup();
     let sent = s.mailbox.folder_of_kind(account, FolderKind::Sent).unwrap();
-    let date = s.now() - mailcraft_model::SENT_COPY_UNWANTED_KEPT - 100;
-    let m = mailcraft_model::Message { account, folder: sent, message_id: "late@example.org".into(), date, sent_clear: true, ..Default::default() };
+    let date = s.now() - thoxmail_model::SENT_COPY_UNWANTED_KEPT - 100;
+    let m = thoxmail_model::Message { account, folder: sent, message_id: "late@example.org".into(), date, sent_clear: true, ..Default::default() };
     let id = s.mailbox.add_message(m).unwrap();
     s.run("mail.deletePermanently", &json!({"ids": [id]})).unwrap();
     listed(&mut s, account, "late@example.org", "S1");
@@ -507,7 +507,7 @@ fn a_sent_message_moved_to_another_account_before_its_copy_is_listed_does_not_co
     assert_eq!(same, [id], "only the message moved");
     // (Once the message is saved here, as any original moved out: #2964 review.)
     let goes = |s: &Session| {
-        let out = mailcraft_model::sync::MessageChange::MovedOut { message: id, id: "S1".into() };
+        let out = thoxmail_model::sync::MessageChange::MovedOut { message: id, id: "S1".into() };
         ews_mail_request(s, account, false).unwrap().messages.contains(&out)
     };
     assert!(!goes(&s) && !deletes(&s, account, "S1"));
@@ -556,7 +556,7 @@ fn a_sent_message_moved_back_after_its_copy_is_listed_is_the_servers_again() {
     assert!(m.account == account && m.folder == sent && m.moving_out.is_none(), "{m:?}");
     assert_eq!(m.server.as_ref().map(|server| server.id.as_str()), Some("S1"));
     let asked = ews_mail_request(&s, account, false).unwrap().messages;
-    let goes = |c: &mailcraft_model::sync::MessageChange| !matches!(c, mailcraft_model::sync::MessageChange::Update { .. });
+    let goes = |c: &thoxmail_model::sync::MessageChange| !matches!(c, thoxmail_model::sync::MessageChange::Update { .. });
     assert!(!asked.iter().any(goes), "nothing is deleted or moved there: {asked:?}");
     listed(&mut s, account, &message_id, "S1");
     assert_eq!(s.mailbox.messages.values().filter(|m| m.message_id == message_id).count(), 1);
@@ -667,7 +667,7 @@ fn a_message_with_no_message_id_is_not_kept_beside_its_copy() {
 fn a_message_that_went_keeps_no_copy_of_its_signature() {
     let (mut s, account, original, _) = setup();
     let id = reply(&mut s, account, original);
-    s.mailbox.message_mut(id).unwrap().signature = Some(Box::new(mailcraft_model::KeptSignature { html: "<p>Ada</p>".into(), at: 0 }));
+    s.mailbox.message_mut(id).unwrap().signature = Some(Box::new(thoxmail_model::KeptSignature { html: "<p>Ada</p>".into(), at: 0 }));
     went(&mut s, account, id);
     assert!(s.mailbox.message(id).unwrap().sent_kept);
     assert_eq!(s.mailbox.message(id).unwrap().signature, None);

@@ -6,24 +6,24 @@
 
 use std::path::{Path, PathBuf};
 
-use mailcraft_engine::Session;
-use mailcraft_engine::agent::Class;
-use mailcraft_engine::mailbox_lock::{Taken, lock};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_engine::agent::Class;
+use thoxmail_engine::mailbox_lock::{Taken, lock};
 
 use crate::Headless;
 use crate::files::FilesDir;
 use crate::tools::{Policy, call_tool};
 
 fn temp(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("mailcraft-mcp-lock-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("thoxmail-mcp-lock-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
 }
 
 fn sample() -> Session {
-    Session::new(mailcraft_engine::sample::mailbox(1_791_993_600, 0))
+    Session::new(thoxmail_engine::sample::mailbox(1_791_993_600, 0))
 }
 
 /// A session open from the mailbox file `path`, as `mcp --file` opens one.
@@ -45,7 +45,7 @@ fn err(b: &mut Headless, pol: &Policy, name: &str, args: serde_json::Value) -> O
 #[test]
 fn the_lock_goes_once_the_session_leaves_the_file() {
     let d = temp("leaves");
-    let a = d.join("a.mailcraft");
+    let a = d.join("a.thoxmail");
     let mut b = Headless::new(opened(&a), vec![Class::Mailbox]).holding(lock(&a).unwrap());
     let pol = Policy { files: None, allow: vec![Class::Mailbox] };
     assert_eq!(lock(&a).unwrap_err(), Taken);
@@ -67,7 +67,7 @@ fn a_batch_ends_at_a_copy_an_agent_asks_for() {
     let mut b = Headless::new(sample(), Class::ALL.to_vec());
     let pol = Policy { files: Some(FilesDir::new(&d).unwrap()), allow: Class::ALL.to_vec() };
     let id = *b.session.mailbox.messages.keys().next().unwrap();
-    for copy in [json!({"path": "backup.mailcraft"}), json!({})] {
+    for copy in [json!({"path": "backup.thoxmail"}), json!({})] {
         let commands = json!([{"command": "file.saveAs", "params": copy}, {"command": "mail.deletePermanently", "params": {"id": id}}]);
         assert!(err(&mut b, &pol, "batch", json!({"commands": commands})).is_some(), "{copy}");
         assert!(b.session.mailbox.message(id).is_some(), "{copy}");
@@ -82,19 +82,19 @@ fn a_batch_ends_at_a_copy_an_agent_asks_for() {
 #[test]
 fn a_mailbox_an_agent_opens_by_name_is_never_written() {
     let d = temp("by-name");
-    let x = d.join("x.mailcraft");
+    let x = d.join("x.thoxmail");
     // (One self-contained file, the form that can be read in as bytes.)
     let mut owner = sample();
     owner.run("file.saveAs", &json!({"path": x})).unwrap();
     let before = std::fs::read(&x).unwrap();
     let mut b = Headless::new(sample(), vec![Class::Mailbox]);
     let pol = Policy { files: Some(FilesDir::new(&d).unwrap()), allow: vec![Class::Mailbox] };
-    assert_eq!(err(&mut b, &pol, "open_mailbox", json!({"path": "x.mailcraft"})), None);
+    assert_eq!(err(&mut b, &pol, "open_mailbox", json!({"path": "x.thoxmail"})), None);
     assert_eq!(b.session.path, None);
     b.session.mailbox.accounts[0].name = "Edited by the agent".into();
     b.session.mailbox_changed();
     assert_eq!(err(&mut b, &pol, "save_mailbox", json!({})), None);
-    let why = err(&mut b, &pol, "save_mailbox", json!({"path": "x.mailcraft"})).unwrap_or_default();
+    let why = err(&mut b, &pol, "save_mailbox", json!({"path": "x.thoxmail"})).unwrap_or_default();
     assert!(why.contains("the owner's to open and save"), "{why}");
     assert_eq!(std::fs::read(&x).unwrap(), before);
     let _ = std::fs::remove_dir_all(&d);

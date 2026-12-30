@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use mailcraft_model::Id;
 use serde_json::json;
+use thoxmail_model::Id;
 
 use super::jobs::*;
 use super::{CalendarFacts, RepliesFacts, RepliesPlan, RulesFacts, TasksFacts};

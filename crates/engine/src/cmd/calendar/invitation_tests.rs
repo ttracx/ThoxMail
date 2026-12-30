@@ -4,10 +4,10 @@
 //! (a local calendar) or from the account that keeps it (a server): what a message says of the
 //! organizer is the sender's word.
 
-use mailcraft_model::remote::{CalendarsDownload, EventChangeKind, EventsDownload, RemoteCalendar, RemoteEvent};
-use mailcraft_model::{Address, Attachment, Attendee, CalendarOwner, FolderKind, Id, Message, Response, Rights};
-use mailcraft_time::{Date, DateTime, Timestamp};
 use serde_json::{Value, json};
+use thoxmail_model::remote::{CalendarsDownload, EventChangeKind, EventsDownload, RemoteCalendar, RemoteEvent};
+use thoxmail_model::{Address, Attachment, Attendee, CalendarOwner, FolderKind, Id, Message, Response, Rights};
+use thoxmail_time::{Date, DateTime, Timestamp};
 
 use crate::{CmdError, Session, cmd::remote};
 
@@ -471,7 +471,7 @@ fn a_stranger_neither_calls_off_nor_answers_a_meeting_a_server_keeps() {
     assert_eq!(run(&mut s, "calendar.removeCancelled", json!({"message": cancel}))["removed"].as_u64(), Some(event));
 }
 
-/// #755: a session without the window's settings (`mailcraft-cli run`, headless `mcp`) keeps an
+/// #755: a session without the window's settings (`thoxmail-cli run`, headless `mcp`) keeps an
 /// answered request where it is; a saved choice, on or off, is read back as it was, and
 /// preferences saved without the option leave it off. (A new install's window turns it on:
 /// `ui-egui`'s `reading/tests/invitation.rs`.)

@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! #3249: one spreadsheet cell pasted where a message is written goes into the line it is pasted in.
 
-use mailcraft_model::rich::{Align, ListKind};
-use mailcraft_time::{Date, DateTime};
 use serde_json::{Value, json};
+use thoxmail_model::rich::{Align, ListKind};
+use thoxmail_time::{Date, DateTime};
 
 use crate::{Session, sample};
 

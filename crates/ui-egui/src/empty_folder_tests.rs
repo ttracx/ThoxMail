@@ -5,8 +5,8 @@
 //! much; and the owner's yes takes only what the question counted.
 
 use egui::PointerButton;
-use mailcraft_model::{Account, AccountKind, FolderKind, Id, Message};
 use serde_json::json;
+use thoxmail_model::{Account, AccountKind, FolderKind, Id, Message};
 
 use crate::MailApp;
 use crate::dialogs::{Dialog, confirmation};
@@ -89,9 +89,9 @@ fn a_standard_folder_a_jmap_server_has_in_deleted_items_does_not_stop_the_rest()
     let archive = mb.folder_of_kind(mb.folder(bin).unwrap().account, FolderKind::Archive).unwrap();
     let f = mb.folder_mut(archive).unwrap();
     f.set_parent(Some(bin));
-    f.server = Some(mailcraft_model::ServerFolder { id: "archive".into(), ..Default::default() });
+    f.server = Some(thoxmail_model::ServerFolder { id: "archive".into(), ..Default::default() });
     let kept = mail(app, archive, 1)[0];
-    app.session.mailbox.message_mut(kept).unwrap().server = Some(mailcraft_model::sync::ServerMessage { id: "m".into(), ..Default::default() });
+    app.session.mailbox.message_mut(kept).unwrap().server = Some(thoxmail_model::sync::ServerMessage { id: "m".into(), ..Default::default() });
     let clients = folder(app, bin, "Clients");
     mail(app, clients, 1);
     app.execute("folder.select", json!({"id": bin})).unwrap();
@@ -105,7 +105,7 @@ fn a_standard_folder_a_jmap_server_has_in_deleted_items_does_not_stop_the_rest()
     assert!(mb.folder(clients).is_none() && mb.message(kept).is_some());
     // One the owner made that the server has still can't go.
     let theirs = folder(w.state_mut(), bin, "Theirs");
-    w.state_mut().session.mailbox.folder_mut(theirs).unwrap().server = Some(mailcraft_model::ServerFolder { id: "t".into(), ..Default::default() });
+    w.state_mut().session.mailbox.folder_mut(theirs).unwrap().server = Some(thoxmail_model::ServerFolder { id: "t".into(), ..Default::default() });
     assert!(!w.state().enabled("folder.empty"));
 }
 

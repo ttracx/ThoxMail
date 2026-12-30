@@ -3,9 +3,9 @@
 
 use std::collections::HashSet;
 
-use mailcraft_model::Id;
-use mailcraft_model::auto_replies::{AutoReplies, AutoReplyStatus};
 use serde_json::json;
+use thoxmail_model::Id;
+use thoxmail_model::auto_replies::{AutoReplies, AutoReplyStatus};
 
 use super::auto_replies::*;
 use super::{Busy, Permission, fingerprint};

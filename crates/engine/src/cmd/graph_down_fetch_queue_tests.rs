@@ -6,8 +6,8 @@
 
 use std::collections::HashSet;
 
-use mailcraft_model::sync::{ServerDraft, ServerMessage};
-use mailcraft_model::{AccountKind, Folder, FolderKind, KeepOffline, Mailbox, Message, ServerFolder};
+use thoxmail_model::sync::{ServerDraft, ServerMessage};
+use thoxmail_model::{AccountKind, Folder, FolderKind, KeepOffline, Mailbox, Message, ServerFolder};
 
 use super::*;
 

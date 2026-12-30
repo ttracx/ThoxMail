@@ -79,10 +79,10 @@
 use std::collections::HashSet;
 use std::sync::atomic::Ordering;
 
-use mailcraft_mime_model::WriteOptions;
-use mailcraft_model::sync::{JmapMailResult, MAX_LISTED_FOLDERS, MAX_SENDS, SendDone, SendOutcome, SendUp};
-use mailcraft_model::{Message, SenderAddress};
 use serde_json::{Map, Value, json};
+use thoxmail_mime_model::WriteOptions;
+use thoxmail_model::sync::{JmapMailResult, MAX_LISTED_FOLDERS, MAX_SENDS, SendDone, SendOutcome, SendUp};
+use thoxmail_model::{Message, SenderAddress};
 
 use super::{LIST_BYTES, Outcome, Run, Stop, arguments, get, mail_request, refusal, said};
 use crate::connection::unusable;
@@ -168,13 +168,13 @@ pub(super) fn recipients(message: &Message) -> Result<Vec<String>, &'static str>
 /// dates such a message in the Outbox before it offers it to a run, so that the octets are the same at
 /// every run; the date here is for a host that offers one undated all the same.) The marks that are the
 /// mailbox's alone (read, answered, flagged), which the writer would put in `Status`, `X-Status` and
-/// `X-MailCraft-Flag`, are left out: they are nobody else's, and the octets are the same whatever of them
+/// `X-ThoxMail-Flag`, are left out: they are nobody else's, and the octets are the same whatever of them
 /// changes between two runs (a copy a first run left is known by its octets).
 pub(super) fn written(message: &Message) -> Vec<u8> {
-    let date = if message.date == 0 { mailcraft_time::now() } else { message.date };
+    let date = if message.date == 0 { thoxmail_time::now() } else { message.date };
     let message = Message { date, ..message.clone() };
-    let options = WriteOptions { include_bcc: false, offset_minutes: mailcraft_time::local_offset_minutes(message.date) };
-    mailcraft_mime_model::write_to_send(&message, &options)
+    let options = WriteOptions { include_bcc: false, offset_minutes: thoxmail_time::local_offset_minutes(message.date) };
+    thoxmail_mime_model::write_to_send(&message, &options)
 }
 
 /// The address `message` is sent from: its From, when it has one, else the account's `account`.
@@ -218,7 +218,7 @@ pub(super) fn senders_of(answer: &Value) -> Option<Vec<SenderAddress>> {
     for identity in list {
         let (Some(id), Some(email)) = (identity.get("id").and_then(Value::as_str), identity.get("email").and_then(Value::as_str)) else { continue };
         // (As strict as the engine is when it takes the list in: an entry it would pass over does not count.)
-        let Some(email) = mailcraft_model::mailbox_address(email).filter(|_| Id::new(id).is_ok()) else { continue };
+        let Some(email) = thoxmail_model::mailbox_address(email).filter(|_| Id::new(id).is_ok()) else { continue };
         usable = true;
         if email.starts_with("*@") {
             continue;
@@ -232,9 +232,9 @@ pub(super) fn senders_of(answer: &Value) -> Option<Vec<SenderAddress>> {
 }
 
 /// A state as it is kept: a string of a few printable characters, else none
-/// ([`mailcraft_model::sender_state`], the engine's rule too).
+/// ([`thoxmail_model::sender_state`], the engine's rule too).
 pub(super) fn state_of(state: &str) -> Option<String> {
-    mailcraft_model::sender_state(state)
+    thoxmail_model::sender_state(state)
 }
 
 /// Whether an answer to `Identity/changes` says, beyond doubt, that nothing changed: no id created,
@@ -525,7 +525,7 @@ impl<H: HttpExchange> Run<'_, H> {
         if sends.is_empty() {
             return Ok(());
         }
-        let mut report = |message: mailcraft_model::Id, outcome: SendOutcome| {
+        let mut report = |message: thoxmail_model::Id, outcome: SendOutcome| {
             let done = SendDone { message, outcome, ..Default::default() };
             emit(self.piece(JmapMailResult { sent: vec![done], partial: true, ..Default::default() }));
         };
@@ -622,7 +622,7 @@ impl<H: HttpExchange> Run<'_, H> {
                     let state = answer.get("state").and_then(Value::as_str).and_then(state_of);
                     emit(self.piece(JmapMailResult { identities: Some(identities), identities_state: state, partial: true, ..Default::default() }));
                 } else {
-                    // An answer that arrived but is no list MailCraft takes (addresses that are none, or
+                    // An answer that arrived but is no list ThoxMail takes (addresses that are none, or
                     // more than are taken in): the one kept stays and it is logged, but the run stays
                     // whole, so that what the server deleted or moved is still swept here.
                     log::info!("jmap mail: the server's sending identities are no list that can be taken");
@@ -656,13 +656,13 @@ impl<H: HttpExchange> Run<'_, H> {
     async fn send(&self, send: &SendUp, identities: &Value, mailbox: &str) -> Fate {
         let Some(message) = send.mime.as_deref() else { return (Some(held(NOTHING)), None) };
         // A message to be Digitally signed that isn't goes nowhere (#30), whatever brought it here.
-        if mailcraft_mime_model::signature_missing(message) {
+        if thoxmail_mime_model::signature_missing(message) {
             return (Some(held(NOT_SIGNED)), None);
         }
         // Nor one to be Encrypted that isn't (#30 part 7): nothing here encrypts for a JMAP account,
         // so such a message is held, never sent in the clear.
-        if mailcraft_mime_model::encryption_missing(message) || message.encrypt_with.is_some() {
-            return (Some(held(mailcraft_mime_model::NOT_ENCRYPTED)), None);
+        if thoxmail_mime_model::encryption_missing(message) || message.encrypt_with.is_some() {
+            return (Some(held(thoxmail_mime_model::NOT_ENCRYPTED)), None);
         }
         let to = match recipients(message) {
             Ok(to) => to,

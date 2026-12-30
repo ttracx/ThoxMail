@@ -95,7 +95,7 @@ fn a_header_is_checked_whole_against_the_key() {
         spoilt[at] ^= 1;
         assert!(!read(&spoilt).is_ok_and(|h| vault.fits(&h)), "byte {at}");
     }
-    assert!(Header::read(b"MailCraft index\n").is_none());
+    assert!(Header::read(b"ThoxMail index\n").is_none());
     assert!(read(&head[..100]).is_err(), "cut short");
     let mut newer = head.clone();
     newer[16] = 2;

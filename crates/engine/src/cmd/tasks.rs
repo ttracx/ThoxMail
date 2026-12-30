@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Tasks: to-do items.
 
-use mailcraft_model::{AccountChoice, Id, Importance, Mailbox, Message, Origin, Task, TaskRepeat};
-use mailcraft_time::{Date, DateTime};
 use serde_json::{Value, json};
+use thoxmail_model::{AccountChoice, Id, Importance, Mailbox, Message, Origin, Task, TaskRepeat};
+use thoxmail_time::{Date, DateTime};
 
 use super::tasks_remote::{keeps_tasks, task_accounts, tasks_home};
 use super::{bad, done, fail, needs_message};
@@ -334,7 +334,7 @@ fn recurrence(s: &mut Session, v: &Value) -> CmdResult {
 fn delete(s: &mut Session, v: &Value) -> CmdResult {
     let id = target(s, v)?;
     if s.mailbox.task(id).is_some_and(|t| t.origin.is_remote() && !t.origin.id.is_empty())
-        && s.mailbox.task_gone.len() >= mailcraft_model::MAX_TASK_GONE
+        && s.mailbox.task_gone.len() >= thoxmail_model::MAX_TASK_GONE
     {
         return Err(fail("too many deletions are waiting to be sent to Microsoft To Do; wait for them to go first"));
     }
@@ -365,7 +365,7 @@ fn complete(s: &mut Session, v: &Value) -> CmdResult {
     if let Some(m) = message
         && let Ok(m) = s.mailbox.message_mut(m)
     {
-        m.flag = if done { mailcraft_model::FlagStatus::Complete } else { mailcraft_model::FlagStatus::Flagged };
+        m.flag = if done { thoxmail_model::FlagStatus::Complete } else { thoxmail_model::FlagStatus::Flagged };
     }
     let next = next.map(|(mut next, reminder, was)| {
         let days = was.zip(next.due).map_or(0, |(was, due)| was.days_until(due));
@@ -393,7 +393,7 @@ fn select(s: &mut Session, v: &Value) -> CmdResult {
 pub(super) fn task_json(s: &Session, t: &Task) -> Value {
     json!({
         "id": t.id, "title": t.title, "notes": t.notes, "due": t.due.map(Date::iso), "start": t.start.map(Date::iso),
-        "complete": t.is_complete(), "completed": t.completed.map(mailcraft_time::format_iso_utc), "overdue": t.is_overdue(s.today()),
+        "complete": t.is_complete(), "completed": t.completed.map(thoxmail_time::format_iso_utc), "overdue": t.is_overdue(s.today()),
         "dueLabel": t.due_label(s.today()), "importance": t.importance, "categories": t.categories, "message": t.message,
         "reminder": t.reminder.map(|r| s.local(r).iso()), "account": t.origin.account, "keptAt": kept_at(&s.mailbox, &t.origin),
         "recurrence": t.repeat.as_ref().map(|r| json!({"rule": r.rule, "text": r.rule.describe(r.first)})),
@@ -473,9 +473,9 @@ fn list(s: &mut Session, v: &Value) -> CmdResult {
 /// (#661), so that the two never differ.
 pub(crate) fn categorizing(s: &Session, v: &Value) -> Result<(Id, String, Id, bool), CmdError> {
     let id = target(s, v)?;
-    let name = mailcraft_model::remote::category_name(p::req_str(v, "category")?).ok_or_else(|| bad("`category` is empty"))?;
+    let name = thoxmail_model::remote::category_name(p::req_str(v, "category")?).ok_or_else(|| bad("`category` is empty"))?;
     let t = s.mailbox.task(id).ok_or_else(|| failed!("no task with id {id}", id))?;
-    let (account, has) = (t.origin.account, t.categories.iter().any(|x| mailcraft_model::sync::same_category(x, &name)));
+    let (account, has) = (t.origin.account, t.categories.iter().any(|x| thoxmail_model::sync::same_category(x, &name)));
     Ok((id, name, account, p::bool(v, "value").unwrap_or(!has)))
 }
 
@@ -487,7 +487,7 @@ fn categorize(s: &mut Session, v: &Value) -> CmdResult {
         return Ok(json!({"id": id, "categories": t.categories}));
     }
     let t = s.mailbox.task_mut(id)?;
-    t.categories.retain(|x| !mailcraft_model::sync::same_category(x, &name));
+    t.categories.retain(|x| !thoxmail_model::sync::same_category(x, &name));
     if on {
         t.categories.push(spelling);
     }
@@ -509,7 +509,7 @@ fn from_message(s: &mut Session, v: &Value) -> CmdResult {
         title: m.topic(),
         // (The sender as names are shown, #454; an address in the name's place whole, as long as
         // an address can be, since the notes keep it.)
-        notes: format!("From {}: {}", m.from.shown_name(mailcraft_model::MAX_ADDRESS), crate::list::shown_preview(s, m, 300)),
+        notes: format!("From {}: {}", m.from.shown_name(thoxmail_model::MAX_ADDRESS), crate::list::shown_preview(s, m, 300)),
         due,
         message: Some(mid),
         importance: m.importance,
@@ -521,8 +521,8 @@ fn from_message(s: &mut Session, v: &Value) -> CmdResult {
     reveal(s, &task.origin);
     let id = s.mailbox.add_task(task);
     let m = s.mailbox.message_mut(mid)?;
-    if m.flag == mailcraft_model::FlagStatus::None {
-        m.flag = mailcraft_model::FlagStatus::Flagged;
+    if m.flag == thoxmail_model::FlagStatus::None {
+        m.flag = thoxmail_model::FlagStatus::Flagged;
     }
     (s.sel.task, s.sel.todo_message) = (Some(id), None);
     s.view.module = Module::Tasks;

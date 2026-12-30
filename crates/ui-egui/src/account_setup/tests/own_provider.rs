@@ -4,7 +4,7 @@
 //! with Discover and a client secret, and a built-in account turned into one after a question.
 //! Invented example.org addresses; nothing leaves the test.
 
-use mailcraft_model::{ClientAuth, OAuthProvider, SaslChoice};
+use thoxmail_model::{ClientAuth, OAuthProvider, SaslChoice};
 
 use super::*;
 use crate::OAuthFound;
@@ -126,14 +126,14 @@ fn a_new_account_signs_in_with_its_own_identity_provider_found_from_its_issuer()
     assert_eq!(oauth.base_scopes.as_deref(), Some("openid email"));
     assert!(says(&h, "Client secret sent"));
     // The client, and its secret typed in the masked field.
-    wizard_mut(&mut h).client_id = "mailcraft".into();
+    wizard_mut(&mut h).client_id = "thoxmail".into();
     type_password(&mut h);
     click(&mut h, "Connect");
     // Signed in with the settings on screen and the secret typed.
     let requests = requests.lock().unwrap().clone();
     assert_eq!(requests.len(), 1, "{:?}", wizard(&h).map(|w| w.error.clone()));
     let (sent, secret) = &requests[0];
-    assert_eq!((sent.provider, sent.client_id.as_str(), secret.as_str()), (OAuthProvider::Custom, "mailcraft", TYPED));
+    assert_eq!((sent.provider, sent.client_id.as_str(), secret.as_str()), (OAuthProvider::Custom, "thoxmail", TYPED));
     // The account is there, with its own provider and the word that a secret is kept.
     let account = h.state().session.mailbox.accounts.iter().find(|x| x.email == "alice@unknown.example").cloned().expect("the account is added");
     let oauth = account.oauth.clone().unwrap();
@@ -154,7 +154,7 @@ fn addresses_outside_the_providers_domain_are_agreed_to_first() {
     let mut h = at_password(a);
     click(&mut h, "Sign in with OAuth 2.0 instead");
     wizard_mut(&mut h).oauth.as_mut().unwrap().issuer = ISSUER.into();
-    wizard_mut(&mut h).client_id = "mailcraft".into();
+    wizard_mut(&mut h).client_id = "thoxmail".into();
     h.run_steps(2);
     click(&mut h, "Discover");
     h.run_steps(3);
@@ -198,7 +198,7 @@ fn found_addresses_that_are_a_providers_own_are_refused_without_being_agreed_to(
     let mut h = at_password(a);
     click(&mut h, "Sign in with OAuth 2.0 instead");
     wizard_mut(&mut h).oauth.as_mut().unwrap().issuer = ISSUER.into();
-    wizard_mut(&mut h).client_id = "mailcraft".into();
+    wizard_mut(&mut h).client_id = "thoxmail".into();
     h.run_steps(2);
     click(&mut h, "Discover");
     h.run_steps(3);
@@ -218,7 +218,7 @@ fn settings_that_cant_be_used_are_said_and_nothing_is_signed_in() {
     // No client id; no addresses; an address that isn't https; a port that isn't one.
     click(&mut h, "Connect");
     assert!(!wizard(&h).unwrap().error.is_empty());
-    wizard_mut(&mut h).client_id = "mailcraft".into();
+    wizard_mut(&mut h).client_id = "thoxmail".into();
     click(&mut h, "Connect");
     assert!(wizard(&h).unwrap().error.contains("Discover"), "{}", wizard(&h).unwrap().error);
     {
@@ -316,7 +316,7 @@ fn an_own_providers_settings_are_edited_and_its_secret_replaced_or_forgotten() {
     let id = a
         .execute(
             "account.add",
-            json!({"email": "alice@example.org", "incoming": {"host": "mail.example.org"}, "outgoing": {"host": "mail.example.org"}, "auth": "oauth2", "provider": "custom", "clientId": "mailcraft", "issuer": ISSUER, "authorizeUrl": format!("{ISSUER}/auth"), "tokenUrl": format!("{ISSUER}/token"), "hasSecret": true}),
+            json!({"email": "alice@example.org", "incoming": {"host": "mail.example.org"}, "outgoing": {"host": "mail.example.org"}, "auth": "oauth2", "provider": "custom", "clientId": "thoxmail", "issuer": ISSUER, "authorizeUrl": format!("{ISSUER}/auth"), "tokenUrl": format!("{ISSUER}/token"), "hasSecret": true}),
         )
         .unwrap()["id"]
         .as_u64()
@@ -349,7 +349,7 @@ fn a_secret_kept_for_settings_that_change_is_asked_for_again() {
     let id = a
         .execute(
             "account.add",
-            json!({"email": "alice@example.org", "incoming": {"host": "mail.example.org"}, "outgoing": {"host": "mail.example.org"}, "auth": "oauth2", "provider": "custom", "clientId": "mailcraft", "issuer": ISSUER, "authorizeUrl": format!("{ISSUER}/auth"), "tokenUrl": format!("{ISSUER}/token"), "hasSecret": true}),
+            json!({"email": "alice@example.org", "incoming": {"host": "mail.example.org"}, "outgoing": {"host": "mail.example.org"}, "auth": "oauth2", "provider": "custom", "clientId": "thoxmail", "issuer": ISSUER, "authorizeUrl": format!("{ISSUER}/auth"), "tokenUrl": format!("{ISSUER}/token"), "hasSecret": true}),
         )
         .unwrap()["id"]
         .as_u64()
@@ -381,7 +381,7 @@ fn removing_the_account_gives_the_refresh_token_back_where_the_provider_says() {
         log.lock().unwrap().push((oauth.revoke, secret, refresh));
     }));
     let add = |a: &mut MailApp, revoke: &str| {
-        let v = json!({"email": "alice@example.org", "incoming": {"host": "mail.example.org"}, "outgoing": {"host": "mail.example.org"}, "auth": "oauth2", "provider": "custom", "clientId": "mailcraft", "issuer": ISSUER, "authorizeUrl": format!("{ISSUER}/auth"), "tokenUrl": format!("{ISSUER}/token"), "revokeUrl": revoke, "hasSecret": true});
+        let v = json!({"email": "alice@example.org", "incoming": {"host": "mail.example.org"}, "outgoing": {"host": "mail.example.org"}, "auth": "oauth2", "provider": "custom", "clientId": "thoxmail", "issuer": ISSUER, "authorizeUrl": format!("{ISSUER}/auth"), "tokenUrl": format!("{ISSUER}/token"), "revokeUrl": revoke, "hasSecret": true});
         a.execute("account.add", v).unwrap()["id"].as_u64().unwrap()
     };
     let id = add(&mut a, &format!("{ISSUER}/revoke"));
@@ -407,7 +407,7 @@ fn only_an_outside_address_still_as_found_needs_the_agreement() {
     let mut h = at_password(a);
     click(&mut h, "Sign in with OAuth 2.0 instead");
     wizard_mut(&mut h).oauth.as_mut().unwrap().issuer = ISSUER.into();
-    wizard_mut(&mut h).client_id = "mailcraft".into();
+    wizard_mut(&mut h).client_id = "thoxmail".into();
     h.run_steps(2);
     click(&mut h, "Discover");
     h.run_steps(3);
@@ -433,7 +433,7 @@ fn another_issuer_takes_away_what_discover_found() {
     let mut h = at_password(a);
     click(&mut h, "Sign in with OAuth 2.0 instead");
     wizard_mut(&mut h).oauth.as_mut().unwrap().issuer = ISSUER.into();
-    wizard_mut(&mut h).client_id = "mailcraft".into();
+    wizard_mut(&mut h).client_id = "thoxmail".into();
     h.run_steps(2);
     click(&mut h, "Discover");
     h.run_steps(3);
@@ -457,7 +457,7 @@ fn own_sign_in_ending(how: &str) -> Harness<'static, MailApp> {
     h.run_steps(2);
     click(&mut h, "Discover");
     h.run_steps(3);
-    wizard_mut(&mut h).client_id = "mailcraft".into();
+    wizard_mut(&mut h).client_id = "thoxmail".into();
     click(&mut h, "Connect");
     h.run_steps(4);
     h
@@ -472,13 +472,13 @@ fn an_own_providers_refusal_offers_nothing_of_microsofts_approval() {
         ("your identity provider refused the sign-in", "Signing in didn't work"),
         (crate::approval::SIGN_IN_DECLINED, "Your identity provider's page came back without signing you in"),
         (crate::approval::SIGN_IN_TIMED_OUT, "Nothing came back from your identity provider's sign-in page"),
-        (crate::approval::NO_BROWSER, "MailCraft couldn't open your browser"),
+        (crate::approval::NO_BROWSER, "ThoxMail couldn't open your browser"),
     ] {
         let mut h = own_sign_in_ending(how);
         assert_eq!(page(&h), Some(Page::SignIn), "{how}");
         assert!(wizard(&h).unwrap().ended.is_some(), "{how}");
         assert!(says(&h, title), "{how}");
-        assert!(!says(&h, "Microsoft") && !says(&h, "admin approval") && !says(&h, "approve MailCraft"), "{how}");
+        assert!(!says(&h, "Microsoft") && !says(&h, "admin approval") && !says(&h, "approve ThoxMail"), "{how}");
         assert!(h.query_by_role_and_label(Role::Button, "Mail only").is_none(), "{how}");
         assert!(h.query_by_role_and_label(Role::Button, "Try again").is_some(), "{how}");
         assert!(h.state_mut().execute("ui.copyAdminMessage", json!({})).is_err(), "{how}");
@@ -500,7 +500,7 @@ fn an_own_provider_is_said_in_sentences_of_its_own() {
     h.run_steps(2);
     click(&mut h, "Discover");
     h.run_steps(3);
-    wizard_mut(&mut h).client_id = "mailcraft".into();
+    wizard_mut(&mut h).client_id = "thoxmail".into();
     click(&mut h, "Connect");
     h.run_steps(2);
     assert_eq!(page(&h), Some(Page::SignIn));
@@ -513,7 +513,7 @@ fn an_own_provider_is_said_in_sentences_of_its_own() {
     let id = a
         .execute(
             "account.add",
-            json!({"email": "alice@example.org", "incoming": {"host": "mail.example.org"}, "outgoing": {"host": "mail.example.org"}, "auth": "oauth2", "provider": "custom", "clientId": "mailcraft", "issuer": ISSUER, "authorizeUrl": format!("{ISSUER}/auth"), "tokenUrl": format!("{ISSUER}/token")}),
+            json!({"email": "alice@example.org", "incoming": {"host": "mail.example.org"}, "outgoing": {"host": "mail.example.org"}, "auth": "oauth2", "provider": "custom", "clientId": "thoxmail", "issuer": ISSUER, "authorizeUrl": format!("{ISSUER}/auth"), "tokenUrl": format!("{ISSUER}/token")}),
         )
         .unwrap()["id"]
         .as_u64()

@@ -20,7 +20,7 @@ impl crate::RichClipboard for SpreadsheetClipboard {
 
 #[test]
 fn a_pasted_table_fits_the_composer_and_has_one_position() {
-    let fragment = mailcraft_mime_model::rich::from_html_for_compose(RANGE);
+    let fragment = thoxmail_mime_model::rich::from_html_for_compose(RANGE);
     let paragraph = fragment.paragraphs().first().unwrap();
     let mut layout = Layout::default();
     let ctx = egui::Context::default();
@@ -50,7 +50,7 @@ fn a_pasted_table_fits_the_composer_and_has_one_position() {
 
 #[test]
 fn a_table_in_a_centred_or_right_paragraph_moves_with_its_row_and_the_caret_and_a_click_follow_it() {
-    let fragment = mailcraft_mime_model::rich::from_html_for_compose(RANGE);
+    let fragment = thoxmail_mime_model::rich::from_html_for_compose(RANGE);
     let room = 600.0;
     let lay = |align: Align| {
         let mut paragraph = fragment.paragraphs().first().unwrap().clone();
@@ -93,7 +93,7 @@ fn a_table_in_a_centred_or_right_paragraph_moves_with_its_row_and_the_caret_and_
 #[test]
 fn centered_and_right_aligned_text_stay_inside_their_cells() {
     let fragment =
-        mailcraft_mime_model::rich::from_html_for_compose(r#"<table><tr><td align="center">Centered</td><td align="right">123,45</td></tr></table>"#);
+        thoxmail_mime_model::rich::from_html_for_compose(r#"<table><tr><td align="center">Centered</td><td align="right">123,45</td></tr></table>"#);
     let source = fragment.paragraphs()[0].runs[0].table.as_deref().unwrap();
     let ctx = egui::Context::default();
     let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
@@ -120,7 +120,7 @@ fn centered_and_right_aligned_text_stay_inside_their_cells() {
 
 #[test]
 fn a_right_aligned_token_stays_whole_when_marks_are_on() {
-    let fragment = mailcraft_mime_model::rich::from_html_for_compose(r#"<table><tr><td align="right">1234567890</td></tr></table>"#);
+    let fragment = thoxmail_mime_model::rich::from_html_for_compose(r#"<table><tr><td align="right">1234567890</td></tr></table>"#);
     let source = fragment.paragraphs()[0].runs[0].table.as_deref().unwrap();
     let ctx = egui::Context::default();
     let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
@@ -215,7 +215,7 @@ fn a_click_in_a_cell_types_there_tab_goes_on_and_undo_takes_the_typing_back() {
 
 #[test]
 fn plain_mode_draws_the_actual_table_text_in_one_object() {
-    let fragment = mailcraft_mime_model::rich::from_html_for_compose(RANGE);
+    let fragment = thoxmail_mime_model::rich::from_html_for_compose(RANGE);
     let paragraph = fragment.paragraphs().first().unwrap();
     let ctx = egui::Context::default();
     let mut chars = 0;
@@ -332,7 +332,7 @@ fn undo_in_a_cell_is_the_messages_undo() {
 
 #[test]
 fn room_is_kept_under_a_table_for_its_strip() {
-    let fragment = mailcraft_mime_model::rich::from_html_for_compose(RANGE);
+    let fragment = thoxmail_mime_model::rich::from_html_for_compose(RANGE);
     let paragraph = fragment.paragraphs().first().unwrap();
     let ctx = egui::Context::default();
     let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
@@ -400,7 +400,7 @@ fn click_in_body(h: &mut crate::compose::tests::Window, at: egui::Vec2) {
 #[test]
 fn a_wide_table_keeps_its_strip_inside_the_body() {
     let wide = "<table><tr><td>A long heading that does not fit</td><td>Another long heading here</td></tr></table>";
-    let fragment = mailcraft_mime_model::rich::from_html_for_compose(wide);
+    let fragment = thoxmail_mime_model::rich::from_html_for_compose(wide);
     let paragraph = fragment.paragraphs().first().unwrap();
     let room = 160.0;
     let ctx = egui::Context::default();
@@ -595,7 +595,7 @@ fn what_is_typed_after_an_undo_that_takes_the_table_away_goes_into_the_message()
 /// A subscript stays where it is when its cell is opened to type in.
 #[test]
 fn a_cell_being_typed_in_keeps_its_subscript_lowered() {
-    let fragment = mailcraft_mime_model::rich::from_html_for_compose("<table><tr><td>H<sub>2</sub>O and 5<sup>th</sup></td></tr></table>");
+    let fragment = thoxmail_mime_model::rich::from_html_for_compose("<table><tr><td>H<sub>2</sub>O and 5<sup>th</sup></td></tr></table>");
     let table = fragment.table_at(0).unwrap();
     let ctx = egui::Context::default();
     let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {

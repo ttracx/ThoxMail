@@ -3,7 +3,7 @@
 //! Send/Receive for a host with no window: ask the engine what is due, run it, take the answer
 //! in. Two calls, which a binding wraps:
 //!
-//! * [`SendReceive::what_to_run`] looks at the round ([`mailcraft_engine::sync_driver::RoundDriver`]),
+//! * [`SendReceive::what_to_run`] looks at the round ([`thoxmail_engine::sync_driver::RoundDriver`]),
 //!   starts the next account's run on a thread of the host's and says what it did ([`Step`]);
 //! * [`SendReceive::take_result`] takes in what the run brought, as far as it has come
 //!   ([`Taken`]), and ends the run when its answer is in.
@@ -41,11 +41,11 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError, sync_channel};
 
-use mailcraft_engine::Session;
-use mailcraft_engine::sync_driver::{ClientIds, MailRefusal, MailStart, Next, SignInFor, Waiting, plan_graph_mail};
-use mailcraft_model::secret::Secret;
-use mailcraft_model::sync::{GraphMailResult, SyncPhase, SyncResult, Tokens};
-use mailcraft_model::{Account, AccountKind, Id, OAuth};
+use thoxmail_engine::Session;
+use thoxmail_engine::sync_driver::{ClientIds, MailRefusal, MailStart, Next, SignInFor, Waiting, plan_graph_mail};
+use thoxmail_model::secret::Secret;
+use thoxmail_model::sync::{GraphMailResult, SyncPhase, SyncResult, Tokens};
+use thoxmail_model::{Account, AccountKind, Id, OAuth};
 
 use crate::graph::{GraphRequest, GraphResult};
 use crate::imap::{Credential, ImapAnswer, ImapJob, Verdict, sign_in_refused};
@@ -72,7 +72,7 @@ pub struct Context<'a> {
     /// The mailbox came from a file whose accounts nobody has confirmed (C1): nothing reaches a
     /// server, no remembered secret is read, and a manual round is refused.
     pub unconfirmed: bool,
-    /// The owner removed all MailCraft's data: no secret is kept again.
+    /// The owner removed all ThoxMail's data: no secret is kept again.
     pub data_removed: bool,
     /// Whether another job of the front end (the calendar's) is at work for an account: its run
     /// waits in line until that has ended. `None`: no other job.
@@ -114,7 +114,7 @@ pub struct SendReceive {
     written: Vec<String>,
     /// Messages a rule that waited for them marked for an alert as answers were taken in (the
     /// answers' `alerts`), not yet reported ([`Self::take_alerted`]); at most
-    /// [`mailcraft_engine::arrivals::MOST`].
+    /// [`thoxmail_engine::arrivals::MOST`].
     alerted: Vec<Id>,
     /// Only accounts run here are started (a front end that can't run the others): Microsoft's,
     /// not shared, and those over IMAP. Off by default: every account with a server is a candidate.
@@ -191,7 +191,7 @@ struct ImapLeg {
     /// The passwords the run went with (none for a token).
     incoming: Option<Secret>,
     outgoing: Option<Secret>,
-    totals: mailcraft_engine::cmd::account::SyncTotals,
+    totals: thoxmail_engine::cmd::account::SyncTotals,
     /// A piece said that the sign-in was refused.
     refused: bool,
     /// The last piece is in.
@@ -331,7 +331,7 @@ impl SendReceive {
 
     /// The accounts with a server that a round may include.
     fn round_accounts(&self, session: &Session) -> Vec<Id> {
-        mailcraft_engine::sync_driver::server_accounts(session).into_iter().filter(|a| self.eligible(session, *a)).collect()
+        thoxmail_engine::sync_driver::server_accounts(session).into_iter().filter(|a| self.eligible(session, *a)).collect()
     }
 
     /// Whether a run is under way.
@@ -446,14 +446,14 @@ impl SendReceive {
         if ctx.held() {
             return Adopted::Refused;
         }
-        if mailcraft_engine::sync_driver::signed_in_as_other(a, &tokens) {
+        if thoxmail_engine::sync_driver::signed_in_as_other(a, &tokens) {
             return Adopted::WrongPerson;
         }
         // The newest refresh token is the account's, for mail and Graph alike.
         if !tokens.refresh.is_empty() {
             self.remember(session, ctx, account, &tokens.refresh);
         }
-        self.tokens.insert(account, mailcraft_engine::sync_driver::kept_for_session(tokens, ctx.now_s));
+        self.tokens.insert(account, thoxmail_engine::sync_driver::kept_for_session(tokens, ctx.now_s));
         if covers_mail {
             self.mail_covered.insert(account);
         } else {
@@ -473,7 +473,7 @@ impl SendReceive {
         if ctx.held() {
             return Adopted::Refused;
         }
-        if mailcraft_engine::sync_driver::signed_in_as_other(a, tokens) {
+        if thoxmail_engine::sync_driver::signed_in_as_other(a, tokens) {
             return Adopted::WrongPerson;
         }
         if tokens.refresh.is_empty() {
@@ -633,7 +633,7 @@ impl SendReceive {
             return Some(Credential::Token(crate::fetch::Access::Held(kept.access.to_string())));
         }
         let refresh = self.refresh_for(session, ctx, account)?;
-        let oauth = Box::new(mailcraft_engine::sync_driver::effective_oauth(oauth, &ctx.ids));
+        let oauth = Box::new(thoxmail_engine::sync_driver::effective_oauth(oauth, &ctx.ids));
         Some(Credential::Token(crate::fetch::Access::Renew { oauth, refresh }))
     }
 
@@ -667,7 +667,7 @@ impl SendReceive {
                 let waiting: Vec<Waiting> = self
                     .round_accounts(session)
                     .into_iter()
-                    .map(|account| Waiting { account, count: mailcraft_engine::sync_driver::waiting_to_go_looked(session, account) })
+                    .map(|account| Waiting { account, count: thoxmail_engine::sync_driver::waiting_to_go_looked(session, account) })
                     .collect();
                 let due: Vec<Id> =
                     session.driver.round.pushes_due(&waiting, ctx.now_ms).into_iter().filter(|a| self.can_start_quietly(session, ctx, *a)).collect();
@@ -717,7 +717,7 @@ impl SendReceive {
             let (store, a) = (ctx.secrets?, session.mailbox.account(account)?);
             if ctx.remember { store.get(&secret_key("refresh", a)) } else { None }
         };
-        let found = mailcraft_engine::sync_driver::refresh_token(kept, None);
+        let found = thoxmail_engine::sync_driver::refresh_token(kept, None);
         if found.is_empty() { stored().filter(|r| !r.is_empty()) } else { Some(found) }
     }
 
@@ -740,7 +740,7 @@ impl SendReceive {
         }
         let oauth = a.oauth.clone()?;
         let refresh = self.refresh_for(session, ctx, account)?;
-        Some(crate::fetch::Access::Renew { oauth: Box::new(mailcraft_engine::sync_driver::effective_oauth(oauth, &ctx.ids)), refresh })
+        Some(crate::fetch::Access::Renew { oauth: Box::new(thoxmail_engine::sync_driver::effective_oauth(oauth, &ctx.ids)), refresh })
     }
 
     fn start(&mut self, host: &Host, session: &mut Session, ctx: &Context, account: Id, quiet: bool) -> Step {
@@ -773,7 +773,7 @@ impl SendReceive {
             }
             Ok(MailStart::SignIn { oauth, address }) => {
                 session.sync_progress.leave_out(account);
-                return Step::SignIn { account, oauth: Box::new(mailcraft_engine::sync_driver::effective_oauth(*oauth, &ctx.ids)), address };
+                return Step::SignIn { account, oauth: Box::new(thoxmail_engine::sync_driver::effective_oauth(*oauth, &ctx.ids)), address };
             }
             Err(MailRefusal::AccountGone) => {
                 session.sync_progress.leave_out(account);
@@ -796,14 +796,14 @@ impl SendReceive {
         if !mark_going(session, ctx, account, &going) {
             return Step::LeftOut { account, why: Left::NotSaved };
         }
-        let had = mailcraft_engine::cmd::account::waiting_changes(session, account);
+        let had = thoxmail_engine::cmd::account::waiting_changes(session, account);
         let (pieces_tx, pieces) = sync_channel(8);
         // A flag of this run's own: an earlier job that is still winding down can't call it off.
         self.cancel = Arc::new(AtomicBool::new(false));
         session.driver.fetch.resume();
         let request = GraphRequest {
             account: plan.owner,
-            oauth: mailcraft_engine::sync_driver::effective_oauth(plan.oauth, &ctx.ids),
+            oauth: thoxmail_engine::sync_driver::effective_oauth(plan.oauth, &ctx.ids),
             refresh: plan.refresh,
             // (Renewed for the job: a token kept from another job may not cover the mail.)
             access: String::new(),
@@ -866,7 +866,7 @@ impl SendReceive {
             return match a.oauth.clone() {
                 Some(oauth) => Step::SignIn {
                     account,
-                    oauth: Box::new(mailcraft_engine::sync_driver::effective_oauth(oauth, &ctx.ids)),
+                    oauth: Box::new(thoxmail_engine::sync_driver::effective_oauth(oauth, &ctx.ids)),
                     address: a.email.clone(),
                 },
                 None => Step::Password { account },
@@ -896,7 +896,7 @@ impl SendReceive {
         if !mark_going(session, ctx, account, &going) {
             return Step::LeftOut { account, why: Left::NotSaved };
         }
-        let had = mailcraft_engine::cmd::account::waiting_changes(session, account);
+        let had = thoxmail_engine::cmd::account::waiting_changes(session, account);
         let (pieces_tx, pieces) = sync_channel(8);
         self.cancel = Arc::new(AtomicBool::new(false));
         session.driver.fetch.resume();
@@ -953,9 +953,9 @@ impl SendReceive {
                     if !piece.pages.is_empty() {
                         session.driver.fetch.wake();
                     }
-                    match mailcraft_engine::cmd::graph_mail::apply_graph_mail(session, piece) {
+                    match thoxmail_engine::cmd::graph_mail::apply_graph_mail(session, piece) {
                         Ok(said) => {
-                            note_alerted(&mut self.alerted, mailcraft_engine::arrivals::alerts_in(&said));
+                            note_alerted(&mut self.alerted, thoxmail_engine::arrivals::alerts_in(&said));
                             running.errors.extend(
                                 said["errors"]
                                     .as_array()
@@ -979,7 +979,7 @@ impl SendReceive {
         // Its first piece made the changes made here and sent the Outbox; what waits beyond what
         // waits now was done here since.
         if piece_taken && running.baseline.is_none() {
-            running.baseline = Some(mailcraft_engine::sync_driver::waiting_to_go(session, account));
+            running.baseline = Some(thoxmail_engine::sync_driver::waiting_to_go(session, account));
         }
         if !over && call_off_for_owner(running, session, ctx) {
             self.cancel.store(true, Ordering::Relaxed);
@@ -1036,9 +1036,9 @@ impl SendReceive {
                 // New mail may be waiting to be fetched whole: the background looks again.
                 session.driver.fetch.wake();
             }
-            match mailcraft_engine::cmd::account::apply_sync_parts(session, &mut leg.totals, pieces) {
+            match thoxmail_engine::cmd::account::apply_sync_parts(session, &mut leg.totals, pieces) {
                 Ok(answer) => {
-                    note_alerted(&mut self.alerted, mailcraft_engine::arrivals::alerts_in(&answer));
+                    note_alerted(&mut self.alerted, thoxmail_engine::arrivals::alerts_in(&answer));
                     let said = answer["said"].as_array().into_iter().flatten().filter_map(|line| line.as_str());
                     errors.extend(said.map(str::to_string));
                 }
@@ -1053,7 +1053,7 @@ impl SendReceive {
         // Once it brings mail down, the run has told the server what there was to tell: what waits
         // beyond what waits at this moment was done here since.
         if downloading && running.baseline.is_none() {
-            running.baseline = Some(mailcraft_engine::sync_driver::waiting_to_go(session, account));
+            running.baseline = Some(thoxmail_engine::sync_driver::waiting_to_go(session, account));
         }
         if !over {
             if call_off_for_owner(running, session, ctx) {
@@ -1155,7 +1155,7 @@ impl SendReceive {
         // What was handed over and whose answer was lost may have gone: held for the owner, never
         // sent again by itself (AU3-26).
         let mut said = Vec::new();
-        if mailcraft_engine::cmd::graph_send::hold_lost(
+        if thoxmail_engine::cmd::graph_send::hold_lost(
             &mut session.mailbox,
             account,
             &result.unsure,
@@ -1188,9 +1188,9 @@ impl SendReceive {
             session.driver.calendar.consent_needed.remove(&account);
         }
         if !result.sent.is_empty() {
-            let sent = mailcraft_model::sync::SyncResult { account, sent: result.sent.clone(), filed: result.sent.clone(), ..Default::default() };
-            match mailcraft_engine::cmd::account::apply_sync(session, sent) {
-                Ok(said) => note_alerted(&mut self.alerted, mailcraft_engine::arrivals::alerts_in(&said)),
+            let sent = thoxmail_model::sync::SyncResult { account, sent: result.sent.clone(), filed: result.sent.clone(), ..Default::default() };
+            match thoxmail_engine::cmd::account::apply_sync(session, sent) {
+                Ok(said) => note_alerted(&mut self.alerted, thoxmail_engine::arrivals::alerts_in(&said)),
                 Err(e) => errors.push(e.to_string()),
             }
         }
@@ -1204,9 +1204,9 @@ impl SendReceive {
             return Taken::SignInAgain { account, consent: result.consent_needed, errors };
         }
         if let Some(mail) = result.mail.take() {
-            match mailcraft_engine::cmd::graph_mail::apply_graph_mail(session, mail) {
+            match thoxmail_engine::cmd::graph_mail::apply_graph_mail(session, mail) {
                 Ok(taken) => {
-                    note_alerted(&mut self.alerted, mailcraft_engine::arrivals::alerts_in(&taken));
+                    note_alerted(&mut self.alerted, thoxmail_engine::arrivals::alerts_in(&taken));
                     errors.extend(
                         taken["errors"]
                             .as_array()
@@ -1314,7 +1314,7 @@ fn mark_going(session: &mut Session, ctx: &Context, account: Id, going: &[Id]) -
         session.sending_answered(account);
         session.sync_progress.leave_out(account);
         // (Not tried again at every look: each would write the whole mailbox.)
-        let waiting = mailcraft_engine::sync_driver::waiting_to_go(session, account);
+        let waiting = thoxmail_engine::sync_driver::waiting_to_go(session, account);
         session.driver.round.note_pushed(account, waiting, ctx.now_ms);
         return false;
     }
@@ -1325,9 +1325,9 @@ fn mark_going(session: &mut Session, ctx: &Context, account: Id, going: &[Id]) -
 /// (`had`) is what the server won't have, or can't take now: it doesn't start a run every few
 /// seconds. Anything else was done while it ran, and goes with one at the next look.
 fn note_left(session: &mut Session, ctx: &Context, account: Id, had: &HashSet<String>) {
-    let waiting = mailcraft_engine::sync_driver::waiting_to_go(session, account);
+    let waiting = thoxmail_engine::sync_driver::waiting_to_go(session, account);
     session.driver.round.note_pushed(account, waiting, ctx.now_ms);
-    if waiting > 0 && !mailcraft_engine::cmd::account::waiting_changes(session, account).is_subset(had) {
+    if waiting > 0 && !thoxmail_engine::cmd::account::waiting_changes(session, account).is_subset(had) {
         session.driver.round.push_again_soon(account, waiting, ctx.now_ms);
     }
 }
@@ -1338,7 +1338,7 @@ fn call_off_for_owner(running: &mut Running, session: &mut Session, ctx: &Contex
     let Some(baseline) = running.baseline.filter(|_| !running.called_off && !running.stopped) else { return false };
     if session.driver.auto_sync()
         && session.driver.round.run_look_due(true, ctx.now_ms)
-        && mailcraft_engine::sync_driver::waiting_to_go_looked(session, running.account) > baseline
+        && thoxmail_engine::sync_driver::waiting_to_go_looked(session, running.account) > baseline
     {
         running.called_off = true;
         return true;
@@ -1372,8 +1372,8 @@ fn real_runner() -> Runner {
 
 /// Note the messages an answer taken in names in its `alerts` (`named`: a rule that waited for them
 /// marked them for an alert, [`SendReceive::take_alerted`]), up to
-/// [`mailcraft_engine::arrivals::MOST`].
+/// [`thoxmail_engine::arrivals::MOST`].
 fn note_alerted(alerted: &mut Vec<Id>, named: Vec<Id>) {
-    let room = mailcraft_engine::arrivals::MOST.saturating_sub(alerted.len());
+    let room = thoxmail_engine::arrivals::MOST.saturating_sub(alerted.len());
     alerted.extend(named.into_iter().take(room));
 }

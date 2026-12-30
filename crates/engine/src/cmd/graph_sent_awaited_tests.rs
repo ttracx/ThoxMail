@@ -5,9 +5,9 @@
 //! on the server, lost or doubled for good that wasn't before: each is run beside the same with an
 //! answer that says no Message-ID, which goes the way every message went before (`Way::Before`).
 
-use mailcraft_model::sync::{DraftDone, MessageChange, MessageChangeDone, MessageOutcome, SendDone, SendOutcome, ServerDraft};
-use mailcraft_model::{Address, FlagStatus, ServerFolder};
 use serde_json::json;
+use thoxmail_model::sync::{DraftDone, MessageChange, MessageChangeDone, MessageOutcome, SendDone, SendOutcome, ServerDraft};
+use thoxmail_model::{Address, FlagStatus, ServerFolder};
 
 use super::*;
 use crate::Session;
@@ -52,7 +52,7 @@ fn send(s: &mut Session, account: Id, server: &str, way: Way) -> Id {
             ..Default::default()
         })
         .unwrap();
-    super::super::graph_send::send_done(&mut s.mailbox, account, &answer(id, server, way), mailcraft_i18n::Lang::English, &mut Vec::new());
+    super::super::graph_send::send_done(&mut s.mailbox, account, &answer(id, server, way), thoxmail_i18n::Lang::English, &mut Vec::new());
     id
 }
 
@@ -94,7 +94,7 @@ fn listed(folder: &str, id: &str, draft: bool) -> MessagePage {
 /// The pages of a run `after` seconds from the start, then its end when every folder was read.
 fn run(s: &mut Session, account: Id, after: i64, pages: &[MessagePage], whole: bool) {
     let mut down =
-        Down { clock: Some(mailcraft_model::RuleClock { now: T + after, zone: mailcraft_time::Zone::system(), due_hour: 17 }), ..Default::default() };
+        Down { clock: Some(thoxmail_model::RuleClock { now: T + after, zone: thoxmail_time::Zone::system(), due_hour: 17 }), ..Default::default() };
     let mut index = ServerIndex::default();
     for page in pages {
         take_page(&mut s.mailbox, &mut index, account, page, &mut down);
@@ -436,11 +436,11 @@ fn a_draft_sent_keeps_no_copy_of_its_signature() {
             folder: outbox,
             server: Some(ServerMessage { id: "AAkD1".into(), folder: "FD".into(), ..Default::default() }),
             server_draft: Some(ServerDraft { marker: "mc-1".into(), ..Default::default() }),
-            signature: Some(Box::new(mailcraft_model::KeptSignature { html: "<p>Avery</p>".into(), at: 0 })),
+            signature: Some(Box::new(thoxmail_model::KeptSignature { html: "<p>Avery</p>".into(), at: 0 })),
             ..Default::default()
         })
         .unwrap();
-    super::super::graph_send::send_done(&mut s.mailbox, account, &answer(id, "AAkD1", Way::Now), mailcraft_i18n::Lang::English, &mut Vec::new());
+    super::super::graph_send::send_done(&mut s.mailbox, account, &answer(id, "AAkD1", Way::Now), thoxmail_i18n::Lang::English, &mut Vec::new());
     let m = s.mailbox.message(id).unwrap();
     assert_eq!(Some(m.folder), s.mailbox.folder_of_kind(account, FolderKind::Sent));
     assert_eq!(m.signature, None);
@@ -460,11 +460,11 @@ fn a_draft_whose_answer_was_lost_keeps_no_copy_of_its_signature_once_it_is_found
                     sending: true,
                     server: Some(ServerMessage { id: "AAkD1".into(), folder: "FD".into(), ..Default::default() }),
                     server_draft: Some(ServerDraft { marker: "mc-1".into(), pending, ..Default::default() }),
-                    signature: Some(Box::new(mailcraft_model::KeptSignature { html: "<p>Avery</p>".into(), at: 0 })),
+                    signature: Some(Box::new(thoxmail_model::KeptSignature { html: "<p>Avery</p>".into(), at: 0 })),
                     ..Default::default()
                 })
                 .unwrap();
-            super::super::graph_send::hold_lost(&mut s.mailbox, account, &[id], "Microsoft", mailcraft_i18n::Lang::English, &mut Vec::new());
+            super::super::graph_send::hold_lost(&mut s.mailbox, account, &[id], "Microsoft", thoxmail_i18n::Lang::English, &mut Vec::new());
             // Still a draft there: it may be sent again, or taken back.
             run(&mut s, account, 10, &[listed("FD", "AAkD1", true)], false);
             assert!(s.mailbox.message(id).unwrap().signature.is_some());

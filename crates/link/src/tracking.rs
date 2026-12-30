@@ -105,10 +105,10 @@ const LEFT_ALONE: [&str; 42] = [
     "login.yahoo.com",
     "api.login.yahoo.com",
     "appleid.apple.com",
-    // MailCraft's own.
-    "mailcraft.work",
-    "mailcraft.me",
-    "mailcraft.pro",
+    // ThoxMail's own.
+    "thox.ai",
+    "thox.ai",
+    "thox.ai",
 ];
 
 /// Path segments of a page that signs in.
@@ -176,7 +176,7 @@ fn left_alone(link: &WebLink, path: &str, query: &str, fragment: &str) -> bool {
     if path.contains("://") {
         return true;
     }
-    if host.strip_prefix("www.").unwrap_or(host) == "github.com" && (path == "/ucslabs/mailcraft" || path.starts_with("/ucslabs/mailcraft/")) {
+    if host.strip_prefix("www.").unwrap_or(host) == "github.com" && (path == "/ttracx/ThoxMail" || path.starts_with("/ttracx/ThoxMail/")) {
         return true;
     }
     // (A program's own route after `#` signs in as a path does.)
@@ -204,7 +204,7 @@ fn left_alone(link: &WebLink, path: &str, query: &str, fragment: &str) -> bool {
 /// `link` with the tracking codes of its query and of what follows `#` taken off; `None` when
 /// there is none to take off, or the link is one that is left alone: unsubscribing and
 /// preferences, signed addresses, security services' rewrites, meetings, signing in and
-/// MailCraft's own. Nothing else changes: the rest, its order and its escapes stay as they are,
+/// ThoxMail's own. Nothing else changes: the rest, its order and its escapes stay as they are,
 /// and `?` or `#` goes only when nothing is left after it.
 pub fn without_tracking_codes(link: &WebLink) -> Option<WebLink> {
     let text = link.as_str();

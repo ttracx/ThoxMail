@@ -15,10 +15,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use egui::Ui;
-use mailcraft_engine::CmdError;
-use mailcraft_engine::cmd::mail::attached::{AttachedFile, AttachedFiles, is_attached_message};
-use mailcraft_model::{ContentRef, Id, Message};
 use serde_json::json;
+use thoxmail_engine::CmdError;
+use thoxmail_engine::cmd::mail::attached::{AttachedFile, AttachedFiles, is_attached_message};
+use thoxmail_model::{ContentRef, Id, Message};
 
 use crate::MailApp;
 
@@ -54,16 +54,16 @@ pub(crate) type Names = std::collections::HashMap<Read, Result<Option<String>, u
 /// The names the attached messages among `files` of `m` are shown by, by their index: each as it
 /// is saved, and two that read alike numbered beside the message's other files, as they are saved
 /// (#3112).
-pub(crate) fn message_names(app: &mut MailApp, m: &Message, files: &[(usize, &mailcraft_model::Attachment)]) -> HashMap<usize, String> {
+pub(crate) fn message_names(app: &mut MailApp, m: &Message, files: &[(usize, &thoxmail_model::Attachment)]) -> HashMap<usize, String> {
     let own: Vec<(usize, String)> = files
         .iter()
         .filter(|(_, a)| is_attached_message(a))
-        .map(|(i, a)| (*i, mailcraft_engine::cmd::mail::attached::message_save_name(&shown_name(app, m.id, *i, a))))
+        .map(|(i, a)| (*i, thoxmail_engine::cmd::mail::attached::message_save_name(&shown_name(app, m.id, *i, a))))
         .collect();
     let names: Vec<String> = own.iter().map(|(_, name)| name.clone()).collect();
     let others: Vec<String> =
-        m.listed_attachments().filter(|(_, a)| !is_attached_message(a)).map(|(_, a)| mailcraft_engine::opening::save_name(&a.name)).collect();
-    own.into_iter().map(|(i, _)| i).zip(mailcraft_engine::cmd::mail::attached::numbered(&names, &others)).collect()
+        m.listed_attachments().filter(|(_, a)| !is_attached_message(a)).map(|(_, a)| thoxmail_engine::opening::save_name(&a.name)).collect();
+    own.into_iter().map(|(i, _)| i).zip(thoxmail_engine::cmd::mail::attached::numbered(&names, &others)).collect()
 }
 
 /// Most attached messages' names kept read at once, past which those of messages other than the one
@@ -75,7 +75,7 @@ pub(crate) const MAX_NAMES: usize = (crate::windows::MAX_WINDOWS + 1) * 1000;
 /// The name attachment `a` (number `index` of message `id`) is shown under. An attached message
 /// still named `message.eml` goes by its subject, as one is named since #3112: read from its
 /// bytes once for those bytes, and not written back. Any other as it is named.
-pub(crate) fn shown_name(app: &mut MailApp, id: Id, index: usize, a: &mailcraft_model::Attachment) -> String {
+pub(crate) fn shown_name(app: &mut MailApp, id: Id, index: usize, a: &thoxmail_model::Attachment) -> String {
     if a.name != "message.eml" || !is_attached_message(a) {
         return a.name.clone();
     }
@@ -174,7 +174,7 @@ pub(crate) fn menu(ui: &mut Ui, app: &mut MailApp, id: Id, index: usize) {
             if files.as_ref().is_ok_and(|f| f.cut) {
                 ui.separator();
                 ui.add(
-                    egui::Label::new(egui::RichText::new(tl!("The message has more parts than MailCraft reads: some files may be missing.")).weak())
+                    egui::Label::new(egui::RichText::new(tl!("The message has more parts than ThoxMail reads: some files may be missing.")).weak())
                         .wrap(),
                 );
             }
@@ -185,7 +185,7 @@ pub(crate) fn menu(ui: &mut Ui, app: &mut MailApp, id: Id, index: usize) {
             inner.response.on_disabled_hover_text(why.in_lang(crate::i18n::current()));
         }
         Ok(list) if list.is_empty() && list.cut => {
-            inner.response.on_disabled_hover_text(tl!("The message has more parts than MailCraft reads: some files may be missing."));
+            inner.response.on_disabled_hover_text(tl!("The message has more parts than ThoxMail reads: some files may be missing."));
         }
         Ok(list) if list.is_empty() => {
             inner.response.on_disabled_hover_text(tl!("The attached message has no files"));

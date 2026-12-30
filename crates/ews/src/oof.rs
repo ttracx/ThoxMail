@@ -23,8 +23,8 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use mailcraft_model::auto_replies::{AutoReplies, AutoReplyStatus, ExternalAudience, MAX_REPLY_HTML, ZonedTime};
-use mailcraft_time::{DateTime, Timestamp, Zone};
+use thoxmail_model::auto_replies::{AutoReplies, AutoReplyStatus, ExternalAudience, MAX_REPLY_HTML, ZonedTime};
+use thoxmail_time::{DateTime, Timestamp, Zone};
 
 use crate::client::Client;
 use crate::error::{Error, ResponseClass, ResponseCode};
@@ -451,7 +451,7 @@ fn time_of(text: &str) -> Option<Timestamp> {
     if text.len() > 40 {
         return None;
     }
-    let (wall, offset) = mailcraft_time::parse_iso(text)?;
+    let (wall, offset) = thoxmail_time::parse_iso(text)?;
     (FIRST_YEAR..=LAST_YEAR).contains(&wall.date.year).then(|| wall.to_timestamp(offset.unwrap_or(0)))
 }
 
@@ -461,7 +461,7 @@ fn instant_of(at: &ZonedTime) -> Option<Timestamp> {
     if text.len() > 40 {
         return None;
     }
-    let (wall, offset) = mailcraft_time::parse_iso(text)?;
+    let (wall, offset) = thoxmail_time::parse_iso(text)?;
     if !(FIRST_YEAR..=LAST_YEAR).contains(&wall.date.year) {
         return None;
     }

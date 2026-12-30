@@ -6,8 +6,8 @@
 use std::ops::Range;
 
 use egui::{Context, Id};
-use mailcraft_spell::HostChecker;
 use serde_json::json;
+use thoxmail_spell::HostChecker;
 
 use crate::MailApp;
 use crate::spelling_subject::{self, cached_issues};
@@ -33,7 +33,7 @@ impl HostChecker for Marker {
 
 fn app() -> MailApp {
     let mut window = MailApp::new(
-        mailcraft_engine::Session::at(mailcraft_engine::sample::mailbox(0, 0), 0, 0),
+        thoxmail_engine::Session::at(thoxmail_engine::sample::mailbox(0, 0), 0, 0),
         crate::Services { spelling: Some(Box::new(Marker)), ..Default::default() },
     );
     window.autosave = false;
@@ -127,7 +127,7 @@ impl HostChecker for Flaky {
 #[test]
 fn an_unavailable_subject_dictionary_is_tried_again_after_the_retry_interval() {
     let mut window = MailApp::new(
-        mailcraft_engine::Session::at(mailcraft_engine::sample::mailbox(0, 0), 0, 0),
+        thoxmail_engine::Session::at(thoxmail_engine::sample::mailbox(0, 0), 0, 0),
         crate::Services { spelling: Some(Box::new(Flaky(std::sync::atomic::AtomicUsize::new(0)))), ..Default::default() },
     );
     window.autosave = false;

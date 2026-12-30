@@ -5,14 +5,14 @@
 //! shared screen. The engine's errors carry the whole path, which is what a log and a script want;
 //! the window puts them through [`names_only`] on their way to the owner.
 //!
-//! What is meant to say where something is keeps saying it: the recent files, Open MailCraft's data
+//! What is meant to say where something is keeps saying it: the recent files, Open ThoxMail's data
 //! folder, and the list of what a removal of the data left behind, which the owner is to remove.
 
 const EITHER: &[char] = &['\\', '/'];
 const SLASH: &[char] = &['/'];
 
-/// `text` with every whole path in it (`/home/ada/mail/a.mailcraft`, `C:\Users\ada\a.mailcraft`,
-/// `\\server\share\a.mailcraft`) cut to its last part. A web address and a lone `/` are left.
+/// `text` with every whole path in it (`/home/ada/mail/a.thoxmail`, `C:\Users\ada\a.thoxmail`,
+/// `\\server\share\a.thoxmail`) cut to its last part. A web address and a lone `/` are left.
 ///
 /// A path may have spaces in it, so it is taken to go on until what ends one in our own texts: a
 /// colon and a space, a quote or bracket, a line's end, or another path. Of two readings the longer

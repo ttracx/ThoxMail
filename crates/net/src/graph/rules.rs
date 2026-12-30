@@ -19,11 +19,11 @@
 
 use std::collections::HashMap;
 
-use mailcraft_model::remote_rules::{
+use serde_json::{Map, Value, json};
+use thoxmail_model::remote_rules::{
     MAX_RULE_OPS, MAX_SERVER_RULES, RemoteRule, RuleOp, RuleOpKind, RuleOutcome, RuleResult, RulesDownload, RulesUpload, RulesUploaded,
 };
-use mailcraft_model::{Action, Condition, Importance, RulePart, Sensitivity};
-use serde_json::{Map, Value, json};
+use thoxmail_model::{Action, Condition, Importance, RulePart, Sensitivity};
 
 use super::tasks::valid_id;
 use super::{ASK_TIMEOUT, Doing, Graph, MAX_PAGE, MAX_WRITTEN, WRITE_TIMEOUT, text};
@@ -178,7 +178,7 @@ fn addresses_of(value: &Value) -> Option<Vec<String>> {
                 .and_then(|e| e.get("address"))
                 .and_then(Value::as_str)
                 .map(|a| a.trim().to_string())
-                .filter(|a| a.chars().count() <= mailcraft_model::MAX_ADDRESS && mailcraft_model::search::is_address(a))
+                .filter(|a| a.chars().count() <= thoxmail_model::MAX_ADDRESS && thoxmail_model::search::is_address(a))
         })
         .collect::<Option<_>>()?;
     (!addresses.is_empty()).then_some(addresses)
@@ -614,8 +614,8 @@ pub(super) fn push_rules_at(base: &str, token: &str, upload: &RulesUpload) -> Ru
             }
             status => {
                 done.result = RuleResult::Refused;
-                done.error = match super::refusal(Doing::Rules, &reply, &[token, sent], mailcraft_time::now()) {
-                    NetError::Proto(mailcraft_proto::ProtoError::Rejected(why)) => why.to_string(),
+                done.error = match super::refusal(Doing::Rules, &reply, &[token, sent], thoxmail_time::now()) {
+                    NetError::Proto(thoxmail_proto::ProtoError::Rejected(why)) => why.to_string(),
                     e => e.to_string(),
                 };
                 if done.error.is_empty() {

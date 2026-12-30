@@ -3,10 +3,10 @@
 //! #209: subscribed calendars: the commands, what a look from the host does to the calendar, and
 //! that the address (which may hold a secret) is never kept.
 
-use mailcraft_model::subscription::{MAX_EVENTS, MAX_EVENTS_TOTAL, MAX_TEXT};
-use mailcraft_model::{Calendar, Id};
 use proptest::prelude::*;
 use serde_json::{Value, json};
+use thoxmail_model::subscription::{MAX_EVENTS, MAX_EVENTS_TOTAL, MAX_TEXT};
+use thoxmail_model::{Calendar, Id};
 
 use crate::Session;
 use crate::agent::{Access, Class, access};
@@ -367,7 +367,7 @@ fn the_subscription_survives_the_mailbox_file_without_its_address() {
     came(&mut s, id, &ics(&[("a", "Home match", "20261114T150000Z")]), "\"v1\"");
     s.run("calendar.subscriptionSettings", &json!({"id": id, "intervalMinutes": 30})).unwrap();
     let text = serde_json::to_string(&s.mailbox).unwrap();
-    let back: mailcraft_model::Mailbox = serde_json::from_str(&text).unwrap();
+    let back: thoxmail_model::Mailbox = serde_json::from_str(&text).unwrap();
     let sub = back.calendar(id).unwrap().subscription.clone().unwrap();
     assert_eq!((sub.host.as_str(), sub.interval_minutes, sub.etag.as_str(), sub.events), ("cal.example.org", 30, "\"v1\"", 1));
     assert!(!back.calendar(id).unwrap().can_edit());
@@ -532,7 +532,7 @@ fn a_series_that_cannot_be_kept_is_said_once_and_an_earlier_reading_is_made_agai
     // As it was read before.
     let training = id_of(&s, id, "Training");
     let right = s.mailbox.event(training).unwrap().clone();
-    s.mailbox.event_mut(training).unwrap().recurrence = Some(mailcraft_model::Recurrence::every(mailcraft_model::Freq::Monthly));
+    s.mailbox.event_mut(training).unwrap().recurrence = Some(thoxmail_model::Recurrence::every(thoxmail_model::Freq::Monthly));
     let accounts = id_of(&s, id, "Accounts");
     s.mailbox.event_mut(accounts).unwrap().first_only = false;
     s.mailbox.calendars.iter_mut().find(|c| c.id == id).unwrap().subscription.as_mut().unwrap().reader = 0;

@@ -112,14 +112,14 @@ pub const DAV_PASSWORD: &str = "dav-password";
 
 /// The name an account's DAV password for one origin is kept under in the credential store (#209):
 /// bound to the account's address, to the origin it is sent to (scheme, host and port,
-/// [`mailcraft_model::origin_of`]; the password for one origin is never borrowed for another, nor
+/// [`thoxmail_model::origin_of`]; the password for one origin is never borrowed for another, nor
 /// is the account's mail password named here), to the user name it signs in with (the account's
 /// address when none is given) and to the certificate it trusts besides the system's, when it does
 /// (a password remembered for the server the system vouches for is never handed to a connection a
 /// pin lets through). `None` when the account has no DAV settings or `origin` is none.
-pub fn dav_secret_key(a: &mailcraft_model::Account, origin: &str) -> Option<String> {
+pub fn dav_secret_key(a: &thoxmail_model::Account, origin: &str) -> Option<String> {
     let dav = a.dav.as_ref()?;
-    let origin = mailcraft_model::origin_of(origin)?;
+    let origin = thoxmail_model::origin_of(origin)?;
     let address = a.email.trim().to_ascii_lowercase();
     // (The name keeps its case: a server may take "Ada" and "ada" for two users. The address,
     // which is the name when none is given, is not case-sensitive.)
@@ -133,13 +133,13 @@ pub fn dav_secret_key(a: &mailcraft_model::Account, origin: &str) -> Option<Stri
 
 /// Every name the account's DAV passwords may be kept under, one per origin its settings name:
 /// for forgetting, never for reading.
-pub fn dav_secret_keys(a: &mailcraft_model::Account) -> Vec<String> {
+pub fn dav_secret_keys(a: &thoxmail_model::Account) -> Vec<String> {
     a.dav.as_ref().into_iter().flat_map(|dav| dav.origins()).filter_map(|origin| dav_secret_key(a, &origin)).collect()
 }
 
 /// What the client secret of an account that signs in with an own identity provider is kept
 /// under in the credential store (`kind`). Only such an account has one; it is never written
-/// anywhere else ([`mailcraft_model::OAuth::has_secret`] says whether there is one).
+/// anywhere else ([`thoxmail_model::OAuth::has_secret`] says whether there is one).
 pub const OAUTH_CLIENT: &str = "oauth-client";
 
 /// The name secrets were kept under before they were bound to servers.
@@ -147,8 +147,8 @@ pub fn legacy_secret_key(kind: &str, address: &str) -> String {
     format!("{kind}:{}", address.trim().to_ascii_lowercase())
 }
 
-pub fn legacy_secret_key_for(kind: &str, account: &mailcraft_model::Account) -> Option<String> {
-    (!matches!(account.kind, mailcraft_model::AccountKind::Exchange | mailcraft_model::AccountKind::Zimbra))
+pub fn legacy_secret_key_for(kind: &str, account: &thoxmail_model::Account) -> Option<String> {
+    (!matches!(account.kind, thoxmail_model::AccountKind::Exchange | thoxmail_model::AccountKind::Zimbra))
         .then(|| legacy_secret_key(kind, &account.email))
 }
 
@@ -156,9 +156,9 @@ pub fn legacy_secret_key_for(kind: &str, account: &mailcraft_model::Account) -> 
 /// (`smtp`), under: [`secret_key`], and the name the server knows the owner by, so that a password typed
 /// for one user is never sent for another (#2804). What the session holds is held to it too
 /// ([`crate::sync::SendReceive`]).
-pub fn mail_password_key(kind: &str, a: &mailcraft_model::Account) -> String {
+pub fn mail_password_key(kind: &str, a: &thoxmail_model::Account) -> String {
     let key = secret_key(kind, a);
-    if kind != "password" || a.kind != mailcraft_model::AccountKind::Imap {
+    if kind != "password" || a.kind != thoxmail_model::AccountKind::Imap {
         // (An outgoing server's own names its user already.)
         return key;
     }
@@ -169,28 +169,28 @@ pub fn mail_password_key(kind: &str, a: &mailcraft_model::Account) -> String {
 /// credential store: bound to the address and to the server it is for, so that a secret remembered
 /// for one server is never handed to another. (`smtp` is the outgoing server's own password,
 /// #1089; it is also bound to the name that server knows the owner by.)
-pub fn secret_key(kind: &str, a: &mailcraft_model::Account) -> String {
+pub fn secret_key(kind: &str, a: &thoxmail_model::Account) -> String {
     let address = a.email.trim().to_ascii_lowercase();
-    let server = |s: &Option<mailcraft_model::Server>| match s {
+    let server = |s: &Option<thoxmail_model::Server>| match s {
         Some(s) => format!("{}:{}", s.host.trim().to_ascii_lowercase(), s.port),
         None => "none".to_string(),
     };
-    if a.kind == mailcraft_model::AccountKind::Microsoft {
+    if a.kind == thoxmail_model::AccountKind::Microsoft {
         // (By its address alone only while it signs in with Microsoft. One that names another
         // provider, as a mailbox file may, is bound to that provider's settings as an IMAP
         // account's is: it never finds the owner's remembered Microsoft sign-in, which removing it
         // would otherwise hand to the revocation address the file gives.)
         let base = microsoft_secret_key(kind, &address);
-        match a.oauth.as_ref().filter(|o| o.provider != mailcraft_model::OAuthProvider::Microsoft) {
+        match a.oauth.as_ref().filter(|o| o.provider != thoxmail_model::OAuthProvider::Microsoft) {
             Some(oauth) => format!("{base}|oauth={}", oauth.binding()),
             None => base,
         }
-    } else if a.kind == mailcraft_model::AccountKind::Jmap {
+    } else if a.kind == thoxmail_model::AccountKind::Jmap {
         // (Its whole session address: another one, on the same server or not, is another server;
         // and a bearer token is no password.)
         let (session, bearer) = a.jmap.as_ref().map_or(("none", false), |j| (j.session.trim(), j.bearer));
         format!("{kind}:{address}|jmap={session}|bearer={bearer}")
-    } else if a.kind == mailcraft_model::AccountKind::Exchange {
+    } else if a.kind == thoxmail_model::AccountKind::Exchange {
         // (Its whole EWS address: another one, on the same server or not, is another server;
         // the user name it signs in with: a password is for one name; and the certificate it
         // trusts besides the system's, when it does: a password remembered for the server the
@@ -201,7 +201,7 @@ pub fn secret_key(kind: &str, a: &mailcraft_model::Account) -> String {
             Some(pin) => format!("{kind}:{address}|ews={url}|user={user}|pin={pin}"),
             None => format!("{kind}:{address}|ews={url}|user={user}"),
         }
-    } else if a.kind == mailcraft_model::AccountKind::Zimbra {
+    } else if a.kind == thoxmail_model::AccountKind::Zimbra {
         // (As an Exchange server account's: its whole address, the user name it signs in with,
         // and the certificate it trusts besides the system's, when it does. A user name may carry
         // `|` itself: quoted, so that a name of `a|pin=x` never reads as the key of another's.)
@@ -227,7 +227,7 @@ pub fn secret_key(kind: &str, a: &mailcraft_model::Account) -> String {
         // (An own identity provider's sign-in is also bound to the provider, its token address
         // and the client: a changed setting, whoever made it, finds nothing remembered and needs
         // a fresh sign-in on the provider's page, so that no remembered token goes anywhere new.)
-        match a.oauth.as_ref().filter(|o| o.provider == mailcraft_model::OAuthProvider::Custom) {
+        match a.oauth.as_ref().filter(|o| o.provider == thoxmail_model::OAuthProvider::Custom) {
             Some(oauth) => format!("{base}|oauth={}", oauth.binding()),
             None => base,
         }

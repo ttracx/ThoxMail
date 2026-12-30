@@ -4,9 +4,9 @@
 //! Drafts. That copy, listed, is the message held in the Outbox, taken by its Message-ID: never a
 //! second message beside it, in Drafts, that the owner finds again in Outlook as a stuck draft.
 
-use mailcraft_model::sync::{EwsMailResult, EwsMessagePage, GraphMessage, SEND_AS_DENIED, SendDone, SendOutcome, ServerMessage};
-use mailcraft_model::{Address, FolderKind, Id};
 use serde_json::json;
+use thoxmail_model::sync::{EwsMailResult, EwsMessagePage, GraphMessage, SEND_AS_DENIED, SendDone, SendOutcome, ServerMessage};
+use thoxmail_model::{Address, FolderKind, Id};
 
 use super::up_tests::{piece, setup, took};
 use super::{apply_ews_mail, ews_mail_request};
@@ -55,7 +55,7 @@ fn drafts_listing(s: &mut Session, account: Id, copies: Vec<GraphMessage>) {
 }
 
 /// Every message of this mailbox with `message_id`.
-fn with_id<'a>(s: &'a Session, message_id: &str) -> Vec<&'a mailcraft_model::Message> {
+fn with_id<'a>(s: &'a Session, message_id: &str) -> Vec<&'a thoxmail_model::Message> {
     s.mailbox.messages.values().map(AsRef::as_ref).filter(|m| m.message_id == message_id).collect()
 }
 
@@ -148,7 +148,7 @@ fn queued_deletes(s: &Session) -> Vec<String> {
         .queued
         .iter()
         .filter_map(|q| match q {
-            mailcraft_model::Queued::DeleteMessage { id, .. } => Some(id.clone()),
+            thoxmail_model::Queued::DeleteMessage { id, .. } => Some(id.clone()),
             _ => None,
         })
         .collect()
@@ -219,7 +219,7 @@ fn a_further_copy_the_owner_changed_is_a_draft_again_and_what_is_set_aside_is_ke
     assert_eq!(s.mailbox.refused_copies.len(), 1, "D2 is set aside");
     // It goes through the file and back: still set aside.
     let file = serde_json::to_string(&s.mailbox).unwrap();
-    let back: mailcraft_model::Mailbox = serde_json::from_str(&file).unwrap();
+    let back: thoxmail_model::Mailbox = serde_json::from_str(&file).unwrap();
     assert_eq!(back.refused_copies, s.mailbox.refused_copies, "kept across a reopen");
     // Unchanged, it stays hidden; changed in another program, it is a draft of the owner's.
     drafts_listing(&mut s, account, vec![copy_in_drafts(&message_id, "D1"), copy_in_drafts(&message_id, "D2")]);
@@ -266,7 +266,7 @@ fn a_copy_listed_during_a_send_that_goes_is_taken_away_though_the_send_did_not_n
     answered(&mut s, account, id, SendOutcome::Sent);
     assert!(s.mailbox.message(id).is_none(), "the message sent is gone from the Outbox");
     assert!(
-        s.mailbox.queued.iter().any(|q| matches!(q, mailcraft_model::Queued::DeleteMessage { id, .. } if id == "D1")),
+        s.mailbox.queued.iter().any(|q| matches!(q, thoxmail_model::Queued::DeleteMessage { id, .. } if id == "D1")),
         "the copy the server kept is taken away"
     );
 }

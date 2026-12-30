@@ -18,8 +18,8 @@
 
 use super::*;
 
-use mailcraft_engine::cmd::calendar::{self, Mail, NoticeKind};
-use mailcraft_engine::cmd::remote;
+use thoxmail_engine::cmd::calendar::{self, Mail, NoticeKind};
+use thoxmail_engine::cmd::remote;
 
 /// The fixture's second account, whose calendar is `Fixture::remote`.
 fn second(f: &Fixture) -> Id {

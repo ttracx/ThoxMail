@@ -10,8 +10,8 @@ use crate::people_view::testing::{self, Window};
 use crate::search_marks::{Found, tint, tint_galley};
 use crate::theme::Tokens;
 
-const BODY: u8 = mailcraft_model::words::BODY;
-const SUBJECT: u8 = mailcraft_model::words::SUBJECT;
+const BODY: u8 = thoxmail_model::words::BODY;
+const SUBJECT: u8 = thoxmail_model::words::SUBJECT;
 
 #[test]
 fn the_words_are_found_whatever_their_case_and_accents_in_bytes_and_in_characters() {
@@ -194,7 +194,7 @@ fn a_search_tints_its_words_in_the_rows_it_lists() {
     search(&mut w, "atlas");
     let tinted = tinted_texts(&w);
     assert!(!tinted.is_empty(), "the rows show where atlas is");
-    assert!(tinted.iter().all(|t| mailcraft_model::words::fold(t).starts_with("atlas")), "{tinted:?}");
+    assert!(tinted.iter().all(|t| thoxmail_model::words::fold(t).starts_with("atlas")), "{tinted:?}");
     search(&mut w, "");
     assert!(tinted_texts(&w).is_empty(), "clearing the search clears the tint");
 }
@@ -209,7 +209,7 @@ fn the_message_opened_from_a_search_has_its_words_tinted() {
             .session
             .mailbox
             .message(r.id)
-            .is_some_and(|m| mailcraft_model::words::starts_in(&m.body.text, &mailcraft_model::words::words("atlas")))
+            .is_some_and(|m| thoxmail_model::words::starts_in(&m.body.text, &thoxmail_model::words::words("atlas")))
     });
     let id = first.expect("a message whose text has atlas").id;
     w.state_mut().execute("mail.select", json!({"id": id})).unwrap();
@@ -226,7 +226,7 @@ fn a_subject_word_is_tinted_in_subjects_and_a_body_word_in_previews() {
     let mut w = window();
     search(&mut w, "subject:atlas");
     let subjects = tinted(&w, Line::Subject);
-    assert!(!subjects.is_empty() && subjects.iter().all(|t| mailcraft_model::words::fold(t) == "atlas"), "{subjects:?}");
+    assert!(!subjects.is_empty() && subjects.iter().all(|t| thoxmail_model::words::fold(t) == "atlas"), "{subjects:?}");
     assert!(tinted(&w, Line::Preview).is_empty(), "subject: looks in the subject alone");
     search(&mut w, "body:atlas");
     assert!(!tinted(&w, Line::Preview).is_empty(), "the preview shows where atlas is in the text");
@@ -260,10 +260,10 @@ fn the_list_in_columns_tints_the_subject_too() {
     w.state_mut().execute("view.columns", json!({"enabled": true})).unwrap();
     w.run_steps(3);
     search(&mut w, "subject:atlas");
-    let subject_column = mailcraft_engine::columns::Column::Subject as u64;
+    let subject_column = thoxmail_engine::columns::Column::Subject as u64;
     assert!(w.state().hit.rect("columnHeader", subject_column).is_some(), "the list is in columns");
     let subjects = tinted(&w, Line::Subject);
-    assert!(!subjects.is_empty() && subjects.iter().all(|t| mailcraft_model::words::fold(t) == "atlas"), "{subjects:?}");
+    assert!(!subjects.is_empty() && subjects.iter().all(|t| thoxmail_model::words::fold(t) == "atlas"), "{subjects:?}");
 }
 
 /// A found word on a background the message gives it is tinted over that background, under its

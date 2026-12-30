@@ -3,9 +3,9 @@
 //! Calendars and Contacts in File › Info (#209, D7): the settings as typed, the password held for
 //! its own origin only, Stop using these servers, and Find with a stand-in for the host's search.
 
-use mailcraft_engine::Session;
-use mailcraft_model::{DavProblem, Id};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::{DavProblem, Id};
 
 use crate::dav_settings::{DavSettings, own_calendars_elsewhere, preview, say_lost, status};
 use crate::{MailApp, Services};
@@ -17,7 +17,7 @@ const CARD: &str = "https://cards.example.org";
 const ELSEWHERE: &str = "https://dav.example.net";
 
 fn app() -> (MailApp, Id) {
-    let session = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let session = Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0);
     let mut a = MailApp::new(session, Services::default());
     a.autosave = false;
     a.session.dav_enabled = true;
@@ -154,9 +154,9 @@ fn the_status_says_nothing_before_a_read_and_names_the_trouble_after_one() {
 /// book of another server isn't.
 #[test]
 fn address_books_are_counted_where_they_are_read() {
-    use mailcraft_model::AccountKind::{Exchange, Imap};
+    use thoxmail_model::AccountKind::{Exchange, Imap};
     let (mut a, id) = app();
-    let collection = |href: &str, contacts| mailcraft_model::DavCollectionState { href: href.into(), contacts, ..Default::default() };
+    let collection = |href: &str, contacts| thoxmail_model::DavCollectionState { href: href.into(), contacts, ..Default::default() };
     let (calendar, book) = (collection("/cal/", false), collection("/card/", true));
     let one = Some("1 calendar or address book read");
     for (kind, collections, said) in [
@@ -167,7 +167,7 @@ fn address_books_are_counted_where_they_are_read() {
     ] {
         let account = a.session.mailbox.account_mut(id).unwrap();
         account.kind = kind;
-        account.dav = Some(mailcraft_model::DavServer {
+        account.dav = Some(thoxmail_model::DavServer {
             collections,
             calendar_homes: vec![format!("{CAL}/")],
             contact_homes: vec![format!("{CARD}/")],
@@ -181,13 +181,13 @@ fn address_books_are_counted_where_they_are_read() {
 #[test]
 fn trouble_with_contacts_is_said_only_while_they_are_read() {
     let (mut a, id) = app();
-    a.session.mailbox.account_mut(id).unwrap().kind = mailcraft_model::AccountKind::Imap;
+    a.session.mailbox.account_mut(id).unwrap().kind = thoxmail_model::AccountKind::Imap;
     a.execute("account.davSet", json!({"id": id, "calendarHomes": [format!("{CAL}/")], "contactHomes": [format!("{CARD}/")]})).unwrap();
     for problem in [DavProblem::NotCalendarServer, DavProblem::Certificate, DavProblem::WrongPassword] {
         a.dav.contacts.shown.insert(id, problem);
-        a.session.mailbox.account_mut(id).unwrap().kind = mailcraft_model::AccountKind::Imap;
+        a.session.mailbox.account_mut(id).unwrap().kind = thoxmail_model::AccountKind::Imap;
         assert!(status(&a, a.session.mailbox.account(id).unwrap()).is_some(), "{problem:?}");
-        a.session.mailbox.account_mut(id).unwrap().kind = mailcraft_model::AccountKind::Exchange;
+        a.session.mailbox.account_mut(id).unwrap().kind = thoxmail_model::AccountKind::Exchange;
         assert_eq!(status(&a, a.session.mailbox.account(id).unwrap()), None, "{problem:?}");
     }
 }
@@ -280,7 +280,7 @@ fn the_question_is_put_to_the_owner_and_the_answer_goes_back_once() {
     d.password = "own".into();
     assert!(d.find(&a));
     let tell = shared.lock().unwrap().tell[0].clone();
-    tell.send(crate::dav_find::DavFindEvent::Question { host: "dav.example.net".into(), why: mailcraft_model::DavFindQuestion::Elsewhere }).unwrap();
+    tell.send(crate::dav_find::DavFindEvent::Question { host: "dav.example.net".into(), why: thoxmail_model::DavFindQuestion::Elsewhere }).unwrap();
     d.poll();
     assert_eq!(d.finding.as_ref().unwrap().question.as_ref().map(|(h, _)| h.as_str()), Some("dav.example.net"));
     d.answer(false);
@@ -300,10 +300,10 @@ fn what_was_found_fills_the_addresses_and_save_holds_the_password_there() {
     // (With no address typed, the password goes nowhere unasked: the host asks, the owner says yes.)
     assert_eq!(shared.lock().unwrap().jobs[0].password_for.as_deref(), Some(""));
     let tell = shared.lock().unwrap().tell[0].clone();
-    tell.send(crate::dav_find::DavFindEvent::Question { host: "dav.example.org".into(), why: mailcraft_model::DavFindQuestion::OwnDomain }).unwrap();
+    tell.send(crate::dav_find::DavFindEvent::Question { host: "dav.example.org".into(), why: thoxmail_model::DavFindQuestion::OwnDomain }).unwrap();
     d.poll();
     d.answer(true);
-    let found = mailcraft_model::DavFound {
+    let found = thoxmail_model::DavFound {
         calendar_homes: vec![format!("{CAL}/calendars/ada/")],
         contact_homes: vec![format!("{CAL}/addressbooks/ada/")],
         calendars: 2,
@@ -329,9 +329,9 @@ fn a_failed_search_keeps_what_was_typed_and_says_why() {
     d.password = "own".into();
     d.calendars = format!("{CAL}/typed/");
     assert!(d.find(&a));
-    shared.lock().unwrap().tell[0].send(crate::dav_find::DavFindEvent::Finished(Err(mailcraft_model::DavFindFailure::SignInRefused))).unwrap();
+    shared.lock().unwrap().tell[0].send(crate::dav_find::DavFindEvent::Finished(Err(thoxmail_model::DavFindFailure::SignInRefused))).unwrap();
     d.poll();
-    assert_eq!(d.found, Some(Err(mailcraft_model::DavFindFailure::SignInRefused)));
+    assert_eq!(d.found, Some(Err(thoxmail_model::DavFindFailure::SignInRefused)));
     assert_eq!(d.calendars, format!("{CAL}/typed/"));
 }
 
@@ -374,7 +374,7 @@ fn every_home_find_found_is_kept() {
     d.password = "own".into();
     assert!(d.find(&a));
     let homes = vec![format!("{CAL}/calendars/ada/"), format!("{CAL}/calendars/team/")];
-    let found = mailcraft_model::DavFound { calendar_homes: homes.clone(), calendars: 3, ..Default::default() };
+    let found = thoxmail_model::DavFound { calendar_homes: homes.clone(), calendars: 3, ..Default::default() };
     shared.lock().unwrap().tell[0].send(crate::dav_find::DavFindEvent::Finished(Ok(found))).unwrap();
     d.poll();
     assert!(d.save(&mut a, false));
@@ -405,7 +405,7 @@ impl crate::SecretStore for Kept {
         }
         self.held.lock().unwrap().get(key).cloned()
     }
-    fn set(&self, key: &str, secret: &str) -> Result<(), mailcraft_host::SecretError> {
+    fn set(&self, key: &str, secret: &str) -> Result<(), thoxmail_host::SecretError> {
         self.held.lock().unwrap().insert(key.into(), secret.into());
         Ok(())
     }
@@ -475,7 +475,7 @@ fn a_long_host_is_shown_by_the_end_that_holds_its_domain() {
 #[test]
 fn an_exchange_server_accounts_mail_password_never_goes_to_its_calendar_servers() {
     let (mut a, id, shared) = finding();
-    a.session.mailbox.account_mut(id).unwrap().kind = mailcraft_model::AccountKind::Exchange;
+    a.session.mailbox.account_mut(id).unwrap().kind = thoxmail_model::AccountKind::Exchange;
     a.passwords.insert(id, "mail".into());
     // Find: the box is ticked and can't be cleared; without a password of their own, no search.
     let mut d = DavSettings::open(&a, id).unwrap();
@@ -490,7 +490,7 @@ fn an_exchange_server_accounts_mail_password_never_goes_to_its_calendar_servers(
     assert_eq!(shared.lock().unwrap().jobs[0].password, "own");
     // The job: settings that say the mail password may go (a file's, say) are not obeyed.
     a.session.mailbox.account_mut(id).unwrap().dav =
-        Some(mailcraft_model::DavServer { calendar_homes: vec![format!("{CAL}/calendars/ada/")], ..Default::default() });
+        Some(thoxmail_model::DavServer { calendar_homes: vec![format!("{CAL}/calendars/ada/")], ..Default::default() });
     assert!(!a.session.mailbox.account(id).unwrap().dav.as_ref().unwrap().separate_password);
     assert_eq!(a.dav_password(id, CAL), None);
     assert_eq!(a.dav_origins_wanting_password(id), vec![CAL.to_string()], "File › Info asks for their own");
@@ -550,7 +550,7 @@ fn the_status_says_full_and_a_save_forgets_the_old_trouble() {
 /// What the host tells the window never shows the host in `Debug`.
 #[test]
 fn a_find_event_shows_no_host_in_debug() {
-    let asked = crate::dav_find::DavFindEvent::Question { host: "dav.example.org".into(), why: mailcraft_model::DavFindQuestion::OwnDomain };
+    let asked = crate::dav_find::DavFindEvent::Question { host: "dav.example.org".into(), why: thoxmail_model::DavFindQuestion::OwnDomain };
     let shown = format!("{asked:?}");
     assert!(!shown.contains("example") && shown.contains("OwnDomain"), "{shown}");
 }
@@ -583,7 +583,7 @@ fn an_address_changed_during_the_search_stays_as_typed() {
     d.calendars = format!("{CAL}/first/");
     assert!(d.find(&a));
     d.calendars = format!("{CAL}/second/");
-    let found = mailcraft_model::DavFound { calendar_homes: vec![format!("{CAL}/calendars/ada/")], calendars: 1, ..Default::default() };
+    let found = thoxmail_model::DavFound { calendar_homes: vec![format!("{CAL}/calendars/ada/")], calendars: 1, ..Default::default() };
     shared.lock().unwrap().tell[0].send(crate::dav_find::DavFindEvent::Finished(Ok(found))).unwrap();
     d.poll();
     assert!(d.finding.is_none());
@@ -661,7 +661,7 @@ fn results_that_werent_put_in_the_fields_arent_offered() {
     d.password = "own".into();
     assert!(d.find(&a));
     d.calendars = format!("{CAL}/typed/");
-    let found = mailcraft_model::DavFound { calendar_homes: vec![format!("{CAL}/calendars/ada/")], calendars: 1, ..Default::default() };
+    let found = thoxmail_model::DavFound { calendar_homes: vec![format!("{CAL}/calendars/ada/")], calendars: 1, ..Default::default() };
     shared.lock().unwrap().tell[0].send(crate::dav_find::DavFindEvent::Finished(Ok(found))).unwrap();
     d.poll();
     assert_eq!(d.found, None);
@@ -713,7 +713,7 @@ fn a_password_typed_before_the_address_stays_with_the_first_server() {
     d.calendars = format!("{CAL}/calendars/ada/");
     assert!(d.find(&a));
     assert_eq!(d.typed_for.as_deref(), Some(CAL));
-    shared.lock().unwrap().tell[0].send(crate::dav_find::DavFindEvent::Finished(Err(mailcraft_model::DavFindFailure::NotFound))).unwrap();
+    shared.lock().unwrap().tell[0].send(crate::dav_find::DavFindEvent::Finished(Err(thoxmail_model::DavFindFailure::NotFound))).unwrap();
     d.poll();
     d.calendars = format!("{CARD}/calendars/ada/");
     assert_eq!(d.find_password(&a), None);
@@ -729,7 +729,7 @@ fn spaces_around_an_address_are_no_change() {
     d.calendars = format!("  {CAL}/typed/ ");
     assert!(d.find(&a));
     d.calendars = format!("{CAL}/typed/");
-    let found = mailcraft_model::DavFound { calendar_homes: vec![format!("{CAL}/calendars/ada/")], calendars: 1, ..Default::default() };
+    let found = thoxmail_model::DavFound { calendar_homes: vec![format!("{CAL}/calendars/ada/")], calendars: 1, ..Default::default() };
     shared.lock().unwrap().tell[0].send(crate::dav_find::DavFindEvent::Finished(Ok(found))).unwrap();
     d.poll();
     assert_eq!(d.calendars, format!("{CAL}/calendars/ada/"));
@@ -754,7 +754,7 @@ fn a_job_back_after_the_rule_changed_holds_nothing() {
     a.dav_tick();
     let (account, email, server, generation) = asked.lock().unwrap().clone().expect("a job went");
     a.execute("account.davSet", json!({"id": id, "separatePassword": false})).unwrap();
-    let download = mailcraft_model::DavDownload { account, email, server, generation, signed_in: vec![CAL.into()], ..Default::default() };
+    let download = thoxmail_model::DavDownload { account, email, server, generation, signed_in: vec![CAL.into()], ..Default::default() };
     answer.send(crate::dav_job::DavDone { download }).unwrap();
     a.dav_tick();
     a.dav_tick();
@@ -810,7 +810,7 @@ fn a_user_name_changed_during_the_search_keeps_the_fields() {
     d.calendars = format!("{CAL}/typed/");
     assert!(d.find(&a));
     d.username = "grace".into();
-    let found = mailcraft_model::DavFound { calendar_homes: vec![format!("{CAL}/calendars/ada/")], calendars: 1, ..Default::default() };
+    let found = thoxmail_model::DavFound { calendar_homes: vec![format!("{CAL}/calendars/ada/")], calendars: 1, ..Default::default() };
     shared.lock().unwrap().tell[0].send(crate::dav_find::DavFindEvent::Finished(Ok(found))).unwrap();
     d.poll();
     assert_eq!(d.calendars, format!("{CAL}/typed/"));
@@ -853,11 +853,11 @@ fn found_elsewhere(own: bool, yes: bool, asked_about: &str, home: &str, meanwhil
     d.separate = own;
     assert!(d.find(&a));
     let tell = shared.lock().unwrap().tell[0].clone();
-    tell.send(crate::dav_find::DavFindEvent::Question { host: asked_about.into(), why: mailcraft_model::DavFindQuestion::Elsewhere }).unwrap();
+    tell.send(crate::dav_find::DavFindEvent::Question { host: asked_about.into(), why: thoxmail_model::DavFindQuestion::Elsewhere }).unwrap();
     d.poll();
     d.answer(yes);
     meanwhile(&mut d);
-    let found = mailcraft_model::DavFound {
+    let found = thoxmail_model::DavFound {
         calendar_homes: vec![format!("{home}/calendars/ada/")],
         contact_homes: vec![format!("{home}/addressbooks/ada/")],
         calendars: 1,
@@ -938,12 +938,12 @@ fn found_with_no_address(own: bool, asked: &[(&str, bool)], home: &str, meanwhil
     assert_eq!(d.typed_for, None);
     let tell = shared.lock().unwrap().tell[0].clone();
     for &(host, yes) in asked {
-        tell.send(crate::dav_find::DavFindEvent::Question { host: host.into(), why: mailcraft_model::DavFindQuestion::Elsewhere }).unwrap();
+        tell.send(crate::dav_find::DavFindEvent::Question { host: host.into(), why: thoxmail_model::DavFindQuestion::Elsewhere }).unwrap();
         d.poll();
         d.answer(yes);
     }
     meanwhile(&mut d);
-    let found = mailcraft_model::DavFound {
+    let found = thoxmail_model::DavFound {
         calendar_homes: vec![format!("{home}/calendars/ada/")],
         contact_homes: vec![format!("{home}/addressbooks/ada/")],
         calendars: 1,
@@ -1033,8 +1033,8 @@ fn nothing_is_searched_in_a_mailbox_whose_servers_are_unconfirmed() {
 fn a_jmap_bearer_token_never_goes_to_a_calendar_server_from_find() {
     let (mut a, id, shared) = finding();
     let account = a.session.mailbox.account_mut(id).unwrap();
-    account.kind = mailcraft_model::AccountKind::Jmap;
-    account.jmap = Some(mailcraft_model::JmapServer { session: "https://jmap.example.org/session".into(), bearer: true });
+    account.kind = thoxmail_model::AccountKind::Jmap;
+    account.jmap = Some(thoxmail_model::JmapServer { session: "https://jmap.example.org/session".into(), bearer: true });
     account.dav = None;
     a.passwords.insert(id, "token".into());
     assert_eq!(a.mail_password_at_hand(id), None);
@@ -1058,12 +1058,12 @@ fn found_unshown_home(asked: &[(&str, bool)]) -> (MailApp, Id, DavSettings) {
     assert!(d.find(&a));
     let tell = shared.lock().unwrap().tell[0].clone();
     for (host, yes) in asked {
-        tell.send(crate::dav_find::DavFindEvent::Question { host: (*host).into(), why: mailcraft_model::DavFindQuestion::OwnDomain }).unwrap();
+        tell.send(crate::dav_find::DavFindEvent::Question { host: (*host).into(), why: thoxmail_model::DavFindQuestion::OwnDomain }).unwrap();
         d.poll();
         d.answer(*yes);
     }
     let homes = vec![format!("{CAL}/cal/ada/"), "https://www.example.org/cal/".to_string()];
-    let found = mailcraft_model::DavFound { calendar_homes: homes, calendars: 2, ..Default::default() };
+    let found = thoxmail_model::DavFound { calendar_homes: homes, calendars: 2, ..Default::default() };
     tell.send(crate::dav_find::DavFindEvent::Finished(Ok(found))).unwrap();
     d.poll();
     (a, id, d)
@@ -1142,14 +1142,14 @@ fn waiting(n: usize) -> (MailApp, Id) {
     let (mut a, id) = app();
     a.session.switch_dav(None);
     a.execute("account.davSet", json!({"id": id, "calendarHomes": [home]})).unwrap();
-    mailcraft_engine::cmd::dav_account::answer_sending(&mut a.session, id, Some(true), Some(true)).unwrap();
-    let state = mailcraft_model::DavCollectionState { href: format!("{home}work/"), read_only: false, ..Default::default() };
+    thoxmail_engine::cmd::dav_account::answer_sending(&mut a.session, id, Some(true), Some(true)).unwrap();
+    let state = thoxmail_model::DavCollectionState { href: format!("{home}work/"), read_only: false, ..Default::default() };
     a.session.mailbox.account_mut(id).unwrap().dav.as_mut().unwrap().collections.push(state);
     for n in 1..=n {
-        let base = mailcraft_model::Event { title: format!("Termin {n}"), ..Default::default() };
-        a.session.mailbox.event_changes.push(mailcraft_model::remote::EventChange {
+        let base = thoxmail_model::Event { title: format!("Termin {n}"), ..Default::default() };
+        a.session.mailbox.event_changes.push(thoxmail_model::remote::EventChange {
             account: id,
-            kind: mailcraft_model::remote::EventChangeKind::Delete,
+            kind: thoxmail_model::remote::EventChangeKind::Delete,
             remote: format!("{home}work/{n}.ics"),
             base: Some(Box::new(base)),
             ..Default::default()
@@ -1202,7 +1202,7 @@ fn lost_events_and_contact_messages_share_the_status_line() {
     a.dav.said_for = None;
     a.unconfirmed = true;
     a.dav_said_tick();
-    assert!(!a.has_sync_problems(), "a file from elsewhere says nothing in MailCraft's name");
+    assert!(!a.has_sync_problems(), "a file from elsewhere says nothing in ThoxMail's name");
     a.unconfirmed = false;
     a.dav_said_tick();
     a.dav_said_tick();
@@ -1271,7 +1271,7 @@ fn the_window_says_when_a_contacts_address_is_not_read() {
     };
     assert!(!said(&mut a));
     let account = a.session.mailbox.account_mut(id).unwrap();
-    account.oauth = Some(mailcraft_model::OAuth { provider: mailcraft_model::OAuthProvider::Microsoft, ..Default::default() });
+    account.oauth = Some(thoxmail_model::OAuth { provider: thoxmail_model::OAuthProvider::Microsoft, ..Default::default() });
     assert!(said(&mut a));
 }
 
@@ -1285,18 +1285,18 @@ fn an_account_with_calendars_of_its_own_is_asked_for_another_servers() {
     let own = |a: &MailApp| DavSettings::open(a, id).unwrap().own_password();
     assert!(told(&a).is_none() && !own(&a));
     let plain = a.session.mailbox.account(id).unwrap().clone();
-    let changes: [(&str, bool, fn(&mut mailcraft_model::Account)); 6] = [
+    let changes: [(&str, bool, fn(&mut thoxmail_model::Account)); 6] = [
         ("Google's sign-in", true, |a| {
-            a.oauth = Some(mailcraft_model::OAuth { provider: mailcraft_model::OAuthProvider::Google, ..Default::default() })
+            a.oauth = Some(thoxmail_model::OAuth { provider: thoxmail_model::OAuthProvider::Google, ..Default::default() })
         }),
         ("Gmail with an app password", true, |a| a.incoming.as_mut().unwrap().host = "imap.gmail.com".into()),
         ("a Gmail address", true, |a| a.email = "ada@gmail.com".into()),
         ("Microsoft's", false, |a| {
-            a.oauth = Some(mailcraft_model::OAuth { provider: mailcraft_model::OAuthProvider::Microsoft, ..Default::default() })
+            a.oauth = Some(thoxmail_model::OAuth { provider: thoxmail_model::OAuthProvider::Microsoft, ..Default::default() })
         }),
-        ("an Exchange server", false, |a| a.kind = mailcraft_model::AccountKind::Exchange),
+        ("an Exchange server", false, |a| a.kind = thoxmail_model::AccountKind::Exchange),
         // (Also before its calendars were read.)
-        ("JMAP", false, |a| a.kind = mailcraft_model::AccountKind::Jmap),
+        ("JMAP", false, |a| a.kind = thoxmail_model::AccountKind::Jmap),
     ];
     for (which, google, change) in changes {
         *a.session.mailbox.account_mut(id).unwrap() = plain.clone();
@@ -1327,17 +1327,17 @@ fn info_offers_contacts_only_where_they_are_read() {
     let (mut a, id) = app();
     let t = crate::theme::Tokens::light();
     let plain = a.session.mailbox.account(id).unwrap().clone();
-    let changes: [(&str, &str, fn(&mut mailcraft_model::Account)); 5] = [
+    let changes: [(&str, &str, fn(&mut thoxmail_model::Account)); 5] = [
         ("an ordinary one", "Calendars and contacts: not set up", |_| {}),
         ("Gmail with an app password", "Calendars and contacts from another server: not set up", |a| {
             a.incoming.as_mut().unwrap().host = "imap.gmail.com".into()
         }),
         ("Microsoft's", "Calendars from another server: not set up", |a| {
-            a.oauth = Some(mailcraft_model::OAuth { provider: mailcraft_model::OAuthProvider::Microsoft, ..Default::default() })
+            a.oauth = Some(thoxmail_model::OAuth { provider: thoxmail_model::OAuthProvider::Microsoft, ..Default::default() })
         }),
-        ("an Exchange server", "Calendars from another server: not set up", |a| a.kind = mailcraft_model::AccountKind::Exchange),
+        ("an Exchange server", "Calendars from another server: not set up", |a| a.kind = thoxmail_model::AccountKind::Exchange),
         // (None of its calendars is here yet.)
-        ("a JMAP account", "Calendars from another server: not set up", |a| a.kind = mailcraft_model::AccountKind::Jmap),
+        ("a JMAP account", "Calendars from another server: not set up", |a| a.kind = thoxmail_model::AccountKind::Jmap),
     ];
     for (which, line, change) in changes {
         let mut account = plain.clone();
@@ -1354,7 +1354,7 @@ fn info_offers_contacts_only_where_they_are_read() {
 fn the_window_says_before_save_that_it_cannot_be_undone() {
     let (mut a, id) = app();
     let t = crate::theme::Tokens::light();
-    for kind in [mailcraft_model::AccountKind::Imap, mailcraft_model::AccountKind::Exchange, mailcraft_model::AccountKind::Jmap] {
+    for kind in [thoxmail_model::AccountKind::Imap, thoxmail_model::AccountKind::Exchange, thoxmail_model::AccountKind::Jmap] {
         a.session.mailbox.account_mut(id).unwrap().kind = kind;
         let mut d = DavSettings::open(&a, id).unwrap();
         d.contacts = format!("{CARD}/ada/");
@@ -1362,8 +1362,8 @@ fn the_window_says_before_save_that_it_cannot_be_undone() {
             let _ = crate::dav_settings::show(ui.ctx(), &mut d, &mut a, &t, false);
         });
         assert!(texts.iter().any(|t| t.ends_with("can't be undone, and nor can anything done before it.")), "{kind:?}: {texts:?}");
-        let reads = texts.iter().any(|t| t.contains("MailCraft then reads the servers"));
-        assert_eq!(reads, kind == mailcraft_model::AccountKind::Imap, "{kind:?}");
+        let reads = texts.iter().any(|t| t.contains("ThoxMail then reads the servers"));
+        assert_eq!(reads, kind == thoxmail_model::AccountKind::Imap, "{kind:?}");
     }
 }
 
@@ -1378,7 +1378,7 @@ fn info_says_what_is_sent_and_what_waits() {
     };
     let said = row(&mut a);
     assert!(said.contains("Your changes are sent to the server.") && said.contains("2 changes are waiting to be sent."), "{said}");
-    mailcraft_engine::cmd::dav_account::answer_sending(&mut a.session, id, Some(false), None).unwrap();
+    thoxmail_engine::cmd::dav_account::answer_sending(&mut a.session, id, Some(false), None).unwrap();
     let said = row(&mut a);
     assert!(said.contains("Nothing is sent to the server") && said.contains("2 changes wait, and are only sent once sending is on."), "{said}");
 }
@@ -1426,7 +1426,7 @@ fn ticks_saved_by_a_script_turn_nothing_on() {
     let said = |a: &MailApp| a.session.mailbox.account(id).unwrap().dav.as_ref().map(|d| (d.send_calendars, d.send_contacts)).unwrap();
     assert_eq!(said(&a), (None, None));
     // Nor is a no of the owner's turned into a yes.
-    mailcraft_engine::cmd::dav_account::answer_sending(&mut a.session, id, Some(false), None).unwrap();
+    thoxmail_engine::cmd::dav_account::answer_sending(&mut a.session, id, Some(false), None).unwrap();
     let mut d = DavSettings::open(&a, id).unwrap();
     d.send_calendars = true;
     a.touch_control();
@@ -1455,7 +1455,7 @@ fn a_no_that_is_not_taken_keeps_the_window_open() {
 #[test]
 fn a_greyed_contacts_tick_is_no_answer() {
     let (mut a, id) = app();
-    a.session.mailbox.account_mut(id).unwrap().kind = mailcraft_model::AccountKind::Exchange;
+    a.session.mailbox.account_mut(id).unwrap().kind = thoxmail_model::AccountKind::Exchange;
     let mut d = DavSettings::open(&a, id).unwrap();
     d.calendars = format!("{CAL}/calendars/ada/");
     d.contacts = format!("{CAL}/addressbooks/ada/");
@@ -1468,7 +1468,7 @@ fn a_greyed_contacts_tick_is_no_answer() {
 #[test]
 fn what_was_kept_before_is_shown_with_what_is_said_first() {
     let (mut a, id) = app();
-    mailcraft_engine::cmd::dav_account::keep_said(&mut a.session, id, &["Before the start".to_string()]);
+    thoxmail_engine::cmd::dav_account::keep_said(&mut a.session, id, &["Before the start".to_string()]);
     a.say_dav(id, vec!["After it".to_string()]);
     a.dav_said_tick();
     let lines = a.sync_problem_lines();

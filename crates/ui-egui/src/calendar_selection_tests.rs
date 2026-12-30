@@ -13,10 +13,10 @@
 use std::sync::Arc;
 
 use egui::{Modifiers, PointerButton, Pos2, Rect};
-use mailcraft_engine::SelectedEvent;
-use mailcraft_model::{Event, Id};
-use mailcraft_time::{Date, DateTime};
 use serde_json::json;
+use thoxmail_engine::SelectedEvent;
+use thoxmail_model::{Event, Id};
+use thoxmail_time::{Date, DateTime};
 
 use super::HOUR_H;
 use crate::people_view::testing::{Window, window};

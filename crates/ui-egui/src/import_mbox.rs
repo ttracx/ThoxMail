@@ -9,9 +9,9 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use egui::{RichText, Ui, vec2};
-use mailcraft_engine::import_mbox::{Progress, Read};
-use mailcraft_model::Id;
 use serde_json::{Value, json};
+use thoxmail_engine::import_mbox::{Progress, Read};
+use thoxmail_model::Id;
 
 use crate::MailApp;
 use crate::dialogs::{Dialog, button_row};
@@ -54,12 +54,12 @@ pub(crate) fn start(app: &mut MailApp, params: &Value) -> Option<Result<Value, S
     let known = ["path", "folder", "confirmed"];
     if !params.as_object()?.keys().all(|k| known.contains(&k.as_str()))
         || std::fs::metadata(path).ok()?.len() <= AT_ONCE
-        || !mailcraft_engine::import_mbox::is_mbox(std::path::Path::new(path), path)
+        || !thoxmail_engine::import_mbox::is_mbox(std::path::Path::new(path), path)
     {
         return None;
     }
     let folder: Option<Id> = params.get("folder").and_then(Value::as_u64);
-    let job = match mailcraft_engine::import_mbox::job(&app.session, path, path, folder) {
+    let job = match thoxmail_engine::import_mbox::job(&app.session, path, path, folder) {
         Ok(job) => job,
         Err(e) => {
             let e = e.in_lang(crate::i18n::current());
@@ -72,7 +72,7 @@ pub(crate) fn start(app: &mut MailApp, params: &Value) -> Option<Result<Value, S
     let shared = progress.clone();
     let lang = crate::i18n::current();
     let spawned = std::thread::Builder::new().name("mbox import".into()).spawn(move || {
-        let _ = tx.send(mailcraft_engine::import_mbox::read(job, &shared).map_err(|e| e.in_lang(lang)));
+        let _ = tx.send(thoxmail_engine::import_mbox::read(job, &shared).map_err(|e| e.in_lang(lang)));
     });
     if let Err(e) = spawned {
         return Some(Err(e.to_string()));

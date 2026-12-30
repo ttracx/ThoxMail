@@ -17,12 +17,12 @@
 //!
 //! A personal Microsoft account's Outbox goes over SMTP (#2603: Microsoft takes what such an
 //! account submits through Graph and then bounces it): the run is told so
-//! ([`GraphMailRequest::send_by_smtp`](mailcraft_model::sync::GraphMailRequest::send_by_smtp)), and
+//! ([`GraphMailRequest::send_by_smtp`](thoxmail_model::sync::GraphMailRequest::send_by_smtp)), and
 //! each message goes as its own MIME, the draft the server has of it taken away once it has gone.
 
-use mailcraft_model::sync::{MAX_SENDS, SEND_AS_DENIED, SMTP_SENDING_OFF, SendDone, SendOutcome, SendUp};
-use mailcraft_model::{FolderKind, Id, Mailbox, Queued};
 use serde_json::{Value, json};
+use thoxmail_model::sync::{MAX_SENDS, SEND_AS_DENIED, SMTP_SENDING_OFF, SendDone, SendOutcome, SendUp};
+use thoxmail_model::{FolderKind, Id, Mailbox, Queued};
 
 use super::{bad, fail};
 use crate::{CmdResult, CommandSpec, Session, p};
@@ -39,10 +39,10 @@ pub fn specs() -> Vec<CommandSpec> {
 
 /// Whether `m` was delivered by the server (into a folder 0.8.0 and before followed as the
 /// Outbox) rather than queued here: it has a server copy and is not a draft saved or sent from
-/// here (those carry MailCraft's marker, or a change of the owner's waiting to go up, which only
+/// here (those carry ThoxMail's marker, or a change of the owner's waiting to go up, which only
 /// the owner's own saves and sends make: a draft begun elsewhere and sent here before it had a
 /// marker of its own). Only what the owner queued here is ever sent (AU2-V2).
-pub fn from_server(m: &mailcraft_model::Message) -> bool {
+pub fn from_server(m: &thoxmail_model::Message) -> bool {
     m.server.is_some() && m.server_draft.as_ref().is_none_or(|sd| sd.marker.is_empty() && !sd.pending)
 }
 
@@ -53,9 +53,9 @@ pub fn sends(s: &Session, account: Id) -> Vec<SendUp> {
     let mb = &s.mailbox;
     let Some(outbox) = mb.folder_of_kind(account, FolderKind::Outbox) else { return Vec::new() };
     let kind = mb.account(account).map(|a| a.kind);
-    let exchange = kind == Some(mailcraft_model::AccountKind::Exchange);
+    let exchange = kind == Some(thoxmail_model::AccountKind::Exchange);
     // A JMAP account's message always goes whole: its server keeps no draft of this program's.
-    let jmap = kind == Some(mailcraft_model::AccountKind::Jmap);
+    let jmap = kind == Some(thoxmail_model::AccountKind::Jmap);
     // A personal Microsoft account's goes over SMTP (#2603): always as its own MIME.
     let by_smtp = mb.account(account).is_some_and(sends_by_smtp);
     // (Not what waits for its Send time: due is judged here, at each run, #950.)
@@ -117,7 +117,7 @@ pub fn sends(s: &Session, account: Id) -> Vec<SendUp> {
             // whatever was changed on the server meanwhile is the owner's to lose (AU2-14).
             Some(draft) if !jmap => SendUp {
                 message: m.id,
-                draft: Some(mailcraft_model::sync::DraftUp { change_key: String::new(), ..draft }),
+                draft: Some(thoxmail_model::sync::DraftUp { change_key: String::new(), ..draft }),
                 mime: None,
                 discard: String::new(),
                 discard_marker: String::new(),
@@ -132,10 +132,10 @@ pub fn sends(s: &Session, account: Id) -> Vec<SendUp> {
 /// Whether `account`'s Outbox goes over SMTP rather than through Graph (#2603): a personal
 /// Microsoft account kept in step through Graph (Microsoft bounces what such an account submits
 /// through Graph). Never a shared mailbox (a personal account has none), nor any other kind.
-pub fn sends_by_smtp(account: &mailcraft_model::Account) -> bool {
-    account.kind == mailcraft_model::AccountKind::Microsoft
+pub fn sends_by_smtp(account: &thoxmail_model::Account) -> bool {
+    account.kind == thoxmail_model::AccountKind::Microsoft
         && !account.is_shared()
-        && account.oauth.as_ref().is_some_and(|o| o.provider == mailcraft_model::OAuthProvider::Microsoft && o.is_personal(&account.email))
+        && account.oauth.as_ref().is_some_and(|o| o.provider == thoxmail_model::OAuthProvider::Microsoft && o.is_personal(&account.email))
 }
 
 /// Date every message of `account` that waits in its Outbox and was never dated (`date` 0), with
@@ -181,7 +181,7 @@ pub fn hold_what_cannot_go(s: &mut Session, account: Id) -> Option<&'static str>
 fn hold_unreadable(s: &mut Session, account: Id) -> (bool, bool) {
     let Some(outbox) = s.mailbox.folder_of_kind(account, FolderKind::Outbox) else { return (false, false) };
     let now = s.now();
-    let here = |m: &mailcraft_model::Message| m.is_loaded() && !m.kept.as_deref().is_some_and(|k| k.failed) && !crate::says_unavailable(m);
+    let here = |m: &thoxmail_model::Message| m.is_loaded() && !m.kept.as_deref().is_some_and(|k| k.failed) && !crate::says_unavailable(m);
     let looked: Vec<(Id, bool)> = s
         .mailbox
         .messages_in(outbox)
@@ -211,7 +211,7 @@ fn hold_unreadable(s: &mut Session, account: Id) -> (bool, bool) {
 }
 
 /// What a message kept as Encrypted bytes that was put in an Outbox is held with (#30 part 7).
-pub const KEPT_ENCRYPTED_HELD: &str = "Kept Encrypted, so it isn't sent: it can't be sent from here until MailCraft can decrypt";
+pub const KEPT_ENCRYPTED_HELD: &str = "Kept Encrypted, so it isn't sent: it can't be sent from here until ThoxMail can decrypt";
 
 /// Hold every message of `account`'s Outbox that is kept as Encrypted bytes (a draft kept
 /// Encrypted, or a message sent Encrypted, moved in): it is never sent ([`sends`] and the IMAP
@@ -222,7 +222,7 @@ pub fn hold_kept_encrypted(s: &mut Session, account: Id) -> bool {
     let open: Vec<Id> = s
         .mailbox
         .messages_in(outbox)
-        .filter(|m| m.held.is_empty() || m.held == mailcraft_model::MOVED_INTO_OUTBOX || m.held == mailcraft_model::DRAFT_MOVED_INTO_OUTBOX)
+        .filter(|m| m.held.is_empty() || m.held == thoxmail_model::MOVED_INTO_OUTBOX || m.held == thoxmail_model::DRAFT_MOVED_INTO_OUTBOX)
         .map(|m| m.id)
         .collect();
     let mut changed = false;
@@ -259,7 +259,7 @@ pub fn hold_kept_encrypted(s: &mut Session, account: Id) -> bool {
 }
 
 /// Record on each message of `sends` whether the run goes with it neither Signed nor Encrypted
-/// ([`mailcraft_model::Message::sent_clear`]), as [`sends`] decided it: its answer is taken in by
+/// ([`thoxmail_model::Message::sent_clear`]), as [`sends`] decided it: its answer is taken in by
 /// that, not by the account's settings as they are by then (#2211).
 pub fn note_sends(s: &mut Session, sends: &[SendUp]) {
     for send in sends {
@@ -297,7 +297,7 @@ pub fn waiting_at(mb: &Mailbox, now: i64, account: Id) -> usize {
 
 /// Take in what became of one message sent. Whether anything changed; a line for the owner when
 /// it is held.
-pub fn send_done(mb: &mut Mailbox, account: Id, done: &SendDone, lang: mailcraft_i18n::Lang, said: &mut Vec<String>) -> bool {
+pub fn send_done(mb: &mut Mailbox, account: Id, done: &SendDone, lang: thoxmail_i18n::Lang, said: &mut Vec<String>) -> bool {
     let mut notices = Vec::new();
     let changed = send_done_at(mb, account, done, lang, said, &mut notices, None);
     said.extend(notices);
@@ -305,9 +305,9 @@ pub fn send_done(mb: &mut Mailbox, account: Id, done: &SendDone, lang: mailcraft
 }
 
 /// Whether `message` is kept here as what was sent already, by an earlier answer: the same answer
-/// again changes nothing (a program that drives MailCraft may give it twice). Without this, one
+/// again changes nothing (a program that drives ThoxMail may give it twice). Without this, one
 /// whose server's copy was listed meanwhile would be forgotten here, or that copy deleted (#2964
-/// review). Said by the message ([`mailcraft_model::Message::sent_kept`]), not by the folder it is
+/// review). Said by the message ([`thoxmail_model::Message::sent_kept`]), not by the folder it is
 /// in: its owner may have filed it elsewhere since (the Outbox included, until a run is to send it
 /// again: [`note_sends`]), or put it in Sent Items while it was being sent.
 fn taken_as_sent(mb: &Mailbox, account: Id, message: Id) -> bool {
@@ -320,7 +320,7 @@ pub fn send_done_at(
     mb: &mut Mailbox,
     account: Id,
     done: &SendDone,
-    lang: mailcraft_i18n::Lang,
+    lang: thoxmail_i18n::Lang,
     said: &mut Vec<String>,
     notices: &mut Vec<String>,
     now: Option<i64>,
@@ -344,7 +344,7 @@ pub fn send_done_at(
         m.sending = false;
         changed = true;
     }
-    // Queued here by the owner: one without MailCraft's marker (a draft begun elsewhere that an
+    // Queued here by the owner: one without ThoxMail's marker (a draft begun elsewhere that an
     // earlier version queued) gets it now (#738), as `compose.send` gives it. Its change may have
     // just gone up, and without the marker it would then be taken for mail the server put in the
     // Outbox: never sent again, even after Send Again. After `draft_done`, which matches the
@@ -364,28 +364,27 @@ pub fn send_done_at(
     }
     let Some(m) = mb.message(done.message).filter(|m| m.account == account) else { return changed };
     let kind = mb.account(account).map(|a| a.kind);
-    let server = if kind == Some(mailcraft_model::AccountKind::Microsoft) { "Microsoft" } else { "the server" };
+    let server = if kind == Some(thoxmail_model::AccountKind::Microsoft) { "Microsoft" } else { "the server" };
     // A JMAP account's copy is filed in Sent (in Drafts where there is none) marked as a draft
     // before it is submitted, and the submission takes the mark off (RFC 8621 §7.5): a copy is
     // there whether or not it went, and one still marked may have gone too (the server may send it
     // and fail to change the copy), so the mark never says that it did not go.
-    let jmap = kind == Some(mailcraft_model::AccountKind::Jmap);
+    let jmap = kind == Some(thoxmail_model::AccountKind::Jmap);
     // A delivery receipt is not asked on this path. Said when the message goes, as an IMAP account
     // is told when its server offers no delivery status notifications. A notice, not a refusal:
     // the send went, and what is still queued goes with the next run.
     let asked_delivery = jmap && m.delivery_receipt;
     let subject: String = m.subject.chars().filter(|c| !c.is_control()).take(60).collect();
     let subject = if subject.trim().is_empty() { lang.t("(no subject)").to_string() } else { subject };
-    let couldnt = |why: &str| {
-        mailcraft_i18n::fmt(lang.t("Couldn't send '{subject}': {why}. It is held in the Outbox."), &[("subject", &subject), ("why", why)])
-    };
+    let couldnt =
+        |why: &str| thoxmail_i18n::fmt(lang.t("Couldn't send '{subject}': {why}. It is held in the Outbox."), &[("subject", &subject), ("why", why)]);
     match &done.outcome {
         SendOutcome::Waits => changed,
         // Gone: the server files it in Sent Items, and that copy comes down. What it answers or
         // forwards is marked so now (#154).
         SendOutcome::Sent => {
             if asked_delivery {
-                notices.push(mailcraft_i18n::fmt(
+                notices.push(thoxmail_i18n::fmt(
                     lang.t("Sent '{subject}' without a delivery receipt: a JMAP account does not ask yet"),
                     &[("subject", &subject)],
                 ));
@@ -413,7 +412,7 @@ pub fn send_done_at(
             // stay in Drafts and come down as a draft of its own once the message is gone. (An
             // Exchange run says nothing of the draft it named, `done.draft` is empty, so one it
             // did take away is asked for again: the server answers "not found", which is as good.)
-            if kind == Some(mailcraft_model::AccountKind::Exchange)
+            if kind == Some(thoxmail_model::AccountKind::Exchange)
                 && let Some(copy) =
                     mb.message(done.message).and_then(|m| m.server.as_ref()).filter(|s| !s.gone && !s.id.is_empty()).map(|s| s.id.clone())
                 && done.draft_left != copy
@@ -443,7 +442,7 @@ pub fn send_done_at(
                 m.sent_here = true;
                 // (What its copy in Sent Items is known by, should that be listed late, #1175.)
                 if let (Some(server), Some(id)) = (m.server.as_mut(), done.draft.as_ref().and_then(|d| filed_as(&d.message_id))) {
-                    server.filing = Some(Box::new(mailcraft_model::sync::Filing { message_id: id.to_string(), left: None }));
+                    server.filing = Some(Box::new(thoxmail_model::sync::Filing { message_id: id.to_string(), left: None }));
                 }
                 return true;
             }
@@ -468,8 +467,8 @@ pub fn send_done_at(
             // #2952 review.)
             let by_smtp = mb.account(account).is_some_and(sends_by_smtp);
             let filed_as = by_smtp.then(|| filed_as(&done.filed_as)).flatten();
-            let named = |m: &mailcraft_model::Message| if by_smtp { filed_as.is_some() } else { !m.message_id.is_empty() };
-            if (kind == Some(mailcraft_model::AccountKind::Exchange) || by_smtp)
+            let named = |m: &thoxmail_model::Message| if by_smtp { filed_as.is_some() } else { !m.message_id.is_empty() };
+            if (kind == Some(thoxmail_model::AccountKind::Exchange) || by_smtp)
                 && mb.message(done.message).is_some_and(|m| m.sent_clear && named(m))
                 && let Some(sent_items) = mb.folder_of_kind(account, FolderKind::Sent)
                 && let Ok(m) = mb.message_mut(done.message)
@@ -521,19 +520,19 @@ pub fn send_done_at(
                 refused_held(why, had)
             };
             said.push(if *lost && jmap {
-                mailcraft_i18n::fmt(
+                thoxmail_i18n::fmt(
                     lang.t(
                         "'{subject}' may have been sent, even if its copy in Sent (or Drafts) is still marked as a draft. It is held in the Outbox.",
                     ),
                     &[("subject", &subject)],
                 )
             } else if *lost && blind {
-                mailcraft_i18n::fmt(
+                thoxmail_i18n::fmt(
                     lang.t("'{subject}' may have been sent, a copy for a Bcc recipient perhaps not. It is held in the Outbox."),
                     &[("subject", &subject)],
                 )
             } else if *lost {
-                mailcraft_i18n::fmt(lang.t("'{subject}' may have been sent: look in Sent Items. It is held in the Outbox."), &[("subject", &subject)])
+                thoxmail_i18n::fmt(lang.t("'{subject}' may have been sent: look in Sent Items. It is held in the Outbox."), &[("subject", &subject)])
             } else {
                 couldnt(why)
             });
@@ -572,7 +571,7 @@ fn sent_as_draft(mb: &Mailbox, account: Id, done: &SendDone) -> Option<Id> {
     if m.sign_with.is_some() || m.encrypt_with.is_some() || m.encrypt == Some(true) || m.sign == Some(true) {
         return None;
     }
-    let microsoft = a.kind == mailcraft_model::AccountKind::Microsoft;
+    let microsoft = a.kind == thoxmail_model::AccountKind::Microsoft;
     let server_draft = m.server_draft.is_some() && m.server.as_ref().is_some_and(|s| !s.gone && !s.id.is_empty());
     (microsoft && server_draft).then(|| mb.folder_of_kind(account, FolderKind::Sent)).flatten()
 }
@@ -581,7 +580,7 @@ fn sent_as_draft(mb: &Mailbox, account: Id, done: &SendDone) -> Option<Id> {
 /// part 7): Encrypted, by its own choice or its account's setting (asked fail-closed), with a Bcc
 /// line, or some of them had theirs already. A copy made for one of them is never filed in Sent
 /// Items, so what the owner is told to look at says so.
-fn blind_copies_may_go(mb: &Mailbox, m: &mailcraft_model::Message) -> bool {
+fn blind_copies_may_go(mb: &Mailbox, m: &thoxmail_model::Message) -> bool {
     let encrypted = m.encrypt == Some(true)
         || m.encrypt_with.is_some()
         || (m.encrypt.is_none() && mb.account(m.account).is_some_and(|a| a.encryption.when_possible));
@@ -589,10 +588,10 @@ fn blind_copies_may_go(mb: &Mailbox, m: &mailcraft_model::Message) -> bool {
 }
 
 /// [`MAY_HAVE_GONE`] for a message whose Bcc recipients may have had messages of their own.
-pub const MAY_HAVE_GONE_BLIND: &str = "It may have been sent: it was handed to the server, and the answer never came back (another mailbox was opened, or MailCraft stopped). Copies for Bcc recipients aren't kept in Sent Items; check with them before you send it again.";
+pub const MAY_HAVE_GONE_BLIND: &str = "It may have been sent: it was handed to the server, and the answer never came back (another mailbox was opened, or ThoxMail stopped). Copies for Bcc recipients aren't kept in Sent Items; check with them before you send it again.";
 
 /// What a message held for having been handed to a server without an answer coming back says.
-pub const MAY_HAVE_GONE: &str = "It may have been sent: it was handed to the server, and the answer never came back (another mailbox was opened, or MailCraft stopped). Look in Sent Items before you send it again.";
+pub const MAY_HAVE_GONE: &str = "It may have been sent: it was handed to the server, and the answer never came back (another mailbox was opened, or ThoxMail stopped). Look in Sent Items before you send it again.";
 
 /// The Bcc recipients of an Encrypted message of `account` whose message of their own went (#30
 /// part 7), whatever became of the rest: a send again gives them nothing more, and the message
@@ -608,9 +607,9 @@ pub fn note_blind_sent(mb: &mut Mailbox, account: Id, id: Id, addresses: &[Strin
     for address in addresses {
         let address = address.trim().to_lowercase();
         if !address.is_empty()
-            && address.len() <= mailcraft_model::MAX_ADDRESS
+            && address.len() <= thoxmail_model::MAX_ADDRESS
             && !m.blind_sent.contains(&address)
-            && m.blind_sent.len() < mailcraft_model::encrypting::MAX_BLIND
+            && m.blind_sent.len() < thoxmail_model::encrypting::MAX_BLIND
         {
             m.blind_sent.push(address);
             changed = true;
@@ -621,7 +620,7 @@ pub fn note_blind_sent(mb: &mut Mailbox, account: Id, id: Id, addresses: &[Strin
 /// The same for a JMAP account, whose copy is in Sent (or Drafts) marked as a draft whether or not
 /// it went (RFC 8621 §7.5: the submission takes the mark off, and may go without the mark coming
 /// off).
-pub const MAY_HAVE_GONE_JMAP: &str = "It may have been sent: it was handed to the server, and the answer never came back (another mailbox was opened, or MailCraft stopped). Its copy is in Sent, or in Drafts where the account has no Sent folder: if the copy is no longer marked as a draft, it went; if it still is, it may have gone too. Ask a recipient before you send it again.";
+pub const MAY_HAVE_GONE_JMAP: &str = "It may have been sent: it was handed to the server, and the answer never came back (another mailbox was opened, or ThoxMail stopped). Its copy is in Sent, or in Drafts where the account has no Sent folder: if the copy is no longer marked as a draft, it went; if it still is, it may have gone too. Ask a recipient before you send it again.";
 
 /// Mark the messages `ids` of `account`'s Outbox as being sent (AU3-26), before the run that
 /// sends them is handed to the host. Whether any mark is new (the mailbox is to be saved before
@@ -656,9 +655,9 @@ pub fn sending_answered(mb: &mut Mailbox, account: Id) -> bool {
 /// Again), never sent again by itself. A line for the owner for each one; whether anything changed.
 /// Only what is still in the Outbox is held: a mark anywhere else (filed in Sent Items, moved
 /// away) is a stray, and is only taken off.
-pub fn hold_unanswered(mb: &mut Mailbox, account: Id, lang: mailcraft_i18n::Lang, said: &mut Vec<String>) -> bool {
+pub fn hold_unanswered(mb: &mut Mailbox, account: Id, lang: thoxmail_i18n::Lang, said: &mut Vec<String>) -> bool {
     let outbox = mb.folder_of_kind(account, FolderKind::Outbox);
-    let jmap = mb.account(account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Jmap);
+    let jmap = mb.account(account).is_some_and(|a| a.kind == thoxmail_model::AccountKind::Jmap);
     let mut marked: Vec<Id> = mb.messages.values().filter(|m| m.account == account && m.sending).map(|m| m.id).collect();
     marked.sort_unstable();
     for id in &marked {
@@ -689,7 +688,7 @@ pub fn hold_unanswered(mb: &mut Mailbox, account: Id, lang: mailcraft_i18n::Lang
         } else {
             lang.t("'{subject}' may have been sent: look in Sent Items. It is held in the Outbox.")
         };
-        said.push(mailcraft_i18n::fmt(line, &[("subject", &subject)]));
+        said.push(thoxmail_i18n::fmt(line, &[("subject", &subject)]));
     }
     !marked.is_empty()
 }
@@ -698,7 +697,7 @@ pub fn hold_unanswered(mb: &mut Mailbox, account: Id, lang: mailcraft_i18n::Lang
 /// "the server") whose answer was lost (a timeout, a connection that broke, an answer that doesn't
 /// say): they may have gone, so each still in the Outbox is held for the owner, never sent again
 /// by itself (AU3-26). A line for the owner for each; whether anything changed.
-pub fn hold_lost(mb: &mut Mailbox, account: Id, ids: &[Id], server: &str, lang: mailcraft_i18n::Lang, said: &mut Vec<String>) -> bool {
+pub fn hold_lost(mb: &mut Mailbox, account: Id, ids: &[Id], server: &str, lang: thoxmail_i18n::Lang, said: &mut Vec<String>) -> bool {
     let outbox = mb.folder_of_kind(account, FolderKind::Outbox);
     let mut changed = false;
     for id in ids {
@@ -730,7 +729,7 @@ pub fn hold_lost(mb: &mut Mailbox, account: Id, ids: &[Id], server: &str, lang: 
         } else {
             lang.t("'{subject}' may have been sent: look in Sent Items. It is held in the Outbox.")
         };
-        said.push(mailcraft_i18n::fmt(line, &[("subject", &subject)]));
+        said.push(thoxmail_i18n::fmt(line, &[("subject", &subject)]));
     }
     changed
 }
@@ -740,7 +739,7 @@ pub fn hold_lost(mb: &mut Mailbox, account: Id, ids: &[Id], server: &str, lang: 
 /// refused is, it stays in the Outbox and isn't sent again until the owner says so (Send Again),
 /// so that the refusal is said once. The run told the owner already. Whether anything changed.
 /// `unsent` holds for the second case only: it records that nothing went
-/// ([`mailcraft_model::Message::held_unsent`]) so Open Draft and Cancel Send can take the message
+/// ([`thoxmail_model::Message::held_unsent`]) so Open Draft and Cancel Send can take the message
 /// back to be corrected, but only when no Bcc copy has gone (an Encrypted message part-sent by an
 /// older version keeps its held reason yet is never made takeable, the safe side). A 5xx refusal
 /// passes `unsent` false and so is never takeable.
@@ -770,7 +769,7 @@ fn refused_held(why: &str, had: bool) -> String {
     if why == SMTP_SENDING_OFF {
         let copies = if had { " Some of its Bcc recipients had their own copy already." } else { "" };
         return format!(
-            "It wasn't sent: {why}, which it does to many newer Outlook.com accounts. MailCraft can't change that.{copies} Send it from Outlook.com in a web browser instead; Send Again here works only if Microsoft turns sending back on."
+            "It wasn't sent: {why}, which it does to many newer Outlook.com accounts. ThoxMail can't change that.{copies} Send it from Outlook.com in a web browser instead; Send Again here works only if Microsoft turns sending back on."
         );
     }
     if had {
@@ -786,8 +785,8 @@ fn refused_held(why: &str, had: bool) -> String {
 fn hold_reason(code: &str) -> Option<&'static str> {
     match code {
         "declined" => Some("sending from shared mailboxes wasn't allowed on Microsoft's page"),
-        "approval" => Some("your organisation's administrator has to approve MailCraft sending from shared mailboxes first"),
-        "organisation" => Some("your organisation doesn't let MailCraft send from shared mailboxes"),
+        "approval" => Some("your organisation's administrator has to approve ThoxMail sending from shared mailboxes first"),
+        "organisation" => Some("your organisation doesn't let ThoxMail send from shared mailboxes"),
         _ => None,
     }
 }
@@ -845,7 +844,7 @@ fn send_again(s: &mut Session, v: &Value) -> CmdResult {
     // bytes read back when the store keeps them apart (CodeRabbit on #1116).
     let loaded = s.loaded_message(id)?;
     if super::encrypting::kept_encrypted(m) || super::encrypting::kept_encrypted(&loaded) {
-        return Err(fail("this message was Encrypted when it was sent, and can't be sent again from here until MailCraft can decrypt"));
+        return Err(fail("this message was Encrypted when it was sent, and can't be sent again from here until ThoxMail can decrypt"));
     }
     // (Bytes that can't be read back are no answer: they may be Encrypted ones, and it stays held,
     // CodeRabbit on #2236.)
@@ -858,7 +857,7 @@ fn send_again(s: &mut Session, v: &Value) -> CmdResult {
         s.mailbox
             .account(m.account)
             .and_then(|a| a.signing.key.as_ref())
-            .and_then(mailcraft_model::signing::SigningKey::checked)
+            .and_then(thoxmail_model::signing::SigningKey::checked)
             .unwrap_or_else(super::signing::no_usable_key)
     });
     // (Read just now: Sent Items keeps it as it went, not as what it said meanwhile.)

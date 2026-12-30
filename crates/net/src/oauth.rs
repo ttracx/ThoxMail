@@ -65,13 +65,13 @@ use std::net::{Ipv4Addr, Ipv6Addr, Shutdown, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use mailcraft_charset::base64::URL_SAFE_NO_PAD;
-use mailcraft_i18n::said;
-use mailcraft_model::sync::Tokens;
-use mailcraft_model::{OAuth, OAuthProvider};
-use mailcraft_proto::ProtoError;
 use ring::rand::SecureRandom as _;
 use serde_json::Value;
+use thoxmail_charset::base64::URL_SAFE_NO_PAD;
+use thoxmail_i18n::said;
+use thoxmail_model::sync::Tokens;
+use thoxmail_model::{OAuth, OAuthProvider};
+use thoxmail_proto::ProtoError;
 
 use crate::NetError;
 use crate::http::{self, Answer, Url};
@@ -120,18 +120,18 @@ const CLOCK_SKEW: i64 = 300;
 const MICROSOFT_GRAPH_END_SESSIONS: &str = "https://graph.microsoft.com/User.RevokeSessions.All";
 
 // (The built-in values are the model's, so that what the settings show is what is used.)
-const MICROSOFT_LOGIN: &str = mailcraft_model::oauth::MICROSOFT_LOGIN;
-const GOOGLE_AUTHORIZE: &str = mailcraft_model::oauth::GOOGLE_AUTHORIZE;
-const GOOGLE_TOKEN: &str = mailcraft_model::oauth::GOOGLE_TOKEN;
-const GOOGLE_SCOPE: &str = mailcraft_model::oauth::GOOGLE_SCOPE;
+const MICROSOFT_LOGIN: &str = thoxmail_model::oauth::MICROSOFT_LOGIN;
+const GOOGLE_AUTHORIZE: &str = thoxmail_model::oauth::GOOGLE_AUTHORIZE;
+const GOOGLE_TOKEN: &str = thoxmail_model::oauth::GOOGLE_TOKEN;
+const GOOGLE_SCOPE: &str = thoxmail_model::oauth::GOOGLE_SCOPE;
 /// Where Google revokes a refresh token (RFC 7009): the one address a revocation goes to.
-const GOOGLE_REVOKE: &str = mailcraft_model::oauth::GOOGLE_REVOKE;
-const GOOGLE_DESKTOP_SECRET: &str = match option_env!("MAILCRAFT_GOOGLE_CLIENT_SECRET") {
+const GOOGLE_REVOKE: &str = thoxmail_model::oauth::GOOGLE_REVOKE;
+const GOOGLE_DESKTOP_SECRET: &str = match option_env!("THOXMAIL_GOOGLE_CLIENT_SECRET") {
     Some(secret) => secret,
     None => "",
 };
 /// IMAP and SMTP, a refresh token to go with the access token, and who it is that signed in.
-const MICROSOFT_SCOPE: &str = mailcraft_model::oauth::MICROSOFT_MAIL_SCOPE;
+const MICROSOFT_SCOPE: &str = thoxmail_model::oauth::MICROSOFT_MAIL_SCOPE;
 /// Microsoft Graph: sending mail, reading the calendar and writing to it (events made, moved,
 /// changed and deleted here go back to the server), and reading the contacts. A sign-in from
 /// before the calendar was written to agreed to reading it only: its refresh token gets no
@@ -722,7 +722,7 @@ fn apart(scope: &str) -> Vec<String> {
 fn admin_consent_page(oauth: &OAuth, tenant: &str) -> Result<String, NetError> {
     let named = OAuth { tenant: tenant.trim().to_string(), ..oauth.clone() };
     let tenant = match self::tenant(&named)? {
-        tenant if mailcraft_model::Directory::of_tenant(tenant) == mailcraft_model::Directory::Organisation => tenant,
+        tenant if thoxmail_model::Directory::of_tenant(tenant) == thoxmail_model::Directory::Organisation => tenant,
         _ => "organizations",
     };
     Ok(format!("{MICROSOFT_LOGIN}/{tenant}/{MICROSOFT_ADMIN_CONSENT}"))
@@ -1824,7 +1824,7 @@ fn refusal(error: &str, description: &str) -> NetError {
 /// the parts of the form that must not come back in an error.
 fn trade(endpoint: &Url, fields: &[(&str, &str)], earlier_refresh: &str, expected: Expected, secrets: &[&str]) -> Result<Tokens, Refused> {
     let answer = http::post_form(endpoint, fields, TOKEN_TIMEOUT).map_err(|e| e.without_all(secrets))?;
-    tokens_from(&answer, earlier_refresh, expected, mailcraft_time::now(), secrets)
+    tokens_from(&answer, earlier_refresh, expected, thoxmail_time::now(), secrets)
 }
 
 /// Who an identity token has to be from and for: the provider that signed the owner in, and
@@ -1928,7 +1928,7 @@ fn identity(id_token: &str) -> Tokens {
         (shaped && text.len() <= MAX_IDENTITY && !text.chars().any(|c| c.is_whitespace() || unprintable(c))).then(|| text.to_string())
     };
     // A name is kept as names are (#454), of a length a name has.
-    let name = mailcraft_names::incoming(claim("name"), MAX_IDENTITY).unwrap_or_default();
+    let name = thoxmail_names::incoming(claim("name"), MAX_IDENTITY).unwrap_or_default();
     // The directory that signed them in (`tid`: a GUID), which is how an organisation's account
     // is told from a personal one. Anything that isn't shaped like one says nothing.
     let tenant = claim("tid").trim();
@@ -2021,28 +2021,28 @@ struct Page {
     text: &'static str,
 }
 
-const DONE: Page = Page { status: "200 OK", title: "Back to MailCraft", text: "You can close this tab and return to MailCraft." };
+const DONE: Page = Page { status: "200 OK", title: "Back to ThoxMail", text: "You can close this tab and return to ThoxMail." };
 const FAILED: Page = Page {
     status: "200 OK",
     title: "The sign-in didn't go through",
-    text: "You can close this tab and return to MailCraft, which says what went wrong.",
+    text: "You can close this tab and return to ThoxMail, which says what went wrong.",
 };
 const NOT_OURS: Page = Page {
     status: "400 Bad Request",
-    title: "Not the sign-in MailCraft is waiting for",
-    text: "Close this tab and start the sign-in again from MailCraft.",
+    title: "Not the sign-in ThoxMail is waiting for",
+    text: "Close this tab and start the sign-in again from ThoxMail.",
 };
-const NOT_FOUND: Page = Page { status: "404 Not Found", title: "Nothing here", text: "This address only brings a sign-in back to MailCraft." };
+const NOT_FOUND: Page = Page { status: "404 Not Found", title: "Nothing here", text: "This address only brings a sign-in back to ThoxMail." };
 const NOT_ALLOWED: Page =
-    Page { status: "405 Method Not Allowed", title: "Nothing here", text: "This address only brings a sign-in back to MailCraft." };
+    Page { status: "405 Method Not Allowed", title: "Nothing here", text: "This address only brings a sign-in back to ThoxMail." };
 const TOO_LARGE: Page =
-    Page { status: "431 Request Header Fields Too Large", title: "Too much", text: "This address only brings a sign-in back to MailCraft." };
+    Page { status: "431 Request Header Fields Too Large", title: "Too much", text: "This address only brings a sign-in back to ThoxMail." };
 const APPROVED: Page =
-    Page { status: "200 OK", title: "MailCraft is approved for your organisation", text: "You can close this tab and return to MailCraft." };
+    Page { status: "200 OK", title: "ThoxMail is approved for your organisation", text: "You can close this tab and return to ThoxMail." };
 const NOT_APPROVED: Page = Page {
     status: "200 OK",
     title: "The approval didn't go through",
-    text: "You can close this tab and return to MailCraft, which says what went wrong.",
+    text: "You can close this tab and return to ThoxMail, which says what went wrong.",
 };
 
 impl Page {
@@ -2051,7 +2051,7 @@ impl Page {
         let body = format!(
             "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\
              <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"color-scheme\" content=\"light dark\">\n\
-             <title>MailCraft</title>\n\
+             <title>ThoxMail</title>\n\
              <style>body{{font:1rem system-ui,sans-serif;max-width:30em;margin:20vh auto;padding:0 1.5em;text-align:center}}</style>\n\
              </head>\n<body>\n<h1>{}</h1>\n<p>{}</p>\n</body>\n</html>\n",
             self.title, self.text

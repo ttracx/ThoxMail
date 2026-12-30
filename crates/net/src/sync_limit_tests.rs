@@ -4,8 +4,8 @@
 //! and then closes the connection. The run stops there: no message is held
 //! back for it, however often it happens, and the next run goes on where this one stopped.
 
-use mailcraft_model::sync::SyncResult;
-use mailcraft_model::{Account, AccountKind, FolderKind, Security, Server};
+use thoxmail_model::sync::SyncResult;
+use thoxmail_model::{Account, AccountKind, FolderKind, Security, Server};
 
 use super::*;
 use crate::fake::{Fake, FakeImap, FakeMailbox, FakeMessage, ImapWorld};

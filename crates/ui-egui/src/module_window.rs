@@ -13,9 +13,9 @@
 //! mail, New Email, Ctrl+1) takes the main window there.
 
 use egui::{LayerId, Ui};
-use mailcraft_engine::{Module, Selection, ViewState};
-use mailcraft_model::Id;
 use serde_json::{Value, json};
+use thoxmail_engine::{Module, Selection, ViewState};
+use thoxmail_model::Id;
 
 use crate::MailApp;
 use crate::theme::Tokens;
@@ -93,7 +93,7 @@ pub(crate) struct ModuleWindow {
     search_focus: bool,
     after_search: Option<(String, u8)>,
     address_book: Option<crate::address_book::AddressBook>,
-    /// The mailbox it was opened on ([`mailcraft_engine::Session::openings`]).
+    /// The mailbox it was opened on ([`thoxmail_engine::Session::openings`]).
     pub(crate) opening: u64,
     /// The mailbox's revision its selection was last put right for.
     rev: u64,

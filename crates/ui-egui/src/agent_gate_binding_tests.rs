@@ -7,10 +7,10 @@
 use std::collections::BTreeSet;
 use std::sync::mpsc::Receiver;
 
-use mailcraft_engine::Session;
-use mailcraft_engine::agent::{self, Access};
-use mailcraft_model::{FolderKind, Id};
 use serde_json::{Value, json};
+use thoxmail_engine::Session;
+use thoxmail_engine::agent::{self, Access};
+use thoxmail_model::{FolderKind, Id};
 
 use crate::agent_gate::answer;
 use crate::control::{ControlRequest, Outcome};
@@ -19,7 +19,7 @@ use crate::{MailApp, Services};
 const NOW: i64 = 1_791_993_600;
 
 fn app() -> MailApp {
-    let mut a = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut a = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     a.autosave = false;
     a.session.driver.set_auto_sync(false);
     a
@@ -128,7 +128,7 @@ enum Setup {
     /// and moves that mail onto another account's server.
     Days,
     /// The account is a Microsoft account whose list of categories is kept in step with
-    /// Outlook's, and MailCraft may change it there; the first contact is the account's (#661).
+    /// Outlook's, and ThoxMail may change it there; the first contact is the account's (#661).
     Synced,
 }
 
@@ -220,7 +220,7 @@ const ROWS: &[(&str, &str, Setup)] = &[
     ("people.meeting", r#"{"send": true}"#, Setup::None),
     // The mailbox file.
     ("file.new", "{}", Setup::None),
-    ("file.open", r#"{"data": "e30=", "name": "x.mailcraft"}"#, Setup::None),
+    ("file.open", r#"{"data": "e30=", "name": "x.thoxmail"}"#, Setup::None),
     ("file.save", "{}", Setup::None),
     ("file.saveAs", "{}", Setup::None),
     // Options, rules, junk, signatures.
@@ -365,7 +365,7 @@ fn set_up(a: &mut MailApp, setup: Setup, i: &Ids) {
         }
         Setup::Signed => {
             // (The sample's account is a local one, which signs nothing.)
-            a.session.mailbox.accounts[0].kind = mailcraft_model::AccountKind::Imap;
+            a.session.mailbox.accounts[0].kind = thoxmail_model::AccountKind::Imap;
             let key = json!({"format": "smime", "fingerprint": "AB".repeat(32), "label": "Ada"});
             a.execute("account.setSigning", json!({"account": i.account, "key": key, "always": true})).unwrap();
             set_up(a, Setup::Writing, i);
@@ -383,7 +383,7 @@ fn set_up(a: &mut MailApp, setup: Setup, i: &Ids) {
         }
         Setup::Shared => {
             let mb = &mut a.session.mailbox;
-            mb.accounts[0].oauth = Some(mailcraft_model::OAuth { provider: mailcraft_model::OAuthProvider::Microsoft, ..Default::default() });
+            mb.accounts[0].oauth = Some(thoxmail_model::OAuth { provider: thoxmail_model::OAuthProvider::Microsoft, ..Default::default() });
             mb.shared_task_lists.insert(i.account, ["L1".to_string()].into());
             let t = mb.task_mut(i.task).unwrap();
             t.origin.account = i.account;
@@ -393,7 +393,7 @@ fn set_up(a: &mut MailApp, setup: Setup, i: &Ids) {
         }
         Setup::Days => {
             a.session.clock.offset = None;
-            a.session.clock.zone = mailcraft_time::Zone::named("Europe/London");
+            a.session.clock.zone = thoxmail_time::Zone::named("Europe/London");
             a.execute("view.timeZone", json!({"zone": "Europe/London"})).unwrap();
             let other = a.execute("account.add", json!({"email": "elsewhere@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
             let there = a.session.mailbox.folder_of_kind(other, FolderKind::Inbox).unwrap();
@@ -403,12 +403,12 @@ fn set_up(a: &mut MailApp, setup: Setup, i: &Ids) {
         }
         Setup::Synced => {
             let mb = &mut a.session.mailbox;
-            mb.accounts[0].kind = mailcraft_model::AccountKind::Microsoft;
-            mb.accounts[0].oauth = Some(mailcraft_model::OAuth { provider: mailcraft_model::OAuthProvider::Microsoft, ..Default::default() });
+            mb.accounts[0].kind = thoxmail_model::AccountKind::Microsoft;
+            mb.accounts[0].oauth = Some(thoxmail_model::OAuth { provider: thoxmail_model::OAuthProvider::Microsoft, ..Default::default() });
             mb.contact_mut(i.contact).unwrap().origin.account = i.account;
-            let red = mailcraft_model::Category { name: "Red category".into(), color: mailcraft_model::outlook_colors::OUTLOOK_COLORS[0] };
+            let red = thoxmail_model::Category { name: "Red category".into(), color: thoxmail_model::outlook_colors::OUTLOOK_COLORS[0] };
             let email = mb.accounts[0].email.clone();
-            let download = mailcraft_model::remote::CategoriesDownload { account: i.account, email, categories: vec![red], complete: true };
+            let download = thoxmail_model::remote::CategoriesDownload { account: i.account, email, categories: vec![red], complete: true };
             a.session.run("sync.applyCategories", &json!({"download": download})).unwrap();
             a.session.run("sync.categoryWrites", &json!({"account": i.account, "allowed": true})).unwrap();
         }
@@ -595,11 +595,11 @@ fn deleting_server_backed_exchange_folders_is_described_as_recoverable() {
             None
         };
         let folder = mb.add_folder(account, parent, "Projects").unwrap();
-        mb.folder_mut(folder).unwrap().server = Some(mailcraft_model::ServerFolder { id: "exchange-folder".into(), ..Default::default() });
-        mb.add_message(mailcraft_model::Message {
+        mb.folder_mut(folder).unwrap().server = Some(thoxmail_model::ServerFolder { id: "exchange-folder".into(), ..Default::default() });
+        mb.add_message(thoxmail_model::Message {
             account,
             folder,
-            server: Some(mailcraft_model::sync::ServerMessage { id: "copy".into(), folder: "exchange-folder".into(), ..Default::default() }),
+            server: Some(thoxmail_model::sync::ServerMessage { id: "copy".into(), folder: "exchange-folder".into(), ..Default::default() }),
             subject: "Example".into(),
             ..Default::default()
         })
@@ -614,9 +614,11 @@ fn deleting_server_backed_exchange_folders_is_described_as_recoverable() {
         answer(&mut a, true);
         assert_eq!(rx.try_recv().unwrap()["ok"], true);
         assert!(a.session.mailbox.folder(folder).is_none());
-        assert!(a.session.mailbox.queued.iter().any(
-            |change| matches!(change, mailcraft_model::Queued::DeleteFolder { account: a, id, .. } if *a == account && id == "exchange-folder")
-        ));
+        assert!(
+            a.session.mailbox.queued.iter().any(
+                |change| matches!(change, thoxmail_model::Queued::DeleteFolder { account: a, id, .. } if *a == account && id == "exchange-folder")
+            )
+        );
     }
 }
 
@@ -640,19 +642,19 @@ fn exchange_folder_delete_warns_of_a_permanent_deletion_when_any_copy_is_missing
         let deleted = mb.folder_of_kind(account, FolderKind::Deleted).unwrap();
         let folder = mb.add_folder(account, Some(deleted), "Projects").unwrap();
         let child = mb.add_folder(account, Some(folder), "Archive").unwrap();
-        mb.folder_mut(folder).unwrap().server = Some(mailcraft_model::ServerFolder { id: "projects".into(), ..Default::default() });
+        mb.folder_mut(folder).unwrap().server = Some(thoxmail_model::ServerFolder { id: "projects".into(), ..Default::default() });
         if case != "local subfolder" {
-            mb.folder_mut(child).unwrap().server = Some(mailcraft_model::ServerFolder { id: "archive".into(), ..Default::default() });
+            mb.folder_mut(child).unwrap().server = Some(thoxmail_model::ServerFolder { id: "archive".into(), ..Default::default() });
         }
         let count = if case == "local subfolder" {
             "0 messages"
         } else {
-            let server = (case == "server copy outside the subtree").then(|| mailcraft_model::sync::ServerMessage {
+            let server = (case == "server copy outside the subtree").then(|| thoxmail_model::sync::ServerMessage {
                 id: "copy".into(),
                 folder: "elsewhere".into(),
                 ..Default::default()
             });
-            mb.add_message(mailcraft_model::Message { account, folder: child, server, subject: "Example".into(), ..Default::default() }).unwrap();
+            mb.add_message(thoxmail_model::Message { account, folder: child, server, subject: "Example".into(), ..Default::default() }).unwrap();
             "1 message"
         };
 
@@ -769,7 +771,7 @@ fn rules_run_over_the_folder_shown() {
 }
 
 /// Mail in the Outbox or Sent Items with this subject.
-fn sent(a: &MailApp, subject: &str) -> Vec<mailcraft_model::Message> {
+fn sent(a: &MailApp, subject: &str) -> Vec<thoxmail_model::Message> {
     let out: Vec<Id> = a.session.mailbox.folders.iter().filter(|f| matches!(f.kind, FolderKind::Outbox | FolderKind::Sent)).map(|f| f.id).collect();
     a.session.mailbox.messages.values().filter(|m| out.contains(&m.folder) && m.subject == subject).map(|m| (**m).clone()).collect()
 }
@@ -915,15 +917,15 @@ fn exchange_delete_fixture(draft: bool) -> (MailApp, Id, Id, Id) {
     let mb = &mut a.session.mailbox;
     let deleted = mb.folder_of_kind(account, FolderKind::Deleted).unwrap();
     let folder = mb.add_folder(account, Some(deleted), "Projects").unwrap();
-    mb.folder_mut(folder).unwrap().server = Some(mailcraft_model::ServerFolder { id: "projects".into(), ..Default::default() });
+    mb.folder_mut(folder).unwrap().server = Some(thoxmail_model::ServerFolder { id: "projects".into(), ..Default::default() });
     let message = mb
-        .add_message(mailcraft_model::Message {
+        .add_message(thoxmail_model::Message {
             account,
             folder,
             draft,
-            server: Some(mailcraft_model::sync::ServerMessage { id: "copy".into(), folder: "projects".into(), ..Default::default() }),
+            server: Some(thoxmail_model::sync::ServerMessage { id: "copy".into(), folder: "projects".into(), ..Default::default() }),
             subject: "Example".into(),
-            body: mailcraft_model::Body { text: "Server version".into(), html: None },
+            body: thoxmail_model::Body { text: "Server version".into(), html: None },
             ..Default::default()
         })
         .unwrap();
@@ -964,7 +966,7 @@ fn exchange_folder_deletion_is_recoverable_after_an_unchanged_draft_is_saved_aga
     assert!(saved.server.as_ref().is_some_and(|copy| copy.folder == "projects" && !copy.gone));
     let draft = saved.server_draft.as_ref().unwrap();
     assert!(draft.pending);
-    assert_eq!(draft.synced.as_ref(), Some(&mailcraft_model::sync::DraftState::of(saved)));
+    assert_eq!(draft.synced.as_ref(), Some(&thoxmail_model::sync::DraftState::of(saved)));
 
     let (now, _) = agent(&mut a, "folder.delete", json!({"id": folder}));
     assert!(now.is_none());
@@ -986,7 +988,7 @@ fn exchange_folder_deletion_warns_when_a_server_draft_has_a_saved_send_delay() {
     assert!(saved.server.as_ref().is_some_and(|copy| copy.folder == "projects" && !copy.gone));
     let draft = saved.server_draft.as_ref().unwrap();
     assert!(draft.pending);
-    assert_eq!(draft.synced.as_ref(), Some(&mailcraft_model::sync::DraftState::of(saved)));
+    assert_eq!(draft.synced.as_ref(), Some(&thoxmail_model::sync::DraftState::of(saved)));
 
     let (now, _) = agent(&mut a, "folder.delete", json!({"id": folder}));
     assert!(now.is_none());
@@ -1022,6 +1024,6 @@ fn exchange_folder_deletion_warns_when_a_server_draft_has_unsent_edits() {
             .mailbox
             .queued
             .iter()
-            .any(|change| matches!(change, mailcraft_model::Queued::DeleteFolder { account: a, id, .. } if *a == account && id == "projects"))
+            .any(|change| matches!(change, thoxmail_model::Queued::DeleteFolder { account: a, id, .. } if *a == account && id == "projects"))
     );
 }

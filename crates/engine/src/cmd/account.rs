@@ -3,23 +3,23 @@
 //! Accounts, signatures and synchronising with a mail server.
 //!
 //! The engine never talks to a server: `sync.request` says what a synchronisation should do and
-//! `sync.apply` takes in what it brought back (`mailcraft_model::sync`). A host with sockets
-//! (`mailcraft-net`, in the desktop app and the CLI) does the part in between.
+//! `sync.apply` takes in what it brought back (`thoxmail_model::sync`). A host with sockets
+//! (`thoxmail-net`, in the desktop app and the CLI) does the part in between.
 
 use std::collections::{HashMap, HashSet};
 
-use mailcraft_model::gmail::MAX_GMAIL_REFUSALS;
-use mailcraft_model::provider::Via;
-use mailcraft_model::sync::{
+use serde_json::{Map, Value, json};
+use thoxmail_model::gmail::MAX_GMAIL_REFUSALS;
+use thoxmail_model::provider::Via;
+use thoxmail_model::sync::{
     Deleted, FlagsPushed, FolderDelta, FolderState, GmailMove, ImapPlace, KeywordsPushed, MAX_FAILING, MAX_GMAIL_MOVES, MAX_PLACES, MAX_TRIES,
     MessageKeywords, Moved, PLACE_BYTES, Placed, RemoteFlags, RemoteOp, SENT_COPY_MARKER, SyncRequest, SyncResult, SyncStage, same_category,
     summary_line_in,
 };
-use mailcraft_model::{
+use thoxmail_model::{
     Account, AccountKind, ClientAuth, Directory, EwsServer, FlagStatus, Folder, FolderKind, GoaAccount, Id, JmapServer, MailIdentity, Mailbox,
     Message, OAuth, OAuthProvider, Pending, Queued, Rgb, SaslChoice, Security, Server, ZimbraServer, clean_name, keywords,
 };
-use serde_json::{Map, Value, json};
 
 use super::sync_progress::{self, Piece};
 use super::{bad, fail};
@@ -31,7 +31,7 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("account.edit", "Account Settings", "File › Info", edit).params(r#"{"id": number, …the fields of account.add (a non-null goa is add-only, and auth: "goa" leaves a linked account’s sign-in as it is), "downloadInFull"?: "upTo1Mb"|"upTo10Mb"|"upTo25Mb"|"upTo50Mb"|"everything" (a Microsoft or Exchange server account: which messages are fetched whole in the background), "keepOffline"?: "3d"|"1w"|"2w"|"1m"|"3m"|"6m"|"12m"|"2y"|"5y"|"10y"|"all" (a Microsoft, Exchange server or IMAP account's mail to keep offline: how far back, by received date, mail is kept in full on this computer; older mail keeps its headers and preview. A shared mailbox follows its owner's. Shortening it removes nothing by itself: account.thinOffline does), "askBeforeDeletingConversation"?: bool (Delete on a conversation's row that takes more than one message, in its folder or found by a search, asks first in the window; on unless turned off. A shared mailbox follows its owner's), "showGmailCategories"?: bool (a Gmail account: the folder pane shows Gmail's categories, Primary, Social, Promotions, Updates and Forums, under its Inbox; on unless turned off), "askToKeepInStep"?: bool (a Microsoft account: the window asks to keep its tasks, rules, automatic replies and categories in step with Outlook when its sign-in doesn't cover them; on unless the owner said no, which is kept; File › Info's Ask again asks whatever this says), "desktopMailAlerts"?: bool (whether this account may show desktop new-mail alerts, including rule-triggered alerts; on unless turned off), "alertPrimaryOnly"?: bool (a Gmail account: a desktop alert only for new mail in Gmail's Primary category; off unless turned on)}"#),
         CommandSpec::new("account.forgetEwsCertificate", "Forget Trusted Certificate", "File › Info", forget_ews_certificate)
             .params(r#"{"id": number} — an Exchange server account stops trusting the one certificate it was told to trust although the system doesn't: its fingerprint is forgotten, so the server's certificate is judged by the system alone and the owner is asked again if it isn't trusted. Answers {"id": id, "forgotten": bool}"#),
-        CommandSpec::new("account.remove", "Remove Account", "File › Info", remove).params(r#"{"id": number} — removes the account, its mail and what is kept for it on this computer (bodies and attachments leave the content folder once a state without it is saved; no Undo step is kept), and what came from its server: its events, contacts, to-dos and calendars (what was made here and not sent yet stays, as this computer's own), Outlook's list of categories, its rules (those its server keeps stay there; those for every account stay here), and, where the window's settings are kept (the window, not mailcraft-cli), its mailbox's working hours; nothing on the server is touched. Mail moved into it from elsewhere that its server wasn't given yet goes back to where it came from, and so does mail moved into it whose original another server keeps until the copy is safe; once the copy is safe on its server, that original goes as it would have (mail moved onto this computer goes back to its original, as its copy goes with the account). The only account leaves an empty mailbox, as at a first start. Answers {"deleted": id, "leftToSweep": n (content files the sweep removes later)}"#),
+        CommandSpec::new("account.remove", "Remove Account", "File › Info", remove).params(r#"{"id": number} — removes the account, its mail and what is kept for it on this computer (bodies and attachments leave the content folder once a state without it is saved; no Undo step is kept), and what came from its server: its events, contacts, to-dos and calendars (what was made here and not sent yet stays, as this computer's own), Outlook's list of categories, its rules (those its server keeps stay there; those for every account stay here), and, where the window's settings are kept (the window, not thoxmail-cli), its mailbox's working hours; nothing on the server is touched. Mail moved into it from elsewhere that its server wasn't given yet goes back to where it came from, and so does mail moved into it whose original another server keeps until the copy is safe; once the copy is safe on its server, that original goes as it would have (mail moved onto this computer goes back to its original, as its copy goes with the account). The only account leaves an empty mailbox, as at a first start. Answers {"deleted": id, "leftToSweep": n (content files the sweep removes later)}"#),
         CommandSpec::new("account.move", "Move Account", "Folder Pane", move_account).params(r#"{"id": number, "before"?: number | null} — puts the account in another place in the folder pane, as dragging its name there does (#702): right before the account `before` names, or last without one. The shared mailboxes opened through it move with it; a shared mailbox can't be moved by itself, nor named as `before`. The order is kept in the mailbox and followed by the folder pane, File › Info, the From list of a new message, the list of calendars, Junk E-mail Options, Signatures, Rules and Alerts, the accounts of Tasks, People's account choices and Address Book, account.list, folder.list, file.account and file.info (Send/Receive keeps the order the accounts were added in); the default account, which new mail is written from, stays the one it was. Answers {"moved": bool, "order": [id] (the accounts as the folder pane lists them, shared mailboxes included)}"#),
         CommandSpec::new("account.list", "List Accounts", "File › Info", list).pure(),
         CommandSpec::new("account.oauthDefaults", "OAuth Built-in Settings", "File › Info", oauth_defaults)
@@ -55,7 +55,7 @@ pub fn specs() -> Vec<CommandSpec> {
     ]
 }
 
-const ACCOUNT: &str = r##"{"email": string, "displayName"?: string, "name"?: string (what the folder pane calls the account; empty: its address), "username"?: string, "incoming"?: {"host": string, "port"?: number, "security"?: "tls"|"starttls"|"none"} | null, "outgoing"?: same | null, "outgoingWithoutSignIn"?: bool (the outgoing server takes mail without a sign-in, a relay: it is never shown the password; not for an account that signs in on the provider's page), "outgoingOwnSignIn"?: bool (the outgoing server signs in with a user name and password of its own; not for an account that signs in on the provider's page or has no outgoing server), "outgoingUsername"?: string (the name it knows the owner by; empty: the account's user name), "skipSentAppend"?: bool (an IMAP account: leave saving copies of sent messages to the server; off unless turned on), "auth"?: "password"|"oauth2" (oauth2: sign in on the provider's page), "provider"?: "microsoft"|"google"|"custom" (custom: the owner's own identity provider, an OpenID Connect or OAuth 2.0 server in front of their own IMAP and SMTP servers; an IMAP account only; with `auth` password, microsoft and google are ignored, like `clientId` and `tenant`, and custom is refused), "clientId"?: string (required for custom: the client registered there for MailCraft), "tenant"?: string, "issuer"?: string|null (custom: the identity provider's https:// address, from which its sign-in addresses are found), "authorizeUrl"?: string|null, "tokenUrl"?: string|null, "revokeUrl"?: string|null (custom: its sign-in, token and revocation addresses, https:// ones, as found from the issuer or typed), "scopes"?: string|null (custom: what the tokens are asked for besides openid email offline_access, separated by spaces), "mechanism"?: "auto"|"oauthbearer"|"xoauth2" (custom: how the mail servers are given the token; auto: OAUTHBEARER when the server offers it, else XOAUTH2), "clientAuth"?: "basic"|"post" (custom: how a client secret goes to the token and revocation addresses: basic, the default, in the Authorization header as RFC 6749 §2.3.1 has every provider take it; post, in the form, for a provider that lists only that), "issuerInResponse"?: bool (custom: the provider says its page names itself, `iss`, when it sends the owner back, RFC 9207; then an answer without it is refused, and one naming another issuer always is), "baseScopes"?: string|null (custom: which of openid email offline_access the tokens are asked for, when the provider lists its scopes and lacks some of them, as Discover finds; null: all three), "redirectPort"?: number|null (custom: the port on this computer the provider's page sends the owner back to; null: any free one; refused for microsoft and google, whose sign-ins always take any free port), "hasSecret"?: bool (custom: whether a client secret for it is kept in the system's credential store; the window sets it with the secret), "asCustom"?: bool (with an address, scopes or a mechanism for a Microsoft or Google account: set it up for an own identity provider instead, starting from the values it had; without it such a change is refused), — a client secret is never a parameter, nor is any token: they are kept in the system's credential store, "directory"?: "organisation"|"personal" (which kind of Microsoft account signs in, when the sign-in said), "kind"?: "imap"|"local"|"microsoft"|"jmap"|"exchange"|"zimbra" (microsoft: kept in step through Microsoft Graph, no mail servers; jmap: kept in step over JMAP, no mail servers; exchange: an Exchange server account, kept in step through Exchange Web Services, no mail servers; zimbra: a Zimbra account, kept in step through the Zimbra server's web service, no mail servers, only while Zimbra accounts are being tested: MAILCRAFT_ZIMBRA=1), "zimbra"?: {"url": string (the https:// address of the server's web client), "username"?: string (default the e-mail address), "trusted"?: string (the SHA-256 fingerprint of the one certificate trusted for this account besides the system's)} (a Zimbra account's server; the password is never a setting), "ews"?: {"url": string (the https:// address of the server's Exchange Web Services, `…/EWS/Exchange.asmx`), "username"?: string (DOMAIN\user or a UPN; default the e-mail address), "trusted"?: string (the SHA-256 fingerprint of the one certificate trusted for this account besides the system's), "cloudArchive"?: bool (the automatic setup found the mailbox's online archive kept in Exchange Online, which isn't shown)} (an Exchange server account's server; the password is never a setting), "jmap"?: {"session": string (the https:// address of the server's JMAP session resource), "bearer"?: bool (the secret is a bearer token, not the account's password)} (a JMAP account's server; the secret is never a setting), "goa"?: {"id": string, "provider": string} (add only: explicit GNOME account selection by the user or an authorised caller, including MCP and the control channel), "color"?: "#RRGGBB" | null (the account's colour: a dot by its name in the folder pane and a stripe on its mail in a list of more than one account's; a new account is given one of the palette's that no other has unless this says, null for none), "timeZone"?: zone | null (the time zone the times of its mail are shown in, in the list and the reading pane, by a name `calendar.timeZones` lists, such as America/Halifax; null: the one in File › Options, this computer's unless another is chosen there, as for a new account)}"##;
+const ACCOUNT: &str = r##"{"email": string, "displayName"?: string, "name"?: string (what the folder pane calls the account; empty: its address), "username"?: string, "incoming"?: {"host": string, "port"?: number, "security"?: "tls"|"starttls"|"none"} | null, "outgoing"?: same | null, "outgoingWithoutSignIn"?: bool (the outgoing server takes mail without a sign-in, a relay: it is never shown the password; not for an account that signs in on the provider's page), "outgoingOwnSignIn"?: bool (the outgoing server signs in with a user name and password of its own; not for an account that signs in on the provider's page or has no outgoing server), "outgoingUsername"?: string (the name it knows the owner by; empty: the account's user name), "skipSentAppend"?: bool (an IMAP account: leave saving copies of sent messages to the server; off unless turned on), "auth"?: "password"|"oauth2" (oauth2: sign in on the provider's page), "provider"?: "microsoft"|"google"|"custom" (custom: the owner's own identity provider, an OpenID Connect or OAuth 2.0 server in front of their own IMAP and SMTP servers; an IMAP account only; with `auth` password, microsoft and google are ignored, like `clientId` and `tenant`, and custom is refused), "clientId"?: string (required for custom: the client registered there for ThoxMail), "tenant"?: string, "issuer"?: string|null (custom: the identity provider's https:// address, from which its sign-in addresses are found), "authorizeUrl"?: string|null, "tokenUrl"?: string|null, "revokeUrl"?: string|null (custom: its sign-in, token and revocation addresses, https:// ones, as found from the issuer or typed), "scopes"?: string|null (custom: what the tokens are asked for besides openid email offline_access, separated by spaces), "mechanism"?: "auto"|"oauthbearer"|"xoauth2" (custom: how the mail servers are given the token; auto: OAUTHBEARER when the server offers it, else XOAUTH2), "clientAuth"?: "basic"|"post" (custom: how a client secret goes to the token and revocation addresses: basic, the default, in the Authorization header as RFC 6749 §2.3.1 has every provider take it; post, in the form, for a provider that lists only that), "issuerInResponse"?: bool (custom: the provider says its page names itself, `iss`, when it sends the owner back, RFC 9207; then an answer without it is refused, and one naming another issuer always is), "baseScopes"?: string|null (custom: which of openid email offline_access the tokens are asked for, when the provider lists its scopes and lacks some of them, as Discover finds; null: all three), "redirectPort"?: number|null (custom: the port on this computer the provider's page sends the owner back to; null: any free one; refused for microsoft and google, whose sign-ins always take any free port), "hasSecret"?: bool (custom: whether a client secret for it is kept in the system's credential store; the window sets it with the secret), "asCustom"?: bool (with an address, scopes or a mechanism for a Microsoft or Google account: set it up for an own identity provider instead, starting from the values it had; without it such a change is refused), — a client secret is never a parameter, nor is any token: they are kept in the system's credential store, "directory"?: "organisation"|"personal" (which kind of Microsoft account signs in, when the sign-in said), "kind"?: "imap"|"local"|"microsoft"|"jmap"|"exchange"|"zimbra" (microsoft: kept in step through Microsoft Graph, no mail servers; jmap: kept in step over JMAP, no mail servers; exchange: an Exchange server account, kept in step through Exchange Web Services, no mail servers; zimbra: a Zimbra account, kept in step through the Zimbra server's web service, no mail servers, only while Zimbra accounts are being tested: THOXMAIL_ZIMBRA=1), "zimbra"?: {"url": string (the https:// address of the server's web client), "username"?: string (default the e-mail address), "trusted"?: string (the SHA-256 fingerprint of the one certificate trusted for this account besides the system's)} (a Zimbra account's server; the password is never a setting), "ews"?: {"url": string (the https:// address of the server's Exchange Web Services, `…/EWS/Exchange.asmx`), "username"?: string (DOMAIN\user or a UPN; default the e-mail address), "trusted"?: string (the SHA-256 fingerprint of the one certificate trusted for this account besides the system's), "cloudArchive"?: bool (the automatic setup found the mailbox's online archive kept in Exchange Online, which isn't shown)} (an Exchange server account's server; the password is never a setting), "jmap"?: {"session": string (the https:// address of the server's JMAP session resource), "bearer"?: bool (the secret is a bearer token, not the account's password)} (a JMAP account's server; the secret is never a setting), "goa"?: {"id": string, "provider": string} (add only: explicit GNOME account selection by the user or an authorised caller, including MCP and the control channel), "color"?: "#RRGGBB" | null (the account's colour: a dot by its name in the folder pane and a stripe on its mail in a list of more than one account's; a new account is given one of the palette's that no other has unless this says, null for none), "timeZone"?: zone | null (the time zone the times of its mail are shown in, in the list and the reading pane, by a name `calendar.timeZones` lists, such as America/Halifax; null: the one in File › Options, this computer's unless another is chosen there, as for a new account)}"##;
 
 fn has_server(s: &Session) -> Option<&'static str> {
     if s.mailbox.accounts.iter().any(|a| a.kind.has_server()) {
@@ -121,7 +121,7 @@ fn sign_in(a: &mut Account, v: &Value) -> Result<(), CmdError> {
         Some(name) => Some(OAuthProvider::parse(name).ok_or_else(|| bad("`provider` is microsoft, google or custom"))?),
         None => None,
     };
-    // A client id is any visible ASCII its provider issued (RFC 6749 Appendix A.1: `mailcraft:desktop`,
+    // A client id is any visible ASCII its provider issued (RFC 6749 Appendix A.1: `thoxmail:desktop`,
     // say; it is encoded wherever it is sent); a tenant goes into an address, and stays a word.
     let client_id = match p::str(v, "clientId").map(str::trim) {
         Some(id) if id.len() > 200 || !id.bytes().all(|b| b.is_ascii_graphic()) => {
@@ -175,7 +175,7 @@ fn sign_in(a: &mut Account, v: &Value) -> Result<(), CmdError> {
             let extra = used
                 .scopes
                 .split_ascii_whitespace()
-                .filter(|s| !mailcraft_model::oauth::CUSTOM_SCOPE.split(' ').any(|c| c == *s))
+                .filter(|s| !thoxmail_model::oauth::CUSTOM_SCOPE.split(' ').any(|c| c == *s))
                 .collect::<Vec<_>>()
                 .join(" ");
             *o = OAuth {
@@ -304,7 +304,7 @@ fn own_provider_fields(v: &Value) -> Result<OwnProvider, CmdError> {
     let base_scopes = match v.get("baseScopes") {
         None => None,
         Some(Value::Null) => Some(None),
-        Some(Value::String(base)) if base.len() <= mailcraft_model::oauth::CUSTOM_SCOPE.len() => Some(Some(base.trim().to_string())),
+        Some(Value::String(base)) if base.len() <= thoxmail_model::oauth::CUSTOM_SCOPE.len() => Some(Some(base.trim().to_string())),
         Some(_) => return Err(bad("`baseScopes` is some of openid email offline_access, or null for all of them")),
     };
     let redirect_port = match v.get("redirectPort") {
@@ -315,13 +315,13 @@ fn own_provider_fields(v: &Value) -> Result<OwnProvider, CmdError> {
             _ => return Err(bad("`redirectPort` is a port from 1 to 65535, or null for any free one")),
         },
     };
-    let max = mailcraft_model::oauth::MAX_ENDPOINT;
+    let max = thoxmail_model::oauth::MAX_ENDPOINT;
     Ok(OwnProvider {
         issuer: text("issuer", max)?,
         authorize: text("authorizeUrl", max)?,
         token: text("tokenUrl", max)?,
         revoke: text("revokeUrl", max)?,
-        scopes: text("scopes", mailcraft_model::oauth::MAX_SCOPES)?,
+        scopes: text("scopes", thoxmail_model::oauth::MAX_SCOPES)?,
         mechanism,
         client_auth,
         issuer_in_response,
@@ -385,13 +385,13 @@ fn directory_of(v: &Value) -> Result<Option<Directory>, CmdError> {
 /// What `account.preset` is asked for `email` with what a host found out about its domain (whose
 /// servers its mail exchangers are, and the servers in the domain's own records): the names cut to
 /// a length that can be one. The window's Add Account and the phone's ask the same.
-pub fn preset_request(email: &str, found: Option<&mailcraft_model::provider::Discovered>) -> Map<String, Value> {
+pub fn preset_request(email: &str, found: Option<&thoxmail_model::provider::Discovered>) -> Map<String, Value> {
     let line = |text: &str, max: usize| text.chars().map(|c| if c.is_control() { ' ' } else { c }).take(max).collect::<String>().trim().to_string();
     let mut m = Map::new();
     m.insert("email".into(), json!(email));
     let Some(found) = found else { return m };
     m.insert("mx".into(), json!(found.exchangers.iter().take(20).map(|host| line(host, 255)).collect::<Vec<_>>()));
-    let server = |server: &mailcraft_model::provider::FoundServer| json!({"host": line(&server.server.host, 253), "port": server.server.port, "security": server.server.security.code(), "via": server.via.code()});
+    let server = |server: &thoxmail_model::provider::FoundServer| json!({"host": line(&server.server.host, 253), "port": server.server.port, "security": server.server.security.code(), "via": server.via.code()});
     let mut records = Map::new();
     if let Some(incoming) = &found.incoming {
         records.insert("incoming".into(), server(incoming));
@@ -403,7 +403,7 @@ pub fn preset_request(email: &str, found: Option<&mailcraft_model::provider::Dis
         records.insert("username".into(), json!(line(&found.username, 254)));
         if !found.oauth_issuer.is_empty() {
             // (Whole, up to the longest address taken: a cut one would name another.)
-            records.insert("oauthIssuer".into(), json!(line(&found.oauth_issuer, mailcraft_model::oauth::MAX_ENDPOINT)));
+            records.insert("oauthIssuer".into(), json!(line(&found.oauth_issuer, thoxmail_model::oauth::MAX_ENDPOINT)));
         }
         m.insert("found".into(), Value::Object(records));
     }
@@ -416,7 +416,7 @@ pub fn preset_request(email: &str, found: Option<&mailcraft_model::provider::Dis
 /// or, for a domain nobody here knows, from what that host found in the domain's own records
 /// (`found`, #1063), checked here as anything from outside is, and else the usual names.
 fn preset(_: &mut Session, v: &Value) -> CmdResult {
-    use mailcraft_model::provider;
+    use thoxmail_model::provider;
     let email: String = p::req_str(v, "email")?.trim().chars().take(254).collect();
     let domain = match email.rsplit_once('@') {
         Some((user, domain)) if !user.is_empty() && provider::is_domain(domain) => domain.to_ascii_lowercase(),
@@ -470,8 +470,8 @@ fn preset(_: &mut Session, v: &Value) -> CmdResult {
         .get("found")
         .and_then(|records| p::str(records, "oauthIssuer"))
         .map(str::trim)
-        .filter(|issuer| !known && issuer.starts_with("https://") && !issuer.contains(['?', '#']) && mailcraft_model::oauth::endpoint(issuer).is_ok())
-        .map(|issuer| issuer.chars().take(mailcraft_model::oauth::MAX_ENDPOINT).collect::<String>());
+        .filter(|issuer| !known && issuer.starts_with("https://") && !issuer.contains(['?', '#']) && thoxmail_model::oauth::endpoint(issuer).is_ok())
+        .map(|issuer| issuer.chars().take(thoxmail_model::oauth::MAX_ENDPOINT).collect::<String>());
     let preset = found.unwrap_or_else(|| provider::guess(&domain));
     let via_of = |server: &Option<(Server, Via)>| server.as_ref().map(|(_, via)| via.code()).unwrap_or("guess");
     let (incoming_via, outgoing_via) = (via_of(&incoming), via_of(&outgoing));
@@ -483,7 +483,7 @@ fn preset(_: &mut Session, v: &Value) -> CmdResult {
     // In the words `account.add` takes, and whether a found host lies outside the address's
     // domain, so that an agent asks the owner before a password goes there as the window does.
     let server = |s: &Server, via: &str| {
-        let outside = Via::parse(via).is_some() && !mailcraft_model::is_within(&s.host, &domain);
+        let outside = Via::parse(via).is_some() && !thoxmail_model::is_within(&s.host, &domain);
         json!({"host": s.host, "port": s.port, "security": s.security.code(), "via": via, "outside": outside})
     };
     Ok(json!({
@@ -505,7 +505,7 @@ fn preset(_: &mut Session, v: &Value) -> CmdResult {
 /// encryption when none is said: `tls`'s then `starttls`'s of `usual`) and where it was found.
 /// `None` for anything short of that: the usual names stand in.
 fn found_server(v: Option<&Value>, usual: (u16, u16)) -> Option<(Server, Via)> {
-    use mailcraft_model::provider::is_domain;
+    use thoxmail_model::provider::is_domain;
     let v = v.filter(|v| v.is_object())?;
     let host = p::str(v, "host")?.trim().trim_end_matches('.').to_ascii_lowercase();
     if !is_domain(&host) {
@@ -535,7 +535,7 @@ fn found_server(v: Option<&Value>, usual: (u16, u16)) -> Option<(Server, Via)> {
 /// no field could hold, is the address.
 fn found_username(template: &str, email: &str, domain: &str) -> String {
     // (Neither control characters nor the ones that show nothing or turn the text round.)
-    let template: String = template.trim().chars().filter(|c| !c.is_control() && !mailcraft_names::is_format(*c)).take(254).collect();
+    let template: String = template.trim().chars().filter(|c| !c.is_control() && !thoxmail_names::is_format(*c)).take(254).collect();
     if template.is_empty() {
         return email.to_string();
     }
@@ -623,7 +623,7 @@ fn apply_fields(a: &mut Account, v: &Value) -> Result<(), CmdError> {
     // Mail to keep offline (#143).
     if let Some(keep) = p::str(v, "keepOffline") {
         a.keep_offline =
-            mailcraft_model::KeepOffline::parse(keep).ok_or_else(|| bad("`keepOffline` is 3d, 1w, 2w, 1m, 3m, 6m, 12m, 2y, 5y, 10y or all"))?;
+            thoxmail_model::KeepOffline::parse(keep).ok_or_else(|| bad("`keepOffline` is 3d, 1w, 2w, 1m, 3m, 6m, 12m, 2y, 5y, 10y or all"))?;
     }
     // Whether Delete on a whole conversation asks first (#503).
     match v.get("askBeforeDeletingConversation") {
@@ -649,7 +649,7 @@ fn apply_fields(a: &mut Account, v: &Value) -> Result<(), CmdError> {
         None => {}
         Some(Value::Null) => a.time_zone.clear(),
         Some(Value::String(name)) if name.trim().is_empty() => a.time_zone.clear(),
-        Some(Value::String(name)) => match mailcraft_time::Zone::named(name).filter(|zone| !zone.is_local()) {
+        Some(Value::String(name)) => match thoxmail_time::Zone::named(name).filter(|zone| !zone.is_local()) {
             Some(zone) => a.time_zone = zone.id(),
             None => {
                 let shown: String = name.chars().filter(|c| !c.is_control()).take(60).collect();
@@ -778,7 +778,7 @@ fn apply_fields(a: &mut Account, v: &Value) -> Result<(), CmdError> {
         a.skip_sent_append = false;
     }
     if let Some(value) = goa {
-        let linked: mailcraft_model::GoaAccount = serde_json::from_value(value.clone()).map_err(|_| bad("`goa` has an id and provider"))?;
+        let linked: thoxmail_model::GoaAccount = serde_json::from_value(value.clone()).map_err(|_| bad("`goa` has an id and provider"))?;
         let valid = |s: &str| !s.is_empty() && s.len() <= 128 && s.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_');
         if !valid(&linked.id)
             || !valid(&linked.provider)
@@ -791,7 +791,7 @@ fn apply_fields(a: &mut Account, v: &Value) -> Result<(), CmdError> {
             || a.outgoing_without_sign_in
             || a.outgoing_own_sign_in
         {
-            return Err(bad("GOA requires a valid account reference and supported mail settings, without a MailCraft sign-in"));
+            return Err(bad("GOA requires a valid account reference and supported mail settings, without a ThoxMail sign-in"));
         }
         a.goa = Some(linked);
     }
@@ -813,7 +813,7 @@ fn apply_fields(a: &mut Account, v: &Value) -> Result<(), CmdError> {
 }
 
 /// What an own identity provider's client secret is kept under in the credential store, as the
-/// window names it (`mailcraft_host::secrets::secret_key` and the window's clean-up after an edit):
+/// window names it (`thoxmail_host::secrets::secret_key` and the window's clean-up after an edit):
 /// the kind of account, its address, its incoming and outgoing servers, and the provider's
 /// settings. `None` when the account keeps none.
 fn secret_kept_under(a: &Account) -> Option<(AccountKind, String, Option<(String, u16)>, Option<(String, u16)>, String, String)> {
@@ -827,7 +827,7 @@ fn secret_kept_under(a: &Account) -> Option<(AccountKind, String, Option<(String
 /// server still has, which is put back where the server has it ([`Mailbox::remove_archive`]),
 /// with what was changed in it.
 pub(crate) fn archive_changes_wait(s: &Session, archive: Id) -> bool {
-    use mailcraft_model::sync::MessageChange;
+    use thoxmail_model::sync::MessageChange;
     let mb = &s.mailbox;
     let Some(owner) = mb.archive_owner(archive).map(|o| o.id) else { return false };
     if !super::graph_mail::folder_changes(mb, archive, 1).0.is_empty() {
@@ -1119,7 +1119,7 @@ fn add(s: &mut Session, v: &Value) -> CmdResult {
         return Err(fail(super::zimbra_mail::SWITCHED_OFF));
     }
     // A new account keeps a year of mail in full (#143); one from before keeps all of it.
-    let mut a = Account { keep_offline: mailcraft_model::KeepOffline::NEW_ACCOUNT, ..Default::default() };
+    let mut a = Account { keep_offline: thoxmail_model::KeepOffline::NEW_ACCOUNT, ..Default::default() };
     apply_fields(&mut a, v)?;
     check_address(&a, None)?;
     if s.mailbox.accounts.iter().any(|x| x.email.eq_ignore_ascii_case(&a.email)) {
@@ -1166,7 +1166,7 @@ fn add(s: &mut Session, v: &Value) -> CmdResult {
     for rule in s.mailbox.rules.iter_mut().filter(|r| handed.contains(&r.id)) {
         rule.account = id;
         for action in &mut rule.actions {
-            if let mailcraft_model::Action::MoveTo(f) | mailcraft_model::Action::CopyTo(f) = action {
+            if let thoxmail_model::Action::MoveTo(f) | thoxmail_model::Action::CopyTo(f) = action {
                 moved(f);
             }
         }
@@ -1177,11 +1177,11 @@ fn add(s: &mut Session, v: &Value) -> CmdResult {
     Ok(json!({"id": id}))
 }
 
-/// The answer to something only the newer MailCraft that added `a` does with it: an account of a
+/// The answer to something only the newer ThoxMail that added `a` does with it: an account of a
 /// kind this version doesn't know ([`AccountKind::Unknown`]), kept as its file has it. `then` says
 /// what happens instead, or what to do.
 pub(crate) fn added_by_newer(a: &Account, then: &'static str) -> CmdError {
-    failed!("{who} was added by a newer version of MailCraft, {then}", who = super::remote::who(a), then = mailcraft_i18n::Arg::words(then))
+    failed!("{who} was added by a newer version of ThoxMail, {then}", who = super::remote::who(a), then = thoxmail_i18n::Arg::words(then))
 }
 
 fn edit(s: &mut Session, v: &Value) -> CmdResult {
@@ -1458,14 +1458,14 @@ fn edit(s: &mut Session, v: &Value) -> CmdResult {
 
 /// Every folder the server has of `account`, and of the shared mailboxes opened through it, is
 /// listed afresh at their next run (MB3.16).
-fn relist(mb: &mut mailcraft_model::Mailbox, account: Id) {
+fn relist(mb: &mut thoxmail_model::Mailbox, account: Id) {
     let accounts: Vec<Id> =
         mb.accounts.iter().filter(|a| a.id == account || mb.owner_of(a.id).is_some_and(|o| o.id == account)).map(|a| a.id).collect();
     relist_accounts(mb, &accounts);
 }
 
 /// Every folder the server has of the `accounts` is listed afresh at its next run.
-pub(super) fn relist_accounts(mb: &mut mailcraft_model::Mailbox, accounts: &[Id]) {
+pub(super) fn relist_accounts(mb: &mut thoxmail_model::Mailbox, accounts: &[Id]) {
     for f in mb.folders.iter_mut().filter(|f| accounts.contains(&f.account)) {
         if let Some(server) = f.server.as_mut().filter(|s| !s.id.is_empty()) {
             server.relist = true;
@@ -1492,7 +1492,7 @@ fn forget_ews_certificate(s: &mut Session, v: &Value) -> CmdResult {
 /// next run reads from the start (#252); and the signature the old one's server gave (#484), so
 /// that the other mailbox's is taken in as the first one is, beside the old one's, which stays as
 /// a signature of the owner's; and that the old one has no online archive (#2683).
-fn forget_ews_states(mb: &mut mailcraft_model::Mailbox, account: Id) {
+fn forget_ews_states(mb: &mut thoxmail_model::Mailbox, account: Id) {
     if let Some(server) = mb.account_mut(account).ok().and_then(|a| a.ews.as_mut()) {
         server.hierarchy.clear();
         server.signature_seen = 0;
@@ -1580,7 +1580,7 @@ pub(crate) fn remove_within(s: &mut Session, id: Id, budget: u64) -> Result<usiz
     #[cfg(target_arch = "wasm32")]
     let _ = budget;
     #[cfg(not(target_arch = "wasm32"))]
-    let refs: Vec<mailcraft_model::ContentRef> = if s.path.is_some() {
+    let refs: Vec<thoxmail_model::ContentRef> = if s.path.is_some() {
         let mut budget = budget;
         let mut refs = Vec::new();
         for (mid, m) in s.mailbox.messages.iter().filter(|(_, m)| going.contains(&m.account)) {
@@ -1669,7 +1669,7 @@ fn list(s: &mut Session, _: &Value) -> CmdResult {
 
 /// Note whether `account` has to be signed in again (#1556): its server turned the sign-in down
 /// or it ran out (`true`), or a sign-in went through (`false`). The one mark every kind of
-/// account has ([`mailcraft_model::Account::sign_in_needed`]); a shared mailbox's is its owner's,
+/// account has ([`thoxmail_model::Account::sign_in_needed`]); a shared mailbox's is its owner's,
 /// whose sign-in reads it. It is the server's word, not a change of the owner's: no Undo step, and
 /// the file keeps it. Answers whether it changed.
 pub fn note_sign_in_needed(s: &mut Session, account: Id, needed: bool) -> bool {
@@ -1988,12 +1988,12 @@ fn gmail_moved(mb: &mut Mailbox, account: Id, moved: &[GmailMove]) -> HashSet<u6
 /// Moves between Gmail's categories that Gmail refused on their own this run, and how many
 /// weren't sent at all (#911). A move refused [`MAX_GMAIL_REFUSALS`] times (in runs that tried it) is given up:
 /// the message stays where Gmail has it, and the owner is told. Said in `said`, in `lang`.
-fn gmail_refused(mb: &mut Mailbox, account: Id, (refused, unsent): (&[GmailMove], usize), lang: mailcraft_i18n::Lang, said: &mut Vec<String>) {
+fn gmail_refused(mb: &mut Mailbox, account: Id, (refused, unsent): (&[GmailMove], usize), lang: thoxmail_i18n::Lang, said: &mut Vec<String>) {
     // Said by Gmail's message: two copies here of one message are one message there.
     let (mut again, mut given_up) = (0u64, 0u64);
     if !refused.is_empty() {
         // The account's moves waiting, by Gmail's id: the copies here of one Gmail message.
-        let mut copies: HashMap<u64, Vec<(Id, mailcraft_model::GmailCategory)>> = HashMap::new();
+        let mut copies: HashMap<u64, Vec<(Id, thoxmail_model::GmailCategory)>> = HashMap::new();
         for m in mb.messages.values().filter(|m| m.account == account && m.gmail_id != 0) {
             if let Some(category) = m.gmail_move_waiting() {
                 copies.entry(m.gmail_id).or_default().push((m.id, category));
@@ -2028,7 +2028,7 @@ fn gmail_refused(mb: &mut Mailbox, account: Id, (refused, unsent): (&[GmailMove]
             }
         }
     }
-    let fmt = |text: &str, n: u64, m: u64| mailcraft_i18n::fmt(text, &[("n", &n.to_string()), ("m", &m.to_string())]);
+    let fmt = |text: &str, n: u64, m: u64| thoxmail_i18n::fmt(text, &[("n", &n.to_string()), ("m", &m.to_string())]);
     if given_up > 0 {
         let text = lang.tn(
             given_up,
@@ -2112,7 +2112,7 @@ pub fn waiting_changes(s: &Session, account: Id) -> HashSet<String> {
         out.extend(super::graph_mail::folder_changes(mb, account, MOST).0.iter().map(|c| format!("{c:?}")));
         for mut change in super::graph_up::message_changes(s, account, MOST).0 {
             // (The time a flag is completed is the time of asking: no change of its own.)
-            if let mailcraft_model::sync::MessageChange::Update { flag: Some(flag), .. } = &mut change {
+            if let thoxmail_model::sync::MessageChange::Update { flag: Some(flag), .. } = &mut change {
                 flag.completed = None;
             }
             out.insert(format!("{change:?}"));
@@ -2507,16 +2507,16 @@ impl SyncTotals {
     /// How the run went, in one line: its first problem, else what it brought (`3 new messages,
     /// 1 sent`, `Up to date`), or that it was stopped and what it had brought by then.
     pub fn summary(&self) -> String {
-        self.summary_in(mailcraft_i18n::Lang::English)
+        self.summary_in(thoxmail_i18n::Lang::English)
     }
 
     /// [`summary`](Self::summary) in `lang`.
-    pub fn summary_in(&self, lang: mailcraft_i18n::Lang) -> String {
+    pub fn summary_in(&self, lang: thoxmail_i18n::Lang) -> String {
         let line = summary_line_in(lang, self.errors.first().map(String::as_str), self.new, self.sent);
         match (self.stopped && self.errors.is_empty(), self.new + self.sent) {
             (false, _) => line,
             (true, 0) => lang.t("Stopped").to_string(),
-            (true, _) => mailcraft_i18n::fmt(lang.t("Stopped ({line})"), &[("line", &line)]),
+            (true, _) => thoxmail_i18n::fmt(lang.t("Stopped ({line})"), &[("line", &line)]),
         }
     }
 }
@@ -2537,7 +2537,7 @@ pub fn apply_sync_parts(s: &mut Session, run: &mut SyncTotals, pieces: Vec<SyncR
 /// Most pieces a host hands [`apply_sync_parts`] at a time.
 pub const MAX_PIECES_TOGETHER: usize = 256;
 
-/// [`apply_sync`] for an answer that comes in pieces, as `mailcraft_net::sync_with` hands it
+/// [`apply_sync`] for an answer that comes in pieces, as `thoxmail_net::sync_with` hands it
 /// over: call it with each piece, in the order they come, and the same `run`, which adds up what
 /// they changed.
 ///
@@ -2591,7 +2591,7 @@ fn apply_sync_piece(s: &mut Session, run: &mut SyncTotals, mut result: SyncResul
     for delta in &result.folders {
         if delta.complete && !delta.left_out {
             run.unfinished.remove(&delta.remote);
-        } else if run.unfinished.len() < mailcraft_model::sync::MAX_LISTED_FOLDERS {
+        } else if run.unfinished.len() < thoxmail_model::sync::MAX_LISTED_FOLDERS {
             run.unfinished.insert(delta.remote.clone());
         } else {
             run.problems = true;
@@ -2600,7 +2600,7 @@ fn apply_sync_piece(s: &mut Session, run: &mut SyncTotals, mut result: SyncResul
     let (mut counts, sent) = if result.has_news() { take_in_news(s, account, &mut result) } else { (Counts::default(), 0) };
     // A reading that wasn't taken in (the folder it was worked out against is gone) read nothing.
     for remote in &counts.unapplied {
-        if run.unfinished.len() < mailcraft_model::sync::MAX_LISTED_FOLDERS {
+        if run.unfinished.len() < thoxmail_model::sync::MAX_LISTED_FOLDERS {
             run.unfinished.insert(remote.clone());
         } else {
             run.problems = true;
@@ -2857,7 +2857,7 @@ fn take_in_news(s: &mut Session, account: Id, result: &mut SyncResult) -> (Count
         let n = u64::try_from(count).unwrap_or(u64::MAX);
         let text =
             lang.tn(n, "The rule \"{rule}\" couldn't move {n} message: {why}", "The rule \"{rule}\" couldn't move {n} messages. First reason: {why}");
-        counts.notes.push(mailcraft_i18n::fmt(text, &[("rule", &rule), ("n", &n.to_string()), ("why", &why)]));
+        counts.notes.push(thoxmail_i18n::fmt(text, &[("rule", &rule), ("n", &n.to_string()), ("why", &why)]));
     }
     result.errors.append(&mut counts.notes);
     // (For the run's later pieces: its last lets it go, [`apply_sync_part`].)
@@ -2888,7 +2888,7 @@ struct Counts {
     /// What the owner is to be told of (a mailbox the server numbered anew).
     notes: Vec<String>,
     /// The rules that couldn't move a message where they say, each with how many and why (of the
-    /// first): told once each in `notes` ([`MAX_RULES`](mailcraft_model::MAX_RULES) at most).
+    /// first): told once each in `notes` ([`MAX_RULES`](thoxmail_model::MAX_RULES) at most).
     refused: Vec<(String, usize, String)>,
     /// The mailboxes whose reading wasn't taken in ([`take_in`]).
     unapplied: Vec<String>,
@@ -2942,7 +2942,7 @@ impl OnServer {
     /// Whether the account had a message by the Message-ID `id` in one of its folders: mail new
     /// to a folder that it had is mail moved there on another device (a filed message moved back
     /// into the Inbox, say), which the server gives a new UID. The run reads the Inbox before the
-    /// folder it left (`mailcraft_net::sync`), so it is still where it was. Not the owner's own
+    /// folder it left (`thoxmail_net::sync`), so it is still where it was. Not the owner's own
     /// sent mail, or a draft, which a message to themselves comes back as (#566).
     fn had(&mut self, mb: &Mailbox, account: Id, id: &str) -> bool {
         !id.is_empty() && self.had.get_or_insert_with(|| message_ids(mb, account)).contains(id)
@@ -2986,15 +2986,15 @@ impl OnServer {
 /// with: kept as a message received is, so that its signature is checked for its sender, and it
 /// is saved whole (#3106). One that has a header with it (a received one sent again) stays as it is,
 /// as does one whose header is so large that what it is would no longer be read after it.
-pub(super) fn under_its_header(m: &Message, body: mailcraft_model::Original) -> mailcraft_model::Original {
+pub(super) fn under_its_header(m: &Message, body: thoxmail_model::Original) -> thoxmail_model::Original {
     let whole = Message { original: Some(body.clone()), draft: false, ..m.clone() };
-    if mailcraft_mime::sender(&body.data) != mailcraft_mime::Sender::Missing || !mailcraft_mime_model::writes_original(&whole) {
+    if thoxmail_mime::sender(&body.data) != thoxmail_mime::Sender::Missing || !thoxmail_mime_model::writes_original(&whole) {
         return body;
     }
-    let opts = mailcraft_mime_model::WriteOptions { include_bcc: false, offset_minutes: mailcraft_time::local_offset_minutes(m.date) };
-    let bytes = mailcraft_mime_model::write_to_send(&whole, &opts);
-    let still_told = mailcraft_mime::protection(&bytes) == mailcraft_mime::protection(&body.data);
-    mailcraft_model::Original::new(bytes).filter(|_| still_told).unwrap_or(body)
+    let opts = thoxmail_mime_model::WriteOptions { include_bcc: false, offset_minutes: thoxmail_time::local_offset_minutes(m.date) };
+    let bytes = thoxmail_mime_model::write_to_send(&whole, &opts);
+    let still_told = thoxmail_mime::protection(&bytes) == thoxmail_mime::protection(&body.data);
+    thoxmail_model::Original::new(bytes).filter(|_| still_told).unwrap_or(body)
 }
 
 /// Sent messages leave the Outbox for Sent Items. One with a copy in the server's mailbox for
@@ -3003,7 +3003,7 @@ pub(super) fn under_its_header(m: &Message, body: mailcraft_model::Original) -> 
 /// each): a message of the account's that is in Sent Items and not on the server yet is marked
 /// all the same. One whose copy didn't get to the server after all (`unfiled`) is no longer
 /// expected there. Returns how many were sent.
-pub(super) fn file_sent(mb: &mut Mailbox, account: Id, result: &SyncResult, now: i64, lang: mailcraft_i18n::Lang) -> usize {
+pub(super) fn file_sent(mb: &mut Mailbox, account: Id, result: &SyncResult, now: i64, lang: thoxmail_i18n::Lang) -> usize {
     let (Some(outbox), Some(sent_items)) = (mb.folder_of_kind(account, FolderKind::Outbox), mb.folder_of_kind(account, FolderKind::Sent)) else {
         return 0;
     };
@@ -3038,7 +3038,7 @@ pub(super) fn file_sent(mb: &mut Mailbox, account: Id, result: &SyncResult, now:
                     // Again never take the note for its text, CodeRabbit on #1116.)
                     m.sealed_draft = sealed.is_none();
                     m.original = sealed.map(|body| under_its_header(m, body));
-                    m.body = mailcraft_model::Body {
+                    m.body = thoxmail_model::Body {
                         text: lang.t("This message was Encrypted when it was sent. It can't be opened here yet.").to_string(),
                         html: None,
                     };
@@ -3174,7 +3174,7 @@ pub(super) fn file_sent(mb: &mut Mailbox, account: Id, result: &SyncResult, now:
 /// The copies of sent messages waiting to go up when Sent Items follows none of the mailboxes the
 /// server has, now that all of them are known: there is nowhere for them, and the messages stay
 /// where they are, on this computer only, and the owner is told once for each (#2657).
-fn nowhere_for_sent_copies(mb: &mut Mailbox, account: Id, lang: mailcraft_i18n::Lang, said: &mut Vec<String>) {
+fn nowhere_for_sent_copies(mb: &mut Mailbox, account: Id, lang: thoxmail_i18n::Lang, said: &mut Vec<String>) {
     if mb.folder_of_kind(account, FolderKind::Sent).and_then(|f| mb.folder(f)).is_some_and(follows_a_mailbox) {
         return;
     }
@@ -3187,7 +3187,7 @@ fn nowhere_for_sent_copies(mb: &mut Mailbox, account: Id, lang: mailcraft_i18n::
 /// marker ([`sent_copy_given_up`]), so that it is known should it come down; any other is kept
 /// here only ([`sent_copies_kept_here`], #2657 review). With `nowhere` (Sent Items follows no
 /// mailbox), the owner isn't told that the copy may show there: it won't.
-fn give_up_sent_copies(mb: &mut Mailbox, account: Id, ids: &[Id], nowhere: bool, lang: mailcraft_i18n::Lang, said: &mut Vec<String>) {
+fn give_up_sent_copies(mb: &mut Mailbox, account: Id, ids: &[Id], nowhere: bool, lang: thoxmail_i18n::Lang, said: &mut Vec<String>) {
     let (maybe_there, not_there): (Vec<Id>, Vec<Id>) = ids.iter().partition(|id| sent_copy_maybe_there(mb, account, **id));
     for id in maybe_there {
         if !sent_copy_given_up(mb, account, id) {
@@ -3200,7 +3200,7 @@ fn give_up_sent_copies(mb: &mut Mailbox, account: Id, ids: &[Id], nowhere: bool,
         }
         let line = lang
             .t("Couldn't confirm that the server kept a copy of '{subject}' in Sent Items; if it did, it will show there. It won't be tried again.");
-        said.push(mailcraft_i18n::fmt(line, &[("subject", &subject_of(mb, id, lang))]));
+        said.push(thoxmail_i18n::fmt(line, &[("subject", &subject_of(mb, id, lang))]));
     }
     sent_copies_kept_here(mb, account, &not_there, lang, said);
 }
@@ -3335,7 +3335,7 @@ fn sent_copies_that_cannot_go(mb: &Mailbox, account: Id) -> Vec<Id> {
 
 /// The copies of the sent messages `ids` aren't kept on the server after all ([`sent_copy_kept_here`]):
 /// the owner is told, once for each.
-fn sent_copies_kept_here(mb: &mut Mailbox, account: Id, ids: &[Id], lang: mailcraft_i18n::Lang, said: &mut Vec<String>) {
+fn sent_copies_kept_here(mb: &mut Mailbox, account: Id, ids: &[Id], lang: thoxmail_i18n::Lang, said: &mut Vec<String>) {
     for id in ids {
         if sent_copy_kept_here(mb, account, *id) {
             said_kept_here(mb, *id, lang, said);
@@ -3344,13 +3344,13 @@ fn sent_copies_kept_here(mb: &mut Mailbox, account: Id, ids: &[Id], lang: mailcr
 }
 
 /// The owner is told that the copy of the sent message `id` isn't tried again.
-fn said_kept_here(mb: &Mailbox, id: Id, lang: mailcraft_i18n::Lang, said: &mut Vec<String>) {
+fn said_kept_here(mb: &Mailbox, id: Id, lang: thoxmail_i18n::Lang, said: &mut Vec<String>) {
     let line = lang.t("Couldn't confirm that the server has a copy of '{subject}', and it won't be tried again: the message stays here.");
-    said.push(mailcraft_i18n::fmt(line, &[("subject", &subject_of(mb, id, lang))]));
+    said.push(thoxmail_i18n::fmt(line, &[("subject", &subject_of(mb, id, lang))]));
 }
 
 /// The subject of `id` as a notice shows it: one line, 60 characters at most.
-fn subject_of(mb: &Mailbox, id: Id, lang: mailcraft_i18n::Lang) -> String {
+fn subject_of(mb: &Mailbox, id: Id, lang: thoxmail_i18n::Lang) -> String {
     let subject = mb.message(id).map(|m| m.subject.chars().filter(|c| !c.is_control()).take(60).collect::<String>()).unwrap_or_default();
     if subject.trim().is_empty() { lang.t("(no subject)").to_string() } else { subject }
 }
@@ -3385,7 +3385,7 @@ fn flags_pushed(mb: &mut Mailbox, account: Id, on_server: &OnServer, pushed: &[F
 
 /// Categories and forwarded marks the server took on, or doesn't keep. Of the second the owner is
 /// told once for each folder.
-fn keywords_pushed(mb: &mut Mailbox, account: Id, on_server: &OnServer, pushed: &[KeywordsPushed], lang: mailcraft_i18n::Lang, counts: &mut Counts) {
+fn keywords_pushed(mb: &mut Mailbox, account: Id, on_server: &OnServer, pushed: &[KeywordsPushed], lang: thoxmail_i18n::Lang, counts: &mut Counts) {
     for change in pushed {
         let folder = on_server.by_remote.get(&change.folder).copied();
         let here = folder.and_then(|folder| on_server.by_uid.get(&(folder, change.uid))).copied();
@@ -3411,7 +3411,7 @@ fn keywords_pushed(mb: &mut Mailbox, account: Id, on_server: &OnServer, pushed: 
             f.categories_stay = true;
             let line =
                 lang.t("The mail server didn't keep every category given in the folder \"{folder}\". What it didn't keep stays on this computer.");
-            counts.notes.push(mailcraft_i18n::fmt(line, &[("folder", &f.name)]));
+            counts.notes.push(thoxmail_i18n::fmt(line, &[("folder", &f.name)]));
         }
     }
 }
@@ -3866,7 +3866,7 @@ fn matched(mb: &mut Mailbox, on_server: &mut OnServer, folder: Id, theirs: &Mess
         return None;
     }
     let (account, remote) = mb.folder(folder).map(|f| (f.account, f.remote.clone()))?;
-    let place = theirs.header_values(mailcraft_mime::PLACE_HEADER).find_map(|marker| on_server.placing.remove(&(folder, marker.to_string())));
+    let place = theirs.header_values(thoxmail_mime::PLACE_HEADER).find_map(|marker| on_server.placing.remove(&(folder, marker.to_string())));
     if let Some(id) = place.filter(|id| mb.message(*id).is_some_and(|m| m.account == account && m.folder == folder && m.uid == 0)) {
         // It waited to be put there, and is there: what changed here since goes up next.
         mb.queued.retain(|q| !matches!(q, Queued::PlaceMessage { account: a, message, .. } if *a == account && *message == id));
@@ -3899,7 +3899,7 @@ fn matched(mb: &mut Mailbox, on_server: &mut OnServer, folder: Id, theirs: &Mess
     // it may be the server's own (#451). The copy of a sent message is also known by the
     // Message-ID it went with, should the server have dropped the marker: it is a copy of what
     // was sent all the same (#2657).
-    let carries = |marker: &str| theirs.header_values(mailcraft_mime::PLACE_HEADER).any(|value| value == marker);
+    let carries = |marker: &str| theirs.header_values(thoxmail_mime::PLACE_HEADER).any(|value| value == marker);
     let known = |m: &Message| match sent_marker(m) {
         Some(marker) => carries(&marker) || same_id(m),
         None if m.placed.is_empty() => same_id(m),
@@ -4065,7 +4065,7 @@ fn waited_for(mb: &mut Mailbox, account: Id, on_server: &mut OnServer, (folder, 
     // copy on) may file the copy a deletion waits for after this reading: letting go of that is said.
     let incoming = mb.account(account).and_then(|a| a.incoming.as_ref()).map(|i| i.host.trim().trim_end_matches('.').to_ascii_lowercase());
     let files_sent = mb.account(account).is_some_and(|a| a.skip_sent_append)
-        || incoming.is_some_and(|host| mailcraft_model::is_exchange_online(&host) || mailcraft_model::is_gmail_host(&host));
+        || incoming.is_some_and(|host| thoxmail_model::is_exchange_online(&host) || thoxmail_model::is_gmail_host(&host));
     let mut pending = std::mem::take(&mut mb.pending);
     let mut dropped = false;
     pending.retain_mut(|p| {
@@ -4212,10 +4212,10 @@ fn adopt_listed(
     mb: &mut Mailbox,
     account: Id,
     on_server: &mut OnServer,
-    listed: &[mailcraft_model::sync::ListedFolder],
-    namespaces: Option<&mailcraft_model::sync::ServerNamespaces>,
+    listed: &[thoxmail_model::sync::ListedFolder],
+    namespaces: Option<&thoxmail_model::sync::ServerNamespaces>,
 ) {
-    let listed = listed.get(..listed.len().min(mailcraft_model::sync::MAX_LISTED_FOLDERS)).unwrap_or_default();
+    let listed = listed.get(..listed.len().min(thoxmail_model::sync::MAX_LISTED_FOLDERS)).unwrap_or_default();
     let (freed, made) = jobs_given_up(mb, account, listed, namespaces);
     // Each folder's parent by the folder's path, the first listed of a path being the one: one
     // pass, not a search of the whole list at every step up (#991).
@@ -4224,7 +4224,7 @@ fn adopt_listed(
         parents.entry(f.remote.as_str()).or_insert(f.parent.as_str());
     }
     // Parents before their children, however the server ordered them.
-    let depth = |f: &mailcraft_model::sync::ListedFolder| {
+    let depth = |f: &thoxmail_model::sync::ListedFolder| {
         let (mut above, mut n) = (f.parent.as_str(), 0);
         while !above.is_empty() && n < 32 {
             above = parents.get(above).copied().unwrap_or_default();
@@ -4232,7 +4232,7 @@ fn adopt_listed(
         }
         n
     };
-    let mut order: Vec<&mailcraft_model::sync::ListedFolder> = listed.iter().filter(|f| !f.remote.is_empty()).collect();
+    let mut order: Vec<&thoxmail_model::sync::ListedFolder> = listed.iter().filter(|f| !f.remote.is_empty()).collect();
     order.sort_by_cached_key(|f| depth(f));
     // Indexes made in one pass and kept up to date, so that thousands of folders are not each
     // looked for, or checked against their siblings' names, by reading every folder (#991):
@@ -4449,7 +4449,7 @@ fn adopt_listed(
     // A job's new folder has the job's own name, once the folder that had it has moved away (a
     // standard folder is not renamed by the owner: here, only when that name is free beside it).
     for (id, name) in made {
-        let taken = |f: &mailcraft_model::Folder| f.account == account && f.parent.is_none() && f.id != id && f.name.eq_ignore_ascii_case(&name);
+        let taken = |f: &thoxmail_model::Folder| f.account == account && f.parent.is_none() && f.id != id && f.name.eq_ignore_ascii_case(&name);
         if !mb.folders.iter().any(taken)
             && let Ok(f) = mb.folder_mut(id)
         {
@@ -4458,7 +4458,7 @@ fn adopt_listed(
     }
 }
 
-/// A folder's name as the push makes a level of a server path of it (`mailcraft_net`'s
+/// A folder's name as the push makes a level of a server path of it (`thoxmail_net`'s
 /// `name_below`): control characters left out, `delimiter` made `_`, trimmed.
 fn made_level(name: &str, delimiter: Option<char>) -> String {
     let level: String = name.chars().filter(|c| !c.is_control()).map(|c| if Some(c) == delimiter { '_' } else { c }).collect();
@@ -4495,8 +4495,8 @@ pub(super) fn waiting_messages(mb: &Mailbox, account: Id) -> HashSet<Id> {
 fn jobs_given_up(
     mb: &mut Mailbox,
     account: Id,
-    listed: &[mailcraft_model::sync::ListedFolder],
-    namespaces: Option<&mailcraft_model::sync::ServerNamespaces>,
+    listed: &[thoxmail_model::sync::ListedFolder],
+    namespaces: Option<&thoxmail_model::sync::ServerNamespaces>,
 ) -> (HashSet<Id>, Vec<(Id, String)>) {
     let (mut freed, mut made) = (HashSet::new(), Vec::new());
     let tied: Vec<(Id, FolderKind, String)> = mb
@@ -4519,7 +4519,7 @@ fn jobs_given_up(
     // does a real folder of the account's own that the listing names at the path.
     // (A run may have no namespaces to tell by, #3485: Gmail has no other person's mailboxes, so a
     // holder there is the account's own all the same. Elsewhere it stays unknown.)
-    let gmail = mb.account(account).is_some_and(mailcraft_model::Account::is_gmail);
+    let gmail = mb.account(account).is_some_and(thoxmail_model::Account::is_gmail);
     let own = |remote: &str| namespaces.map_or(gmail, |ns| ns.own(remote));
     let mut own_holder: HashSet<&str> = HashSet::new();
     let mut real: HashSet<&str> = HashSet::new();
@@ -4635,7 +4635,7 @@ fn take_in(
     mut delta: FolderDelta,
     (gmail_moves, moved_now): (bool, &HashSet<u64>),
     counts: &mut Counts,
-    clock: &mailcraft_model::RuleClock,
+    clock: &thoxmail_model::RuleClock,
 ) -> bool {
     if delta.remote.is_empty() {
         return false;
@@ -4765,7 +4765,7 @@ fn take_in(
         }
         m.draft |= drafts && super::unmarked_drafts::is_draft(mb, &m);
         // Gmail's labels of it, cleaned again: a result can say anything (#1153).
-        m.gmail_labels = mailcraft_model::gmail::tidy_labels(&m.gmail_labels);
+        m.gmail_labels = thoxmail_model::gmail::tidy_labels(&m.gmail_labels);
         if let Some(id) = matched(mb, on_server, folder, &m) {
             counts.matched += 1;
             // The copy here takes what Gmail says of the one on the server.
@@ -4798,7 +4798,7 @@ fn take_in(
         // Older than its mail to keep offline (#653): of what came, its header and the start of
         // its text, a preview is kept, and the message comes whole when it is opened.
         if m.unfetched {
-            let preview = crate::list::preview(&m, mailcraft_model::PREVIEW_CHARS);
+            let preview = crate::list::preview(&m, thoxmail_model::PREVIEW_CHARS);
             super::graph_down::thin_message(&mut m, preview);
         }
         let Ok(id) = mb.add_message(m) else { continue };
@@ -4867,7 +4867,7 @@ fn take_in(
     if !reset {
         for said in delta.gmail_labels.iter().take(MAX_LABELLED) {
             let Some(id) = on_server.by_uid.get(&(folder, said.uid)).copied() else { continue };
-            let labels = mailcraft_model::gmail::tidy_labels(&said.labels);
+            let labels = thoxmail_model::gmail::tidy_labels(&said.labels);
             if mb.message(id).is_some_and(|m| m.folder == folder && m.gmail_labels != labels)
                 && let Ok(m) = mb.message_mut(id)
             {
@@ -4888,7 +4888,7 @@ fn take_in(
         if delta.complete {
             f.whole = Some(true);
             // What the server said of it before it was read to the end (#276), or nothing.
-            f.imap_status = delta.status.map(|status| mailcraft_model::ImapStatus { at: clock.now, ..status });
+            f.imap_status = delta.status.map(|status| thoxmail_model::ImapStatus { at: clock.now, ..status });
         }
         if let Some(all) = delta.gmail_sorted {
             f.gmail_sorted_at = if all { clock.now } else { 0 };

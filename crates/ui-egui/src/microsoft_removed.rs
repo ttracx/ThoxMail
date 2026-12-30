@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Removing an account that signs in with Microsoft (#2633). Microsoft gives a program like
-//! MailCraft no way to end its own sign-in there (no revocation address for one program's
+//! ThoxMail no way to end its own sign-in there (no revocation address for one program's
 //! grant), so once the window has forgotten the tokens it says that Microsoft keeps the sign-in
 //! until it runs out, on a line above the status bar with a button for Microsoft's own page.
 //!
@@ -25,8 +25,8 @@
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use egui::Ui;
-use mailcraft_model::{Account, Directory, Id, OAuth, OAuthProvider};
 use serde_json::{Value, json};
+use thoxmail_model::{Account, Directory, Id, OAuth, OAuthProvider};
 
 use crate::MailApp;
 
@@ -150,7 +150,7 @@ impl MailApp {
             Ok(went) => went,
         };
         let Some(ending) = self.ending_sessions.take() else { return };
-        let address = mailcraft_names::shown(&ending.grant.email, 254);
+        let address = thoxmail_names::shown(&ending.grant.email, 254);
         match went {
             Ok(()) => {
                 self.microsoft_removed.retain(|r| !same_user(&r.grant, &ending.grant));
@@ -214,12 +214,12 @@ fn same_user(a: &Grant, b: &Grant) -> bool {
 /// What is asked before every sign-in is ended; nothing when there is none to end.
 pub(crate) fn question(app: &MailApp) -> Option<crate::dialogs::Question> {
     let owed = app.microsoft_removed.first().filter(|r| r.ends.is_some() && app.services.end_microsoft_sessions.is_some())?;
-    let address = mailcraft_names::shown(&owed.grant.email, 254);
+    let address = thoxmail_names::shown(&owed.grant.email, 254);
     let text = format!(
         "{}\n\n{}",
         crate::i18n::fmt(
             tl!(
-                "This signs {address} out of Microsoft everywhere: every program, phone and browser that uses this account, not only MailCraft, has to sign in again. Microsoft has no way to end MailCraft's sign-in alone."
+                "This signs {address} out of Microsoft everywhere: every program, phone and browser that uses this account, not only ThoxMail, has to sign in again. Microsoft has no way to end ThoxMail's sign-in alone."
             ),
             &[("address", &address)],
         ),
@@ -236,10 +236,10 @@ pub(crate) fn bar(app: &mut MailApp, ui: &mut Ui) {
     let page = removed.page;
     let everywhere = removed.ends.is_some() && app.services.end_microsoft_sessions.is_some() && app.ending_sessions.is_none();
     // The address as names are shown: format characters taken out, and capped.
-    let address = mailcraft_names::shown(&removed.grant.email, 254);
+    let address = thoxmail_names::shown(&removed.grant.email, 254);
     let said = crate::i18n::fmt(
         tl!(
-            "MailCraft has forgotten the sign-in of {address} on this computer. Microsoft keeps it until it expires; to end it now, remove MailCraft's access on Microsoft's page."
+            "ThoxMail has forgotten the sign-in of {address} on this computer. Microsoft keeps it until it expires; to end it now, remove ThoxMail's access on Microsoft's page."
         ),
         &[("address", &address)],
     );

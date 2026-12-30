@@ -4,7 +4,7 @@
 //! every message finds in view ([`crate::list::in_view`]), in the order it meets them, for every
 //! scope, from every folder, whether or not the session has the folders counted (#2594).
 
-use mailcraft_model::Id;
+use thoxmail_model::Id;
 
 use crate::*;
 

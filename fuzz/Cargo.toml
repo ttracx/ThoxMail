@@ -3,7 +3,7 @@
 # main workspace (it needs nightly): `cargo +nightly fuzz run <target>` from the repository root;
 # `cargo fuzz list` names them.
 [package]
-name = "mailcraft-fuzz"
+name = "thoxmail-fuzz"
 version = "0.0.0"
 publish = false
 edition = "2024"
@@ -13,36 +13,36 @@ license = "MIT OR Apache-2.0"
 cargo-fuzz = true
 
 [dependencies]
-mailcraft-assuan = { path = "../crates/assuan" }
-mailcraft-dav = { path = "../crates/dav" }
+thoxmail-assuan = { path = "../crates/assuan" }
+thoxmail-dav = { path = "../crates/dav" }
 # Mailbox files in every form (`mailbox_file`), with the small limits of its tests.
-mailcraft-engine = { path = "../crates/engine", features = ["test-support"] }
+thoxmail-engine = { path = "../crates/engine", features = ["test-support"] }
 libfuzzer-sys = "0.4"
 serde_json = "1"
-mailcraft-charset = { path = "../crates/charset" }
-mailcraft-i18n = { path = "../crates/i18n" }
-mailcraft-html = { path = "../crates/html" }
-mailcraft-ical = { path = "../crates/ical" }
-mailcraft-jmap = { path = "../crates/jmap" }
-mailcraft-ews = { path = "../crates/ews" }
-mailcraft-link = { path = "../crates/link" }
-mailcraft-mime = { path = "../crates/mime" }
-mailcraft-mime-model = { path = "../crates/mime-model" }
-mailcraft-model = { path = "../crates/model" }
+thoxmail-charset = { path = "../crates/charset" }
+thoxmail-i18n = { path = "../crates/i18n" }
+thoxmail-html = { path = "../crates/html" }
+thoxmail-ical = { path = "../crates/ical" }
+thoxmail-jmap = { path = "../crates/jmap" }
+thoxmail-ews = { path = "../crates/ews" }
+thoxmail-link = { path = "../crates/link" }
+thoxmail-mime = { path = "../crates/mime" }
+thoxmail-mime-model = { path = "../crates/mime-model" }
+thoxmail-model = { path = "../crates/model" }
 # The autoconfig document (`autoconfig`): the one reader of its own in the crate with the sockets.
-mailcraft-net = { path = "../crates/net" }
-mailcraft-openpgp = { path = "../crates/openpgp" }
+thoxmail-net = { path = "../crates/net" }
+thoxmail-openpgp = { path = "../crates/openpgp" }
 # Post-quantum mailbox keys (`keylock`), and the random numbers its key check takes (rPGP's generation).
-mailcraft-keylock = { path = "../crates/keylock" }
+thoxmail-keylock = { path = "../crates/keylock" }
 rand_core = "0.6"
-mailcraft-proto = { path = "../crates/proto" }
-mailcraft-pst = { path = "../crates/pst" }
-mailcraft-oab = { path = "../crates/oab" }
-mailcraft-smime = { path = "../crates/smime" }
-mailcraft-spell = { path = "../crates/spell" }
-mailcraft-tnef = { path = "../crates/tnef" }
-mailcraft-vcard = { path = "../crates/vcard" }
-mailcraft-zimbra = { path = "../crates/zimbra" }
+thoxmail-proto = { path = "../crates/proto" }
+thoxmail-pst = { path = "../crates/pst" }
+thoxmail-oab = { path = "../crates/oab" }
+thoxmail-smime = { path = "../crates/smime" }
+thoxmail-spell = { path = "../crates/spell" }
+thoxmail-tnef = { path = "../crates/tnef" }
+thoxmail-vcard = { path = "../crates/vcard" }
+thoxmail-zimbra = { path = "../crates/zimbra" }
 # The SVG reader (`svg`) is the reading pane's own file, built here without its window.
 egui = { version = "0.37", default-features = false }
 resvg = { version = "0.45", default-features = false }

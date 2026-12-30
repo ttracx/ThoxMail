@@ -1,7 +1,7 @@
 # The secret scan (gitleaks: `ci.yml`, `security-baseline.yml`). Every rule gitleaks ships, less
 # what is known to be made up or published. Keep an entry to one rule and the files it is about:
 # a real secret in any other place must be found.
-title = "MailCraft"
+title = "ThoxMail"
 
 [extend]
 useDefault = true
@@ -12,8 +12,8 @@ targetRules = ["generic-api-key"]
 paths = [
   '''(^|/)tests\.rs$''',
   '''_tests\.rs$''',
-  '''^apps/mailcraft/src/[a-z_]+_flow\.rs$''',
-  '''^apps/mailcraft-android/app/src/(androidTest|test)/''',
+  '''^apps/thoxmail/src/[a-z_]+_flow\.rs$''',
+  '''^apps/thoxmail-android/app/src/(androidTest|test)/''',
 ]
 
 [[allowlists]]

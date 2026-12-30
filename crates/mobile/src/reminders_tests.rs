@@ -3,9 +3,9 @@
 //! The reminders a phone schedules: what the core hands over, that a key holds from one ask to
 //! the next and changes with its event, and that a change to them is said.
 
-use mailcraft_engine::Session;
-use mailcraft_model::Mailbox;
 use serde_json::{Value, json};
+use thoxmail_engine::Session;
+use thoxmail_model::Mailbox;
 
 use crate::fake_tests::{block_on, now, sample_core};
 use crate::reminders::ScheduleWatch;

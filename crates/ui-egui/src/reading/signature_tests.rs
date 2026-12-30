@@ -5,9 +5,9 @@
 //! OpenSSL; the text is invented.
 
 use egui_kittest::kittest::Queryable as _;
-use mailcraft_engine::Session;
-use mailcraft_model::Mailbox;
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::Mailbox;
 
 use crate::{MailApp, Services};
 
@@ -27,7 +27,7 @@ fn window(messages: &[Vec<u8>], trusted: bool) -> (Window, Vec<u64>) {
     let inbox = mb.inbox().unwrap();
     let mut ids = Vec::new();
     for bytes in messages {
-        let mut m = mailcraft_mime_model::parse_fetched(bytes);
+        let mut m = thoxmail_mime_model::parse_fetched(bytes);
         m.folder = inbox;
         ids.push(mb.add_message(m).unwrap());
     }
@@ -158,7 +158,7 @@ fn a_message_signed_only_in_part_is_never_verified() {
     assert!(says(&harness, "Part of this message is Digitally signed by alice@smime.example, and verified; the rest isn't signed."));
     assert!(!says(&harness, "Digitally signed by alice@smime.example, and verified."));
     let d = harness.state_mut().session.digital_signature(ids[0]).unwrap();
-    assert_eq!(d.verdict, mailcraft_model::digital_signature::Verdict::NotVerified);
+    assert_eq!(d.verdict, thoxmail_model::digital_signature::Verdict::NotVerified);
 }
 
 #[test]
@@ -182,7 +182,7 @@ fn in_columns_the_row_wears_the_seal_after_the_warning() {
     harness.run_steps(6);
     let state = harness.state();
     for &id in &ids {
-        let from = state.hit.rect("messageColumn", id * 16 + mailcraft_engine::columns::Column::From as u64).expect("laid out in columns");
+        let from = state.hit.rect("messageColumn", id * 16 + thoxmail_engine::columns::Column::From as u64).expect("laid out in columns");
         let seal = state.hit.rect("messageSignature", id).expect("the row wears the seal");
         assert!(from.contains_rect(seal), "{from:?} {seal:?}");
     }
@@ -214,7 +214,7 @@ fn a_large_message_is_shown_before_its_signature_is_checked() {
     );
     let small = b"From: Ada <ada@example.org>\r\nSubject: Hi\r\n\r\nHello.\r\n".to_vec();
     let (mut harness, ids) = window(&[small], true);
-    let mut m = mailcraft_mime_model::parse_fetched(wrapped.as_bytes());
+    let mut m = thoxmail_mime_model::parse_fetched(wrapped.as_bytes());
     m.folder = harness.state().session.mailbox.message(ids[0]).unwrap().folder;
     let id = harness.state_mut().session.mailbox.add_message(m).unwrap();
     harness.state_mut().execute("mail.select", json!({"id": id})).unwrap();
@@ -259,7 +259,7 @@ fn a_small_message_has_its_result_in_its_first_frame() {
 
 #[test]
 fn the_signer_is_named_as_names_are_shown() {
-    use mailcraft_model::digital_signature::Signer;
+    use thoxmail_model::digital_signature::Signer;
     let signer = |name: &str| Signer { name: name.into(), addresses: vec!["ann@example.org".into()], ..Default::default() };
     assert_eq!(super::signature::signed_by(&signer("Ann\n\u{200b}Lee")), "Ann Lee <ann@example.org>");
     // A name that shows nothing leaves the address alone, not "  <ann@example.org>".

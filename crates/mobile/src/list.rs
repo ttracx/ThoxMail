@@ -5,9 +5,9 @@
 //! Read-only: the session's own view (the folder in view, its filter, search and selection) is
 //! as it was when the query is answered, so a list drawn here never moves the desktop's state.
 
-use mailcraft_engine::{Filter, Scope, Session, unified};
-use mailcraft_model::{FolderKind, GmailCategory};
 use serde_json::Value;
+use thoxmail_engine::{Filter, Scope, Session, unified};
+use thoxmail_model::{FolderKind, GmailCategory};
 
 use crate::queries::row;
 use crate::records::{CategoryList, CategoryRecord, InboxSplit, ListQuery, MessageWindow, SplitTab};
@@ -60,7 +60,7 @@ fn rows_of(
     q: &ListQuery,
     kind: Option<FolderKind>,
     conversations: Option<bool>,
-) -> Result<(std::sync::Arc<Vec<mailcraft_engine::list::Row>>, usize), CoreError> {
+) -> Result<(std::sync::Arc<Vec<thoxmail_engine::list::Row>>, usize), CoreError> {
     let filter: Filter = serde_json::from_value(Value::String(q.filter.clone())).map_err(|_| bad("that filter is not known"))?;
     let folder = match kind {
         Some(_) if !unified::offered(&s.mailbox) => return Err(bad("All Accounts needs at least two mailboxes")),
@@ -72,7 +72,7 @@ fn rows_of(
         None
     } else {
         let category = GmailCategory::parse(&q.split).ok_or_else(|| bad("that Inbox split tab is not known"))?;
-        if !mailcraft_engine::gmail::has_categories(s, q.folder) {
+        if !thoxmail_engine::gmail::has_categories(s, q.folder) {
             return Err(bad("that folder has no Inbox split"));
         }
         Some((q.folder, category))
@@ -132,7 +132,7 @@ impl Core {
         let (query, bytes) = held(query);
         self.call_holding(bytes, move |s| {
             let (rows, _) = rows_of(s, &query, kind, Some(query.conversations))?;
-            Ok(rows.iter().find(|r| r.id == id).map(|r| r.members.iter().copied().take(mailcraft_engine::p::MAX_IDS).collect()).unwrap_or_default())
+            Ok(rows.iter().find(|r| r.id == id).map(|r| r.members.iter().copied().take(thoxmail_engine::p::MAX_IDS).collect()).unwrap_or_default())
         })
         .await
     }
@@ -159,7 +159,7 @@ impl Core {
 
     /// Every message the row of `id` stands for in the list `query` asks for, newest first (a
     /// conversation's row can stand for more than the ids a window's row carries), at most
-    /// [`mailcraft_engine::p::MAX_IDS`]: what a command on that row names. Empty when the list has no
+    /// [`thoxmail_engine::p::MAX_IDS`]: what a command on that row names. Empty when the list has no
     /// row for `id` (it changed since the row was read).
     pub async fn row_members(&self, query: ListQuery, id: u64) -> Result<Vec<u64>, CoreError> {
         self.list_members(None, query, id).await
@@ -233,7 +233,7 @@ impl Core {
                 return Err(bad("there is no such folder"));
             }
             let rev = s.rev();
-            if !mailcraft_engine::gmail::listed_under(s, folder) {
+            if !thoxmail_engine::gmail::listed_under(s, folder) {
                 return Ok(InboxSplit { rev, folder, tabs: Vec::new() });
             }
             let counts = s.folder_counts();

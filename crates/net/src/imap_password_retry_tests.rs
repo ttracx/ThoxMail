@@ -4,12 +4,12 @@
 
 use crate::fake::{Fake, ImapWorld, SmtpWorld};
 use crate::sync::{Host, Limits, sync_as};
-use mailcraft_model::sync::{SyncRequest, SyncResult};
-use mailcraft_model::{Account, Address, Message, OAuth, Security, Server};
-use mailcraft_proto::ProtoError;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Barrier};
 use std::time::{Duration, Instant};
+use thoxmail_model::sync::{SyncRequest, SyncResult};
+use thoxmail_model::{Account, Address, Message, OAuth, Security, Server};
+use thoxmail_proto::ProtoError;
 
 const PASSWORD: &str = "synthetic-password";
 const REFUSAL: &str = "NO [AUTHENTICATIONFAILED] synthetic refusal";
@@ -377,7 +377,7 @@ fn oauth_post_authentication_token_expiry_is_a_refusal_the_run_says_itself() {
 #[test]
 fn a_setting_that_stops_an_oauth_run_is_no_refused_sign_in() {
     let mut ask = request(1);
-    ask.account.oauth = Some(OAuth { provider: mailcraft_model::OAuthProvider::Microsoft, ..Default::default() });
+    ask.account.oauth = Some(OAuth { provider: thoxmail_model::OAuthProvider::Microsoft, ..Default::default() });
     ask.account.incoming = Some(Server { host: "imap.example.org".into(), port: 993, security: Security::Tls });
     ask.access_token = "synthetic-token".into();
     let (result, pieces) = run(&ask, limits(Duration::ZERO), &AtomicBool::new(false), false);

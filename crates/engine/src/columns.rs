@@ -3,9 +3,9 @@
 //! Saved message-list columns. Geometry is in bounded, whole interface points.
 
 use crate::{CmdResult, Session, SortBy};
-use mailcraft_model::MeetingMail;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use thoxmail_model::MeetingMail;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -133,8 +133,8 @@ impl Columns {
 
 /// Whether a folder holds mail going out: Sent Items, Drafts and the Outbox. Its rows name who
 /// the mail is to, and arranging by From arranges by them.
-pub fn is_outgoing(f: &mailcraft_model::Folder) -> bool {
-    matches!(f.kind, mailcraft_model::FolderKind::Sent | mailcraft_model::FolderKind::Drafts | mailcraft_model::FolderKind::Outbox)
+pub fn is_outgoing(f: &thoxmail_model::Folder) -> bool {
+    matches!(f.kind, thoxmail_model::FolderKind::Sent | thoxmail_model::FolderKind::Drafts | thoxmail_model::FolderKind::Outbox)
 }
 
 /// What a row of mail going out to nobody yet is headed by, as the row says it.
@@ -142,7 +142,7 @@ pub const NO_RECIPIENTS: &str = "(no recipients)";
 
 /// The name a row is arranged by under From, and its heading: the recipients in a folder of
 /// mail going out, else the sender, as the row shows them ([`shown_names`]).
-pub fn person(mb: &mailcraft_model::Mailbox, m: &mailcraft_model::Message) -> String {
+pub fn person(mb: &thoxmail_model::Mailbox, m: &thoxmail_model::Message) -> String {
     if mb.folder(m.folder).is_some_and(is_outgoing) {
         let names = shown_names(&m.to);
         if names.is_empty() { NO_RECIPIENTS.to_string() } else { names }
@@ -162,7 +162,7 @@ const LOOKED_AT: usize = 100;
 /// The people a message went to, as a row of the message list names them, as names are shown
 /// (#454): each by name, or by address when the name shows nothing, parted by `; `, as many as
 /// [`SHOWN_NAME`] characters hold, the last cut to fit (a message may go to thousands).
-pub fn shown_names(people: &[mailcraft_model::Address]) -> String {
+pub fn shown_names(people: &[thoxmail_model::Address]) -> String {
     let mut names = String::new();
     let mut room = SHOWN_NAME;
     for who in people.iter().take(LOOKED_AT) {
@@ -183,7 +183,7 @@ pub fn shown_names(people: &[mailcraft_model::Address]) -> String {
 }
 
 /// [`person`] in lower case, to sort by.
-pub fn person_key(mb: &mailcraft_model::Mailbox, m: &mailcraft_model::Message) -> String {
+pub fn person_key(mb: &thoxmail_model::Mailbox, m: &thoxmail_model::Message) -> String {
     person(mb, m).to_lowercase()
 }
 
@@ -191,7 +191,7 @@ pub fn person_key(mb: &mailcraft_model::Mailbox, m: &mailcraft_model::Message) -
 /// ([`server_answer`]); a draft as it sorts ([`sorts_with_files`]); otherwise the calendar part of meeting mail is not one (the row wears the
 /// meeting's mark for it), any other calendar file is, and a message not fetched yet goes by the
 /// server.
-pub fn has_files(m: &mailcraft_model::Message) -> bool {
+pub fn has_files(m: &thoxmail_model::Message) -> bool {
     if let Some(has) = server_answer(m) {
         return has;
     }
@@ -205,7 +205,7 @@ pub fn has_files(m: &mailcraft_model::Message) -> bool {
 /// Whether a message has files by its parts: the calendar part of
 /// meeting mail is not one (the row wears the meeting's mark for it), any other calendar file
 /// is, and a message not fetched yet goes by the server.
-pub(crate) fn by_parts(m: &mailcraft_model::Message) -> bool {
+pub(crate) fn by_parts(m: &thoxmail_model::Message) -> bool {
     let index = m.attachments.iter().position(crate::session::is_calendar_part);
     match index.and_then(|i| Some((i, m.attachments.get(i)?))) {
         Some((index, a)) if meeting_mail(a).is_some() => m.listed_attachments().any(|(other, _)| other != index),
@@ -225,11 +225,11 @@ pub(crate) fn by_parts(m: &mailcraft_model::Message) -> bool {
 /// picture the HTML doesn't show, or one whose bytes aren't a picture, sorts without files while
 /// its row wears the paperclip; a part said to be some other type whose bytes are a picture the
 /// HTML shows sorts with files while its row has none.
-pub fn sorts_with_files(m: &mailcraft_model::Message) -> bool {
+pub fn sorts_with_files(m: &thoxmail_model::Message) -> bool {
     server_answer(m).unwrap_or_else(|| {
         (m.unfetched && m.attachments_on_server)
             || m.attachments.iter().any(|a| {
-                !crate::session::is_calendar_part(a) && !(a.inline && !a.content_id.is_empty() && mailcraft_model::shown::declares_picture(a))
+                !crate::session::is_calendar_part(a) && !(a.inline && !a.content_id.is_empty() && thoxmail_model::shown::declares_picture(a))
             })
     })
 }
@@ -237,9 +237,9 @@ pub fn sorts_with_files(m: &mailcraft_model::Message) -> bool {
 /// What the message's server last said of whether it has attachments (or, once some were removed
 /// here, what its parts said then), while that speaks for it: not for a draft, which is written
 /// here and goes up later, so that the server's answer lags behind its files.
-/// None to show for one whose server can't say ([`mailcraft_model::Message::parts_sealed`], #1520): its parts
+/// None to show for one whose server can't say ([`thoxmail_model::Message::parts_sealed`], #1520): its parts
 /// are the encrypted message, and say nothing of its files.
-fn server_answer(m: &mailcraft_model::Message) -> Option<bool> {
+fn server_answer(m: &thoxmail_model::Message) -> Option<bool> {
     if m.parts_sealed {
         return Some(false);
     }
@@ -249,7 +249,7 @@ fn server_answer(m: &mailcraft_model::Message) -> Option<bool> {
 /// What meeting mail an attachment is: by its bytes, or as noted when they were put on disk
 /// (they are never read for this). `None` for any other file, and for a part on disk nobody has
 /// noted. The row's mark and its paperclip both go by this, so that it wears one or the other.
-pub fn meeting_mail(a: &mailcraft_model::Attachment) -> Option<MeetingMail> {
+pub fn meeting_mail(a: &thoxmail_model::Attachment) -> Option<MeetingMail> {
     if !a.is_calendar() {
         return None;
     }

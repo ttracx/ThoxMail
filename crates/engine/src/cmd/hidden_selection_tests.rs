@@ -3,9 +3,9 @@
 //! Delete and Move take only the messages the list shows: a message selected before the tab or the
 //! search changed, which the list no longer shows, is not taken with a message Ctrl+clicked there.
 
-use mailcraft_model::{FolderKind, Id};
-use mailcraft_time::{Date, DateTime};
 use serde_json::{Value, json};
+use thoxmail_model::{FolderKind, Id};
+use thoxmail_time::{Date, DateTime};
 
 use crate::{Filter, Session, sample};
 

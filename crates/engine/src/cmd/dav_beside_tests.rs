@@ -3,9 +3,9 @@
 //! Calendars from a calendar server (#209) beside the ones the same account, or another, has from
 //! Microsoft, an Exchange server or JMAP: what those bring, ask for or take away is never about them.
 
-use mailcraft_model::remote::{CalendarsDownload, RemoteCalendar};
-use mailcraft_model::{Account, AccountKind, Calendar, Event, EwsServer, Id, JmapServer, OAuth, OAuthProvider, Rights};
 use serde_json::json;
+use thoxmail_model::remote::{CalendarsDownload, RemoteCalendar};
+use thoxmail_model::{Account, AccountKind, Calendar, Event, EwsServer, Id, JmapServer, OAuth, OAuthProvider, Rights};
 
 use super::dav_sync_tests::{COLLECTION, apply, change, listing, read};
 use super::ews_directory::{Part, ews_directory_request};
@@ -29,7 +29,7 @@ fn account(kind: AccountKind) -> Account {
 }
 
 fn session(kind: AccountKind) -> (Session, Id) {
-    let mut s = Session::at(mailcraft_model::Mailbox::default(), NOW, 0);
+    let mut s = Session::at(thoxmail_model::Mailbox::default(), NOW, 0);
     s.dav_enabled = true;
     s.mailbox.calendars = vec![Calendar { id: 900, name: "Calendar".into(), visible: true, ..Default::default() }];
     let id = s.mailbox.add_account(account(kind));
@@ -195,7 +195,7 @@ fn a_calendar_an_undo_gives_back_to_its_server_is_read_from_the_start() {
 #[test]
 fn a_read_under_way_when_an_undo_crosses_a_change_of_zone_is_not_taken_in() {
     let (mut s, id) = session(AccountKind::Imap);
-    let zone = |name: &str| mailcraft_time::Zone::named(name);
+    let zone = |name: &str| thoxmail_time::Zone::named(name);
     (s.clock.offset, s.clock.zone) = (None, zone("Europe/London"));
     s.settle_zone();
     s.run("calendar.new", &json!({"title": "Lunch", "start": "2026-10-20T12:00", "calendar": 900})).unwrap();
@@ -231,7 +231,7 @@ fn one(uid: &str) -> String {
 /// The server lists a second calendar, with one event in it.
 fn second_comes(s: &mut Session, id: Id) {
     let mut both = listing();
-    both.calendars.push(mailcraft_model::DavCalendar { href: SECOND.into(), name: "Trips".into(), ..Default::default() });
+    both.calendars.push(thoxmail_model::DavCalendar { href: SECOND.into(), name: "Trips".into(), ..Default::default() });
     let mut trips = read(vec![change("t.ics", "\"1\"", &one("trip"))], true, true, "trips-1");
     trips.href = SECOND.into();
     for c in &mut trips.changes {
@@ -290,10 +290,10 @@ fn a_step_that_takes_the_calendars_away_still_does_when_redone() {
     assert_eq!(of_dav(&s), (0, 0));
 
     let (mut s, id) = session(AccountKind::Imap);
-    (s.clock.offset, s.clock.zone) = (None, mailcraft_time::Zone::named("Europe/London"));
+    (s.clock.offset, s.clock.zone) = (None, thoxmail_time::Zone::named("Europe/London"));
     s.settle_zone();
     s.run("calendar.new", &json!({"title": "Lunch", "start": "2026-10-20T12:00", "calendar": 900})).unwrap();
-    s.clock.zone = mailcraft_time::Zone::named("America/New_York");
+    s.clock.zone = thoxmail_time::Zone::named("America/New_York");
     assert!(s.settle_zone());
     second_comes(&mut s, id);
     s.run("edit.undo", &json!({})).unwrap();
@@ -319,7 +319,7 @@ fn a_calendar_an_undo_has_no_room_for_is_listed_again_at_the_next_read() {
     assert_eq!(lists(&mut s), Some(true));
 }
 
-/// A calendar made again for a collection whose state was kept (MailCraft 0.17.1's complete list
+/// A calendar made again for a collection whose state was kept (ThoxMail 0.17.1's complete list
 /// of another kind took the calendar and left the state) is read from the start: should that read
 /// stop short, what is missing is asked for again.
 #[test]
@@ -357,15 +357,15 @@ const BOOKS: &str = "https://dav.example.org/card/ada/";
 
 /// The contacts server lists `n` address books.
 fn books(s: &mut Session, id: Id, n: usize) {
-    let calendars = (0..n).map(|n| mailcraft_model::DavCalendar { href: format!("{BOOKS}{n}/"), ..Default::default() }).collect();
+    let calendars = (0..n).map(|n| thoxmail_model::DavCalendar { href: format!("{BOOKS}{n}/"), ..Default::default() }).collect();
     let a = s.mailbox.account(id).unwrap();
-    let download = mailcraft_model::DavDownload {
+    let download = thoxmail_model::DavDownload {
         account: id,
         email: ME.into(),
         server: a.dav.as_ref().unwrap().identity(&a.email),
         generation: s.dav_generation.get(&id).copied().unwrap_or(0),
         contacts: true,
-        listing: Some(mailcraft_model::DavListing { calendars, complete: true, capped: false }),
+        listing: Some(thoxmail_model::DavListing { calendars, complete: true, capped: false }),
         ..Default::default()
     };
     s.run("sync.applyDav", &json!({"result": download})).unwrap();
@@ -380,10 +380,10 @@ fn a_calendar_an_undo_brings_back_over_the_cap_goes_with_the_next_listing() {
     s.mailbox.account_mut(id).unwrap().oauth = None;
     s.run("account.davSet", &json!({"id": id, "contactHomes": [BOOKS]})).unwrap();
     second_comes(&mut s, id);
-    let most = mailcraft_model::DavServer::MAX_COLLECTIONS;
+    let most = thoxmail_model::DavServer::MAX_COLLECTIONS;
     books(&mut s, id, most - 2);
     // Others of the account: its own server's, and one on the web under an address of the homes.
-    let origin = |id_there: &str| mailcraft_model::Origin { account: id, id: id_there.into(), ..Default::default() };
+    let origin = |id_there: &str| thoxmail_model::Origin { account: id, id: id_there.into(), ..Default::default() };
     s.mailbox.calendars.push(Calendar { id: 901, name: "Main".into(), origin: origin("cal-main"), ..Default::default() });
     let web = format!("{SECOND}web/");
     s.mailbox.calendars.push(Calendar {
@@ -423,7 +423,7 @@ fn given_up_back_over_the_cap(full: bool) {
     s.run("account.davSet", &json!({"id": id, "contactHomes": [BOOKS]})).unwrap();
     crate::cmd::dav_account::answer_sending(&mut s, id, Some(true), Some(true)).unwrap();
     second_comes(&mut s, id);
-    let most = mailcraft_model::DavServer::MAX_COLLECTIONS;
+    let most = thoxmail_model::DavServer::MAX_COLLECTIONS;
     books(&mut s, id, most - 2);
     s.run("calendar.new", &json!({"title": "Lunch", "start": "2026-10-20T12:00", "calendar": 900})).unwrap();
     apply(&mut s, id, Some(listing()), Vec::new());
@@ -433,12 +433,12 @@ fn given_up_back_over_the_cap(full: bool) {
     assert_eq!(second(&s).2, None, "there is no room for where it was read up to");
 
     let origin =
-        |id_there: &str, etag: &str| mailcraft_model::Origin { account: id, id: id_there.into(), change_key: etag.into(), ..Default::default() };
+        |id_there: &str, etag: &str| thoxmail_model::Origin { account: id, id: id_there.into(), change_key: etag.into(), ..Default::default() };
     let trip = Event { calendar: back, title: "Trip".into(), origin: origin(&format!("{SECOND}t.ics"), "\"1\""), ..Default::default() };
     let base = Some(Box::new(trip.clone()));
     let trip = s.mailbox.add_event(Event { title: "Trip, longer".into(), ..trip }).unwrap();
     let packing = s.mailbox.add_event(Event { calendar: back, title: "Packing".into(), origin: origin("", ""), ..Default::default() }).unwrap();
-    use mailcraft_model::remote::{EventChange, EventChangeKind};
+    use thoxmail_model::remote::{EventChange, EventChangeKind};
     let remote = format!("{SECOND}t.ics");
     s.mailbox.event_changes.push(EventChange { account: id, kind: EventChangeKind::Update, event: trip, remote, base, ..Default::default() });
     s.mailbox.event_changes.push(EventChange { account: id, event: packing, token: "p".into(), ..Default::default() });
@@ -485,7 +485,7 @@ fn a_calendar_that_came_since_stays_through_an_undo_to_a_full_list() {
         let (mut s, id) = session(AccountKind::Imap);
         s.mailbox.account_mut(id).unwrap().oauth = None;
         s.run("account.davSet", &json!({"id": id, "contactHomes": [BOOKS]})).unwrap();
-        let most = mailcraft_model::DavServer::MAX_COLLECTIONS;
+        let most = thoxmail_model::DavServer::MAX_COLLECTIONS;
         books(&mut s, id, most - 1);
         let listed = |s: &Session| s.mailbox.account(id).unwrap().dav.as_ref().unwrap().collections.len();
         assert_eq!(listed(&s), most);
@@ -506,7 +506,7 @@ fn a_calendar_that_came_since_stays_through_an_undo_to_a_full_list() {
 
 /// The account signs in to its own mail servers with a password.
 fn on_imap(s: &mut Session, id: Id) {
-    let server = |host: &str| Some(mailcraft_model::Server { host: host.into(), port: 993, ..Default::default() });
+    let server = |host: &str| Some(thoxmail_model::Server { host: host.into(), port: 993, ..Default::default() });
     let a = s.mailbox.account_mut(id).unwrap();
     (a.oauth, a.incoming, a.outgoing) = (None, server("imap.example.org"), server("smtp.example.org"));
 }
@@ -520,7 +520,7 @@ fn a_calendar_back_over_the_cap_is_never_asked_of_microsoft() {
     on_imap(&mut s, id);
     s.run("account.davSet", &json!({"id": id, "contactHomes": [BOOKS]})).unwrap();
     second_comes(&mut s, id);
-    let most = mailcraft_model::DavServer::MAX_COLLECTIONS;
+    let most = thoxmail_model::DavServer::MAX_COLLECTIONS;
     books(&mut s, id, most - 2);
     s.run("calendar.new", &json!({"title": "Lunch", "start": "2026-10-20T12:00", "calendar": 900})).unwrap();
     apply(&mut s, id, Some(listing()), Vec::new());
@@ -588,7 +588,7 @@ fn a_calendar_of_no_known_server_is_offered_to_none() {
                 assert!(!serde_json::to_string(&request).unwrap().contains("dav.example.org"), "{case}");
             }
             // A category renamed on the server, in the account's calendars there.
-            let named = |name: &str| mailcraft_model::Category { name: name.into(), ..s.mailbox.categories.first().cloned().unwrap_or_default() };
+            let named = |name: &str| thoxmail_model::Category { name: name.into(), ..s.mailbox.categories.first().cloned().unwrap_or_default() };
             let list = vec![named("New")];
             s.mailbox.account_categories.insert(id, list.clone());
             s.mailbox.synced_categories.insert(id, list);
@@ -607,7 +607,7 @@ fn a_calendar_of_no_known_server_is_offered_to_none() {
             assert_eq!(waiting(&s), (0, 0), "{case}: a change");
             let _ = s.run("calendar.new", &json!({"title": "Dive", "start": "2026-10-20T12:00", "calendar": calendar}));
             assert_eq!(waiting(&s), (0, 0), "{case}: a new one");
-            remote::note_responded(&mut s.mailbox, &swim, mailcraft_model::Response::Accepted, true, "").unwrap();
+            remote::note_responded(&mut s.mailbox, &swim, thoxmail_model::Response::Accepted, true, "").unwrap();
             assert_eq!(waiting(&s), (0, 0), "{case}: an answer");
             s.mailbox.remove_event(swim.id).unwrap();
             remote::note_deleted(&mut s.mailbox, &swim).unwrap();

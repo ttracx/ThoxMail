@@ -4,7 +4,7 @@
 //! mode gives the folder the owner selects the first turn, and so does this.
 //!
 //! - **A folder that comes on screen** is read by itself, quietly: a light run of its account
-//!   (the Inbox and that folder, [`mailcraft_engine::cmd::ews_mail::ews_mail_request`]) starts
+//!   (the Inbox and that folder, [`thoxmail_engine::cmd::ews_mail::ews_mail_request`]) starts
 //!   [`SETTLE_MS`] after the selection settles, so that arrowing through the folder pane starts
 //!   nothing for each folder passed over. The same folder isn't read so again within
 //!   [`AGAIN_MS`]; Send/Receive reads it whenever the owner asks.
@@ -29,10 +29,10 @@
 use std::collections::HashMap;
 use std::sync::atomic::Ordering;
 
-use mailcraft_engine::sync_driver::Start;
-use mailcraft_model::sync::EwsMailResult;
-use mailcraft_model::{AccountKind, Id};
 use serde_json::{Value, json};
+use thoxmail_engine::sync_driver::Start;
+use thoxmail_model::sync::EwsMailResult;
+use thoxmail_model::{AccountKind, Id};
 
 use crate::{MailApp, MailRun};
 

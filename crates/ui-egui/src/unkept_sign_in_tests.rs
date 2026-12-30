@@ -6,9 +6,9 @@
 
 use std::sync::{Arc, Mutex, mpsc};
 
-use mailcraft_engine::Session;
-use mailcraft_model::sync::Tokens;
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::sync::Tokens;
 
 use crate::{GraphResult, MailApp, SecretStore, Services};
 
@@ -22,8 +22,8 @@ impl SecretStore for Refusing {
     fn get(&self, _: &str) -> Option<String> {
         None
     }
-    fn set(&self, _: &str, _: &str) -> Result<(), mailcraft_host::SecretError> {
-        Err(mailcraft_host::SecretError::Refused)
+    fn set(&self, _: &str, _: &str) -> Result<(), thoxmail_host::SecretError> {
+        Err(thoxmail_host::SecretError::Refused)
     }
     fn delete(&self, key: &str) {
         self.deleted.lock().unwrap().push(key.to_string());
@@ -54,7 +54,7 @@ fn a_refresh_token_the_store_refuses_keeps_send_receive_going_from_memory() {
     assert!(!a.tokens.contains_key(&id), "nobody signed in on the provider's page this session");
 
     // The Inbox pass comes back with a new refresh token, and the store won't keep it.
-    let now = mailcraft_time::now();
+    let now = thoxmail_time::now();
     let tokens = Tokens { access: "access-new".into(), refresh: "refresh-new".into(), expires_at: now + 3_600, ..Default::default() };
     a.finish_inbox_pass(id, GraphResult { account: id, tokens: Some(tokens), ..Default::default() }, false, None);
 
@@ -81,7 +81,7 @@ fn calendar_window() -> (MailApp, u64, Arc<Mutex<Option<mpsc::Sender<GraphResult
     let mut a = MailApp::new(Session::empty(), Services::default());
     a.autosave = false;
     let id = a.execute("account.add", json!({"email": "me@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
-    let own = Tokens { access: "own-access".into(), refresh: "own-refresh".into(), expires_at: mailcraft_time::now() + 3_600, ..Default::default() };
+    let own = Tokens { access: "own-access".into(), refresh: "own-refresh".into(), expires_at: thoxmail_time::now() + 3_600, ..Default::default() };
     a.tokens.insert(id, own.clone());
     a.graph_tokens.insert(id, own);
     let held: Arc<Mutex<Option<mpsc::Sender<GraphResult>>>> = Arc::default();
@@ -96,13 +96,13 @@ fn calendar_window() -> (MailApp, u64, Arc<Mutex<Option<mpsc::Sender<GraphResult
 
 fn answer(id: u64, held: &Arc<Mutex<Option<mpsc::Sender<GraphResult>>>>) {
     let (from, to) = (0, 86_400);
-    let events = mailcraft_model::remote::EventsDownload {
+    let events = thoxmail_model::remote::EventsDownload {
         account: id,
         email: "me@example.org".into(),
         from,
         to,
         complete: true,
-        events: vec![mailcraft_model::remote::RemoteEvent {
+        events: vec![thoxmail_model::remote::RemoteEvent {
             id: "e-1".into(),
             title: "From before".into(),
             start: 3_600,
@@ -112,7 +112,7 @@ fn answer(id: u64, held: &Arc<Mutex<Option<mpsc::Sender<GraphResult>>>>) {
         ..Default::default()
     };
     let tokens =
-        Tokens { access: "job-access".into(), refresh: "job-refresh".into(), expires_at: mailcraft_time::now() + 3_600, ..Default::default() };
+        Tokens { access: "job-access".into(), refresh: "job-refresh".into(), expires_at: thoxmail_time::now() + 3_600, ..Default::default() };
     held.lock().unwrap().take().unwrap().send(GraphResult { account: id, events: Some(events), tokens: Some(tokens), ..Default::default() }).unwrap();
 }
 
@@ -173,7 +173,7 @@ fn a_calendar_check_after_the_sign_in_changed_changes_nothing() {
     a.execute("ui.checkCalendar", json!({"confirmed": true})).unwrap();
     a.execute("account.edit", json!({"id": id, "tenant": "contoso.example"})).unwrap();
     let tokens =
-        Tokens { access: "check-access".into(), refresh: "check-refresh".into(), expires_at: mailcraft_time::now() + 3_600, ..Default::default() };
+        Tokens { access: "check-access".into(), refresh: "check-refresh".into(), expires_at: thoxmail_time::now() + 3_600, ..Default::default() };
     let graph = a.graph_tokens.get(&id).cloned();
     held.lock()
         .unwrap()
@@ -194,7 +194,7 @@ fn a_calendar_check_after_the_sign_in_changed_changes_nothing() {
 /// is let go of still settles them: they went, and would go again (a forward twice) if not.
 #[test]
 fn a_calendar_answer_let_go_of_still_settles_the_changes_that_went_up() {
-    use mailcraft_model::remote::{EventChange, EventChangeKind, EventOp, EventOutcome, EventResult, EventsUploaded};
+    use thoxmail_model::remote::{EventChange, EventChangeKind, EventOp, EventOutcome, EventResult, EventsUploaded};
     let (mut a, id, held) = calendar_window();
     a.session.mailbox.event_changes.push(EventChange {
         account: id,
@@ -217,7 +217,7 @@ fn a_calendar_answer_let_go_of_still_settles_the_changes_that_went_up() {
 /// longer has: it asks for no permission, and the change keeps its retry under the new sign-in.
 #[test]
 fn a_refusal_in_a_calendar_answer_let_go_of_asks_for_no_permission() {
-    use mailcraft_model::remote::{EventChange, EventChangeKind, EventOp, EventOutcome, EventResult, EventsUploaded};
+    use thoxmail_model::remote::{EventChange, EventChangeKind, EventOp, EventOutcome, EventResult, EventsUploaded};
     let (mut a, id, held) = calendar_window();
     a.session.mailbox.event_changes.push(EventChange {
         account: id,
@@ -243,8 +243,8 @@ fn a_refusal_in_a_calendar_answer_let_go_of_asks_for_no_permission() {
 /// contacts of the same name and address, and that one deleted there.
 #[test]
 fn a_new_contact_refused_in_an_answer_let_go_of_is_not_taken_for_sent() {
-    use mailcraft_model::contact_sync::{ContactChangeKind, ContactOutcome, ContactResult, ContactsUpload, ContactsUploaded};
-    use mailcraft_model::remote::{ContactsDownload, RemoteContact};
+    use thoxmail_model::contact_sync::{ContactChangeKind, ContactOutcome, ContactResult, ContactsUpload, ContactsUploaded};
+    use thoxmail_model::remote::{ContactsDownload, RemoteContact};
     let (mut a, id, held) = calendar_window();
     let download = |contacts: Vec<RemoteContact>| ContactsDownload {
         account: id,
@@ -278,10 +278,10 @@ fn a_new_contact_refused_in_an_answer_let_go_of_is_not_taken_for_sent() {
 /// A Microsoft account with a sign-in of this session, and a To Do host whose answers the test
 /// queues before the job starts (the host answers at once).
 fn tasks_window() -> (MailApp, u64, Arc<Mutex<std::collections::VecDeque<crate::task_sync::TasksResult>>>) {
-    let mut a = MailApp::new(Session::at(mailcraft_model::Mailbox::with_local_account("", ""), 1_791_993_600, 0), Services::default());
+    let mut a = MailApp::new(Session::at(thoxmail_model::Mailbox::with_local_account("", ""), 1_791_993_600, 0), Services::default());
     a.autosave = false;
     let id = a.execute("account.add", json!({"email": "me@example.org", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
-    let own = Tokens { access: "own-access".into(), refresh: "own-refresh".into(), expires_at: mailcraft_time::now() + 3_600, ..Default::default() };
+    let own = Tokens { access: "own-access".into(), refresh: "own-refresh".into(), expires_at: thoxmail_time::now() + 3_600, ..Default::default() };
     a.tokens.insert(id, own);
     a.services.secrets = Some(Arc::new(Refusing::default()));
     let answers: Arc<Mutex<std::collections::VecDeque<crate::task_sync::TasksResult>>> = Arc::default();
@@ -295,7 +295,7 @@ fn tasks_window() -> (MailApp, u64, Arc<Mutex<std::collections::VecDeque<crate::
 }
 
 fn tasks_answer(id: u64) -> crate::task_sync::TasksResult {
-    use mailcraft_model::remote_tasks::{RemoteTask, RemoteTaskList, TasksDownload};
+    use thoxmail_model::remote_tasks::{RemoteTask, RemoteTaskList, TasksDownload};
     let download = TasksDownload {
         account: id,
         email: "me@example.org".into(),
@@ -304,7 +304,7 @@ fn tasks_answer(id: u64) -> crate::task_sync::TasksResult {
         tasks: vec![RemoteTask { id: "t-1".into(), list: "L1".into(), title: "From before".into(), ..Default::default() }],
     };
     let tokens =
-        Tokens { access: "job-access".into(), refresh: "job-refresh".into(), expires_at: mailcraft_time::now() + 3_600, ..Default::default() };
+        Tokens { access: "job-access".into(), refresh: "job-refresh".into(), expires_at: thoxmail_time::now() + 3_600, ..Default::default() };
     crate::task_sync::TasksResult { account: id, tokens: Some(tokens), download: Some(download), ..Default::default() }
 }
 
@@ -353,12 +353,12 @@ fn a_tasks_answer_for_a_removed_account_is_not_taken() {
 
 /// Start a job that carries a new to-do, with `result` for its outcome, change the sign-in under
 /// it, and take the answer in. Returns the window, the account and the new to-do's id.
-fn tasks_upload_let_go(result: mailcraft_model::remote_tasks::TaskResult, denied: bool) -> (MailApp, u64, u64) {
-    use mailcraft_model::remote_tasks::{TaskOpKind, TaskOutcome, TasksUploaded};
+fn tasks_upload_let_go(result: thoxmail_model::remote_tasks::TaskResult, denied: bool) -> (MailApp, u64, u64) {
+    use thoxmail_model::remote_tasks::{TaskOpKind, TaskOutcome, TasksUploaded};
     let (mut a, id, answers) = tasks_window();
     let nothing = || crate::task_sync::TasksResult {
         account: id,
-        download: Some(mailcraft_model::remote_tasks::TasksDownload { account: id, complete: true, ..Default::default() }),
+        download: Some(thoxmail_model::remote_tasks::TasksDownload { account: id, complete: true, ..Default::default() }),
         ..Default::default()
     };
     answers.lock().unwrap().push_back(nothing());
@@ -378,7 +378,7 @@ fn tasks_upload_let_go(result: mailcraft_model::remote_tasks::TaskResult, denied
 
 #[test]
 fn a_tasks_answer_let_go_of_still_settles_the_changes_that_went_up() {
-    let (a, id, task) = tasks_upload_let_go(mailcraft_model::remote_tasks::TaskResult::Done, false);
+    let (a, id, task) = tasks_upload_let_go(thoxmail_model::remote_tasks::TaskResult::Done, false);
     let settled = a.session.mailbox.task(task).map(|t| (t.origin.account, t.origin.id.clone()));
     assert_eq!(settled, Some((id, "srv-1".to_string())), "the to-do that went up is the server's now, not sent again");
     assert!(a.tokens.get(&id).is_none_or(|t| t.refresh != "job-refresh"));
@@ -390,7 +390,7 @@ fn a_tasks_answer_let_go_of_still_settles_the_changes_that_went_up() {
 /// no permission and holds nothing.
 #[test]
 fn a_refusal_in_a_tasks_answer_let_go_of_asks_for_no_permission() {
-    let (a, id, task) = tasks_upload_let_go(mailcraft_model::remote_tasks::TaskResult::Denied, true);
+    let (a, id, task) = tasks_upload_let_go(thoxmail_model::remote_tasks::TaskResult::Denied, true);
     assert_eq!(
         a.session.driver.tasks.perm.get(&id),
         Some(&crate::task_sync::Permission::Given),

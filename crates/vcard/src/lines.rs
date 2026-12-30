@@ -5,7 +5,7 @@
 
 use std::borrow::Cow;
 
-use mailcraft_charset::fold::Reading;
+use thoxmail_charset::fold::Reading;
 
 /// Longest logical line kept, in bytes; the rest of a longer line is dropped.
 pub(crate) const MAX_LINE: usize = 1 << 20;
@@ -52,7 +52,7 @@ pub(crate) fn prefix(s: &str, max: usize) -> &str {
 /// mend that `parse` then reads otherwise ([`read_whole`]).
 pub(crate) fn text_from_bytes(bytes: &[u8]) -> String {
     if bytes.starts_with(&[0xFF, 0xFE]) || bytes.starts_with(&[0xFE, 0xFF]) {
-        return mailcraft_charset::decode(bytes, "utf-16");
+        return thoxmail_charset::decode(bytes, "utf-16");
     }
     let bytes = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(bytes);
     if bytes.is_ascii() {
@@ -74,7 +74,7 @@ pub(crate) fn text_from_bytes(bytes: &[u8]) -> String {
 /// when nothing moves.
 ///
 /// For a card that is kept as text read the lossy way (a contacts server's): a reader that moved
-/// every cut character ([`mailcraft_charset::fold::mended`]) would make two vCard 2.1 cards that
+/// every cut character ([`thoxmail_charset::fold::mended`]) would make two vCard 2.1 cards that
 /// differ in their folds' white space the same text.
 pub fn mended(bytes: &[u8]) -> Cow<'_, [u8]> {
     // (No character is cut in UTF-8, and a file in UTF-16 is read as UTF-16.)
@@ -234,20 +234,20 @@ fn physical(bytes: &[u8]) -> (&[u8], &[u8], &[u8]) {
 
 /// How far into `folded`, what comes after the space or tab of the fold that follows `value`, a
 /// UTF-8 character that `value` stops in the middle of goes on (its bytes, and the folds between
-/// them: [`mailcraft_charset::fold::split_character`]), for it to be read with `value`. Only when
+/// them: [`thoxmail_charset::fold::split_character`]), for it to be read with `value`. Only when
 /// the value is read as UTF-8 ([`value_text`]): its `CHARSET` is read as UTF-8, or the value is
 /// guessed (no `CHARSET`, US-ASCII) and the line the character begins on and the one it ends on are
 /// UTF-8 once its bytes have moved. Otherwise none move, and each line is read on its own as before
 /// (Windows-1252 among them). `charset` is the one the parameters name, wherever a fold puts them
 /// ([`charset_across`]): a set of its own named before a fold moves nothing either.
 fn cut_end(value: &[u8], folded: &[u8], charset: &str) -> usize {
-    let span = mailcraft_charset::fold::split_character(value, folded);
+    let span = thoxmail_charset::fold::split_character(value, folded);
     if span == 0 {
         return 0;
     }
     // UTF-8 but for a character cut at the end.
     let utf8 = |bytes: &[u8]| std::str::from_utf8(bytes).err().is_none_or(|e| e.error_len().is_none());
-    let reading = if guessed_set(charset) { Reading::Guessed } else { mailcraft_charset::fold::reading(charset) };
+    let reading = if guessed_set(charset) { Reading::Guessed } else { thoxmail_charset::fold::reading(charset) };
     let is_utf8 = match reading {
         Reading::Utf8 => true,
         Reading::Guessed => utf8(value) && utf8(physical(folded.get(span..).unwrap_or(&[])).0),
@@ -312,9 +312,9 @@ fn charset_across(line: &[u8], mut rest: &[u8]) -> String {
 /// ASCII isn't part of ([`guessed_set`]) is guessed too.
 fn value_text(value: &[u8], charset: &str) -> String {
     if value.is_ascii() || guessed_set(charset) {
-        return mailcraft_charset::guess(value);
+        return thoxmail_charset::guess(value);
     }
-    mailcraft_charset::decode(value, charset)
+    thoxmail_charset::decode(value, charset)
 }
 
 /// Whether `charset` is one that ASCII isn't part of (UTF-16, ISO-2022): raw 8-bit bytes on a

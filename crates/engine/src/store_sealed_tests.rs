@@ -35,7 +35,7 @@ fn secret_mailbox(messages: usize) -> Mailbox {
         m.attachments.push(Attachment::new(format!("{}.txt", SECRETS[4]), "text/plain", format!("{} {n}\n", SECRETS[4]).repeat(300).into_bytes()));
         mb.messages.insert(*id, Arc::new(m));
     }
-    mb.add_contact(mailcraft_model::Contact { display_name: SECRETS[5].into(), ..Default::default() });
+    mb.add_contact(thoxmail_model::Contact { display_name: SECRETS[5].into(), ..Default::default() });
     mb
 }
 
@@ -137,7 +137,7 @@ fn an_encrypted_mailbox_is_the_same_mailbox_with_nothing_of_it_in_the_clear() {
     let t = Temp::new("sealed-whole");
     let path = t.file();
     save(&path, &mb).unwrap();
-    // What else MailCraft keeps beside it: documents of a calendar server, the word index, and
+    // What else ThoxMail keeps beside it: documents of a calendar server, the word index, and
     // copies of earlier files.
     let mut docs = crate::dav_raw::Store::open(&path, 7);
     assert!(docs.keep("/cal/one.ics", "\"1\"", SECRETS[6], 0, &HashMap::new));
@@ -145,12 +145,11 @@ fn an_encrypted_mailbox_is_the_same_mailbox_with_nothing_of_it_in_the_clear() {
     let mut words = crate::words::Words::open(&path, mb.messages.values().cloned().collect());
     words.wait();
     assert!(words_file(&path).exists());
-    for aside in
-        ["mailbox.mailcraft.format1", "mailbox.mailcraft.damaged-17", "mailbox.mailcraft.before-0.9.0", "mailbox (backup 2026-10-16).mailcraft"]
+    for aside in ["mailbox.thoxmail.format1", "mailbox.thoxmail.damaged-17", "mailbox.thoxmail.before-0.9.0", "mailbox (backup 2026-10-16).thoxmail"]
     {
         fs::copy(&path, t.0.join(aside)).unwrap();
     }
-    fs::write(t.0.join("mailbox.mailcraft.1-ab-2.tmp"), SECRETS[2]).unwrap();
+    fs::write(t.0.join("mailbox.thoxmail.1-ab-2.tmp"), SECRETS[2]).unwrap();
     assert_eq!(convert::plain_copies(&path).len(), 4);
 
     let sealed = Sealed::new();
@@ -260,9 +259,9 @@ fn without_the_key_nothing_is_opened_written_swept_or_begun_anew() {
         locked(save_within(&path, fresh, Duration::from_millis(50)).unwrap_err());
         locked(save_single(&path, fresh).unwrap_err());
         locked(stash(&path, &Digest::of(b"x"), b"x").unwrap_err());
-        locked(copy_content(&path, &t.0.join("other.mailcraft"), &mb).unwrap_err());
-        locked(save_copy(&path, &t.0.join("other.mailcraft"), fresh).unwrap_err());
-        locked(keep_sealed(&path, &t.0.join("other.mailcraft")).unwrap_err());
+        locked(copy_content(&path, &t.0.join("other.thoxmail"), &mb).unwrap_err());
+        locked(save_copy(&path, &t.0.join("other.thoxmail"), fresh).unwrap_err());
+        locked(keep_sealed(&path, &t.0.join("other.thoxmail")).unwrap_err());
         locked(sweep(&path, Duration::ZERO).unwrap_err());
         locked(convert::decrypt(&path, &Lost::default(), &ConvertProgress::default()).unwrap_err().to_string());
         locked(
@@ -331,13 +330,13 @@ fn a_file_that_changed_form_under_a_program_is_not_written_over() {
 }
 
 #[test]
-fn an_older_mailcraft_takes_it_for_a_newer_ones() {
+fn an_older_thoxmail_takes_it_for_a_newer_ones() {
     let t = Temp::new("sealed-older");
     let path = t.file();
     save(&path, &secret_mailbox(2)).unwrap();
     Sealed::new().encrypt(&path);
     let bytes = fs::read(&path).unwrap();
-    // What every MailCraft before this looks at: not its own form, but the family's name.
+    // What every ThoxMail before this looks at: not its own form, but the family's name.
     assert!(!bytes.starts_with(crate::io::INDEX_MAGIC) && bytes.starts_with(crate::io::FAMILY) && index::is_ours(&bytes[..16]));
     // The browser and a phone, which have no key, say what it is.
     let e = crate::io::read_mailbox(&bytes).unwrap_err();
@@ -537,7 +536,7 @@ fn stopped_anywhere_a_change_of_form_leaves_one_whole_mailbox() {
             crate::dav_raw::settle();
             let sealed = Sealed::new();
             if on {
-                fs::copy(&path, t.0.join("mailbox.mailcraft.format1")).unwrap();
+                fs::copy(&path, t.0.join("mailbox.thoxmail.format1")).unwrap();
             } else {
                 sealed.encrypt(&path);
             }
@@ -579,7 +578,7 @@ fn stopped_anywhere_a_change_of_form_leaves_one_whole_mailbox() {
             assert_eq!(beside(&path, PLAIN).exists(), !is_sealed);
             assert_eq!(beside(&path, seal::FOLDER).exists(), is_sealed);
             assert_eq!(crate::dav_raw::read(&path, 7, "/cal/one.ics", "\"1\"").as_deref(), Some(SECRETS[6]));
-            assert_eq!(t.0.join("mailbox.mailcraft.format1").exists(), on && !is_sealed, "removed only once it is encrypted");
+            assert_eq!(t.0.join("mailbox.thoxmail.format1").exists(), on && !is_sealed, "removed only once it is encrypted");
             if is_sealed {
                 assert_nothing_in_the_clear(&t.0, &mb);
             }
@@ -854,7 +853,7 @@ fn what_an_encrypted_file_kept_aside_names_outlives_turning_encryption_off() {
             if spoil == "a length" {
                 bytes[last.0 + 2] = 0x7f;
             }
-            let aside = t.0.join(format!("mailbox.mailcraft.{DAMAGED}17"));
+            let aside = t.0.join(format!("mailbox.thoxmail.{DAMAGED}17"));
             fs::write(&aside, &bytes).unwrap();
             mb.messages.remove(&id);
             save(&path, &mb).unwrap();
@@ -894,7 +893,7 @@ fn a_damaged_length_in_a_file_kept_aside_keeps_all_that_it_may_name() {
     // Early in the file: everything after it, the message among it, can't be read.
     let second = frames(&bytes)[1];
     bytes[second.0 + 2] = 0x7f;
-    let aside = t.0.join(format!("mailbox.mailcraft.{DAMAGED}17"));
+    let aside = t.0.join(format!("mailbox.thoxmail.{DAMAGED}17"));
     fs::write(&aside, &bytes).unwrap();
     mb.messages.remove(&id);
     save(&path, &mb).unwrap();
@@ -934,7 +933,7 @@ fn an_encrypted_mailbox_is_not_saved_over_a_file_in_the_clear() {
     let mb = secret_mailbox(4);
     save(&path, &mb).unwrap();
     Sealed::new().encrypt(&path);
-    let other = t.0.join("other.mailcraft");
+    let other = t.0.join("other.thoxmail");
     save(&other, &Mailbox::with_local_account("Nobody", "nobody@example.org")).unwrap();
     let before = snapshot(&t.0);
     let mut s = Session::new(open(&path).unwrap().mailbox);
@@ -953,11 +952,11 @@ fn the_reports_of_imports_go_with_the_other_copies_in_the_clear() {
     let mb = secret_mailbox(2);
     save(&path, &mb).unwrap();
     let report = t.0.join("archive import report 2026-10-16T09-00-00Z (2).txt");
-    fs::write(&report, format!("MailCraft: import of the .pst file archive.pst \n{}", SECRETS[0])).unwrap();
+    fs::write(&report, format!("ThoxMail: import of the .pst file archive.pst \n{}", SECRETS[0])).unwrap();
     // Called as one, but not ours; and ours, called otherwise by its owner.
     let others = [t.0.join("wine import report 2026.txt"), t.0.join("kept.txt")];
     fs::write(&others[0], b"Barolo").unwrap();
-    fs::write(&others[1], b"MailCraft: import of the .pst file archive.pst \n").unwrap();
+    fs::write(&others[1], b"ThoxMail: import of the .pst file archive.pst \n").unwrap();
     assert_eq!(convert::plain_copies(&path), std::slice::from_ref(&report));
     Sealed::new().encrypt(&path);
     assert!(!report.exists() && others.iter().all(|f| f.exists()));
@@ -971,14 +970,14 @@ fn the_reports_of_another_mailbox_in_the_folder_stay() {
     save(&path, &secret_mailbox(2)).unwrap();
     let report = |name: &str, end: &str| {
         let file = t.0.join(format!("{name} import report 2026-10-16T09-00-00Z.txt"));
-        fs::write(&file, format!("MailCraft: import of the .pst file {name}.pst \n{}\n{end}", SECRETS[0])).unwrap();
+        fs::write(&file, format!("ThoxMail: import of the .pst file {name}.pst \n{}\n{end}", SECRETS[0])).unwrap();
         file
     };
-    let ours = report("a", "Mailbox file: mailbox.mailcraft\n");
-    let theirs = report("b", "Mailbox file: other.mailcraft\n");
+    let ours = report("a", "Mailbox file: mailbox.thoxmail\n");
+    let theirs = report("b", "Mailbox file: other.thoxmail\n");
     let unsaid = report("c", "");
     assert_eq!(convert::plain_copies(&path).len(), 3, "there is no other mailbox");
-    save(&t.0.join("other.mailcraft"), &Mailbox::with_local_account("Nobody", "nobody@example.org")).unwrap();
+    save(&t.0.join("other.thoxmail"), &Mailbox::with_local_account("Nobody", "nobody@example.org")).unwrap();
     assert_eq!(convert::plain_copies(&path), std::slice::from_ref(&ours));
     assert_eq!(convert::unsure_reports(&path), std::slice::from_ref(&unsaid));
     let done = Sealed::new().encrypt(&path);
@@ -1017,19 +1016,19 @@ fn a_mailbox_kept_elsewhere_or_copied_stays_encrypted() {
     save(&path, &mb).unwrap();
     let sealed = Sealed::new();
     sealed.encrypt(&path);
-    let copy = t.0.join("copy.mailcraft");
+    let copy = t.0.join("copy.thoxmail");
     save_copy(&path, &copy, &mb).unwrap();
     assert_eq!(sealed_id(&copy).unwrap(), Some(sealed.id));
     let mut s = Session::new(open(&path).unwrap().mailbox);
     s.path = Some(path.clone());
-    let moved = t.0.join("moved.mailcraft");
+    let moved = t.0.join("moved.thoxmail");
     s.run("file.save", &json!({"path": moved.to_string_lossy()})).unwrap();
     assert_eq!(sealed_id(&moved).unwrap(), Some(sealed.id));
     assert_nothing_in_the_clear(&t.0, &mb);
     assert_is(&copy, &mb);
     assert_is(&moved, &mb);
     // One file to carry somewhere is in the clear: its owner asked for just that.
-    let one = t.0.join("one.mailcraft");
+    let one = t.0.join("one.thoxmail");
     s.run("file.saveAs", &json!({"path": one.to_string_lossy()})).unwrap();
     assert_eq!(sealed_id(&one).unwrap(), None);
     assert_is(&one, &mb);
@@ -1220,8 +1219,8 @@ fn a_copy_that_a_cloud_drive_put_away_stops_a_conversion_and_every_sweep() {
     save(&path, &mb).unwrap();
     let sealed = Sealed::new();
     let progress = ConvertProgress::default();
-    let backup = t.0.join(".mailbox (backup 2026-10-16).mailcraft.icloud");
-    let damaged = t.0.join(format!(".mailbox.mailcraft.{DAMAGED}17.icloud"));
+    let backup = t.0.join(".mailbox (backup 2026-10-16).thoxmail.icloud");
+    let damaged = t.0.join(format!(".mailbox.thoxmail.{DAMAGED}17.icloud"));
     for stand_in in [&backup, &damaged] {
         fs::write(stand_in, b"stand-in").unwrap();
         let before = snapshot(&t.0);
@@ -1292,9 +1291,9 @@ fn a_copy_nobody_was_shown_stops_a_conversion() {
     let t = Temp::new("sealed-unshown");
     let path = t.file();
     save(&path, &secret_mailbox(4)).unwrap();
-    fs::copy(&path, t.0.join("mailbox (backup 2026-10-16).mailcraft")).unwrap();
+    fs::copy(&path, t.0.join("mailbox (backup 2026-10-16).thoxmail")).unwrap();
     let agreed = shown(&path);
-    fs::copy(&path, t.0.join("mailbox.mailcraft.damaged-17")).unwrap();
+    fs::copy(&path, t.0.join("mailbox.thoxmail.damaged-17")).unwrap();
     let before = snapshot(&t.0);
     let sealed = Sealed::new();
     let refused = convert::encrypt(&path, sealed.id, &sealed.key, &agreed, &ConvertProgress::default());
@@ -1342,7 +1341,7 @@ fn a_file_kept_aside_after_a_torn_save_does_not_stop_sweeps() {
     // Cut inside the last save, in the middle of a record.
     let bytes = fs::read(&path).unwrap();
     let last = frames(&bytes).pop().unwrap();
-    let aside = t.0.join(format!("mailbox.mailcraft.{DAMAGED}17"));
+    let aside = t.0.join(format!("mailbox.thoxmail.{DAMAGED}17"));
     fs::write(&aside, &bytes[..last.0 - 7]).unwrap();
     mb.messages.remove(&named_aside);
     save(&path, &mb).unwrap();

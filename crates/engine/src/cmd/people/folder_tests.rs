@@ -3,10 +3,10 @@
 //! One contacts folder of an account in People (#1917): the list shows it alone, and a new
 //! contact goes there.
 
-use mailcraft_model::contact_sync::{FolderOwner, RemoteContactFolder};
-use mailcraft_model::remote::{ContactsDownload, RemoteContact};
-use mailcraft_model::{AccountChoice, Id};
 use serde_json::{Value, json};
+use thoxmail_model::contact_sync::{FolderOwner, RemoteContactFolder};
+use thoxmail_model::remote::{ContactsDownload, RemoteContact};
+use thoxmail_model::{AccountChoice, Id};
 
 use super::{shown_folder, sorted};
 use crate::Session;

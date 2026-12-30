@@ -5,9 +5,9 @@
 
 use std::sync::Arc;
 
-use mailcraft_model::messages::CHUNK;
-use mailcraft_model::{Id, Mailbox, Message, Messages, RulesWaiting, Snooze};
 use proptest::prelude::*;
+use thoxmail_model::messages::CHUNK;
+use thoxmail_model::{Id, Mailbox, Message, Messages, RulesWaiting, Snooze};
 
 use crate::rules_due::RulesDue;
 

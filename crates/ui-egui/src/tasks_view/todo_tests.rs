@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The To-Do List: the flagged messages among the tasks (#2369).
 
-use mailcraft_model::FlagStatus;
 use serde_json::json;
+use thoxmail_model::FlagStatus;
 
 use super::*;
 use crate::people_view::testing;
@@ -113,7 +113,7 @@ fn another_zone_reads_the_due_day_again() {
     let ctx = w.state().ctx.clone().unwrap();
     let id = flagged(&w)[0];
     // Due at 01:00 UTC on the 15th: the 15th an hour east of UTC, the 14th (today) in New York.
-    let due = mailcraft_time::DateTime::new(Date::new(2026, 10, 15).unwrap(), 1, 0, 0).unwrap().to_timestamp(0);
+    let due = thoxmail_time::DateTime::new(Date::new(2026, 10, 15).unwrap(), 1, 0, 0).unwrap().to_timestamp(0);
     w.state_mut().session.mailbox.message_mut(id).unwrap().flag_due = Some(due);
     w.state_mut().session.clock.offset = Some(60);
     let l = lists(w.state(), &ctx);
@@ -162,7 +162,7 @@ fn space_leaves_a_message_moved_to_deleted_items_alone() {
     w.state_mut().execute("todo.select", json!({"message": id})).unwrap();
     let s = &w.state().session;
     let account = s.mailbox.message(id).unwrap().account;
-    let deleted = s.mailbox.folders.iter().find(|f| f.account == account && f.kind == mailcraft_model::FolderKind::Deleted).map(|f| f.id).unwrap();
+    let deleted = s.mailbox.folders.iter().find(|f| f.account == account && f.kind == thoxmail_model::FolderKind::Deleted).map(|f| f.id).unwrap();
     w.state_mut().execute("mail.move", json!({"ids": [id], "folder": deleted})).unwrap();
     assert_eq!(w.state().session.mailbox.message(id).unwrap().flag, FlagStatus::Flagged, "it goes to Deleted Items still flagged");
     space_leaves(&mut w, id, FlagStatus::Flagged);

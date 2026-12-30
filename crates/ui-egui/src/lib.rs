@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! MailCraft's egui front end: an Outlook-style window (title bar with Quick Access Toolbar and
+//! ThoxMail's egui front end: an Outlook-style window (title bar with Quick Access Toolbar and
 //! search, ribbon, module bar, folder pane, message list, reading pane, calendar, people, tasks,
-//! status bar, Backstage, dialogs) over `mailcraft-engine`.
+//! status bar, Backstage, dialogs) over `thoxmail-engine`.
 //!
 //! The UI is thin: it reads `Session` state and acts through [`MailApp::run`] (command ids), so
 //! the ribbon, shortcuts, command search, control channel and MCP all reach the same behaviour.
@@ -516,12 +516,12 @@ mod zones;
 
 use std::sync::mpsc::Receiver;
 
-use mailcraft_engine::Session;
-use mailcraft_engine::sync_driver::SignInFor;
-use mailcraft_model::Id;
-use mailcraft_model::sync::{SyncPhase, SyncRequest, SyncResult, Tokens};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use thoxmail_engine::Session;
+use thoxmail_engine::sync_driver::SignInFor;
+use thoxmail_model::Id;
+use thoxmail_model::sync::{SyncPhase, SyncRequest, SyncResult, Tokens};
 
 pub use approval::{AdminConsentAnswer, AdminConsentRequest};
 pub use control::ControlRequest;
@@ -570,8 +570,8 @@ pub struct Services {
     pub inbox: Option<Inbox>,
     /// Desktop: open an attachment the owner asked to open with the
     /// system's own program for its kind: the host writes it, under the name given (already
-    /// made safe, and made safe again there), into a folder of MailCraft's own that only this
-    /// user can read and that is emptied when MailCraft quits, and asks the system to open it.
+    /// made safe, and made safe again there), into a folder of ThoxMail's own that only this
+    /// user can read and that is emptied when ThoxMail quits, and asks the system to open it.
     /// Only ever called for the owner's own double-click or Open, after the window has refused
     /// programs and scripts and asked about macros. An error means nothing was opened. Absent in
     /// the browser (the file is downloaded instead) and the tests.
@@ -615,12 +615,12 @@ pub struct Services {
     /// bring the calendar and the contacts down. Absent in the browser.
     pub graph: Option<Box<dyn Fn(GraphRequest) -> Receiver<GraphResult>>>,
     /// Desktop: fetch messages of a Microsoft account whole on a background thread (R3.2).
-    pub graph_fetch: Option<Box<dyn Fn(graph_fetch::GraphFetchJob) -> Receiver<mailcraft_model::sync::GraphFetchResult>>>,
+    pub graph_fetch: Option<Box<dyn Fn(graph_fetch::GraphFetchJob) -> Receiver<thoxmail_model::sync::GraphFetchResult>>>,
     /// Desktop: search a Microsoft mailbox on its server, one page, on a background thread
     /// (R6.2: More results on the server, only on the owner's click).
-    pub graph_search: Option<Box<dyn Fn(server_search::GraphSearchJob) -> Receiver<mailcraft_model::sync::GraphSearchResult>>>,
+    pub graph_search: Option<Box<dyn Fn(server_search::GraphSearchJob) -> Receiver<thoxmail_model::sync::GraphSearchResult>>>,
     /// Obtain a Graph mail token without downloading mail, for an explicit server read.
-    pub graph_mail_access: Option<Box<dyn Fn(mailcraft_host::fetch::Access) -> Receiver<mailcraft_host::fetch::Renewal>>>,
+    pub graph_mail_access: Option<Box<dyn Fn(thoxmail_host::fetch::Access) -> Receiver<thoxmail_host::fetch::Renewal>>>,
     /// Keep a Microsoft account's tasks in step with Microsoft To Do (#248; [`task_sync`]).
     pub graph_tasks: Option<Box<dyn Fn(task_sync::TasksJob) -> Receiver<task_sync::TasksResult>>>,
     /// Keep a Microsoft account's rules on its server (#566; [`rule_sync`]).
@@ -635,23 +635,23 @@ pub struct Services {
     /// A host that reaches JMAP servers (over `fetch` in the browser, over HTTPS on a thread of its
     /// own on the desktop): run an account kept in step over JMAP (M6) as the job says: connect to
     /// the account's server with the job's secret, take up, send and read what the request asks for
-    /// (`mailcraft_jmap::sync_mail`) and hand the run back through the channel in pieces as it goes
+    /// (`thoxmail_jmap::sync_mail`) and hand the run back through the channel in pieces as it goes
     /// (`JmapMailResult::partial` on all but the last), waking the UI for each. Absent where no
     /// host does: a JMAP account then has no Send/Receive ([`jmap_mail`]).
-    pub jmap: Option<Box<dyn Fn(jmap_mail::JmapJob) -> Receiver<mailcraft_model::sync::JmapMailResult>>>,
+    pub jmap: Option<Box<dyn Fn(jmap_mail::JmapJob) -> Receiver<thoxmail_model::sync::JmapMailResult>>>,
     /// The same host: fetch messages of a JMAP account whole, as `graph_fetch` does for a Microsoft
-    /// account (`mailcraft_jmap::fetch::fetch_messages`).
-    pub jmap_fetch: Option<Box<dyn Fn(jmap_mail::JmapFetchJob) -> Receiver<mailcraft_model::sync::GraphFetchResult>>>,
+    /// account (`thoxmail_jmap::fetch::fetch_messages`).
+    pub jmap_fetch: Option<Box<dyn Fn(jmap_mail::JmapFetchJob) -> Receiver<thoxmail_model::sync::GraphFetchResult>>>,
     /// The same host: have the server of a JMAP account that stores every message encrypted fetch a
     /// picture one of its messages has on the web, once the owner asked for that message's pictures
-    /// (`mailcraft_jmap::pictures::Proxies`, #1524), so that its sender doesn't see the reader. Such a
+    /// (`thoxmail_jmap::pictures::Proxies`, #1524), so that its sender doesn't see the reader. Such a
     /// message's pictures are asked for here and never of `pictures`: **the host fetches one itself
     /// only when the server's session says it offers no such thing**, and any failure is an answer
     /// without a picture. The bytes, or why there are none, sooner than the window gives up
     /// ([`reading::PICTURE_PATIENCE_MS`]): what the server turned down has to be heard.
     pub jmap_pictures: Option<Box<dyn Fn(jmap_mail::JmapPictureJob) -> Receiver<Result<Vec<u8>, jmap_mail::NoPicture>>>>,
     /// The same host: listen to a JMAP account's event source (RFC 8620 §7.3,
-    /// `mailcraft_jmap::push::watch`) as a task of its own, and say when its server has news, as the
+    /// `thoxmail_jmap::push::watch`) as a task of its own, and say when its server has news, as the
     /// IDLE watch of an IMAP account does (#1522, [`idle_watch`]). The watch ends when the job's
     /// `cancel` is set, which is the flag of the [`IdleWatch`] handed back. The job's request names the
     /// account, its address, its session and the kind of its secret alone. Absent where no host does
@@ -659,33 +659,33 @@ pub struct Services {
     pub jmap_push: Option<Box<dyn Fn(jmap_mail::JmapJob) -> IdleWatch>>,
     /// Desktop: read an Exchange server account (#252, E6) as the job says, on a background thread:
     /// sign in to the account's server with the job's password (Basic over TLS, the certificate
-    /// trusted as the request says), read what the request asks for (`mailcraft_ews::sync_mail`) and
+    /// trusted as the request says), read what the request asks for (`thoxmail_ews::sync_mail`) and
     /// hand the run back through the channel in pieces (`EwsMailResult::partial` on all but the
     /// last), waking the UI for each. Absent where no host does (the browser): an Exchange server
     /// account then has no Send/Receive ([`ews_mail`]).
-    pub ews: Option<Box<dyn Fn(ews_mail::EwsJob) -> Receiver<mailcraft_model::sync::EwsMailResult>>>,
+    pub ews: Option<Box<dyn Fn(ews_mail::EwsJob) -> Receiver<thoxmail_model::sync::EwsMailResult>>>,
     /// The same host: fetch messages of an Exchange server account whole
-    /// (`mailcraft_ews::fetch_messages`), as `graph_fetch` does for a Microsoft account.
-    pub ews_fetch: Option<Box<dyn Fn(ews_mail::EwsFetchJob) -> Receiver<mailcraft_model::sync::GraphFetchResult>>>,
-    /// Desktop: fetch messages of an IMAP account whole by their UID (`mailcraft_net::fetch_imap_in`,
+    /// (`thoxmail_ews::fetch_messages`), as `graph_fetch` does for a Microsoft account.
+    pub ews_fetch: Option<Box<dyn Fn(ews_mail::EwsFetchJob) -> Receiver<thoxmail_model::sync::GraphFetchResult>>>,
+    /// Desktop: fetch messages of an IMAP account whole by their UID (`thoxmail_net::fetch_imap_in`,
     /// #653), those its mail to keep offline left as their headers and preview, on a background
     /// thread, as `graph_fetch` does for a Microsoft account.
-    pub imap_fetch: Option<Box<dyn Fn(graph_fetch::ImapFetchJob) -> Receiver<mailcraft_model::sync::GraphFetchResult>>>,
+    pub imap_fetch: Option<Box<dyn Fn(graph_fetch::ImapFetchJob) -> Receiver<thoxmail_model::sync::GraphFetchResult>>>,
     /// The same host: look names up in an Exchange server account's address list (#1262,
-    /// `mailcraft_ews::Client::resolve_names`, one `ResolveNames` for each name), on a background
+    /// `thoxmail_ews::Client::resolve_names`, one `ResolveNames` for each name), on a background
     /// thread, waking the UI with the answer. Absent where no host does (the browser): Check
     /// Names then matches the contacts alone ([`check_names`]).
-    pub ews_resolve: Option<Box<dyn Fn(check_names::EwsResolveJob) -> Receiver<mailcraft_model::sync::EwsResolveResult>>>,
+    pub ews_resolve: Option<Box<dyn Fn(check_names::EwsResolveJob) -> Receiver<thoxmail_model::sync::EwsResolveResult>>>,
     /// The same host: read and change an Exchange server account's automatic replies (#2110,
-    /// `mailcraft_ews::oof::automatic_replies`: `GetUserOofSettings`, and for a change
+    /// `thoxmail_ews::oof::automatic_replies`: `GetUserOofSettings`, and for a change
     /// `SetUserOofSettings` of what was just read), at the account's own server, with the job's
     /// password, on a background thread. Absent where no host does (the browser): File › Info then
     /// has no Automatic Replies for such an account ([`auto_replies`]).
     pub ews_auto_replies: Option<Box<dyn Fn(auto_replies::EwsAutoRepliesJob) -> Receiver<auto_replies::AutoRepliesResult>>>,
     /// The same host: read an Exchange server account's calendars alone, for the days the owner
-    /// went to (`mailcraft_ews::sync_directory` with a calendar-only request, #1274). Absent where
+    /// went to (`thoxmail_ews::sync_directory` with a calendar-only request, #1274). Absent where
     /// no host does: the calendar is then read at Send/Receive only ([`ews_calendar`]).
-    pub ews_calendar: Option<Box<dyn Fn(ews_calendar::EwsCalendarJob) -> Receiver<mailcraft_model::sync::EwsDirectoryResult>>>,
+    pub ews_calendar: Option<Box<dyn Fn(ews_calendar::EwsCalendarJob) -> Receiver<thoxmail_model::sync::EwsDirectoryResult>>>,
     /// Desktop: set an Exchange server account up on a background thread (#252, E7), once the owner
     /// has pressed Connect and not before: find the server unless its address is given, ask the
     /// owner (through the job's answers) before the sign-in goes to a host outside the domain, and
@@ -701,13 +701,13 @@ pub struct Services {
     /// Whether the host holds the credential of this JMAP account itself (a page that signed the
     /// owner in to its server): for such an account the window never asks for a password, and its
     /// jobs go without one. Absent, or false for an account: the owner types it.
-    pub jmap_host_credentials: Option<Box<dyn Fn(&mailcraft_model::Account) -> bool>>,
+    pub jmap_host_credentials: Option<Box<dyn Fn(&thoxmail_model::Account) -> bool>>,
     /// Desktop: find out about a domain on a background thread, so account setup can tell whose
     /// servers an address at a company's own domain uses: its mail exchangers (best first), and,
     /// when they name no provider this program knows, the servers its own records name (its SRV
     /// records, RFC 6186, #1063; what it publishes for mail programs; Mozilla's ISP database,
     /// #1112), for the owner to confirm. Only the domain is given, never the mailbox name.
-    pub discover: Option<Box<dyn Fn(String) -> Receiver<Result<mailcraft_model::provider::Discovered, String>>>>,
+    pub discover: Option<Box<dyn Fn(String) -> Receiver<Result<thoxmail_model::provider::Discovered, String>>>>,
     /// Desktop: find an own identity provider's sign-in, token and revocation addresses from its
     /// issuer, on a background thread (OpenID Connect Discovery, RFC 8414). Only the issuer's
     /// address goes out; only when the owner presses Discover.
@@ -716,11 +716,11 @@ pub struct Services {
     /// thread: the owner signs in on Microsoft's page, with the account's sign-in settings and as one
     /// of the names given (its address, its sign-in name), for that permission alone. Why it didn't
     /// happen comes back otherwise. Only on the owner's own yes ([`microsoft_removed`]).
-    pub end_microsoft_sessions: Option<Box<dyn Fn(mailcraft_model::OAuth, Vec<String>) -> Receiver<Result<(), String>>>>,
+    pub end_microsoft_sessions: Option<Box<dyn Fn(thoxmail_model::OAuth, Vec<String>) -> Receiver<Result<(), String>>>>,
     /// Desktop: give an own identity provider a refresh token back (RFC 7009) on a thread of its
     /// own, with the account's sign-in settings and its client secret (empty for none), when the
     /// account is removed. Best effort: nothing waits for it, and nothing it says is shown.
-    pub revoke_sign_in: Option<Box<dyn Fn(mailcraft_model::OAuth, String, String)>>,
+    pub revoke_sign_in: Option<Box<dyn Fn(thoxmail_model::OAuth, String, String)>>,
     /// Desktop: ask the DNS, on a background thread, for the hosts a domain names for
     /// Autodiscover (its `_autodiscover._tcp` SRV record and the alias of `autodiscover.<domain>`),
     /// so account setup can tell an address on an Exchange server from one on an IMAP server.
@@ -730,7 +730,7 @@ pub struct Services {
     /// token for an account that signs in on its provider's page) on a background thread, before
     /// the account is added. The third is the outgoing server's own password when it has one of
     /// its own (#1089); `None` means the account's.
-    pub test_account: Option<Box<dyn Fn(mailcraft_model::Account, String, Option<String>) -> Receiver<Result<(), mailcraft_i18n::Text>>>>,
+    pub test_account: Option<Box<dyn Fn(thoxmail_model::Account, String, Option<String>) -> Receiver<Result<(), thoxmail_i18n::Text>>>>,
     /// Desktop: the operating system's credential store (Windows Credential Manager, the macOS
     /// keychain, the Secret Service on Linux and FreeBSD), where a password or a refresh token is
     /// remembered between runs when the owner wants that. Never the mailbox file, the settings or
@@ -748,14 +748,14 @@ pub struct Services {
     /// The application (client) id this build presents to Microsoft when neither the account nor
     /// the settings name one; empty when the build has none.
     pub microsoft_client_id: String,
-    /// MailCraft's own Google Desktop OAuth registration, not an account credential.
+    /// ThoxMail's own Google Desktop OAuth registration, not an account credential.
     pub google_client_id: String,
     /// Desktop registration supplied by the host's build or process environment. Kept in
     /// memory, never in UI preferences; not an owner access or refresh token.
     pub google_client_secret: String,
     /// Desktop: whether the system plays animations (Windows' Animation effects), for
     /// File › Options › Animations › Use system setting (#1183). `None` where the system says
-    /// nothing MailCraft reads: animations then play unless the owner turns them off.
+    /// nothing ThoxMail reads: animations then play unless the owner turns them off.
     pub animations_enabled: Option<Box<dyn Fn() -> bool>>,
     /// Keep the mailbox where the host stores it (the browser's storage); called a moment after
     /// each change. Desktop saves to the mailbox file instead (see `saver`).
@@ -782,41 +782,41 @@ pub struct Services {
     pub stored_swapped: Option<Box<dyn Fn(Option<&[u8]>)>>,
     /// Desktop: write the mailbox file on a background thread, so the window never waits for the
     /// disk. Without one (tests, scripts) the mailbox is saved in place through `file.save`.
-    pub saver: Option<Box<dyn mailcraft_engine::io::BackgroundSave>>,
+    pub saver: Option<Box<dyn thoxmail_engine::io::BackgroundSave>>,
     /// Desktop: write a copy of the mailbox to a file (as one file that holds everything) on a
     /// background thread: the copy kept before an account switches to Microsoft Graph, which can
     /// take a while for a large mailbox. Without one (tests, scripts) the copy is written in
     /// place by `account.graphSwitch`.
     /// (The mailbox's own file, the copy's, and what goes in it.)
     #[allow(clippy::type_complexity)]
-    pub write_copy: Option<Box<dyn Fn(std::path::PathBuf, std::path::PathBuf, mailcraft_model::Mailbox) -> Receiver<Result<(), String>>>>,
+    pub write_copy: Option<Box<dyn Fn(std::path::PathBuf, std::path::PathBuf, thoxmail_model::Mailbox) -> Receiver<Result<(), String>>>>,
     /// Desktop: walk, read and parse a folder of mbox files on a background thread
-    /// (`mailcraft_engine::import_tree::load_path`), so that neither the look at it nor the
+    /// (`thoxmail_engine::import_tree::load_path`), so that neither the look at it nor the
     /// import holds the window up (#420). The job carries the folder and a shared progress the
     /// window shows and cancels through. Without one (tests, scripts) the window does it in place.
-    pub import_tree: Option<Box<dyn Fn(import_tree::TreeJob) -> Receiver<Result<mailcraft_engine::import_tree::Parsed, String>>>>,
-    /// Desktop: read a .pst file on a background thread (`mailcraft_engine::import_pst::read_path`,
+    pub import_tree: Option<Box<dyn Fn(import_tree::TreeJob) -> Receiver<Result<thoxmail_engine::import_tree::Parsed, String>>>>,
+    /// Desktop: read a .pst file on a background thread (`thoxmail_engine::import_pst::read_path`,
     /// #815), sending its mail a batch at a time and then the outcome; the window puts each batch
     /// in as it comes and shows and cancels through the job's progress. Without one (tests,
     /// scripts) the window reads the file in place.
-    pub import_pst: Option<Box<dyn Fn(import_pst::PstJob) -> Receiver<mailcraft_engine::import_pst::Event>>>,
+    pub import_pst: Option<Box<dyn Fn(import_pst::PstJob) -> Receiver<thoxmail_engine::import_pst::Event>>>,
     /// Desktop: read a mailbox file on a background thread ahead of its taking the place of the
     /// one open (File › Open, a mailbox file dropped or handed over; [`opening`]), counting what
     /// it reads in the progress it is given and stopping when that is cancelled
-    /// (`mailcraft_engine::store::open_ahead`). Whether it could be read arrives through the
+    /// (`thoxmail_engine::store::open_ahead`). Whether it could be read arrives through the
     /// channel and the host wakes the UI; `file.open` then takes what was read. Absent in the
     /// browser and the tests: `file.open` reads the file there and then.
-    pub read_ahead: Option<Box<dyn Fn(std::path::PathBuf, std::sync::Arc<mailcraft_engine::io::OpenProgress>) -> Receiver<Result<(), String>>>>,
+    pub read_ahead: Option<Box<dyn Fn(std::path::PathBuf, std::sync::Arc<thoxmail_engine::io::OpenProgress>) -> Receiver<Result<(), String>>>>,
     /// Desktop: take the lock of another mailbox file for this window (#517), before the window
     /// opens it or saves to it, keeping the lock of the one open until that one is let go of (the
-    /// host then lets go of whichever the window no longer has open). `false`: another MailCraft
+    /// host then lets go of whichever the window no longer has open). `false`: another ThoxMail
     /// has that file open, and the window leaves it alone ([`opening::OPEN_ELSEWHERE`]). Absent in
     /// the browser and the tests, where nothing is locked.
     pub claim_mailbox: Option<Box<dyn Fn(&std::path::Path) -> bool>>,
     /// Desktop: download one picture a message refers to on the web, on a background thread,
     /// once the owner has asked for that message's pictures ([`reading::remote`]). The address
     /// is the message's own choice: the host checks where it leads before going there, takes
-    /// only so much and waits only so long (`mailcraft_net::pictures::fetch`). The bytes, or why
+    /// only so much and waits only so long (`thoxmail_net::pictures::fetch`). The bytes, or why
     /// there are none, arrive through the channel and the host wakes the UI. Absent in the
     /// browser and the tests: pictures on the web then stay placeholders, and nothing is offered.
     /// The flag says whether the host may look in and keep it in `picture_cache`: never for a
@@ -845,37 +845,37 @@ pub struct Services {
     /// Absent in the browser and the tests: senders keep their initials.
     pub sender_images: Option<Box<dyn Fn(String, std::sync::Weak<()>) -> Receiver<Result<Vec<u8>, String>>>>,
     /// Desktop: RFC 8058's one-click unsubscribe, `POST`ed to the `https:` address a message
-    /// gave, on a background thread, as the owner asked (`mailcraft_net::pictures::unsubscribe`:
+    /// gave, on a background thread, as the owner asked (`thoxmail_net::pictures::unsubscribe`:
     /// public hosts only, no redirect, size and time capped). The answer, or why there is none,
     /// arrives through the channel. Absent in the browser and the tests: one click isn't offered.
     pub unsubscribe: Option<Box<dyn Fn(String) -> Receiver<Result<(), String>>>>,
     /// Desktop: look at a subscribed calendar's file on the web (#209), on a background thread,
     /// when the calendar is due: HTTPS only, public hosts only, no cookie, no referrer and no
-    /// credentials, size and time capped (`mailcraft_net::subscription::look`). The address is
+    /// credentials, size and time capped (`thoxmail_net::subscription::look`). The address is
     /// the owner's and may hold a secret: it is never logged. What came back, or why nothing did,
     /// arrives through the channel and the host wakes the UI. Absent in the browser and the
     /// tests: subscribed calendars are then listed with what they held and not updated.
     pub subscription: Option<Box<dyn Fn(SubscriptionJob) -> Receiver<SubscriptionDone>>>,
-    /// Desktop: read an account's calendars from its CalDAV server (#209, `mailcraft_net::dav::look`),
+    /// Desktop: read an account's calendars from its CalDAV server (#209, `thoxmail_net::dav::look`),
     /// on a background thread, when the owner gave the account one and it is due. The job holds the
     /// account's passwords by origin; the host sends one only in answer to that origin's own
     /// challenge, over TLS, to the pinned certificate when one is set. Absent in the browser and
     /// the tests.
     pub dav: Option<Box<dyn Fn(DavJob) -> Receiver<DavDone>>>,
     /// Desktop: search for an account's calendar and contacts servers (#209, D7,
-    /// `mailcraft_net::dav_find`), on a thread of its own, once the owner pressed Find in File ›
+    /// `thoxmail_net::dav_find`), on a thread of its own, once the owner pressed Find in File ›
     /// Info › Calendars and Contacts. It asks before the password may go to a host that isn't the
     /// owner's ([`dav_find::DavFindEvent::Question`]). Absent in the browser and the tests.
     pub dav_find: Option<Box<dyn Fn(dav_find::DavFindJob) -> Receiver<dav_find::DavFindEvent>>>,
-    /// Desktop: remove everything MailCraft keeps on this computer, in the folders the host
-    /// itself works in ([`data_removal::DataWipe`], File › Info › Remove MailCraft's data from
+    /// Desktop: remove everything ThoxMail keeps on this computer, in the folders the host
+    /// itself works in ([`data_removal::DataWipe`], File › Info › Remove ThoxMail's data from
     /// this computer, #177). Absent in the browser and the tests.
     pub data_wipe: Option<Box<dyn data_removal::DataWipe>>,
     /// Desktop: make, keep and use the key of an encrypted mailbox ([`mailbox_encryption`], File ›
     /// Info › Encryption), on a background thread. Absent where there is no mailbox file.
     pub mailbox_keys: Option<mailbox_encryption::Host>,
     /// Desktop: the settings folder, and the host's way of showing a folder in the system's file
-    /// manager ([`data_removal::DataFolder`], File › Info › Open MailCraft's data folder, #460):
+    /// manager ([`data_removal::DataFolder`], File › Info › Open ThoxMail's data folder, #460):
     /// the window shows the open mailbox's own folder instead when it is kept elsewhere. Absent in
     /// the browser, the tests and a run that keeps nothing.
     pub data_folder: Option<data_removal::DataFolder>,
@@ -896,7 +896,7 @@ pub struct Services {
     /// the sign-in settings (with the application id filled in), the directory when it is known
     /// (else empty). It names the application, the directory and the permissions and nothing
     /// else; `None` when there is no such address. Nothing is fetched.
-    pub admin_consent_link: Option<Box<dyn Fn(&mailcraft_model::OAuth, &str) -> Option<String>>>,
+    pub admin_consent_link: Option<Box<dyn Fn(&thoxmail_model::OAuth, &str) -> Option<String>>>,
     /// Desktop: have an administrator approve this program for an organisation, on a background
     /// thread: open that same page of Microsoft's in the system's browser, with a way back to
     /// this machine, and wait for its yes or no ([`approval`]). Only ever on the owner's say-so
@@ -919,33 +919,33 @@ pub struct Services {
     /// ids and quoted text taken out. Never sent anywhere. Absent in the browser and the tests:
     /// the copy then has the version and the platform only.
     pub diagnostics: Option<Box<dyn Fn() -> String>>,
-    /// Desktop, in a build that names the project's report relay (`MAILCRAFT_REPORT_URL`): send
-    /// a problem report on a background thread (`mailcraft_net::report::send`), one `POST` of
+    /// Desktop, in a build that names the project's report relay (`THOXMAIL_REPORT_URL`): send
+    /// a problem report on a background thread (`thoxmail_net::report::send`), one `POST` of
     /// what the Report a Problem window showed, and nothing else. Run only by the owner's own
     /// click on Send report ([`report_problem`]), never by a command, an agent or by itself. The
     /// reference the relay filed it under, or why it wasn't sent, arrives through the channel
     /// and the host wakes the UI. Absent in the browser, the tests and a fork's build: the window
     /// then offers Open on GitHub alone.
-    pub report_send: Option<Box<dyn Fn(mailcraft_model::report::ProblemReport) -> Receiver<Result<u64, mailcraft_model::report::NotSent>>>>,
-    /// Desktop: ask, on a background thread, which is the newest release of MailCraft
+    pub report_send: Option<Box<dyn Fn(thoxmail_model::report::ProblemReport) -> Receiver<Result<u64, thoxmail_model::report::NotSent>>>>,
+    /// Desktop: ask, on a background thread, which is the newest release of ThoxMail
     /// ([`updates`]): GitHub alone is asked, about this build's repository, and is told nothing of
-    /// the owner (`mailcraft_net::update::latest`). The argument says whether a pre-release will
+    /// the owner (`thoxmail_net::update::latest`). The argument says whether a pre-release will
     /// do (the running build is one). The release, or why there is none in words that name no
     /// address, arrives through the channel and the host wakes the UI. Nothing is downloaded or
     /// installed. Absent in the browser and the tests: nothing is asked and nothing is offered.
-    pub update_check: Option<Box<dyn Fn(bool) -> Receiver<Result<mailcraft_model::update::Release, String>>>>,
+    pub update_check: Option<Box<dyn Fn(bool) -> Receiver<Result<thoxmail_model::update::Release, String>>>>,
     /// A development build (not one of the project's packages): it never asks about the daily
     /// check for new versions and never checks by itself; Check for Updates still works.
     pub development_build: bool,
     /// Desktop, for a copy that updates itself (the Windows `.msi`, the macOS app, a Linux
     /// AppImage): download, on a background thread, this copy's file of a newer release into
     /// the data folder, and check it by the release's own signature ([`updates`];
-    /// `mailcraft_net::update_download`). Where the file is, or why there is none in words that
+    /// `thoxmail_net::update_download`). Where the file is, or why there is none in words that
     /// name no address, arrives through the channel. Nothing is installed. Absent for every
     /// other copy, in the browser and in the tests: the owner is told of new versions, and that
     /// is all.
-    pub update_download: Option<Box<dyn Fn(mailcraft_model::update::Release) -> Receiver<Result<std::path::PathBuf, String>>>>,
-    /// The organisation has turned updating MailCraft by itself off for every user of the
+    pub update_download: Option<Box<dyn Fn(thoxmail_model::update::Release) -> Receiver<Result<std::path::PathBuf, String>>>>,
+    /// The organisation has turned updating ThoxMail by itself off for every user of the
     /// computer (a policy in the registry on Windows, a file on macOS and Linux): Install
     /// updates automatically is off and can't be turned on, and only the notice remains.
     pub updates_turned_off_by_organisation: bool,
@@ -1108,7 +1108,7 @@ impl Delivered {
     }
 }
 
-pub use mailcraft_host::{SecretError, SecretStore, StoreState, StoreTrouble};
+pub use thoxmail_host::{SecretError, SecretStore, StoreState, StoreTrouble};
 
 /// What [`Forgetting::forget`] couldn't show to be gone.
 #[derive(Default)]
@@ -1226,17 +1226,17 @@ pub fn store_trouble_notice(trouble: StoreTrouble) -> String {
         StoreTrouble::Unavailable => tl!("The system's credential store didn't answer (on Linux, GNOME Keyring or KWallet provides one)"),
         StoreTrouble::Locked => tl!("The system's credential store is locked, or unlocking it was refused"),
     };
-    i18n::fmt(tl!("{why}, so sign-ins aren't remembered: MailCraft asks again each time it starts."), &[("why", why)])
+    i18n::fmt(tl!("{why}, so sign-ins aren't remembered: ThoxMail asks again each time it starts."), &[("why", why)])
 }
 
 /// What giving up the names of entries that stayed means: on its button, and once it is done.
 pub(crate) fn names_forgotten() -> &'static str {
-    tl!("MailCraft no longer keeps track of these sign-ins. They may still be in the system's credential store, in entries named MailCraft.")
+    tl!("ThoxMail no longer keeps track of these sign-ins. They may still be in the system's credential store, in entries named ThoxMail.")
 }
 
 /// Whether bytes are an SVG drawing by how they begin, as the reading pane tells one that it
 /// draws (#565): for the host, whose picture cache keeps what the reading pane shows.
-pub use mailcraft_html::looks_like_svg;
+pub use thoxmail_html::looks_like_svg;
 
 /// The pictures from the web that the host keeps on disk between runs
 /// ([`Services::picture_cache`]). The window calls these itself, so they are quick: saying how
@@ -1263,11 +1263,11 @@ pub struct OAuthFound {
     /// It says it hands out no refresh tokens: the owner signs in again each time a token runs out.
     pub no_refresh: bool,
     /// How it takes a client secret (RFC 6749 §2.3.1): in the header unless it lists only the form.
-    pub client_auth: mailcraft_model::ClientAuth,
+    pub client_auth: thoxmail_model::ClientAuth,
     /// It says its page names itself when it sends the owner back (RFC 9207).
     pub issuer_in_response: bool,
     /// Which of the standard scopes it is asked for: `None` for all of them, else those it lists
-    /// ([`mailcraft_model::oauth::base_scopes_for`]).
+    /// ([`thoxmail_model::oauth::base_scopes_for`]).
     pub base_scopes: Option<String>,
 }
 
@@ -1280,7 +1280,7 @@ pub struct SignInRequest {
     /// The account, or 0 while one is being set up.
     pub account: Id,
     /// The account's sign-in settings; an empty client id means the host's own.
-    pub oauth: mailcraft_model::OAuth,
+    pub oauth: thoxmail_model::OAuth,
     /// The address, offered to the provider's page so the owner needn't type it.
     pub email: String,
     /// A refresh token from earlier in this session to try first; empty when there is none.
@@ -1314,7 +1314,7 @@ pub struct SignInRequest {
     /// in step through Microsoft Graph (R3).
     pub mail_write: bool,
     /// With `graph`: the one page for an account that signed in before a sign-in's page asked for
-    /// everything (`mailcraft_net::oauth::sign_in_for_sync`): what keeping the owner's to-dos,
+    /// everything (`thoxmail_net::oauth::sign_in_for_sync`): what keeping the owner's to-dos,
     /// rules, automatic replies and categories in step with the server takes (`Tasks.ReadWrite`,
     /// `MailboxSettings.ReadWrite`, #661) and, for an account that isn't a personal one, what
     /// reading and sending from shared mailboxes and reading the calendars shared with him take
@@ -1325,8 +1325,8 @@ pub struct SignInRequest {
     pub sync: bool,
 }
 
-pub use mailcraft_host::calendar::{CalendarCheckRequest, CalendarCheckResult, CalendarCheckStep};
-pub use mailcraft_host::graph::{GraphRequest, GraphResult};
+pub use thoxmail_host::calendar::{CalendarCheckRequest, CalendarCheckResult, CalendarCheckStep};
+pub use thoxmail_host::graph::{GraphRequest, GraphResult};
 
 /// A sign-in the host is busy with.
 struct SigningIn {
@@ -1339,7 +1339,7 @@ struct SigningIn {
     account: Id,
     /// The saved account at the start of the request. Its credential identity must still match
     /// when the answer arrives; unrelated account preferences may have changed meanwhile.
-    snapshot: Option<mailcraft_model::Account>,
+    snapshot: Option<thoxmail_model::Account>,
     /// With `sync`: the shared mailbox that is read once it is had (#70: the owner asked for it to
     /// be read, or is adding it).
     shared: Option<Id>,
@@ -1410,7 +1410,7 @@ pub struct UiState {
     pub custom_accent: Option<egui::Color32>,
     /// The greys of the dark theme: neutral (the default) or tinted blue (#1384).
     pub dark_style: theme::DarkStyle,
-    /// What the window shows when MailCraft starts: Mail (the default), or the module that was
+    /// What the window shows when ThoxMail starts: Mail (the default), or the module that was
     /// open when it was closed (#1400).
     pub start_view: start_view::StartView,
     /// A message's body on a light page in the light theme's colours, as its sender made it, also
@@ -1469,10 +1469,10 @@ pub struct UiState {
     /// Engine preferences; the session owns them while running (see [`MailApp::prefs`]). Settings
     /// saved without them (an older install's) are read back on the engine's own, not on a new
     /// install's: an owner who never chose is not moved onto what a new install turns on (#755).
-    #[serde(default = "mailcraft_engine::Prefs::default")]
-    pub options: mailcraft_engine::Prefs,
+    #[serde(default = "thoxmail_engine::Prefs::default")]
+    pub options: thoxmail_engine::Prefs,
     /// How the window was arranged; the session owns it while running.
-    pub view: mailcraft_engine::ViewState,
+    pub view: thoxmail_engine::ViewState,
     /// The address of the account whose tasks the list showed (`view.task_account`): an account's
     /// id is that account in its own mailbox only (#632).
     pub task_account_address: String,
@@ -1507,14 +1507,14 @@ pub struct UiState {
     /// The application (client) id Microsoft knows this installation by, for accounts that sign
     /// in on Microsoft's page and name none of their own. An identifier, not a secret.
     pub microsoft_client_id: String,
-    /// Override MailCraft's Google Desktop client ID from File > Options; empty uses build's.
+    /// Override ThoxMail's Google Desktop client ID from File > Options; empty uses build's.
     pub google_client_id: String,
     /// Keep passwords and sign-ins in the operating system's credential store between runs.
     pub remember_sign_in: bool,
     /// Passwords and sign-ins kept by the system are filed under the servers they go to; the
     /// ones kept before that were moved (once, for the mailbox opened at start).
     pub sign_ins_bound: bool,
-    /// The names (never the secrets) of every entry MailCraft has put in the credential store,
+    /// The names (never the secrets) of every entry ThoxMail has put in the credential store,
     /// so that removing the data, or turning remembering off, finds the ones of mailboxes that
     /// are no longer open.
     pub remembered_keys: Vec<String>,
@@ -1568,7 +1568,7 @@ pub struct UiState {
     pub attachment_preview_without_warning: std::collections::BTreeSet<attachment_preview::Format>,
     /// The groups of the calendar list that are folded away under their headings.
     pub collapsed_calendar_groups: Vec<String>,
-    /// Whether MailCraft looks for new versions once a day ([`updates`]): off until the owner says.
+    /// Whether ThoxMail looks for new versions once a day ([`updates`]): off until the owner says.
     pub update_check: updates::UpdateCheck,
     /// How many starts the owner was asked about it at, without an answer.
     pub update_asked: u8,
@@ -1582,7 +1582,7 @@ pub struct UiState {
     /// A version that isn't installed by itself: the one the owner went back from because it
     /// didn't start ([`updates`]). Newer ones are.
     pub update_skip: String,
-    /// The owner has been told, once, that MailCraft now installs its updates itself.
+    /// The owner has been told, once, that ThoxMail now installs its updates itself.
     pub update_install_told: bool,
     /// The owner has been told, once, that the window is drawn without the graphics card
     /// ([`software`]).
@@ -1597,7 +1597,7 @@ pub struct UiState {
     /// shared window) and hands to other programs: off unless the owner turns it on.
     pub private_titles: bool,
     /// macOS: the number of unread messages in the Inboxes of the owner's own server accounts on
-    /// MailCraft's icon in the Dock (#2859), the mail the tray's dot stands for: on unless the
+    /// ThoxMail's icon in the Dock (#2859), the mail the tray's dot stands for: on unless the
     /// owner turns it off.
     #[serde(deserialize_with = "theme::lenient_bool_on")]
     pub dock_badge: bool,
@@ -1653,7 +1653,7 @@ impl Default for UiState {
             window_places: Default::default(),
             language: i18n::AUTO.into(),
             options: fresh_options(),
-            view: mailcraft_engine::ViewState::default(),
+            view: thoxmail_engine::ViewState::default(),
             task_account_address: String::new(),
             people_account_address: String::new(),
             signature_files: Default::default(),
@@ -1720,11 +1720,11 @@ impl UiState {
 }
 
 /// The engine's preferences in the window's settings for a new install: the engine's own, but
-/// for what the window turns on that a session without its settings (`mailcraft-cli run`,
+/// for what the window turns on that a session without its settings (`thoxmail-cli run`,
 /// headless `mcp`) leaves off. An answered meeting request goes from the Inbox to Deleted Items,
 /// as in Outlook (#755); a saved choice, on or off, is read back as it was.
-fn fresh_options() -> mailcraft_engine::Prefs {
-    mailcraft_engine::Prefs { delete_answered_requests: true, ..Default::default() }
+fn fresh_options() -> thoxmail_engine::Prefs {
+    thoxmail_engine::Prefs { delete_answered_requests: true, ..Default::default() }
 }
 
 /// Most screenshots waiting for their picture at once; one more is refused.
@@ -1774,7 +1774,7 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "ui.dialog",
         "Open Dialog",
         "Window",
-        r#"{"name": "commands"|"event"|"meeting"|"editEvent"|"contact"|"editContact"|"task"|"editTask"|"folder"|"goToDate"|"moveItems"|"copyItems"|"openCalendar"|"subscribe"|"link"|"dateTime"|"wordCount"|"account"|"gnomeAccounts"|"categories"|"rules"|"junkOptions"|"about"|"contributors"|"testers"|"reportProblem"|"proposeTime"|"forwardMeeting"|"proposals", …} (account: "email"?: string to start with, or "id": number for that account's settings, and with "page": "approval" the page that says what to do when its organisation has to approve MailCraft first (as `ui.approvalHelp` opens it); proposeTime: "id"?: number (an item of the calendar) | "message": number (an invitation in the mail); forwardMeeting: "id"?: number; proposals: "id"?: number | "message": number; moveItems, copyItems: the folder for the selected messages (Move to Folder and Copy to Folder without one), never other messages; junkOptions: "list"?: "safe"|"blocked" (the page it opens on); categories: "account"?: number (whose list it opens on); rules: "folder"?: number, "id"?: number (the New rule filled in to move the mail of that message's sender, default the selected one's, to the folder: Always Move Messages From This Sender), or "message": number (Create Rule…: the New rule offering that message's sender, subject and the address it was sent to as conditions to tick, none ticked) — the first two write to other people only from their own Propose and Send buttons)"#,
+        r#"{"name": "commands"|"event"|"meeting"|"editEvent"|"contact"|"editContact"|"task"|"editTask"|"folder"|"goToDate"|"moveItems"|"copyItems"|"openCalendar"|"subscribe"|"link"|"dateTime"|"wordCount"|"account"|"gnomeAccounts"|"categories"|"rules"|"junkOptions"|"about"|"contributors"|"testers"|"reportProblem"|"proposeTime"|"forwardMeeting"|"proposals", …} (account: "email"?: string to start with, or "id": number for that account's settings, and with "page": "approval" the page that says what to do when its organisation has to approve ThoxMail first (as `ui.approvalHelp` opens it); proposeTime: "id"?: number (an item of the calendar) | "message": number (an invitation in the mail); forwardMeeting: "id"?: number; proposals: "id"?: number | "message": number; moveItems, copyItems: the folder for the selected messages (Move to Folder and Copy to Folder without one), never other messages; junkOptions: "list"?: "safe"|"blocked" (the page it opens on); categories: "account"?: number (whose list it opens on); rules: "folder"?: number, "id"?: number (the New rule filled in to move the mail of that message's sender, default the selected one's, to the folder: Always Move Messages From This Sender), or "message": number (Create Rule…: the New rule offering that message's sender, subject and the address it was sent to as conditions to tick, none ticked) — the first two write to other people only from their own Propose and Send buttons)"#,
     ),
     ("ui.closeDialog", "Close Dialog", "Window", "{}"),
     (
@@ -1799,7 +1799,7 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "ui.dictionary.ignore",
         "Ignore All",
         "Message",
-        r#"{"word": string} — ignore the word until MailCraft quits (not saved). A duplicate is a success. A full list (10000 words) is an error. Answers {"word", "ignored": true}"#,
+        r#"{"word": string} — ignore the word until ThoxMail quits (not saved). A duplicate is a success. A full list (10000 words) is an error. Answers {"word", "ignored": true}"#,
     ),
     ("ui.dictionary.list", "List Dictionary", "File › Options", r#"{} — the custom dictionary, the owner's words. Answers {"words": [string]}"#),
     ("ui.theme", "Interface Theme", "File › Options", r#"{"value": "light"|"classicLight"|"dark"|"system"}"#),
@@ -1821,7 +1821,7 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "ui.startView",
         "Start In",
         "File › Options",
-        r#"{"value": "mail"|"last"} — what the window shows when MailCraft starts: Mail, or the module that was open when it was closed (Mail, Calendar, People or Tasks)"#,
+        r#"{"value": "mail"|"last"} — what the window shows when ThoxMail starts: Mail, or the module that was open when it was closed (Mail, Calendar, People or Tasks)"#,
     ),
     (
         "ui.lightMessages",
@@ -1891,9 +1891,9 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "ui.removeAllData",
-        "Remove MailCraft's Data from This Computer",
+        "Remove ThoxMail's Data from This Computer",
         "File › Info",
-        "{} — removes everything MailCraft keeps on this computer, for an installed or a portable copy alike: every account's mail and the settings (the mailbox file and its content, the settings, the logs), the sign-ins remembered in the system's credential store, the downloaded pictures and the opened attachments; then quits. Mail on the servers is not touched. By hand it asks first; never for an agent",
+        "{} — removes everything ThoxMail keeps on this computer, for an installed or a portable copy alike: every account's mail and the settings (the mailbox file and its content, the settings, the logs), the sign-ins remembered in the system's credential store, the downloaded pictures and the opened attachments; then quits. Mail on the servers is not touched. By hand it asks first; never for an agent",
     ),
     (
         "ui.encryptMailbox",
@@ -1923,7 +1923,7 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "ui.openDataFolder",
         "Open Data Folder",
         "File › Info",
-        "{} — shows, in the system's file manager, the folder of the mailbox open now when it is kept outside MailCraft's settings folder, else the settings folder (which holds the mailbox and the settings). Answers {\"opened\": \"mailbox\"|\"settings\"}. Not in the browser; never for an agent",
+        "{} — shows, in the system's file manager, the folder of the mailbox open now when it is kept outside ThoxMail's settings folder, else the settings folder (which holds the mailbox and the settings). Answers {\"opened\": \"mailbox\"|\"settings\"}. Not in the browser; never for an agent",
     ),
     (
         "ui.confirmServers",
@@ -1935,7 +1935,7 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "ui.sync",
         "Send/Receive All Folders",
         "Send / Receive",
-        r#"{"account"?: number, "password"?: string, "smtpPassword"?: string (the outgoing server's own, when it signs in with details of its own), "quiet"?: bool (nobody asked: no page of a provider's is put in front of the owner, and no dialog)} — an account without a password asks for it (the "password" dialog); one that signs in with Microsoft and is told there that an administrator of its organisation has to approve MailCraft first gets the page that says what to do next (the account dialog's "approval" page, as `ui.approvalHelp` opens it), unless "quiet""#,
+        r#"{"account"?: number, "password"?: string, "smtpPassword"?: string (the outgoing server's own, when it signs in with details of its own), "quiet"?: bool (nobody asked: no page of a provider's is put in front of the owner, and no dialog)} — an account without a password asks for it (the "password" dialog); one that signs in with Microsoft and is told there that an administrator of its organisation has to approve ThoxMail first gets the page that says what to do next (the account dialog's "approval" page, as `ui.approvalHelp` opens it), unless "quiet""#,
     ),
     (
         "ui.cancelSignIn",
@@ -2044,7 +2044,7 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "ui.checkCalendar",
         "Check Calendar Connection",
         "File › Info",
-        r#"{"account"?: number, "confirmed": true} — on the account's real server: makes one appointment called "MailCraft connection check" a year from today in its main calendar, reads it back, changes its time (once as an instant, once said in this computer's time zone), reads it back each time, and deletes it; nothing else is read or changed and nobody is written to. Every step is reported with the server's status and words, in a report dialog ("calendarCheck") and in the log. It asks first; a script says "confirmed": true. Answers {"pending": "calendarCheck", "account"}"#,
+        r#"{"account"?: number, "confirmed": true} — on the account's real server: makes one appointment called "ThoxMail connection check" a year from today in its main calendar, reads it back, changes its time (once as an instant, once said in this computer's time zone), reads it back each time, and deletes it; nothing else is read or changed and nobody is written to. Every step is reported with the server's status and words, in a report dialog ("calendarCheck") and in the log. It asks first; a script says "confirmed": true. Answers {"pending": "calendarCheck", "account"}"#,
     ),
     (
         "ui.categoriesOnServer",
@@ -2084,7 +2084,7 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "ui.approvalHelp",
-        "What to Do When Your Organisation Has to Approve MailCraft",
+        "What to Do When Your Organisation Has to Approve ThoxMail",
         "File › Info",
         r#"{"account"?: number} — opens the page that says what to do when an organisation lets only an administrator approve a new program: in Add Account, while it is at its sign-in with Microsoft, its own page for it (the sign-in that is waiting goes on waiting); for an account that exists (the one named, else the first that signs in with Microsoft), a dialog with the same page. Nothing is asked of anybody. Answers {"dialog": "account", "page": "approval", "account": number (0: the one being set up)}"#,
     ),
@@ -2092,11 +2092,11 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "ui.copyAdminMessage",
         "Copy a Message for My Administrator",
         "File › Info",
-        r#"{"account"?: number} — puts on the clipboard a short, plain message for an administrator of the organisation: what MailCraft is, that it needs their approval once for the organisation, the address of Microsoft's page for that (the one `ui.copyAdminConsentLink` copies), and that their browser may show a page that can't be reached afterwards. Nothing of the owner is in it, nothing is opened and nothing is sent; the status bar says it was copied. For the account named; else the one Add Account is signing in; else the first that signs in with Microsoft. Answers {"account", "url", "text"}"#,
+        r#"{"account"?: number} — puts on the clipboard a short, plain message for an administrator of the organisation: what ThoxMail is, that it needs their approval once for the organisation, the address of Microsoft's page for that (the one `ui.copyAdminConsentLink` copies), and that their browser may show a page that can't be reached afterwards. Nothing of the owner is in it, nothing is opened and nothing is sent; the status bar says it was copied. For the account named; else the one Add Account is signing in; else the first that signs in with Microsoft. Answers {"account", "url", "text"}"#,
     ),
     (
         "ui.adminConsent",
-        "I'm an Administrator: Approve MailCraft for My Organisation",
+        "I'm an Administrator: Approve ThoxMail for My Organisation",
         "File › Info",
         r#"{"account"?: number} — opens Microsoft's admin-consent page in the system's browser, for this application and everything it asks an owner for, for the organisation's directory when it is known, and waits for the page to come back to this computer with a yes or a no. Approved: Add Account says so and goes on to the sign-in by itself; an account that exists signs in again (`ui.signInAgain`). Refused: what Microsoft answered is said. A sign-in that Add Account was waiting for gives way to it. Answers {"pending": "adminConsent", "account": number (0: the one being set up)}; `ui.cancelSignIn` gives it up"#,
     ),
@@ -2131,7 +2131,7 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "ui.dockBadge",
         "Show the unread count on the Dock icon",
         "File › Options › General",
-        r#"{"value"?: bool (default: toggle)} — macOS: the number of unread messages in the Inboxes of your own server accounts (not shared mailboxes, online archives or local accounts) on MailCraft's icon in the Dock (on unless turned off); the switch is kept on other systems and shows nothing there. Answers the switch"#,
+        r#"{"value"?: bool (default: toggle)} — macOS: the number of unread messages in the Inboxes of your own server accounts (not shared mailboxes, online archives or local accounts) on ThoxMail's icon in the Dock (on unless turned off); the switch is kept on other systems and shows nothing there. Answers the switch"#,
     ),
     (
         "ui.importPrivateKey",
@@ -2194,7 +2194,7 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "ui.openPicture",
         "Open Picture",
         "Reading Pane",
-        r#"{"src"?: string (a `cid:` address), "id"?: number, "data"?: string (base64), "with"?: bool} — open a picture the message shows with the computer's program for pictures, or with `"with": true` with the program the owner picks in the system's window (where it has one); in the MailCraft window only, never for an agent"#,
+        r#"{"src"?: string (a `cid:` address), "id"?: number, "data"?: string (base64), "with"?: bool} — open a picture the message shows with the computer's program for pictures, or with `"with": true` with the program the owner picks in the system's window (where it has one); in the ThoxMail window only, never for an agent"#,
     ),
     ("ui.toggleFolder", "Expand or Collapse Folder", "Folder", r#"{"id": number}"#),
     (
@@ -2329,7 +2329,7 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "ui.reportProblem",
         "Report a Problem",
         "Help",
-        r#"{"what": string, "title"?: string, "expected"?: string, "via"?: "github" (the default) | "send", "username"?: string (send), "diagnostics"?: bool, "path"?: string (github: where the diagnostics file is saved), "open"?: bool (default true)} — by hand without `what`: the Report a Problem window. send: the window, filled in with the title, what was typed and the GitHub username, for the owner to read and send with Send report; nothing is sent (only the owner's own click sends a report, never a script or an agent). Answers {"via": "send", "draft": true, "sent": false}. github: opens the repository's new-issue page in the system's browser, filled in with the title, what was typed, the version and the platform, and nothing else (never the diagnostics, never more than 8,000 characters: text that doesn't fit is refused); with `diagnostics`, the same text as `ui.copyDiagnostics` is saved to `path` (without one it is answered as `name` and `data`), to attach on the page. `open: false` only answers what would be opened. MailCraft posts nothing itself. Answers {"via", "url", "length", "saved"?, "name"?, "data"?}"#,
+        r#"{"what": string, "title"?: string, "expected"?: string, "via"?: "github" (the default) | "send", "username"?: string (send), "diagnostics"?: bool, "path"?: string (github: where the diagnostics file is saved), "open"?: bool (default true)} — by hand without `what`: the Report a Problem window. send: the window, filled in with the title, what was typed and the GitHub username, for the owner to read and send with Send report; nothing is sent (only the owner's own click sends a report, never a script or an agent). Answers {"via": "send", "draft": true, "sent": false}. github: opens the repository's new-issue page in the system's browser, filled in with the title, what was typed, the version and the platform, and nothing else (never the diagnostics, never more than 8,000 characters: text that doesn't fit is refused); with `diagnostics`, the same text as `ui.copyDiagnostics` is saved to `path` (without one it is answered as `name` and `data`), to attach on the page. `open: false` only answers what would be opened. ThoxMail posts nothing itself. Answers {"via", "url", "length", "saved"?, "name"?, "data"?}"#,
     ),
     (
         "ui.copyLinkAddress",
@@ -2341,13 +2341,13 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "ui.checkForUpdates",
         "Check for Updates",
         "File › About",
-        r#"{} — asks GitHub once which is the newest release of MailCraft (nothing about the owner or their mail is sent; nothing is downloaded or installed). A script or an agent may ask only while the owner has the daily check on (`ui.updateCheck`); otherwise refused: "The owner hasn't allowed update checks." Answers {"pending": "updateCheck", "version"}; a newer version is then said in the status bar and in File › About"#,
+        r#"{} — asks GitHub once which is the newest release of ThoxMail (nothing about the owner or their mail is sent; nothing is downloaded or installed). A script or an agent may ask only while the owner has the daily check on (`ui.updateCheck`); otherwise refused: "The owner hasn't allowed update checks." Answers {"pending": "updateCheck", "version"}; a newer version is then said in the status bar and in File › About"#,
     ),
     (
         "ui.updateCheck",
         "Check for New Versions",
         "File › About",
-        r#"{"value"?: bool (default: toggle)} — whether MailCraft asks GitHub once a day which is the newest release (off until the owner turns it on). Answers {"value", "setting": "notAsked"|"on"|"off", "asked": number, "version", "newer": {"version", "security", "page"}|null, "checking": bool, "install": {"value": bool, "setting": "on"|"off"|"needsCheck"|"organisation"|"notThisCopy", "downloading": bool, "downloaded": version|null}}"#,
+        r#"{"value"?: bool (default: toggle)} — whether ThoxMail asks GitHub once a day which is the newest release (off until the owner turns it on). Answers {"value", "setting": "notAsked"|"on"|"off", "asked": number, "version", "newer": {"version", "security", "page"}|null, "checking": bool, "install": {"value": bool, "setting": "on"|"off"|"needsCheck"|"organisation"|"notThisCopy", "downloading": bool, "downloaded": version|null}}"#,
     ),
     (
         "ui.updateInstall",
@@ -2359,7 +2359,7 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "ui.restartToUpdate",
         "Restart to Update",
         "Status bar · File › About",
-        r#"{} — once a newer version has been downloaded and checked by its release signature: closes the window as quitting does (what is being written is asked about, Send/Receive stops, the mailbox is saved), installs the new version and starts it. The owner's click only: refused for agents and the control channel ("Restart to update is the owner's click."). Not pressed, the new version is installed when MailCraft is quit. MailCraft never restarts by itself"#,
+        r#"{} — once a newer version has been downloaded and checked by its release signature: closes the window as quitting does (what is being written is asked about, Send/Receive stops, the mailbox is saved), installs the new version and starts it. The owner's click only: refused for agents and the control channel ("Restart to update is the owner's click."). Not pressed, the new version is installed when ThoxMail is quit. ThoxMail never restarts by itself"#,
     ),
     (
         "ui.goBackVersion",
@@ -2371,7 +2371,7 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "ui.dismissSettingsNotice",
         "Dismiss Settings Notice",
         "Above the status bar",
-        r#"{} — puts away the line that says the settings file couldn't be read at start, so MailCraft started with its own settings (for this run). Answers {"dismissed": bool}"#,
+        r#"{} — puts away the line that says the settings file couldn't be read at start, so ThoxMail started with its own settings (for this run). Answers {"dismissed": bool}"#,
     ),
     (
         "ui.dismissSoftwareNotice",
@@ -2383,7 +2383,7 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "ui.dismissUpdateNotice",
         "Dismiss Update Notice",
         "Above the status bar",
-        r#"{"notice": "installsItself" | "didntStart"} — puts away the line that says MailCraft now installs its updates itself (said once), or the offer to go back to the previous version (kept for this run)"#,
+        r#"{"notice": "installsItself" | "didntStart"} — puts away the line that says ThoxMail now installs its updates itself (said once), or the offer to go back to the previous version (kept for this run)"#,
     ),
     (
         "ui.dropOnModule",
@@ -2433,9 +2433,9 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
 struct OlderPassword {
     /// What it was for: the credential store's name of it, and the server and the user name.
     key: (String, String),
-    password: mailcraft_model::secret::Secret,
+    password: thoxmail_model::secret::Secret,
     /// The waits its servers' noes had begun.
-    waits: Vec<mailcraft_model::SignInWait>,
+    waits: Vec<thoxmail_model::SignInWait>,
 }
 
 /// The application.
@@ -2447,7 +2447,7 @@ pub struct MailApp {
     attachment_selection: Option<attachment_preview::Selection>,
     attachment_preview: Option<attachment_preview::Preview>,
     pending_attachment_preview: Option<attachment_preview::Click>,
-    /// The message waiting to be marked read ([`mailcraft_engine::Session::read_waiting`]) and the
+    /// The message waiting to be marked read ([`thoxmail_engine::Session::read_waiting`]) and the
     /// time of the frame it was first seen waiting in (#1757).
     read_wait: Option<((Id, u64), f64)>,
     pub session: Session,
@@ -2464,7 +2464,7 @@ pub struct MailApp {
     pub(crate) security: security::State,
     /// What Encrypt will do to the message being written, worked out for the lines and keys it
     /// was (`encryption::shown`): the keys aren't read again every frame.
-    pub(crate) encryption_shown: Option<(u64, mailcraft_engine::cmd::encrypting::Will)>,
+    pub(crate) encryption_shown: Option<(u64, thoxmail_engine::cmd::encrypting::Will)>,
     pub ui: UiState,
     /// Words ignored for this run (Ignore All). Not saved. Capped at the custom dictionary's limit.
     pub(crate) spelling_ignored: std::collections::BTreeSet<String>,
@@ -2516,7 +2516,7 @@ pub struct MailApp {
     signatures_shown: bool,
     /// What File › Signatures last said of a picture (a refusal, or that it was made smaller).
     signature_note: Option<signatures::Note>,
-    pub(crate) signature_file_preview: Option<(String, String, Result<mailcraft_model::Signature, String>)>,
+    pub(crate) signature_file_preview: Option<(String, String, Result<thoxmail_model::Signature, String>)>,
     pub(crate) signature_file_history: signature_files::History,
     /// File › Signatures › Rename: the name being typed for a signature, until it is kept.
     signature_rename: Option<signatures::Rename>,
@@ -2531,27 +2531,27 @@ pub struct MailApp {
     /// The rows the message list was last drawn from, the selection then (its messages, and those
     /// picked as their conversation) and what the rows drew selected: worked out again only when
     /// one of them changes, not at every frame (#503).
-    pub(crate) drawn: Option<(std::sync::Weak<Vec<mailcraft_engine::list::Row>>, Vec<Id>, Vec<Id>, std::sync::Arc<mailcraft_engine::Drawn>)>,
+    pub(crate) drawn: Option<(std::sync::Weak<Vec<thoxmail_engine::list::Row>>, Vec<Id>, Vec<Id>, std::sync::Arc<thoxmail_engine::Drawn>)>,
     /// The rows the number of items listed was last counted from, and that number
     /// ([`MailApp::listed_in`]): the status bar and the list's header ask at every frame.
-    pub(crate) listed_count: Option<(std::sync::Weak<Vec<mailcraft_engine::list::Row>>, usize)>,
+    pub(crate) listed_count: Option<(std::sync::Weak<Vec<thoxmail_engine::list::Row>>, usize)>,
     /// The rows of the message list that fit in it as last drawn: what Page Up and Page Down move
     /// by (#426).
     pub(crate) list_page_rows: usize,
     /// Passwords typed this session, per account. Never saved.
-    passwords: std::collections::HashMap<Id, mailcraft_model::secret::Secret>,
+    passwords: std::collections::HashMap<Id, thoxmail_model::secret::Secret>,
     /// The outgoing (SMTP) server's own passwords typed this session, per account, for an account
     /// that gives it sign-in details of its own (#1089). Never saved here.
-    outgoing_passwords: std::collections::HashMap<Id, mailcraft_model::secret::Secret>,
+    outgoing_passwords: std::collections::HashMap<Id, thoxmail_model::secret::Secret>,
     /// The password an account had when the owner typed another for its incoming server, or its
     /// `outgoing` one, until a server takes the new one: no server called it wrong (#2804).
     older_passwords: std::collections::HashMap<(Id, bool), OlderPassword>,
     /// The passwords of the calendar and contacts servers of the accounts, in memory for the
-    /// session, by account and **origin** ([`mailcraft_model::origin_of`]): one origin's is never
+    /// session, by account and **origin** ([`thoxmail_model::origin_of`]): one origin's is never
     /// sent to, or lent to, another's (#209). Dropped with the account's other secrets, and with
     /// an origin's when the server changes.
     /// (A write of one to the credential store asks [`MailApp::dav_forget_pending`] first.)
-    pub(crate) dav_passwords: std::collections::HashMap<(Id, String), mailcraft_model::secret::Secret>,
+    pub(crate) dav_passwords: std::collections::HashMap<(Id, String), thoxmail_model::secret::Secret>,
     /// Threads removing calendar and contacts passwords from the credential store, each with what
     /// it confirmed gone ([`MailApp::poll_dav_forgetting`]).
     /// (With the names each was started for.)
@@ -2570,17 +2570,17 @@ pub struct MailApp {
     /// The fingerprint of the certificate an Exchange server account's server showed that needs
     /// the owner's say (its last run stopped at it), for File › Info. Not saved.
     pub(crate) ews_certificate: std::collections::HashMap<Id, String>,
-    /// [`mailcraft_engine::Session::openings`] when the secrets in memory were last checked
+    /// [`thoxmail_engine::Session::openings`] when the secrets in memory were last checked
     /// against the mailbox they belong to.
     secrets_opening: u64,
     /// What the credential store gave back for each key this session, read in the background
     /// ([`secret_read`]); only what was found. The window asks this, never the store.
-    secret_cache: std::collections::HashMap<String, mailcraft_model::secret::Secret>,
+    secret_cache: std::collections::HashMap<String, thoxmail_model::secret::Secret>,
     /// The client secrets typed this session for accounts that sign in with an own identity
     /// provider (0: the account being set up), each with the settings it was typed for
-    /// ([`mailcraft_model::OAuth::binding`]): used only with those, never with a provider's
+    /// ([`thoxmail_model::OAuth::binding`]): used only with those, never with a provider's
     /// changed settings (#1844 review). Never saved; redacted from `Debug`.
-    pub(crate) client_secrets: std::collections::HashMap<Id, (String, mailcraft_model::secret::Secret)>,
+    pub(crate) client_secrets: std::collections::HashMap<Id, (String, thoxmail_model::secret::Secret)>,
     /// The background read of the store under way, with the opening it was started for.
     secret_read: Option<(u64, std::sync::mpsc::Receiver<secret_read::SecretRead>)>,
     /// The opening, and whether remembering was on, when the store was last read by itself.
@@ -2630,13 +2630,13 @@ pub struct MailApp {
     /// that one ([`job_sign_in`]).
     job_sign_ins: job_sign_in::JobSignIns,
     /// The pieces of a Graph mail run as they come (R3.2), and what they had to say.
-    graph_pieces: Option<Receiver<mailcraft_model::sync::GraphMailResult>>,
+    graph_pieces: Option<Receiver<thoxmail_model::sync::GraphMailResult>>,
     graph_problems: Vec<String>,
     /// Pieces of the Graph mail run under way taken in so far: when there were some, the mail
     /// came that way, and the job's own answer has none of it.
     pub(crate) graph_pieces_taken: usize,
     /// One of them held something Microsoft Graph answered with
-    /// ([`mailcraft_model::sync::GraphMailResult::answered`]): the sign-in went through (#1556).
+    /// ([`thoxmail_model::sync::GraphMailResult::answered`]): the sign-in went through (#1556).
     pub(crate) graph_answered: bool,
     /// The account whose Graph mail run follows a sign-in for it that just went through: when
     /// that run is refused too, the owner is told rather than sent to Microsoft's page again (#124).
@@ -2691,7 +2691,7 @@ pub struct MailApp {
     /// Shared mailboxes whose server won't let the owner in, and why (no Full Access, no such
     /// mailbox…): shown as No access, and not read again by a Send/Receive that started by
     /// itself, only by one the owner asks for (#70).
-    shared_refused: std::collections::HashMap<Id, mailcraft_model::sync::SharedRefusal>,
+    shared_refused: std::collections::HashMap<Id, thoxmail_model::sync::SharedRefusal>,
     /// The online archives read this session, each with the folder of its that was on screen at
     /// the last read (0: none): an archive is read when it is first opened, and again each time
     /// one of its folders comes on screen (#1818).
@@ -2733,7 +2733,7 @@ pub struct MailApp {
     /// button, a window they opened), with the bytes each had then: an Encrypted message is
     /// opened only if it is one of these, with the same bytes. Nothing the control channel or an
     /// agent does adds to it (see `MailApp::owner_picks`).
-    owner_chose: Vec<(Id, mailcraft_engine::decrypt::Basis)>,
+    owner_chose: Vec<(Id, thoxmail_engine::decrypt::Basis)>,
     /// Frames the window has begun; the frame the control channel last did something in.
     epoch: u64,
     control_epoch: Option<u64>,
@@ -2744,7 +2744,7 @@ pub struct MailApp {
     /// Encrypted messages the host is opening, by message, with the job's token (#30 part 6).
     /// Never saved.
     decrypting:
-        std::collections::HashMap<Id, (u64, std::sync::mpsc::Receiver<Result<mailcraft_engine::decrypt::Plain, mailcraft_engine::decrypt::Failure>>)>,
+        std::collections::HashMap<Id, (u64, std::sync::mpsc::Receiver<Result<thoxmail_engine::decrypt::Plain, thoxmail_engine::decrypt::Failure>>)>,
     /// Large messages' Digital signatures being checked ([`signature_checks`]). Never saved.
     signature_checks: signature_checks::Running,
     /// What a sign-in for an account that is being set up came to, until its dialog takes it.
@@ -2754,7 +2754,7 @@ pub struct MailApp {
     /// A synchronisation in flight: an IMAP run, or a JMAP account's ([`MailRun`]).
     sync_rx: Option<MailRun>,
     /// What the run in flight has come to so far, piece by piece.
-    sync_totals: mailcraft_engine::cmd::account::SyncTotals,
+    sync_totals: thoxmail_engine::cmd::account::SyncTotals,
     /// The run in flight: whose it is, how much was still waiting to go out when it turned to
     /// bringing mail down (unknown until then), whether it was called off to let more out, and
     /// whether nobody asked for it (it comes back as it was).
@@ -2778,7 +2778,7 @@ pub struct MailApp {
     /// account's own: another account's renewal neither replaces nor ends it (#1844 review).
     token_retried: std::collections::HashSet<Id>,
     /// Who the account of the run in flight signed in as when it started
-    /// ([`mailcraft_engine::cmd::account::signer`]): what the run finds of its sign-in counts only
+    /// ([`thoxmail_engine::cmd::account::signer`]): what the run finds of its sign-in counts only
     /// while the account still signs in as that (#1556).
     sync_signer: Option<String>,
     /// The same for the Graph job in flight (`graph_rx`): its account's, or a shared mailbox's
@@ -2811,12 +2811,12 @@ pub struct MailApp {
     ews_run_stopped: bool,
     /// The password the run in flight (IMAP, JMAP or Exchange) went with, to its end: what the
     /// system is asked to remember once a run (#802), and what a refusal is about (#1556).
-    sync_password: Option<mailcraft_model::secret::Secret>,
+    sync_password: Option<thoxmail_model::secret::Secret>,
     /// Whether the system was asked to remember it already, or isn't to be ([`Self::keep_accepted_password`]).
     sync_password_kept: bool,
     /// The outgoing server's own password that run went with, kept like [`Self::sync_password`],
     /// with the credential key it was for (#1089): its verdict is for that sign-in only.
-    sync_outgoing_password: Option<(String, mailcraft_model::secret::Secret)>,
+    sync_outgoing_password: Option<(String, thoxmail_model::secret::Secret)>,
     /// Whether the run under way is a quiet one that left the Outbox's mail out for want of the
     /// outgoing server's own password: said among the account's problems when it ends (#1089).
     sync_outbox_left: bool,
@@ -2870,7 +2870,7 @@ pub struct MailApp {
     /// A window the owner opened (not one an agent opened) is waiting for the main window to come
     /// back from the tray: the host brings it back and clears this.
     pub wants_main: bool,
-    /// MailCraft's data was removed from this computer ([`data_removal`]): nothing is written
+    /// ThoxMail's data was removed from this computer ([`data_removal`]): nothing is written
     /// or remembered from here on, and the window goes when its report is read.
     pub data_removed: bool,
     /// The files are being removed on a thread of its own ([`data_removal::Removal`]): the window
@@ -2953,7 +2953,7 @@ pub struct MailApp {
     saved_rev: u64,
     /// How far the background saver has got with what it was handed, as of this frame (`None`:
     /// nothing waiting or being written).
-    pub(crate) save_progress: Option<mailcraft_engine::io::SaveProgress>,
+    pub(crate) save_progress: Option<thoxmail_engine::io::SaveProgress>,
     /// The window was asked to close while a save was still to be written: the state it was
     /// asked to close with (the session's `rev`), which closes it once written
     /// ([`MailApp::close_requested`]). A download that goes on meanwhile changes the mailbox
@@ -2991,12 +2991,12 @@ pub struct MailApp {
     pub(crate) ctx: Option<egui::Context>,
     /// The file dialog the host is showing, and what its answer is for ([`files`]).
     pub(crate) file_dialog: Option<files::PendingDialog>,
-    /// Calendar and contact files the system asked MailCraft to open, each waiting to be asked
+    /// Calendar and contact files the system asked ThoxMail to open, each waiting to be asked
     /// about ([`files::ask_next`]).
     pub(crate) opened_waiting: std::collections::VecDeque<String>,
     /// The time zone the calendar was shown in when the window was last laid out: what the
     /// appointments that stand open were read by ([`MailApp::follow_zone`]).
-    shown_zone: Option<mailcraft_time::Zone>,
+    shown_zone: Option<thoxmail_time::Zone>,
     /// Where each calendar occurrence was drawn (for clicks injected by tests and agents).
     pub(crate) hit: control::HitMap,
     /// The reminders window: what is due, what was put off.
@@ -3004,7 +3004,7 @@ pub struct MailApp {
     /// What went wrong in each account's last Send/Receive, until a run of it goes through:
     /// the account, its name, when, and the lines, as texts said in the interface's language
     /// when they are shown (#872).
-    sync_problems: Vec<(Id, String, String, Vec<mailcraft_i18n::Text>)>,
+    sync_problems: Vec<(Id, String, String, Vec<thoxmail_i18n::Text>)>,
     /// What the window has said of documents the computer refused to remove (#2816).
     refused_docs: RefusedReport,
     /// The problem texts the log has had from each account's last run (`problem_log`).
@@ -3017,7 +3017,7 @@ pub struct MailApp {
     pub(crate) by_hand: bool,
     /// The engine's last refusal as it was ([`execute`](Self::execute)), so that the window says
     /// it in the interface language; scripts and agents get its English.
-    last_error: Option<mailcraft_engine::CmdError>,
+    last_error: Option<thoxmail_engine::CmdError>,
     /// A refusal of what the owner has just done by hand, shown in a message box once the frame
     /// is laid out ([`MailApp::refusal`]).
     pub(crate) refused: Option<String>,
@@ -3077,9 +3077,9 @@ pub(crate) enum MailRun {
     /// An IMAP account's run: the account, and the mailbox opening it was started under.
     Imap { account: Id, opening: u64, rx: Receiver<SyncResult> },
     /// `opening`: the mailbox opening it was started under ([`Session::openings`]).
-    Jmap { account: Id, opening: u64, pieces: Receiver<mailcraft_model::sync::JmapMailResult> },
+    Jmap { account: Id, opening: u64, pieces: Receiver<thoxmail_model::sync::JmapMailResult> },
     /// An Exchange server account's run ([`ews_mail`]).
-    Ews { account: Id, opening: u64, pieces: Receiver<mailcraft_model::sync::EwsMailResult> },
+    Ews { account: Id, opening: u64, pieces: Receiver<thoxmail_model::sync::EwsMailResult> },
 }
 
 impl MailApp {
@@ -3347,9 +3347,9 @@ impl MailApp {
     }
 
     /// The address of the account `choice` names, kept beside its id in `ui.json`.
-    fn choice_address(&self, choice: mailcraft_model::AccountChoice) -> String {
+    fn choice_address(&self, choice: thoxmail_model::AccountChoice) -> String {
         match choice {
-            mailcraft_model::AccountChoice::Account(id) => self.session.mailbox.account(id).map(|a| a.email.trim().to_string()).unwrap_or_default(),
+            thoxmail_model::AccountChoice::Account(id) => self.session.mailbox.account(id).map(|a| a.email.trim().to_string()).unwrap_or_default(),
             _ => String::new(),
         }
     }
@@ -3361,7 +3361,7 @@ impl MailApp {
         ui.options = self.session.prefs.clone();
         ui.view = self.session.view.clone();
         // All Accounts only while it is what the list shows (#625).
-        ui.view.unified = mailcraft_engine::unified::of(&self.session);
+        ui.view.unified = thoxmail_engine::unified::of(&self.session);
         ui.task_account_address = self.choice_address(ui.view.task_account);
         ui.people_account_address = self.choice_address(ui.view.people_account);
         // What is searched for and looked at belongs to the run, not to the next one.
@@ -3414,14 +3414,14 @@ impl MailApp {
         // Layout choices carry over; the folder, the day and the search start fresh.
         let saved = self.ui.view.clone();
         let v = &mut self.session.view;
-        // The module that was open when MailCraft was closed, when the owner chose it (#1400);
+        // The module that was open when ThoxMail was closed, when the owner chose it (#1400);
         // otherwise the run starts on Mail, as a new session does.
         if self.ui.start_view == start_view::StartView::Last {
             v.module = saved.module;
         }
         (v.sort, v.sort_descending, v.conversations, v.reading_pane, v.folder_pane, v.calendar, v.task_filter) =
             (saved.sort, saved.sort_descending, saved.conversations, saved.reading_pane, saved.folder_pane, saved.calendar, saved.task_filter);
-        v.then_by = mailcraft_engine::clean_then_by(v.sort, saved.then_by);
+        v.then_by = thoxmail_engine::clean_then_by(v.sort, saved.then_by);
         // How People and Tasks are arranged, likewise.
         v.people_sort = saved.people_sort;
         v.task_sort = saved.task_sort;
@@ -3439,10 +3439,10 @@ impl MailApp {
         (v.overlay, v.overlay_front) = (saved.overlay.iter().copied().take(200).collect(), saved.overlay_front);
         // All Accounts open at quit opens again (#625), where this mailbox still has two mailboxes
         // to put together and a folder of that kind; else the usual folder.
-        if let Some(kind) = saved.unified.filter(|k| mailcraft_engine::unified::KINDS.contains(k))
-            && mailcraft_engine::unified::offered(mailbox)
-            && (self.ui.show_all_accounts || mailcraft_engine::unified::favorites(mailbox).contains(&kind))
-            && let Some(anchor) = mailcraft_engine::unified::anchor(mailbox, kind)
+        if let Some(kind) = saved.unified.filter(|k| thoxmail_engine::unified::KINDS.contains(k))
+            && thoxmail_engine::unified::offered(mailbox)
+            && (self.ui.show_all_accounts || thoxmail_engine::unified::favorites(mailbox).contains(&kind))
+            && let Some(anchor) = thoxmail_engine::unified::anchor(mailbox, kind)
         {
             (v.folder, v.unified) = (anchor, Some(kind));
         }
@@ -3451,8 +3451,8 @@ impl MailApp {
     /// Whether every account's folders of `kind` can be put in view (#625): while the folder pane
     /// lists All Accounts, or that row of it is among the Favorites (#2904), which stays there
     /// with the section hidden (#2359).
-    fn all_accounts_opens(&self, kind: mailcraft_model::FolderKind) -> bool {
-        self.ui.show_all_accounts || mailcraft_engine::unified::favorites(&self.session.mailbox).contains(&kind)
+    fn all_accounts_opens(&self, kind: thoxmail_model::FolderKind) -> bool {
+        self.ui.show_all_accounts || thoxmail_engine::unified::favorites(&self.session.mailbox).contains(&kind)
     }
 
     /// What a settings file may hold of each list, whoever wrote it.
@@ -3472,7 +3472,7 @@ impl MailApp {
             self.ui.signature_files.retain(|key, _| keys.binary_search(key).is_ok());
         }
         self.ui.collapsed_calendar_groups.truncate(200);
-        // What a settings file holds of collapsed groups is cut to what this MailCraft keeps (#929).
+        // What a settings file holds of collapsed groups is cut to what this ThoxMail keeps (#929).
         self.ui.options.cap_collapsed();
     }
 
@@ -3487,10 +3487,10 @@ impl MailApp {
         let kept = &self.ui.view;
         // (Unless the owner has chosen an account since.)
         let v = &mut self.session.view;
-        if v.task_account == mailcraft_model::AccountChoice::All {
+        if v.task_account == thoxmail_model::AccountChoice::All {
             v.task_account = restored_choice(mailbox, kept.task_account, &self.ui.task_account_address);
         }
-        if v.people_account == mailcraft_model::AccountChoice::All {
+        if v.people_account == thoxmail_model::AccountChoice::All {
             v.people_account = restored_choice(mailbox, kept.people_account, &self.ui.people_account_address);
         }
         if self.unconfirmed {
@@ -3500,7 +3500,7 @@ impl MailApp {
 
     /// Whether a command exists and is enabled.
     pub fn enabled(&self, id: &str) -> bool {
-        // Nothing runs while the mailbox the window starts with is read, or MailCraft's data is
+        // Nothing runs while the mailbox the window starts with is read, or ThoxMail's data is
         // being removed.
         if self.opening.is_some() || self.data_removal.is_some() {
             return false;
@@ -3509,12 +3509,12 @@ impl MailApp {
             // Cancel All, while the window has a Send/Receive under way.
             Some(_) if id == "sync.cancel" => self.stoppable(),
             // All Accounts, which opens All Inboxes when nothing is said, while it is hidden (#2359).
-            Some(_) if id == "view.allAccounts" && !self.all_accounts_opens(mailcraft_model::FolderKind::Inbox) => false,
+            Some(_) if id == "view.allAccounts" && !self.all_accounts_opens(thoxmail_model::FolderKind::Inbox) => false,
             // Run Rules Now over the folder in view: greyed where the rules leave the mail alone (a
             // shared mailbox's), as in the folder's menu and the Rules dialog.
             // Empty Folder over every account's Deleted Items (#625): which account's, the window
             // can't say; a folder's own menu names it.
-            Some(_) if id == "folder.empty" && mailcraft_engine::unified::of(&self.session).is_some() => false,
+            Some(_) if id == "folder.empty" && thoxmail_engine::unified::of(&self.session).is_some() => false,
             Some(s) if id == "rules.run" => {
                 let mb = &self.session.mailbox;
                 (s.enabled)(&self.session).is_none() && mb.folder(self.session.view.folder).is_some_and(|f| mb.rules_reach(f.account))
@@ -3635,10 +3635,10 @@ impl MailApp {
         if self.opening.is_some() {
             return Err(opening::STILL_OPENING.into());
         }
-        // MailCraft's data is being removed (#1876): nothing is asked or opened meanwhile, and the
+        // ThoxMail's data is being removed (#1876): nothing is asked or opened meanwhile, and the
         // status bar says why (a box of its own would hold the quit after it).
         if self.data_removal.is_some() {
-            let said = tl!("MailCraft's data is being removed").to_string();
+            let said = tl!("ThoxMail's data is being removed").to_string();
             self.status(said.clone());
             return Err(said);
         }
@@ -3979,7 +3979,7 @@ impl MailApp {
         self.last_error = None;
         // The files and sign-ins are going on their thread: nothing else runs until they are gone.
         if self.data_removal.is_some() {
-            return Err(tl!("MailCraft's data is being removed").to_string());
+            return Err(tl!("ThoxMail's data is being removed").to_string());
         }
         if self.opening.is_some() {
             return Err(opening::STILL_OPENING.into());
@@ -4022,7 +4022,7 @@ impl MailApp {
         // Undo and Redo may put an account's servers back as they were before an edit.
         // (The mail sign-in's names and the calendar and contacts server's are compared apart: a
         // change of the one is no reason to forget the other's.)
-        let keys = |a: &mailcraft_model::Account| ["password", "refresh", "smtp"].map(|k| Self::secret_key(k, a));
+        let keys = |a: &thoxmail_model::Account| ["password", "refresh", "smtp"].map(|k| Self::secret_key(k, a));
         let undone = matches!(id, "edit.undo" | "edit.redo")
             .then(|| self.session.mailbox.accounts.iter().map(|a| (a.id, keys(a), a.clone())).collect::<Vec<_>>());
         if let Some(r) = self.through_saver(id, &params) {
@@ -4042,7 +4042,7 @@ impl MailApp {
         signature_files::prepare(self);
         // Closing saves first, then takes the compose away: mark an agent's message now so that
         // save keeps the draft as one an agent started (#1584).
-        if mailcraft_engine::cmd::compose::leaves(id) {
+        if thoxmail_engine::cmd::compose::leaves(id) {
             self.mark_agent_composes_before_close(id, &params);
         }
         let r = self.session.run(id, &params);
@@ -4183,7 +4183,7 @@ impl MailApp {
         // (#1089): a new name for it forgets that password only, never the account's. Moving it
         // to another server forgets both: the account's password is kept for its two servers
         // together (the outgoing one would be sent it again the moment its own sign-in is off).
-        let oauth_changed = |before: &mailcraft_model::Account, after: &mailcraft_model::Account| {
+        let oauth_changed = |before: &thoxmail_model::Account, after: &thoxmail_model::Account| {
             before.oauth.as_ref().map(|o| (o.provider, o.client_id.as_str(), o.tenant.as_str()))
                 != after.oauth.as_ref().map(|o| (o.provider, o.client_id.as_str(), o.tenant.as_str()))
         };
@@ -4299,7 +4299,7 @@ impl MailApp {
     /// Before a command that closes messages being written: those an agent started keep that
     /// mark, so Save Draft on the way out writes it on the draft (#1584).
     fn mark_agent_composes_before_close(&mut self, id: &str, params: &Value) {
-        let closing: Vec<u64> = mailcraft_engine::cmd::compose::closed_by(&self.session, id, params)
+        let closing: Vec<u64> = thoxmail_engine::cmd::compose::closed_by(&self.session, id, params)
             .iter()
             .filter(|c| c.agent_started || self.quote_agent_started.contains(&c.id))
             .map(|c| c.id)
@@ -4421,8 +4421,8 @@ impl MailApp {
             // why. (A `kind` that is none is refused by the command itself.)
             "view.allAccounts"
                 if s("kind")
-                    .map_or(Some(mailcraft_model::FolderKind::Inbox), mailcraft_model::FolderKind::parse)
-                    .is_some_and(|kind| mailcraft_engine::unified::KINDS.contains(&kind) && !self.all_accounts_opens(kind)) =>
+                    .map_or(Some(thoxmail_model::FolderKind::Inbox), thoxmail_model::FolderKind::parse)
+                    .is_some_and(|kind| thoxmail_engine::unified::KINDS.contains(&kind) && !self.all_accounts_opens(kind)) =>
             {
                 Err(tl!(
                     "All Accounts is hidden in the Folder Pane, and this list isn't in Favorites. Show it again with View › Layout › All Accounts"
@@ -4443,8 +4443,8 @@ impl MailApp {
                 // the Favorites is still in the pane, and stays.)
                 // (In another module, that module stays in front: Mail opens on that folder, without
                 // the search typed in the list.)
-                if mailcraft_engine::unified::of(&self.session).is_some_and(|kind| !self.all_accounts_opens(kind)) {
-                    if self.session.view.module == mailcraft_engine::Module::Mail {
+                if thoxmail_engine::unified::of(&self.session).is_some_and(|kind| !self.all_accounts_opens(kind)) {
+                    if self.session.view.module == thoxmail_engine::Module::Mail {
                         let _ = self.execute("folder.select", json!({"id": self.session.view.folder}));
                     } else {
                         self.session.view.unified = None;
@@ -4492,7 +4492,7 @@ impl MailApp {
                 if name == "rules" {
                     let mut normal = p.clone();
                     for k in ["folder", "id", "message"] {
-                        match mailcraft_engine::p::id_strict(p, k) {
+                        match thoxmail_engine::p::id_strict(p, k) {
                             Err(e) => return Some(Err(e.to_string())),
                             Ok(Some(id)) => {
                                 if let Some(o) = normal.as_object_mut() {
@@ -4630,7 +4630,7 @@ impl MailApp {
                 self.search_focus = true;
                 self.ui.backstage = false;
                 // People searches its own contacts; Calendar's and Tasks' box searches the mail (#555).
-                if self.session.view.module != mailcraft_engine::Module::People {
+                if self.session.view.module != thoxmail_engine::Module::People {
                     let _ = self.session.run("view.mail", &json!({}));
                 }
                 Ok(json!({}))
@@ -4748,12 +4748,12 @@ impl MailApp {
                             .mailbox
                             .accounts
                             .iter()
-                            .find(|a| a.oauth.as_ref().is_some_and(|o| o.provider == mailcraft_model::OAuthProvider::Microsoft))
+                            .find(|a| a.oauth.as_ref().is_some_and(|o| o.provider == thoxmail_model::OAuthProvider::Microsoft))
                             .map(|a| a.id)
                     })
                     .and_then(|id| self.session.mailbox.account(id).cloned());
                 let Some(account) = account else { return Some(Err(tl!("No account signs in with Microsoft").to_string())) };
-                let Some(oauth) = account.oauth.clone().filter(|o| o.provider == mailcraft_model::OAuthProvider::Microsoft) else {
+                let Some(oauth) = account.oauth.clone().filter(|o| o.provider == thoxmail_model::OAuthProvider::Microsoft) else {
                     return Some(Err(tl!("This account doesn't sign in with Microsoft").to_string()));
                 };
                 self.begin_sign_in(account.id, oauth, &account.email, String::new(), false, true)
@@ -4761,7 +4761,7 @@ impl MailApp {
             }
             "ui.automaticRepliesSignIn" => {
                 let Some(account) = p.get("account").and_then(Value::as_u64) else { return Some(Err(tl!("`account` is required").to_string())) };
-                if let Err(e) = mailcraft_engine::cmd::auto_replies::can_reply(&self.session.mailbox, account) {
+                if let Err(e) = thoxmail_engine::cmd::auto_replies::can_reply(&self.session.mailbox, account) {
                     return Some(Err(e.to_string()));
                 }
                 self.auto_replies_sign_in(account)
@@ -4822,7 +4822,7 @@ impl MailApp {
                     .sync_progress
                     .accounts
                     .iter()
-                    .filter(|r| r.state == mailcraft_engine::cmd::sync_progress::RunState::Waiting)
+                    .filter(|r| r.state == thoxmail_engine::cmd::sync_progress::RunState::Waiting)
                     .map(|r| r.account)
                     .collect();
                 for account in waiting {
@@ -4913,15 +4913,15 @@ impl MailApp {
     /// and Graph are fixed (a shared mailbox is such an account too; one of another kind that a
     /// file calls shared is not, and gets the name of its servers, never the owner's token).
     /// The one place this name is made.
-    pub(crate) fn secret_key(kind: &str, a: &mailcraft_model::Account) -> String {
-        mailcraft_host::secrets::secret_key(kind, a)
+    pub(crate) fn secret_key(kind: &str, a: &thoxmail_model::Account) -> String {
+        thoxmail_host::secrets::secret_key(kind, a)
     }
 
     /// Whether a pending sign-in still belongs to the saved account. The storage key binds
     /// its address and endpoints; login, transport security, ownership and OAuth registration
     /// also belong to its credential identity. Names, signatures and download preferences do not.
-    fn same_sign_in_identity(before: &mailcraft_model::Account, after: &mailcraft_model::Account) -> bool {
-        mailcraft_host::job_sign_in::same_sign_in_identity(before, after)
+    fn same_sign_in_identity(before: &thoxmail_model::Account, after: &thoxmail_model::Account) -> bool {
+        thoxmail_host::job_sign_in::same_sign_in_identity(before, after)
     }
 
     /// Stop only this account's pending sign-in and remove its waiting text.
@@ -4940,13 +4940,13 @@ impl MailApp {
     /// secrets were bound to servers. That last one holds the address alone, so it may be the
     /// owner's own sign-in: it isn't this account's when it signs in with an own provider, or is
     /// in a mailbox that isn't the owner's (GHSA-pcvw-p8q8-7gc3). For forgetting, never for reading.
-    pub(crate) fn secret_keys_of(&self, kind: &str, a: &mailcraft_model::Account) -> Vec<String> {
+    pub(crate) fn secret_keys_of(&self, kind: &str, a: &thoxmail_model::Account) -> Vec<String> {
         let mut keys = vec![Self::secret_key(kind, a)];
         if self.opened_own_mailbox() && !a.signs_in_with_own_provider() {
             keys.push(Self::legacy_secret_key(kind, &a.email));
         }
         if let Some(e) = a.ews.as_ref().filter(|e| !e.trusted.trim().is_empty()) {
-            let unpinned = mailcraft_model::Account { ews: Some(mailcraft_model::EwsServer { trusted: String::new(), ..e.clone() }), ..a.clone() };
+            let unpinned = thoxmail_model::Account { ews: Some(thoxmail_model::EwsServer { trusted: String::new(), ..e.clone() }), ..a.clone() };
             keys.push(Self::secret_key(kind, &unpinned));
         }
         keys
@@ -4955,14 +4955,14 @@ impl MailApp {
     /// The name an account's password for one DAV origin is kept under in the credential store:
     /// its address, the origin, the user name and the pinned certificate. The one place this name
     /// is made. `None` when the account has no DAV settings or `origin` is none.
-    pub(crate) fn dav_secret_key(a: &mailcraft_model::Account, origin: &str) -> Option<String> {
-        mailcraft_host::secrets::dav_secret_key(a, origin)
+    pub(crate) fn dav_secret_key(a: &thoxmail_model::Account, origin: &str) -> Option<String> {
+        thoxmail_host::secrets::dav_secret_key(a, origin)
     }
 
     /// Every name the account's DAV passwords are kept under, one for each origin its settings
     /// name. For forgetting, never for reading.
-    pub(crate) fn dav_secret_keys(a: &mailcraft_model::Account) -> Vec<String> {
-        mailcraft_host::secrets::dav_secret_keys(a)
+    pub(crate) fn dav_secret_keys(a: &thoxmail_model::Account) -> Vec<String> {
+        thoxmail_host::secrets::dav_secret_keys(a)
     }
 
     /// The names of the passwords the servers have of their own now: what a read of the store
@@ -4975,7 +4975,7 @@ impl MailApp {
     /// certificate, or one gone) is not given to the new: the passwords of the origins the
     /// account's settings no longer name under the same terms are forgotten, in memory and in the
     /// credential store, and the owner is asked again. `before` is the account as it was.
-    pub(crate) fn drop_changed_dav_secrets(&mut self, before: &mailcraft_model::Account) {
+    pub(crate) fn drop_changed_dav_secrets(&mut self, before: &thoxmail_model::Account) {
         use std::collections::HashSet;
         let now: HashSet<String> = self.session.mailbox.account(before.id).map(Self::dav_secret_keys).unwrap_or_default().into_iter().collect();
         // (A password stays only where the name it was held under is still a name the settings
@@ -5126,7 +5126,7 @@ impl MailApp {
     /// from a file may), since then the address doesn't say which (AU3-03). (For tests: secrets
     /// are read and written by the account itself, never found by an address.)
     #[cfg(test)]
-    pub(crate) fn account_at(&self, address: &str) -> Option<&mailcraft_model::Account> {
+    pub(crate) fn account_at(&self, address: &str) -> Option<&thoxmail_model::Account> {
         let address = address.trim();
         let mut with = self.session.mailbox.accounts.iter().filter(|a| a.email.trim().eq_ignore_ascii_case(address));
         let first = with.next()?;
@@ -5157,8 +5157,8 @@ impl MailApp {
     /// What the owner had the operating system remember (`password` or `refresh`) for the
     /// account `account` of this mailbox, with the servers it has now: that account's own, never
     /// one found by its address (another may have it too, with other servers, AU3-03).
-    fn remembered(&self, kind: &str, account: Id) -> Option<mailcraft_model::secret::Secret> {
-        if !matches!(kind, "password" | "refresh" | "smtp" | mailcraft_host::secrets::OAUTH_CLIENT) || !self.ui.remember_sign_in || self.unconfirmed {
+    fn remembered(&self, kind: &str, account: Id) -> Option<thoxmail_model::secret::Secret> {
+        if !matches!(kind, "password" | "refresh" | "smtp" | thoxmail_host::secrets::OAUTH_CLIENT) || !self.ui.remember_sign_in || self.unconfirmed {
             return None;
         }
         let a = self.session.mailbox.account(account)?;
@@ -5172,7 +5172,7 @@ impl MailApp {
     fn remember(&mut self, kind: &str, account: Id, secret: &str) {
         // (The client secret too: without it a confidential client's refresh fails after a
         // restart, though the sign-in it renews worked.)
-        if !matches!(kind, "password" | "refresh" | "smtp" | mailcraft_host::secrets::OAUTH_CLIENT)
+        if !matches!(kind, "password" | "refresh" | "smtp" | thoxmail_host::secrets::OAUTH_CLIENT)
             || !self.ui.remember_sign_in
             || secret.is_empty()
             || self.data_removed
@@ -5182,7 +5182,7 @@ impl MailApp {
         }
         let Some(account) = self.session.mailbox.account(account) else { return };
         // (A JMAP account's secret is held in memory alone, M6: whatever asks, it is never kept.)
-        if account.kind == mailcraft_model::AccountKind::Jmap {
+        if account.kind == thoxmail_model::AccountKind::Jmap {
             return;
         }
         let id = account.id;
@@ -5200,7 +5200,7 @@ impl MailApp {
                 store.delete(&key);
                 self.secret_cache.remove(&key);
                 // The sign-in is still good for this session: kept in memory, as it is when the
-                // owner doesn't let MailCraft remember it, so Send/Receive goes on by itself
+                // owner doesn't let ThoxMail remember it, so Send/Receive goes on by itself
                 // (#2328). The new refresh token, not the one the store had: that may be spent.
                 if kind == "refresh" {
                     self.tokens.entry(id).or_default().refresh = secret.into();
@@ -5217,7 +5217,7 @@ impl MailApp {
         }
     }
 
-    /// Delete every entry MailCraft put in the credential store: those noted in `remembered_keys`
+    /// Delete every entry ThoxMail put in the credential store: those noted in `remembered_keys`
     /// (whichever mailbox they were for), those of this mailbox's accounts, and the old names.
     /// Gives the noted names of the ones that may still be there afterwards.
     pub(crate) fn forget_every_secret(&mut self) -> Vec<String> {
@@ -5261,7 +5261,7 @@ impl MailApp {
         let mut keys: Vec<String> = std::mem::take(&mut self.ui.remembered_keys);
         self.secrets_noted = keys.clone();
         for a in &self.session.mailbox.accounts {
-            for kind in ["password", "refresh", "smtp", mailcraft_host::secrets::OAUTH_CLIENT] {
+            for kind in ["password", "refresh", "smtp", thoxmail_host::secrets::OAUTH_CLIENT] {
                 keys.extend(self.secret_keys_of(kind, a));
                 keys.push(Self::legacy_secret_key(kind, &a.email));
             }
@@ -5269,7 +5269,7 @@ impl MailApp {
         }
         // (The subscribed calendars' addresses too: their names may have been given up.)
         let subscribed = self.session.mailbox.calendars.iter().filter_map(|c| Some(c.subscription.as_ref()?.secret_name(c.id)));
-        keys.extend(subscribed.take(mailcraft_model::subscription::MAX_SUBSCRIBED));
+        keys.extend(subscribed.take(thoxmail_model::subscription::MAX_SUBSCRIBED));
         // (In this order: the names a try before this one failed at are last.)
         let mut seen = std::collections::HashSet::new();
         keys.retain(|key| seen.insert(key.clone()));
@@ -5328,7 +5328,7 @@ impl MailApp {
     /// Tell the owner, once a session, when the system's credential store can't be used, so that
     /// being asked again at the next start is no surprise.
     pub(crate) fn check_secret_store(&mut self) {
-        // While MailCraft's data is removed the thread that asks the store hears what it says of itself
+        // While ThoxMail's data is removed the thread that asks the store hears what it says of itself
         // (it goes in the report); taking it here would let the removal end with nothing said.
         if self.data_removal.is_some() {
             return;
@@ -5350,24 +5350,24 @@ impl MailApp {
     /// from `remembered_keys`, so that the settings don't name the account any more (#325). A
     /// name whose entry is still there stays, for the full removal to try again; so does every
     /// name when the store couldn't be used (locked, or not answering), which says nothing then.
-    pub(crate) fn forget_account_secrets(&mut self, a: &mailcraft_model::Account) {
+    pub(crate) fn forget_account_secrets(&mut self, a: &thoxmail_model::Account) {
         self.forget_secrets(a, true);
     }
 
     /// [`forget_account_secrets`](Self::forget_account_secrets) for the account's mail sign-in
     /// alone: its calendar and contacts server's passwords stay.
-    pub(crate) fn forget_mail_secrets(&mut self, a: &mailcraft_model::Account) {
+    pub(crate) fn forget_mail_secrets(&mut self, a: &thoxmail_model::Account) {
         self.forget_secrets(a, false);
     }
 
-    fn forget_secrets(&mut self, a: &mailcraft_model::Account, with_dav: bool) {
+    fn forget_secrets(&mut self, a: &thoxmail_model::Account, with_dav: bool) {
         let dav = if with_dav { Self::dav_secret_keys(a) } else { Vec::new() };
         // A read of the store under way brought these from before the forget: not taken in, as
         // `forget_dav_entries` has it (an Undo of the removal would otherwise bring them back).
         if self.dav.secrets.is_reading() {
             self.dav.secrets.forgotten.extend(dav.iter().cloned());
         }
-        let named = ["password", "refresh", "smtp", mailcraft_host::secrets::OAUTH_CLIENT]
+        let named = ["password", "refresh", "smtp", thoxmail_host::secrets::OAUTH_CLIENT]
             .into_iter()
             .flat_map(|kind| self.secret_keys_of(kind, a))
             .chain(dav)
@@ -5398,12 +5398,12 @@ impl MailApp {
             self.note_secret_trouble(trouble);
         }
         if left.iter().any(|key| self.ui.remembered_keys.contains(key)) {
-            self.status(tl!("What was remembered may still be in the system's credential store, in entries named MailCraft."));
+            self.status(tl!("What was remembered may still be in the system's credential store, in entries named ThoxMail."));
         }
     }
 
     /// Forget only this account's rejected refresh grant, including the in-memory cache.
-    fn forget_account_refresh(&mut self, account: &mailcraft_model::Account) {
+    fn forget_account_refresh(&mut self, account: &thoxmail_model::Account) {
         let keys = self.secret_keys_of("refresh", account);
         for key in &keys {
             self.secret_cache.remove(key);
@@ -5414,7 +5414,7 @@ impl MailApp {
     /// Forget only this account's outgoing (SMTP) password, including the in-memory cache, when
     /// the server names a different sign-in of its own (#1089). The account's own password is
     /// left alone.
-    fn forget_outgoing_secret(&mut self, a: &mailcraft_model::Account) {
+    fn forget_outgoing_secret(&mut self, a: &thoxmail_model::Account) {
         let keys = self.secret_keys_of("smtp", a);
         for key in &keys {
             self.secret_cache.remove(key);
@@ -5424,10 +5424,10 @@ impl MailApp {
 
     /// The sign-in settings as the host should use them: an account that names no application id
     /// of its own takes this installation's.
-    pub(crate) fn effective_oauth(&self, oauth: mailcraft_model::OAuth) -> mailcraft_model::OAuth {
-        mailcraft_engine::sync_driver::effective_oauth(
+    pub(crate) fn effective_oauth(&self, oauth: thoxmail_model::OAuth) -> thoxmail_model::OAuth {
+        thoxmail_engine::sync_driver::effective_oauth(
             oauth,
-            &mailcraft_engine::sync_driver::ClientIds {
+            &thoxmail_engine::sync_driver::ClientIds {
                 microsoft_chosen: &self.ui.microsoft_client_id,
                 microsoft_built_in: &self.services.microsoft_client_id,
                 google_chosen: &self.ui.google_client_id,
@@ -5450,7 +5450,7 @@ impl MailApp {
     /// The client secret of the account `a` (one being removed, say), an account that signs in with
     /// an own identity provider: typed this session for its settings as they are, else what the
     /// credential store gave back under them; empty for none.
-    pub(crate) fn client_secret_for(&self, a: &mailcraft_model::Account) -> String {
+    pub(crate) fn client_secret_for(&self, a: &thoxmail_model::Account) -> String {
         let typed = self.typed_client_secret(a.id, a.oauth.as_ref());
         if !typed.is_empty() {
             return typed;
@@ -5458,12 +5458,12 @@ impl MailApp {
         if !a.oauth.as_ref().is_some_and(|o| o.has_secret) {
             return String::new();
         }
-        self.secret_cache.get(&Self::secret_key(mailcraft_host::secrets::OAUTH_CLIENT, a)).cloned().unwrap_or_default().to_string()
+        self.secret_cache.get(&Self::secret_key(thoxmail_host::secrets::OAUTH_CLIENT, a)).cloned().unwrap_or_default().to_string()
     }
 
     /// The client secret typed this session for `account`, when it was typed for `oauth` as it
     /// is (any, when `None`); else empty.
-    fn typed_client_secret(&self, account: Id, oauth: Option<&mailcraft_model::OAuth>) -> String {
+    fn typed_client_secret(&self, account: Id, oauth: Option<&thoxmail_model::OAuth>) -> String {
         match self.client_secrets.get(&account) {
             Some((bound, secret)) if oauth.is_none_or(|o| o.binding() == *bound) => secret.to_string(),
             _ => String::new(),
@@ -5472,7 +5472,7 @@ impl MailApp {
 
     /// Keep `secret`, typed for the account being set up with the settings `oauth`; an empty one
     /// forgets any (#1844 review: a secret typed for one provider never goes to another).
-    pub(crate) fn set_setup_client_secret(&mut self, oauth: &mailcraft_model::OAuth, secret: &str) {
+    pub(crate) fn set_setup_client_secret(&mut self, oauth: &thoxmail_model::OAuth, secret: &str) {
         if secret.is_empty() {
             self.client_secrets.remove(&0);
         } else {
@@ -5487,7 +5487,7 @@ impl MailApp {
         if secret.is_empty() {
             self.client_secrets.remove(&account);
             if let Some(a) = self.session.mailbox.account(account).cloned() {
-                let keys = self.secret_keys_of(mailcraft_host::secrets::OAUTH_CLIENT, &a);
+                let keys = self.secret_keys_of(thoxmail_host::secrets::OAUTH_CLIENT, &a);
                 for key in &keys {
                     self.secret_cache.remove(key);
                 }
@@ -5499,10 +5499,10 @@ impl MailApp {
             }
             return;
         }
-        let bound = self.session.mailbox.account(account).and_then(|a| a.oauth.as_ref()).map(mailcraft_model::OAuth::binding).unwrap_or_default();
+        let bound = self.session.mailbox.account(account).and_then(|a| a.oauth.as_ref()).map(thoxmail_model::OAuth::binding).unwrap_or_default();
         self.client_secrets.insert(account, (bound, secret.into()));
         if account != 0 {
-            self.remember(mailcraft_host::secrets::OAUTH_CLIENT, account, secret);
+            self.remember(thoxmail_host::secrets::OAUTH_CLIENT, account, secret);
         }
     }
 
@@ -5510,13 +5510,12 @@ impl MailApp {
     /// before its settings were saved) under names it no longer has: its own provider's settings
     /// changed, or it signs in otherwise now. A secret is kept under the settings it is for, so
     /// one under old settings would never be found again, only left behind (#1844 review).
-    pub(crate) fn drop_stale_client_secret(&mut self, before: &mailcraft_model::Account) {
-        if !before.oauth.as_ref().is_some_and(|o| o.provider == mailcraft_model::OAuthProvider::Custom && o.has_secret) {
+    pub(crate) fn drop_stale_client_secret(&mut self, before: &thoxmail_model::Account) {
+        if !before.oauth.as_ref().is_some_and(|o| o.provider == thoxmail_model::OAuthProvider::Custom && o.has_secret) {
             return;
         }
-        let now = self.session.mailbox.account(before.id).map(|a| self.secret_keys_of(mailcraft_host::secrets::OAUTH_CLIENT, a)).unwrap_or_default();
-        let stale: Vec<String> =
-            self.secret_keys_of(mailcraft_host::secrets::OAUTH_CLIENT, before).into_iter().filter(|k| !now.contains(k)).collect();
+        let now = self.session.mailbox.account(before.id).map(|a| self.secret_keys_of(thoxmail_host::secrets::OAUTH_CLIENT, a)).unwrap_or_default();
+        let stale: Vec<String> = self.secret_keys_of(thoxmail_host::secrets::OAUTH_CLIENT, before).into_iter().filter(|k| !now.contains(k)).collect();
         for key in &stale {
             self.secret_cache.remove(key);
         }
@@ -5532,11 +5531,11 @@ impl MailApp {
     /// names nowhere to give it back, or there is none; nor for an account of a kind that never
     /// signs in with an own provider, whatever a mailbox file says of it: no such provider gave
     /// it a token, so none of its secrets is the provider's to have.
-    fn revoke_own_sign_in(&mut self, gone: &mailcraft_model::Account) {
+    fn revoke_own_sign_in(&mut self, gone: &thoxmail_model::Account) {
         if !gone.kind.may_sign_in_with_own_provider() {
             return;
         }
-        let Some(oauth) = gone.oauth.clone().filter(|o| o.provider == mailcraft_model::OAuthProvider::Custom && !o.revoke.trim().is_empty()) else {
+        let Some(oauth) = gone.oauth.clone().filter(|o| o.provider == thoxmail_model::OAuthProvider::Custom && !o.revoke.trim().is_empty()) else {
             return;
         };
         let kept = self.tokens.get(&gone.id).map(|t| t.refresh.clone()).filter(|r| !r.is_empty());
@@ -5557,7 +5556,7 @@ impl MailApp {
     }
 
     pub(crate) fn google_registration_ready(&self) -> bool {
-        let oauth = self.effective_oauth(mailcraft_model::OAuth { provider: mailcraft_model::OAuthProvider::Google, ..Default::default() });
+        let oauth = self.effective_oauth(thoxmail_model::OAuth { provider: thoxmail_model::OAuthProvider::Google, ..Default::default() });
         let (id, secret) = (oauth.client_id.as_str(), self.google_client_secret());
         !id.is_empty()
             && id.len() <= 200
@@ -5572,7 +5571,7 @@ impl MailApp {
     fn begin_sign_in(
         &mut self,
         account: Id,
-        oauth: mailcraft_model::OAuth,
+        oauth: thoxmail_model::OAuth,
         email: &str,
         refresh: String,
         quiet: bool,
@@ -5604,17 +5603,17 @@ impl MailApp {
             tl!("Renewing the sign-in… If it can't be renewed, sign in on the page that opens in your browser.")
         };
         let client_secret = match oauth.provider {
-            mailcraft_model::OAuthProvider::Google => self.google_client_secret().to_string(),
-            mailcraft_model::OAuthProvider::Custom => match self.session.mailbox.account(account) {
+            thoxmail_model::OAuthProvider::Google => self.google_client_secret().to_string(),
+            thoxmail_model::OAuthProvider::Custom => match self.session.mailbox.account(account) {
                 Some(a) => self.client_secret_for(a),
                 // (The account being set up: typed for these very settings, or none.)
                 None => self.typed_client_secret(account, Some(&oauth)),
             },
-            mailcraft_model::OAuthProvider::Microsoft => String::new(),
+            thoxmail_model::OAuthProvider::Microsoft => String::new(),
         };
         // An own provider's client that has a secret, with none here: asking the provider without
         // it only brings back a refusal that blames the client id. Said as it is instead.
-        if oauth.provider == mailcraft_model::OAuthProvider::Custom && oauth.has_secret && client_secret.is_empty() {
+        if oauth.provider == thoxmail_model::OAuthProvider::Custom && oauth.has_secret && client_secret.is_empty() {
             if self.secret_read.is_some() {
                 return Err(tl!("Waiting for the system's credential store…").to_string());
             }
@@ -5637,7 +5636,7 @@ impl MailApp {
             favorites,
             // An account kept in step through Graph needs its mail read and changed there too.
             mail_write: graph
-                && (account == 0 || self.session.mailbox.account(account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Microsoft)),
+                && (account == 0 || self.session.mailbox.account(account).is_some_and(|a| a.kind == thoxmail_model::AccountKind::Microsoft)),
             sync,
         };
         let snapshot = self.session.mailbox.account(account).cloned();
@@ -5652,14 +5651,14 @@ impl MailApp {
 
     /// Account setup: sign the owner in on the provider's page before the account exists. The
     /// answer is picked up with [`take_setup_sign_in`](Self::take_setup_sign_in).
-    pub(crate) fn begin_setup_sign_in(&mut self, oauth: mailcraft_model::OAuth, email: &str, mail_only: bool) -> Result<(), String> {
+    pub(crate) fn begin_setup_sign_in(&mut self, oauth: thoxmail_model::OAuth, email: &str, mail_only: bool) -> Result<(), String> {
         self.setup_sign_in = None;
         self.setup_client = None;
         self.mail_only_next = mail_only;
         // A Microsoft account is kept in step through Graph (R3): its sign-in is for Graph, with
         // its mail, rather than for IMAP and SMTP. (Unless the owner asked for mail only: that
         // is IMAP's until IMAP is turned off for Microsoft accounts.)
-        let graph = oauth.provider == mailcraft_model::OAuthProvider::Microsoft && !mail_only;
+        let graph = oauth.provider == thoxmail_model::OAuthProvider::Microsoft && !mail_only;
         self.begin_sign_in(0, oauth, email, String::new(), false, graph)
     }
 
@@ -5674,7 +5673,7 @@ impl MailApp {
         let saved_client = saved.oauth.clone().map(|o| self.effective_oauth(o).client_id).unwrap_or_default();
         // A newly authorized Google account must identify its owner. A refresh grant which
         // legitimately omits identity is handled by poll_sign_in, not by account setup.
-        if saved.oauth.as_ref().is_some_and(|o| o.provider == mailcraft_model::OAuthProvider::Google) && tokens.email.trim().is_empty() {
+        if saved.oauth.as_ref().is_some_and(|o| o.provider == thoxmail_model::OAuthProvider::Google) && tokens.email.trim().is_empty() {
             return;
         }
         if self.signed_in_as_other(account, &tokens) {
@@ -5688,8 +5687,8 @@ impl MailApp {
             .mailbox
             .account(account)
             .and_then(|a| a.oauth.as_ref())
-            .filter(|o| o.provider == mailcraft_model::OAuthProvider::Custom)
-            .map(mailcraft_model::OAuth::binding);
+            .filter(|o| o.provider == thoxmail_model::OAuthProvider::Custom)
+            .map(thoxmail_model::OAuth::binding);
         if let Some((bound, secret)) = self.client_secrets.remove(&0)
             && settings.is_some_and(|settings| settings == bound)
         {
@@ -5714,7 +5713,7 @@ impl MailApp {
     /// who to sign in as. Tokens that name nobody are the account's, as they always were.
     pub(crate) fn signed_in_as_other(&mut self, account: Id, tokens: &Tokens) -> bool {
         let Some(a) = self.session.mailbox.account(account) else { return false };
-        if !mailcraft_engine::sync_driver::signed_in_as_other(a, tokens) {
+        if !thoxmail_engine::sync_driver::signed_in_as_other(a, tokens) {
             return false;
         }
         // (The sign-in's own progress words go: what is said now takes their place.)
@@ -5753,9 +5752,9 @@ impl MailApp {
     }
 
     /// The password `account`'s mail servers are shown for `by`: typed this session or remembered,
-    /// and none while they may not be shown it ([`mailcraft_engine::Session::may_sign_in`], #2804).
+    /// and none while they may not be shown it ([`thoxmail_engine::Session::may_sign_in`], #2804).
     /// Whatever signs in to a mail server without the owner asking takes it from here.
-    pub(crate) fn mail_password(&self, account: Id, by: SignInFor) -> Option<mailcraft_model::secret::Secret> {
+    pub(crate) fn mail_password(&self, account: Id, by: SignInFor) -> Option<thoxmail_model::secret::Secret> {
         if !self.session.may_sign_in(account, by) {
             return None;
         }
@@ -5765,15 +5764,15 @@ impl MailApp {
     /// The owner typed a password for `account`'s incoming server, or its `outgoing` one's own. The
     /// one before it, which no server called wrong, is kept until a server takes this one (not for an
     /// Exchange or JMAP server's account, where nothing gives it back).
-    fn type_password(&mut self, account: Id, outgoing: bool, password: mailcraft_model::secret::Secret) {
+    fn type_password(&mut self, account: Id, outgoing: bool, password: thoxmail_model::secret::Secret) {
         let kind = if outgoing { "smtp" } else { "password" };
         let key = self.session.mailbox.account(account).map(|a| (Self::secret_key(kind, a), a.sign_in_server(outgoing))).unwrap_or_default();
         let held = if outgoing { &self.outgoing_passwords } else { &self.passwords };
         let before = held.get(&account).cloned().or_else(|| self.remembered(kind, account)).filter(|before| **before != *password);
         let waits = self.session.password_typed(account, outgoing);
         let known = self.older_passwords.get(&(account, outgoing)).is_some_and(|older| older.key == key);
-        use mailcraft_model::AccountKind::{Exchange, Jmap};
-        let gives_back = |a: &mailcraft_model::Account| !matches!(a.kind, Exchange | Jmap);
+        use thoxmail_model::AccountKind::{Exchange, Jmap};
+        let gives_back = |a: &thoxmail_model::Account| !matches!(a.kind, Exchange | Jmap);
         if let Some(before) = before
             && !known
             && self.session.mailbox.account(account).is_some_and(gives_back)
@@ -5855,7 +5854,7 @@ impl MailApp {
     /// The first account, in the folder pane's order, whose password an unclear no may be about, and
     /// its address: the status bar's Sign In Again is for it.
     pub(crate) fn password_to_ask(&self) -> Option<(Id, String)> {
-        let asks = |a: &&mailcraft_model::Account| self.session.password_question(a.id).is_some();
+        let asks = |a: &&thoxmail_model::Account| self.session.password_question(a.id).is_some();
         self.session.mailbox.accounts_in_order().into_iter().find(asks).map(|a| (a.id, a.email.clone()))
     }
 
@@ -5882,7 +5881,7 @@ impl MailApp {
             return self.ask_to_confirm_servers();
         }
         if self.data_removed {
-            return Err(tl!("MailCraft's data has been removed: nothing is sent or received").to_string());
+            return Err(tl!("ThoxMail's data has been removed: nothing is sent or received").to_string());
         }
         // Work Offline: nothing goes to a server; what is sent waits in the Outbox.
         if self.offline() {
@@ -5970,18 +5969,18 @@ impl MailApp {
             self.status(first);
         }
         // An Exchange server account is kept in step through Exchange Web Services (#252).
-        if self.session.mailbox.account(account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Exchange) {
+        if self.session.mailbox.account(account).is_some_and(|a| a.kind == thoxmail_model::AccountKind::Exchange) {
             return self.start_ews_mail(account, quiet, p);
         }
         // Nor has one kept in step over JMAP, where the host runs JMAP (M6).
-        if self.services.jmap.is_some() && self.session.mailbox.account(account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Jmap) {
+        if self.services.jmap.is_some() && self.session.mailbox.account(account).is_some_and(|a| a.kind == thoxmail_model::AccountKind::Jmap) {
             return self.start_jmap_mail(account, quiet, p);
         }
         if self.services.sync.is_none() {
             return Err(cant_connect());
         }
         // An account kept in step through Microsoft Graph has no IMAP leg at all (R3).
-        if self.session.mailbox.account(account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Microsoft) {
+        if self.session.mailbox.account(account).is_some_and(|a| a.kind == thoxmail_model::AccountKind::Microsoft) {
             let after_sign_in = p.get("afterSignIn").and_then(Value::as_bool).unwrap_or(false);
             let started = self.start_graph_mail(account, quiet);
             self.graph_after_sign_in = (after_sign_in && started.as_ref().is_ok_and(|v| v.get("started").is_some())).then_some(account);
@@ -6017,7 +6016,7 @@ impl MailApp {
             match self
                 .tokens
                 .get(&account)
-                .filter(|t| t.fresh_for(mailcraft_time::now(), 600) || (retried && !t.access.is_empty()))
+                .filter(|t| t.fresh_for(thoxmail_time::now(), 600) || (retried && !t.access.is_empty()))
                 .map(|t| t.access.clone())
             {
                 Some(access) => request.access_token = access,
@@ -6033,7 +6032,7 @@ impl MailApp {
             let after_graph = p.get("afterGraph").and_then(Value::as_bool).unwrap_or(false);
             // (Never a personal account's: Microsoft takes its mail through Graph and then bounces
             // it, #2603. Its SMTP leg sends it.)
-            let microsoft = oauth.provider == mailcraft_model::OAuthProvider::Microsoft && !oauth.is_personal(&address);
+            let microsoft = oauth.provider == thoxmail_model::OAuthProvider::Microsoft && !oauth.is_personal(&address);
             if !after_graph
                 && microsoft
                 && !refresh.is_empty()
@@ -6167,9 +6166,9 @@ impl MailApp {
         if self.session.mailbox.account(account).is_some_and(|a| a.is_shared()) {
             return self.start_shared_mail(account, quiet);
         }
-        use mailcraft_engine::sync_driver::{MailRefusal, MailStart, plan_graph_mail};
+        use thoxmail_engine::sync_driver::{MailRefusal, MailStart, plan_graph_mail};
         let kept = self.tokens.get(&account).or(self.graph_tokens.get(&account)).map(|t| t.refresh.clone());
-        let refresh = mailcraft_engine::sync_driver::refresh_token(kept.as_deref(), self.remembered("refresh", account).map(|r| r.to_string()));
+        let refresh = thoxmail_engine::sync_driver::refresh_token(kept.as_deref(), self.remembered("refresh", account).map(|r| r.to_string()));
         let plan = match plan_graph_mail(&mut self.session, account, quiet, refresh) {
             Ok(MailStart::Run(plan)) => *plan,
             // Nobody asked for this run: no page is put in front of the owner.
@@ -6186,7 +6185,7 @@ impl MailApp {
         let signer = owner.clone();
         // The Outbox goes with the mail run itself (R3.4.2): sent as drafts or with `sendMail`,
         // and a message held there is not sent again by itself.
-        let outbox: Vec<mailcraft_model::Message> = Vec::new();
+        let outbox: Vec<thoxmail_model::Message> = Vec::new();
         // The mail comes a piece at a time; a busy window holds the run back rather than letting
         // pieces pile up.
         let (pieces, taken) = std::sync::mpsc::sync_channel(8);
@@ -6241,10 +6240,10 @@ impl MailApp {
         // A JMAP account where the host runs JMAP (without, every run of it would end in a
         // refusal); the others where it opens mail connections, or, when it reaches no server
         // at all, to be told so.
-        let runs = |a: &&mailcraft_model::Account| match a.kind {
-            mailcraft_model::AccountKind::Jmap => self.services.jmap.is_some(),
+        let runs = |a: &&thoxmail_model::Account| match a.kind {
+            thoxmail_model::AccountKind::Jmap => self.services.jmap.is_some(),
             // (Where the host runs it, #252.)
-            mailcraft_model::AccountKind::Exchange => self.services.ews.is_some(),
+            thoxmail_model::AccountKind::Exchange => self.services.ews.is_some(),
             kind => kind.has_server() && (self.services.sync.is_some() || self.services.jmap.is_none()),
         };
         self.session.mailbox.accounts.iter().filter(runs).map(|a| a.id).collect()
@@ -6253,19 +6252,19 @@ impl MailApp {
     /// How much of `account` waits to go to its server: mail in the Outbox, and changes made here
     /// that the server hasn't been told.
     pub(crate) fn waiting_to_go(&self, account: Id) -> usize {
-        mailcraft_engine::sync_driver::waiting_to_go(&self.session, account)
+        thoxmail_engine::sync_driver::waiting_to_go(&self.session, account)
     }
 
     /// [`Self::waiting_to_go`] at `now`, for two counts that have to be at one time (#2950).
     pub(crate) fn waiting_to_go_at(&self, account: Id, now: i64) -> usize {
-        mailcraft_engine::sync_driver::waiting_to_go_at(&self.session, account, now)
+        thoxmail_engine::sync_driver::waiting_to_go_at(&self.session, account, now)
     }
 
     /// [`MailApp::waiting_to_go`] for the looks made every second and a half: no walk over every
     /// message while the mailbox is as it was at the last count
-    /// ([`mailcraft_engine::sync_driver::waiting_to_go_looked`]).
+    /// ([`thoxmail_engine::sync_driver::waiting_to_go_looked`]).
     pub(crate) fn waiting_looked(&self, account: Id) -> usize {
-        mailcraft_engine::sync_driver::waiting_to_go_looked(&self.session, account)
+        thoxmail_engine::sync_driver::waiting_to_go_looked(&self.session, account)
     }
 
     /// A run of `account` is over: what still waits to go to its server, and when that was seen.
@@ -6395,16 +6394,16 @@ impl MailApp {
         }
         // (A JMAP account's secret is in memory only, never with the operating system; and one its
         // server turned down waits for the owner.)
-        if a.kind == mailcraft_model::AccountKind::Jmap {
+        if a.kind == thoxmail_model::AccountKind::Jmap {
             return !self.jmap_refused.contains(&account) && self.jmap_secret(account).is_some();
         }
         // (An Exchange server account's password is in memory only, for now; and one its server turned
         // down waits for the owner.)
-        if a.kind == mailcraft_model::AccountKind::Exchange {
+        if a.kind == thoxmail_model::AccountKind::Exchange {
             return !self.jmap_refused.contains(&account) && self.ews_secret(account).is_some();
         }
         if a.oauth.is_some() {
-            let kept = self.tokens.get(&account).is_some_and(|t| t.fresh(mailcraft_time::now()) || !t.refresh.is_empty());
+            let kept = self.tokens.get(&account).is_some_and(|t| t.fresh(thoxmail_time::now()) || !t.refresh.is_empty());
             self.services.sign_in.is_some() && (kept || self.remembered("refresh", account).is_some())
         } else {
             // (The outgoing server's own sign-in, #1089, is never needed: a quiet run without its
@@ -6454,7 +6453,7 @@ impl MailApp {
         if self.session.driver.round.inbox_front_blocked(|account| self.calendar_job_for(account)) || self.start_next_inbox_pass().is_some() {
             return;
         }
-        use mailcraft_engine::sync_driver::{Next, Waiting};
+        use thoxmail_engine::sync_driver::{Next, Waiting};
         let next = {
             // (The line is the engine's; whether an account's calendar job is at work is the window's,
             // and so is whether what was done to it is going up beside the run: it waits for that.)
@@ -6521,7 +6520,7 @@ impl MailApp {
     /// still has accounts running or waiting (a run that ended without its last piece, a sign-in
     /// or a password that came to nothing): the run is over, and what never started is left out.
     fn settle_progress(&mut self) {
-        use mailcraft_engine::cmd::sync_progress::RunState;
+        use thoxmail_engine::cmd::sync_progress::RunState;
         if !self.session.sync_progress.running() || !self.session.driver.round.queue.is_empty() || self.syncing() || self.graph_rx.is_some() {
             return;
         }
@@ -6592,7 +6591,7 @@ impl MailApp {
                 // The Inbox checked by itself leaves Send/Receive Progress and the status as
                 // they were: it is quiet (#276).
                 let kept = self.inbox_check.under_way().then(|| (self.session.sync_progress.clone(), self.session.sync_status.clone()));
-                match mailcraft_engine::cmd::graph_mail::apply_graph_mail(&mut self.session, piece) {
+                match thoxmail_engine::cmd::graph_mail::apply_graph_mail(&mut self.session, piece) {
                     Ok(said) => {
                         crate::alerts::downloaded(self, &said);
                         let errors =
@@ -6652,7 +6651,7 @@ impl MailApp {
         }
         // Whether Graph answered with anything of the mail, in a piece or in the job's answer.
         let graph_answered =
-            std::mem::take(&mut self.graph_answered) || result.mail.as_ref().is_some_and(mailcraft_model::sync::GraphMailResult::answered);
+            std::mem::take(&mut self.graph_answered) || result.mail.as_ref().is_some_and(thoxmail_model::sync::GraphMailResult::answered);
         // The Inbox pass is over: the round goes on (#276).
         if self.inbox_run.take() == Some(account) {
             self.graph_pieces_taken = 0;
@@ -6661,14 +6660,14 @@ impl MailApp {
         // What was handed to Microsoft and whose answer was lost may have gone: held for the
         // owner, never sent again by itself (AU3-26).
         let (mut said, mut unsigned) = (Vec::new(), Vec::new());
-        if mailcraft_engine::cmd::graph_send::hold_lost(
+        if thoxmail_engine::cmd::graph_send::hold_lost(
             &mut self.session.mailbox,
             account,
             &result.unsure,
             "Microsoft",
             self.session.interface_language,
             &mut said,
-        ) | mailcraft_engine::cmd::signing::hold_unsigned(
+        ) | thoxmail_engine::cmd::signing::hold_unsigned(
             &mut self.session.mailbox,
             account,
             &result.unsigned,
@@ -6682,7 +6681,7 @@ impl MailApp {
         }
         let mut noted = false;
         for (id, addresses) in &result.blind_sent {
-            noted |= mailcraft_engine::cmd::graph_send::note_blind_sent(&mut self.session.mailbox, account, *id, addresses);
+            noted |= thoxmail_engine::cmd::graph_send::note_blind_sent(&mut self.session.mailbox, account, *id, addresses);
         }
         if noted {
             self.session.mailbox_changed();
@@ -6730,9 +6729,9 @@ impl MailApp {
                     mail.refresh = tokens.refresh.clone();
                 }
             }
-            self.graph_tokens.insert(account, mailcraft_engine::sync_driver::kept_for_session(tokens, mailcraft_time::now()));
+            self.graph_tokens.insert(account, thoxmail_engine::sync_driver::kept_for_session(tokens, thoxmail_time::now()));
         }
-        let kept_in_step = self.session.mailbox.account(account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Microsoft);
+        let kept_in_step = self.session.mailbox.account(account).is_some_and(|a| a.kind == thoxmail_model::AccountKind::Microsoft);
         if result.consent_needed {
             // (An account kept in step through Graph is asked below, for its mail.)
             if self.session.driver.calendar.consent_needed.insert(account) && !quiet && !kept_in_step {
@@ -6742,7 +6741,7 @@ impl MailApp {
             self.session.driver.calendar.consent_needed.remove(&account);
         }
         // What the server said to the calendar changes it was told, then what it has now.
-        let came = mailcraft_engine::sync_driver::CalendarCame {
+        let came = thoxmail_engine::sync_driver::CalendarCame {
             uploaded: result.uploaded.as_ref(),
             events: result.events.as_ref(),
             more_events: &result.more_events,
@@ -6754,7 +6753,7 @@ impl MailApp {
         let calendar_ok = self.take_in_calendar_of_sync(account, &came, &mut errors);
         let mut contacts_ok = false;
         if let Some(contacts) = &result.contacts {
-            match mailcraft_engine::cmd::remote::apply_contacts(&mut self.session, contacts) {
+            match thoxmail_engine::cmd::remote::apply_contacts(&mut self.session, contacts) {
                 Ok(_) => contacts_ok = true,
                 Err(e) => errors.push(i18n::fmt(tl!("The contacts couldn't be taken in: {error}"), &[("error", &e.to_string())])),
             }
@@ -6765,14 +6764,14 @@ impl MailApp {
         if !result.sent.is_empty() {
             // (A piece of the run, not the end of it: the mail server's leg comes next, and
             // Send/Receive Progress counts what was sent with what that brings.)
-            let sent = mailcraft_model::sync::SyncResult {
+            let sent = thoxmail_model::sync::SyncResult {
                 account,
                 sent: result.sent.clone(),
                 filed: result.sent.clone(),
                 partial: !kept_in_step,
                 ..Default::default()
             };
-            if let Err(e) = mailcraft_engine::cmd::account::apply_sync(&mut self.session, sent) {
+            if let Err(e) = thoxmail_engine::cmd::account::apply_sync(&mut self.session, sent) {
                 errors.push(e.to_string());
             }
         }
@@ -6817,7 +6816,7 @@ impl MailApp {
             }
             let status = self.session.sync_status.clone();
             match result.mail.take() {
-                Some(mail) => match mailcraft_engine::cmd::graph_mail::apply_graph_mail(&mut self.session, mail) {
+                Some(mail) => match thoxmail_engine::cmd::graph_mail::apply_graph_mail(&mut self.session, mail) {
                     Ok(taken) => {
                         crate::alerts::downloaded(self, &taken);
                         let said = taken["errors"].as_array().map(|all| all.iter().filter_map(Value::as_str).map(str::to_string).collect::<Vec<_>>());
@@ -6879,7 +6878,7 @@ impl MailApp {
         if after_sign_in {
             log::warn!("graph mail, account {account}: {why} straight after signing in; not asking again");
             self.status(i18n::fmt(
-                tl!("Signed in, but Microsoft still won't let MailCraft read the mail of {account}. Try Send/Receive again later."),
+                tl!("Signed in, but Microsoft still won't let ThoxMail read the mail of {account}. Try Send/Receive again later."),
                 &[("account", &owner.email)],
             ));
             return;
@@ -6937,7 +6936,7 @@ impl MailApp {
             return;
         }
         // A day at most, whatever the provider said; a sign-in is asked for again after.
-        let now = mailcraft_time::now();
+        let now = thoxmail_time::now();
         let answer = answer.and_then(|tokens| {
             if tokens.access.is_empty() {
                 Err(tl!("Signing in brought nothing back").to_string())
@@ -6964,7 +6963,7 @@ impl MailApp {
         // application in File › Options among them (#1556): whether the owner signed in or not, it
         // says nothing of the sign-in the account has now. It ends as one that was called off.
         let same_settings = snapshot.as_ref().zip(self.session.mailbox.account(account)).is_some_and(|(before, after)| {
-            use mailcraft_engine::cmd::account::sign_in_identity;
+            use thoxmail_engine::cmd::account::sign_in_identity;
             sign_in_identity(before) == sign_in_identity(after) && after.oauth.clone().is_none_or(|o| self.effective_oauth(o).client_id == client)
         });
         if !same_settings {
@@ -7074,7 +7073,7 @@ impl MailApp {
                 // old key and in-memory tokens; a later owner-initiated sync opens the browser.
                 if e == approval::GOOGLE_REAUTH_REQUIRED
                     && let Some(saved) = self.session.mailbox.account(account).cloned()
-                    && saved.oauth.as_ref().is_some_and(|oauth| oauth.provider == mailcraft_model::OAuthProvider::Google)
+                    && saved.oauth.as_ref().is_some_and(|oauth| oauth.provider == thoxmail_model::OAuthProvider::Google)
                 {
                     self.forget_account_refresh(&saved);
                     self.tokens.remove(&account);
@@ -7127,7 +7126,7 @@ impl MailApp {
 
     /// A sign-in of an account that exists (to its mail, or for its calendar and contacts)
     /// brought no tokens: `error` says why, in the status bar. When it is that an administrator
-    /// of the organisation has to approve MailCraft first, and the owner had asked for the
+    /// of the organisation has to approve ThoxMail first, and the owner had asked for the
     /// sign-in, the page that says what to do next comes up as well ([`approval`]): the owner
     /// has just come back from a page of Microsoft's that said no, and is not left with a line
     /// at the foot of the window. Never for a sign-in nobody asked for, and never over another
@@ -7178,7 +7177,7 @@ impl MailApp {
 
     /// [`MailApp::note_sync_problems`] for a job of its own (`source`: calendar, tasks, rules, categories, shared
     /// mailboxes): each keeps its own memory of what the log has said. `logged` is what goes in the
-    /// log for `errors`, line for line: only texts told as [`mailcraft_i18n::Text`] have any (with
+    /// log for `errors`, line for line: only texts told as [`thoxmail_i18n::Text`] have any (with
     /// their values put aside); a free text names subjects and folders in quotes that nothing
     /// here can be sure of, so of those the log has the count alone.
     fn note_problems_from(&mut self, source: &'static str, account: Id, errors: &[String], logged: Option<&[String]>, finished: bool) {
@@ -7211,7 +7210,7 @@ impl MailApp {
     /// interface's language (#872). It goes through that, which logs and keeps them in English,
     /// and then puts the texts in place of the lines it kept. What is logged has every value of
     /// the texts put aside.
-    fn note_said_problems(&mut self, account: Id, errors: Vec<mailcraft_i18n::Text>, finished: bool) {
+    fn note_said_problems(&mut self, account: Id, errors: Vec<thoxmail_i18n::Text>, finished: bool) {
         let english: Vec<String> = errors.iter().map(ToString::to_string).collect();
         let logged: Vec<String> = errors.iter().map(problem_log::masked).collect();
         self.note_problems_from("mail", account, &english, Some(&logged), finished);
@@ -7228,17 +7227,17 @@ impl MailApp {
     /// names an item (a line about an appointment, with its title) is for the owner to read,
     /// and whoever wrote it has logged what kind of thing happened.
     pub(crate) fn keep_sync_problems(&mut self, account: Id, errors: &[String]) {
-        self.keep_said_problems(account, errors.iter().map(|e| mailcraft_i18n::Text::verbatim(e.clone())).collect());
+        self.keep_said_problems(account, errors.iter().map(|e| thoxmail_i18n::Text::verbatim(e.clone())).collect());
     }
 
     /// [`MailApp::keep_sync_problems`] for problems a host told as texts.
-    fn keep_said_problems(&mut self, account: Id, problems: Vec<mailcraft_i18n::Text>) {
+    fn keep_said_problems(&mut self, account: Id, problems: Vec<thoxmail_i18n::Text>) {
         if problems.is_empty() {
             return;
         }
         let name = self.session.mailbox.account(account).map(crate::nav::account_title).unwrap_or_default();
         let at = crate::dates::clock(self.session.local_now(), self.session.prefs.twelve_hour);
-        let problems: Vec<mailcraft_i18n::Text> = problems.into_iter().map(bounded_problem).collect();
+        let problems: Vec<thoxmail_i18n::Text> = problems.into_iter().map(bounded_problem).collect();
         match self.sync_problems.iter_mut().find(|(a, ..)| *a == account) {
             Some((_, _, when, lines)) => {
                 *when = at;
@@ -7297,7 +7296,7 @@ impl MailApp {
 
     /// Skip: leave an account that waits its turn out of the run under way.
     fn skip_sync(&mut self, p: &Value) -> Result<Value, String> {
-        use mailcraft_engine::cmd::sync_progress::RunState;
+        use thoxmail_engine::cmd::sync_progress::RunState;
         let account = p.get("account").and_then(Value::as_u64).ok_or_else(|| tl!("Say which account to skip").to_string())?;
         let name = self.session.mailbox.account(account).map(crate::nav::account_title).ok_or_else(|| tl!("There is no such account").to_string())?;
         let row = self.session.sync_progress.accounts.iter().find(|r| r.account == account).map(|r| r.state);
@@ -7321,7 +7320,7 @@ impl MailApp {
 
     /// The server let `account`'s run in flight in: the password it went with is worth
     /// remembering (when the owner lets it be), at once, so that a run that has a problem later
-    /// or is cut short by closing MailCraft keeps it all the same (#802). The system is asked
+    /// or is cut short by closing ThoxMail keeps it all the same (#802). The system is asked
     /// once a run at most (a store that can't keep it is asked again by the next run, as it was
     /// by the end of one), not when it holds that password already (a round by itself comes
     /// every few minutes), and never after a piece of the run said a sign-in was refused: the
@@ -7371,7 +7370,7 @@ impl MailApp {
         // What is waiting, taken in together, for as long as a frame can spare (#991): each time
         // reads the whole account and has the lists made again, whatever the pieces bring, and a
         // run with thousands of folders hands over a piece or more for each.
-        let started = mailcraft_time::Stopwatch::start();
+        let started = thoxmail_time::Stopwatch::start();
         let mut first = true;
         // (One quota for the first Exchange run and those beside it together: each piece taken in
         // has the lists made again.)
@@ -7431,7 +7430,7 @@ impl MailApp {
             // taking in what came is what takes the time.
             let mut new = piece.new_count();
             let mut pieces = vec![piece];
-            while pieces.len() < mailcraft_engine::cmd::account::MAX_PIECES_TOGETHER
+            while pieces.len() < thoxmail_engine::cmd::account::MAX_PIECES_TOGETHER
                 && new < SYNC_BATCH_MESSAGES
                 && pieces.last().is_some_and(|piece| piece.partial)
                 && let Ok(piece) = rx.try_recv()
@@ -7450,7 +7449,7 @@ impl MailApp {
                     && self.session.mailbox.account(account).is_some_and(|a| {
                         pieces.iter().all(|piece| piece.email.is_empty() || a.email.trim().eq_ignore_ascii_case(piece.email.trim()))
                     });
-            let refused = ours && pieces.iter().any(mailcraft_host::imap::sign_in_refused);
+            let refused = ours && pieces.iter().any(thoxmail_host::imap::sign_in_refused);
             self.sync_refused |= refused;
             // Said as soon as it is known, even when the run ends without its last piece (#1556).
             // (Not of an access token this program can renew: it ran out, and the owner has
@@ -7484,7 +7483,7 @@ impl MailApp {
             for piece in &pieces {
                 self.note_said_problems(account, piece.problems(), false);
             }
-            match mailcraft_engine::cmd::account::apply_sync_parts(&mut self.session, &mut self.sync_totals, pieces) {
+            match thoxmail_engine::cmd::account::apply_sync_parts(&mut self.session, &mut self.sync_totals, pieces) {
                 // New mail doesn't ask the taskbar for attention: KDE and Windows keep the button lit
                 // until the window is clicked, and a first download lit it all day. System
                 // notifications (R7.1) are how new mail is announced; reminders still ask.
@@ -7538,7 +7537,7 @@ impl MailApp {
             }
             let own_outgoing = self.session.mailbox.account(account).is_some_and(|a| a.outgoing_own_sign_in);
             let refused = std::mem::take(&mut self.sync_refused);
-            let verdict = mailcraft_host::imap::Verdict::of(refused, &totals, own_outgoing);
+            let verdict = thoxmail_host::imap::Verdict::of(refused, &totals, own_outgoing);
             // The outgoing password is kept once that server took it (#1089), even when the run
             // was called off later: a run whose SMTP sign-in never happened proves nothing,
             // whatever the incoming server did. Only for the sign-in the run used: one whose name
@@ -7640,14 +7639,14 @@ impl MailApp {
         files::let_go(self, path, writing);
     }
 
-    /// Open what the system handed MailCraft (the command line, a later start, the Finder): a
+    /// Open what the system handed ThoxMail (the command line, a later start, the Finder): a
     /// `mailto:` link starts a new message, a message file opens read-only in a window of its own
     /// (filed nowhere until the owner says so: Move to Folder, #515), a calendar or contact file is imported only
     /// once the owner says so, and a mailbox or a folder of mail as [`open_path`](Self::open_path).
     pub fn open_from_system(&mut self, what: &str) {
-        // Nothing is opened while MailCraft's data is being removed.
+        // Nothing is opened while ThoxMail's data is being removed.
         if self.data_removal.is_some() {
-            self.status(tl!("MailCraft's data is being removed"));
+            self.status(tl!("ThoxMail's data is being removed"));
             return;
         }
         // Handed over while the mailbox opens: opened once it is.
@@ -7657,14 +7656,14 @@ impl MailApp {
         files::from_system(self, what);
     }
 
-    /// `n` things the system handed over were no mail link and no file MailCraft opens, and were
+    /// `n` things the system handed over were no mail link and no file ThoxMail opens, and were
     /// left alone: the status bar says so.
     pub fn note_left_alone(&mut self, n: usize) {
         if n > 0 {
             self.status(tln!(
                 n,
-                "MailCraft was started with {n} thing that isn't a mail link or a file it opens: it was left alone",
-                "MailCraft was started with {n} things that aren't mail links or files it opens: they were left alone"
+                "ThoxMail was started with {n} thing that isn't a mail link or a file it opens: it was left alone",
+                "ThoxMail was started with {n} things that aren't mail links or files it opens: they were left alone"
             ));
         }
     }
@@ -7695,7 +7694,7 @@ impl MailApp {
     /// was asked: it may record a refusal after this, so the window is to look again.
     pub(crate) fn note_refused_documents(&mut self) -> Noted {
         #[cfg(not(target_arch = "wasm32"))]
-        let busy = mailcraft_engine::dav_raw::busy();
+        let busy = thoxmail_engine::dav_raw::busy();
         #[cfg(target_arch = "wasm32")]
         let busy = false;
         let found = self.session.take_refused_documents();
@@ -7747,7 +7746,7 @@ impl MailApp {
 
     /// The name of what is in view, for the window title.
     pub fn title_stem(&self) -> String {
-        use mailcraft_engine::Module;
+        use thoxmail_engine::Module;
         let account = self
             .session
             .mailbox
@@ -7760,7 +7759,7 @@ impl MailApp {
             Module::Mail if self.ui.private_titles => tl!("Mail").to_string(),
             Module::Mail => {
                 // Every account's Inbox and the like (#625): no one account's.
-                if let Some(kind) = mailcraft_engine::unified::of(&self.session) {
+                if let Some(kind) = thoxmail_engine::unified::of(&self.session) {
                     return crate::nav::unified_name(kind).to_string();
                 }
                 let folder = self.session.mailbox.folder(self.session.view.folder).map_or(tl!("Mail"), crate::nav::folder_name);
@@ -7784,7 +7783,7 @@ impl MailApp {
     /// region, and the clock and first day of the week the owner never chose theirs (#978).
     fn apply_language(&mut self) {
         let lang = self.language();
-        let region = self.services.system_time_locale.as_deref().and_then(mailcraft_i18n::date::region_of);
+        let region = self.services.system_time_locale.as_deref().and_then(thoxmail_i18n::date::region_of);
         i18n::set_current(lang);
         i18n::set_region(region);
         self.session.interface_language = lang;
@@ -7830,7 +7829,7 @@ impl MailApp {
         }
         // Rules waiting for time to read mail have their say a period's worth at a time, with or
         // without Send/Receive; the window comes back for the rest. Wait for server confirmation
-        // ([`unconfirmed`]) and stop once MailCraft's local data has been removed.
+        // ([`unconfirmed`]) and stop once ThoxMail's local data has been removed.
         if !self.unconfirmed && !self.data_removed {
             let alerted = self.session.rules_tick();
             if !alerted.is_empty() {
@@ -7849,7 +7848,7 @@ impl MailApp {
         // A .pst import whose window went while it read (closed, or another dialog put in its
         // place) has stopped: what came in is one step to undo, and Undo is free again.
         if self.session.importing_pst() && !matches!(&self.dialog, Some(dialogs::Dialog::ImportPst(d)) if d.is_importing()) {
-            mailcraft_engine::import_pst::end_staged(&mut self.session);
+            thoxmail_engine::import_pst::end_staged(&mut self.session);
         }
         // A .pst import takes in what its reader has sent here, in the logic and not in the
         // dialog's frame: the toolkit runs the logic when the window is hidden or minimised and
@@ -7925,7 +7924,7 @@ impl MailApp {
         // The conversations (#795), which the message list and the reading pane look a message's
         // up in: worked out on the first frame over the mailbox, rather than at the first click
         // or the first list in conversation view, and kept through the changes that don't
-        // regroup them (`mailcraft_engine::conversations`).
+        // regroup them (`thoxmail_engine::conversations`).
         if self.session.prepare_conversations() {
             ctx.request_repaint();
         }
@@ -7979,7 +7978,7 @@ impl MailApp {
             ctx.request_repaint();
         }
         // (Before any other run can start: a shared mailbox being added goes first.)
-        // Once MailCraft's data is removed nothing starts by itself any more: no Send/Receive,
+        // Once ThoxMail's data is removed nothing starts by itself any more: no Send/Receive,
         // no calendar run, no check for a new version (#177).
         if !self.data_removed {
             self.shared_check_tick();
@@ -8276,7 +8275,7 @@ impl MailApp {
         self.last_autosave = now;
         let rev = self.session.rev();
         let result = if let Some(persist) = &self.services.persist {
-            mailcraft_engine::io::write_mailbox(&self.session.mailbox).and_then(|bytes| persist(&bytes))
+            thoxmail_engine::io::write_mailbox(&self.session.mailbox).and_then(|bytes| persist(&bytes))
         } else if let (Some(saver), Some(path)) = (&self.services.saver, &self.session.path) {
             // A snapshot costs next to nothing (the items are shared), and is only taken of a
             // state not already on its way. Writing it is the saver's business, all of it on its
@@ -8357,7 +8356,7 @@ impl MailApp {
             // The window closes once the save it waits for is done: closing wins, and nothing
             // else opens on the way out (#134).
             "file.new" | "file.open" if !self.running_after_save && (self.closing_after_save.is_some() || self.close_ready) => {
-                Some(Err(format!("{id} wasn't run: MailCraft closes once the mailbox is saved")))
+                Some(Err(format!("{id} wasn't run: ThoxMail closes once the mailbox is saved")))
             }
             "file.new" | "file.open" if !self.running_after_save => {
                 if rev != self.saved_rev {
@@ -8395,7 +8394,7 @@ impl MailApp {
     /// being written), whether closing waits for it, the command that waits for it (`file.new`,
     /// `file.open`), and what became of the last one that did.
     pub fn saving_inspect(&self) -> Value {
-        use mailcraft_engine::io::SaveStage;
+        use thoxmail_engine::io::SaveStage;
         let progress = self.save_progress.map(|p| {
             let stage = match p.stage {
                 SaveStage::Waiting => "waiting",
@@ -8417,7 +8416,7 @@ impl MailApp {
     /// download): how far it has got. Nothing for a save of a moment, unless something waits
     /// for it (closing the window, File › Open).
     pub fn saving_text(&self) -> Option<String> {
-        use mailcraft_engine::io::SaveStage;
+        use thoxmail_engine::io::SaveStage;
         let p = self.save_progress?;
         let waited_for = self.closing_after_save.is_some() || self.after_save.is_some();
         // Tidying the content folder is nothing to tell, unless something waits for it.
@@ -8436,7 +8435,7 @@ impl MailApp {
             _ => tl!("Saving the mailbox…").to_string(),
         };
         Some(if self.closing_after_save.is_some() {
-            i18n::fmt(tl!("{saving} · MailCraft closes when it is done"), &[("saving", &text)])
+            i18n::fmt(tl!("{saving} · ThoxMail closes when it is done"), &[("saving", &text)])
         } else if self.after_save.is_some() {
             i18n::fmt(tl!("{saving} · the other mailbox opens when it is done"), &[("saving", &text)])
         } else {
@@ -8489,7 +8488,7 @@ impl MailApp {
     }
 
     /// Have the mailbox, and the appointments that stand open, read by the clock of the zone the
-    /// calendar is shown in now ([`Session::settle_zone`](mailcraft_engine::Session::settle_zone)):
+    /// calendar is shown in now ([`Session::settle_zone`](thoxmail_engine::Session::settle_zone)):
     /// nothing to do but when that zone has changed. Called with every frame, and by whatever
     /// changes the zone.
     pub fn follow_zone(&mut self) {
@@ -8578,10 +8577,10 @@ impl MailApp {
             egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.canvas).inner_margin(egui::Margin::symmetric(8, 0))).show(
                 ui,
                 |ui| match self.session.view.module {
-                    mailcraft_engine::Module::Mail => mail_view::show(self, ui),
-                    mailcraft_engine::Module::Calendar => calendar_view::show(self, ui),
-                    mailcraft_engine::Module::People => people_view::show(self, ui),
-                    mailcraft_engine::Module::Tasks => tasks_view::show(self, ui),
+                    thoxmail_engine::Module::Mail => mail_view::show(self, ui),
+                    thoxmail_engine::Module::Calendar => calendar_view::show(self, ui),
+                    thoxmail_engine::Module::People => people_view::show(self, ui),
+                    thoxmail_engine::Module::Tasks => tasks_view::show(self, ui),
                 },
             );
         }
@@ -8624,20 +8623,20 @@ impl MailApp {
         text_menu::finish(&ctx, menus);
     }
 
-    /// MailCraft's files and sign-ins are being removed on their thread ([`data_removal`]): the
+    /// ThoxMail's files and sign-ins are being removed on their thread ([`data_removal`]): the
     /// window neither hides nor closes until it is done.
     /// (And while the mailbox's encryption is being changed, for the same reason.)
     pub fn removing_data(&self) -> bool {
         self.data_removal.is_some() || self.mailbox_encryption.converting()
     }
 
-    /// The window's close button. MailCraft saves by itself, so closing only waits for a message
+    /// The window's close button. ThoxMail saves by itself, so closing only waits for a message
     /// being written: `false` keeps the window open and asks about it.
     pub fn close_requested(&mut self) -> bool {
         // What closing waited for being written lets this one close request through, and no
         // later one: held below by a question, the close the owner asks for next waits again for
         // whatever the saver is at by then.
-        // MailCraft's files are going: closing now would leave half of them. It quits when done.
+        // ThoxMail's files are going: closing now would leave half of them. It quits when done.
         if self.data_removal.is_some() || self.mailbox_encryption.converting() {
             return false;
         }
@@ -8692,7 +8691,7 @@ impl MailApp {
             }
             // (A sweep of the content folder writes nothing of the mailbox: it isn't waited for,
             // #586, and is left where it got to.)
-            let writing = saver.progress().is_some_and(|p| p.stage != mailcraft_engine::io::SaveStage::Sweeping);
+            let writing = saver.progress().is_some_and(|p| p.stage != thoxmail_engine::io::SaveStage::Sweeping);
             if unsaved || writing {
                 self.closing_after_save = Some(rev);
                 self.quit_requested = false;
@@ -8729,8 +8728,9 @@ impl MailApp {
             saver.flush();
             let failed = self.collect_saves();
             if unsaved && self.saved_rev < rev {
-                return Err(failed
-                    .unwrap_or_else(|| "it was still being written when MailCraft stopped waiting; the file is as the last save left it".into()));
+                return Err(
+                    failed.unwrap_or_else(|| "it was still being written when ThoxMail stopped waiting; the file is as the last save left it".into())
+                );
             }
             return Ok(());
         }
@@ -8848,13 +8848,13 @@ impl MailApp {
 
 /// A list's saved choice of account, when `address` says it is the same account in `mailbox`;
 /// else All accounts (a file from before the address was kept says nothing, so All too).
-fn restored_choice(mailbox: &mailcraft_model::Mailbox, choice: mailcraft_model::AccountChoice, address: &str) -> mailcraft_model::AccountChoice {
+fn restored_choice(mailbox: &thoxmail_model::Mailbox, choice: thoxmail_model::AccountChoice, address: &str) -> thoxmail_model::AccountChoice {
     let address = address.trim();
     match choice {
-        mailcraft_model::AccountChoice::Account(id)
+        thoxmail_model::AccountChoice::Account(id)
             if address.is_empty() || !mailbox.account(id).is_some_and(|a| a.email.trim().eq_ignore_ascii_case(address)) =>
         {
-            mailcraft_model::AccountChoice::All
+            thoxmail_model::AccountChoice::All
         }
         choice => choice,
     }
@@ -8866,7 +8866,7 @@ pub fn damaged_mailbox_notice() -> String {
 }
 
 /// What the owner is told of the messages a mailbox just opened marked to be fetched again
-/// (`mailcraft_engine::cmd::file::after_opening`): those kept with characters that couldn't be
+/// (`thoxmail_engine::cmd::file::after_opening`): those kept with characters that couldn't be
 /// read (#185, #650), and those an earlier version put back empty after a refused delete for
 /// good (#793). Nothing for none.
 pub fn fetched_again_notices(unreadable: usize, hollow: usize) -> Vec<String> {
@@ -8906,15 +8906,15 @@ fn owner_input(ctx: &egui::Context) -> bool {
 /// available (`not available: …`), was given what it can't take, or had nothing to do is no
 /// refusal: those stay in the status bar.
 /// A problem of a Send/Receive as it is shown: in the interface's language, where it is
-/// MailCraft's own words, and not too long.
-fn problem_line(said: &mailcraft_i18n::Text) -> String {
+/// ThoxMail's own words, and not too long.
+fn problem_line(said: &thoxmail_i18n::Text) -> String {
     said.in_lang(i18n::current()).chars().take(MAX_PROBLEM).collect()
 }
 
 /// A problem not too long to keep: each value said as it is (a server's reason, a folder's name)
 /// is cut to what is ever shown, and the line is still said in the interface's language
 /// ([`problem_line`] cuts the whole of it).
-fn bounded_problem(said: mailcraft_i18n::Text) -> mailcraft_i18n::Text {
+fn bounded_problem(said: thoxmail_i18n::Text) -> thoxmail_i18n::Text {
     said.map_plain(&|value: String| if value.chars().count() > MAX_PROBLEM { value.chars().take(MAX_PROBLEM).collect() } else { value })
 }
 
@@ -8933,8 +8933,8 @@ const MAX_REFUSED_COUNTED: usize = 4096;
 #[derive(PartialEq, Eq)]
 pub(crate) struct SignatureHeld {
     closing: bool,
-    signature: mailcraft_model::signature::Signature,
-    text: mailcraft_model::rich::RichText,
+    signature: thoxmail_model::signature::Signature,
+    text: thoxmail_model::rich::RichText,
 }
 
 /// What the window has said of documents that were refused (#2816) for the mailbox now open.
@@ -8957,7 +8957,7 @@ const MAX_PROBLEM: usize = 600;
 
 /// The title of a window that shows `name`.
 pub(crate) fn window_title(name: &str) -> String {
-    i18n::fmt(tl!("{name} - MailCraft"), &[("name", name)])
+    i18n::fmt(tl!("{name} - ThoxMail"), &[("name", name)])
 }
 
 /// Why a dialog doesn't come up in the place of the one that is open ([`MailApp::set_dialog`]).

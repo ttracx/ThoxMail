@@ -14,13 +14,13 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, mpsc};
 
-use mailcraft_engine::Session;
-use mailcraft_model::remote::EventsDownload;
-use mailcraft_model::remote_rules::RulesDownload;
-use mailcraft_model::remote_tasks::TasksDownload;
-use mailcraft_model::sync::{FolderListing, GraphFolder, GraphMailResult, MessagePage, SyncRequest, SyncResult, Tokens};
-use mailcraft_model::{FolderKind, Id, Mailbox};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::remote::EventsDownload;
+use thoxmail_model::remote_rules::RulesDownload;
+use thoxmail_model::remote_tasks::TasksDownload;
+use thoxmail_model::sync::{FolderListing, GraphFolder, GraphMailResult, MessagePage, SyncRequest, SyncResult, Tokens};
+use thoxmail_model::{FolderKind, Id, Mailbox};
 
 use crate::auto_replies::{AutoRepliesJob, AutoRepliesResult};
 use crate::category_sync::{CategoriesJob, CategoriesResult};
@@ -75,7 +75,7 @@ impl SecretStore for Store {
     fn get(&self, key: &str) -> Option<String> {
         self.0.lock().unwrap().get(key).cloned()
     }
-    fn set(&self, key: &str, secret: &str) -> Result<(), mailcraft_host::SecretError> {
+    fn set(&self, key: &str, secret: &str) -> Result<(), thoxmail_host::SecretError> {
         self.0.lock().unwrap().insert(key.into(), secret.into());
         Ok(())
     }
@@ -91,7 +91,7 @@ impl Store {
 }
 
 fn tokens(access: &str, refresh: &str) -> Tokens {
-    Tokens { access: access.into(), refresh: refresh.into(), expires_at: mailcraft_time::now() + 3_600, ..Default::default() }
+    Tokens { access: access.into(), refresh: refresh.into(), expires_at: thoxmail_time::now() + 3_600, ..Default::default() }
 }
 
 /// A Microsoft account signed in this session, with a shared mailbox, every host keeping its jobs.
@@ -130,7 +130,7 @@ fn seed_inbox(app: &mut MailApp, account: Id, email: &str) {
     let pages = vec![MessagePage { folder: format!("in-{account}"), link, caught_up: true, ..Default::default() }];
     let seed =
         GraphMailResult { account, email: email.into(), listing: Some(FolderListing { folders, complete: true }), pages, ..Default::default() };
-    mailcraft_engine::cmd::graph_mail::apply_graph_mail(&mut app.session, seed).unwrap();
+    thoxmail_engine::cmd::graph_mail::apply_graph_mail(&mut app.session, seed).unwrap();
 }
 
 /// What the owner changes of the account's sign-in while a job runs.
@@ -207,17 +207,17 @@ fn token_kinds() -> impl Iterator<Item = JobKind> {
 
 /// A calendar of `account`'s server, for asking about other people's time.
 fn free_busy_calendar(app: &mut MailApp, account: Id) -> Id {
-    mailcraft_engine::cmd::remote::ensure_shared_calendars(&mut app.session);
+    thoxmail_engine::cmd::remote::ensure_shared_calendars(&mut app.session);
     let mb = &mut app.session.mailbox;
     if let Some(c) = mb.calendars.iter().find(|c| c.origin.account == account) {
         return c.id;
     }
     let id = mb.calendars.iter().map(|c| c.id).chain(mb.messages.keys().copied()).max().unwrap_or(0) + 1_000;
-    let calendar = mailcraft_model::Calendar {
+    let calendar = thoxmail_model::Calendar {
         id,
         name: "Calendar".into(),
         visible: true,
-        origin: mailcraft_model::remote::Origin { account, ..Default::default() },
+        origin: thoxmail_model::remote::Origin { account, ..Default::default() },
         ..Default::default()
     };
     mb.calendars.push(calendar);
@@ -232,9 +232,9 @@ fn row(kind: JobKind, change: Change) -> (bool, bool) {
     let calendar = if kind == JobKind::FreeBusy { free_busy_calendar(&mut app, owner) } else { 0 };
     if kind == JobKind::Categories {
         // (Its list was read once: the next job keeps it in step.)
-        let categories = vec![mailcraft_model::Category { name: "Red category".into(), color: mailcraft_model::outlook_colors::OUTLOOK_COLORS[0] }];
-        let download = mailcraft_model::remote::CategoriesDownload { account: owner, email: OWNER.into(), categories, complete: true };
-        mailcraft_engine::cmd::remote::apply_categories(&mut app.session, &download).unwrap();
+        let categories = vec![thoxmail_model::Category { name: "Red category".into(), color: thoxmail_model::outlook_colors::OUTLOOK_COLORS[0] }];
+        let download = thoxmail_model::remote::CategoriesDownload { account: owner, email: OWNER.into(), categories, complete: true };
+        thoxmail_engine::cmd::remote::apply_categories(&mut app.session, &download).unwrap();
     }
     match kind {
         JobKind::Graph => assert_eq!(app.run("ui.sync", json!({"account": owner})).unwrap()["started"], true),
@@ -245,7 +245,7 @@ fn row(kind: JobKind, change: Change) -> (bool, bool) {
             app.execute("ui.checkCalendar", json!({"account": owner, "confirmed": true})).unwrap();
         }
         JobKind::FreeBusy => {
-            let day = mailcraft_time::Date::new(2026, 10, 14).unwrap();
+            let day = thoxmail_time::Date::new(2026, 10, 14).unwrap();
             assert!(app.free_busy_at(calendar, &["kit@example.net".to_string()], day, crate::now_ms()).pending);
         }
         JobKind::Tasks => assert!(app.tasks_tick_at(0.0)),
@@ -363,7 +363,7 @@ fn a_check_that_gave_way_keeps_its_token_only_for_its_own_sign_in() {
 /// account's next sign-in, whose token is another, is not held up by it.
 #[test]
 fn a_token_that_is_let_go_of_counts_as_no_renewal() {
-    use mailcraft_engine::sync_driver::{Permission, RepliesTrouble, fingerprint};
+    use thoxmail_engine::sync_driver::{Permission, RepliesTrouble, fingerprint};
     let old = fingerprint("ref-1");
     for (change, over) in [(Change::Nothing, false), (Change::Client, true)] {
         let (mut app, owner, _, hosts, _) = window();

@@ -5,8 +5,8 @@
 //! subtree under the account, never one more `INBOX` at the top, and never taken for this
 //! account's Inbox, Sent Items, Deleted Items or Archive.
 
-use mailcraft_model::sync::ListedFolder;
-use mailcraft_model::{AccountKind, Server};
+use thoxmail_model::sync::ListedFolder;
+use thoxmail_model::{AccountKind, Server};
 
 use super::*;
 use crate::fake::{Fake, FakeImap, FakeMailbox, FakeMessage, ImapWorld};
@@ -266,7 +266,7 @@ fn without_namespaces_nothing_is_made_above() {
 /// another's, and of a path deeper than the holders made the highest is at the top; nothing panics.
 #[test]
 fn odd_namespaces_and_deep_paths_are_bounded() {
-    use mailcraft_proto::imap::{Namespace, Namespaces};
+    use thoxmail_proto::imap::{Namespace, Namespaces};
     let one = |prefix: &str| Namespace { prefix: prefix.into(), delimiter: Some('/') };
     let others =
         Others::of(&Namespaces { personal: vec![one("")], other_users: vec![one(""), one("INBOX/")], shared: vec![one("x/")], incomplete: false });
@@ -294,7 +294,7 @@ fn odd_namespaces_and_deep_paths_are_bounded() {
 /// gets no more than that many, every one read is there, and none points at a folder not made.
 #[test]
 fn holders_never_take_a_listing_past_its_cap() {
-    use mailcraft_proto::imap::{Namespace, Namespaces};
+    use thoxmail_proto::imap::{Namespace, Namespaces};
     let one = |prefix: &str| Namespace { prefix: prefix.into(), delimiter: Some('/') };
     let others = Others::of(&Namespaces { personal: vec![one("")], other_users: vec![one("shared/")], shared: vec![], incomplete: false });
     let own = |name: String| Mailbox { raw: name.clone(), name, delimiter: Some('/'), flags: Vec::new() };
@@ -400,7 +400,7 @@ fn a_refused_or_failed_namespace_question() {
 /// standard jobs and have nothing made above them; `shared` and `shared/bob/x` are another's.
 #[test]
 fn a_prefix_without_its_delimiter_takes_in_only_what_is_under_it() {
-    use mailcraft_proto::imap::{Namespace, Namespaces};
+    use thoxmail_proto::imap::{Namespace, Namespaces};
     let others = Others::of(&Namespaces {
         personal: vec![Namespace { prefix: String::new(), delimiter: Some('/') }],
         other_users: vec![Namespace { prefix: "shared".into(), delimiter: Some('/') }],
@@ -495,7 +495,7 @@ fn a_server_naming_a_prefix_without_its_delimiter() {
 /// all that lies under it; one made of spaces only is shown as it is, and nothing panics.
 #[test]
 fn a_part_with_spaces_around_it_is_held_once() {
-    use mailcraft_proto::imap::{Namespace, Namespaces};
+    use thoxmail_proto::imap::{Namespace, Namespaces};
     let others = Others::of(&Namespaces {
         personal: vec![Namespace { prefix: String::new(), delimiter: Some('/') }],
         other_users: vec![Namespace { prefix: "shared/".into(), delimiter: Some('/') }],
@@ -525,7 +525,7 @@ fn a_part_with_spaces_around_it_is_held_once() {
 /// `Team` beside the listed one, which is left as it is; nothing lands in the wrong one.
 #[test]
 fn a_listed_folder_is_not_taken_for_one_spelt_with_spaces() {
-    use mailcraft_proto::imap::{Namespace, Namespaces};
+    use thoxmail_proto::imap::{Namespace, Namespaces};
     let others = Others::of(&Namespaces {
         personal: vec![Namespace { prefix: String::new(), delimiter: Some('/') }],
         other_users: vec![Namespace { prefix: "shared/".into(), delimiter: Some('/') }],
@@ -553,7 +553,7 @@ fn a_listed_folder_is_not_taken_for_one_spelt_with_spaces() {
 /// #2208: a NAMESPACE answer read in part says nothing of whose a folder is.
 #[test]
 fn namespaces_read_in_part_are_not_said() {
-    use mailcraft_proto::imap::{Namespace, Namespaces};
+    use thoxmail_proto::imap::{Namespace, Namespaces};
     let one = |prefix: &str| Namespace { prefix: prefix.into(), delimiter: Some('/') };
     let whole = Namespaces { personal: vec![one("")], other_users: vec![one("shared/")], ..Default::default() };
     assert!(namespaces_said(&whole).is_some());

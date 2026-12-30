@@ -8,7 +8,7 @@ The file becomes the source of the selected signature. Assign that named signatu
 
 The file is read again when a new message, reply or forward starts. Editing the file does not change an existing message or replace the signature in a saved draft when it is reopened. Choosing another sender follows the composer's existing rule: replace an unedited signature with the new sender's signature.
 
-Supported files are UTF-8 text (`.txt`, `.text`), HTML (`.html`, `.htm`), and PNG, JPEG or GIF images. Text is limited to 10,000 characters, HTML to 64 KB, and images to 256 KB, matching the existing signature limits. Images are included as inline attachments rather than links to the file. HTML uses MailCraft's existing HTML signature support and its limitations; it does not load other local files or fetch remote resources while reading the signature file.
+Supported files are UTF-8 text (`.txt`, `.text`), HTML (`.html`, `.htm`), and PNG, JPEG or GIF images. Text is limited to 10,000 characters, HTML to 64 KB, and images to 256 KB, matching the existing signature limits. Images are included as inline attachments rather than links to the file. HTML uses ThoxMail's existing HTML signature support and its limitations; it does not load other local files or fetch remote resources while reading the signature file.
 
 An HTML file can embed PNG, JPEG, GIF or WebP images with `src="data:image/…;base64,…"`.
 These images appear in Preview and while composing an HTML message and are included as inline

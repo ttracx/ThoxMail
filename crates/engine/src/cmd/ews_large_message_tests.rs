@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! A message of an Exchange server account that is larger than MailCraft takes (#3129): it stays
+//! A message of an Exchange server account that is larger than ThoxMail takes (#3129): it stays
 //! as its headers, says so, is told of once, and is never asked for again.
 
-use mailcraft_model::Message;
-use mailcraft_model::sync::{EwsFolderDeltas, EwsMessagePage, GraphFetched, GraphFolder, GraphMessage, ServerMessage};
 use serde_json::json;
+use thoxmail_model::Message;
+use thoxmail_model::sync::{EwsFolderDeltas, EwsMessagePage, GraphFetched, GraphFolder, GraphMessage, ServerMessage};
 
 use super::*;
 
@@ -158,7 +158,7 @@ fn a_message_too_large_is_never_sent_on_from_its_preview() {
     let (mut s, account) = session();
     apply_ews_fetch(&mut s, too_large(account, &["big", "draft"])).unwrap();
     let (big, draft) = (here(&s, "big").id, here(&s, "draft").id);
-    s.mailbox.message_mut(big).unwrap().from = mailcraft_model::Address { email: ME.into(), ..Default::default() };
+    s.mailbox.message_mut(big).unwrap().from = thoxmail_model::Address { email: ME.into(), ..Default::default() };
     let mut wrong = Vec::new();
     for (command, id) in [("mail.forward", big), ("mail.resend", big), ("mail.editDraft", draft)] {
         let params = json!({"id": id});

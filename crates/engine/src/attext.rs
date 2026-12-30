@@ -35,7 +35,7 @@ const MAX_MEMBER_OUT: usize = 8 << 20;
 /// Most bytes a whole container gives, decompressed.
 const MAX_TOTAL_OUT: usize = 24 << 20;
 
-/// Text formats read as they are (decoded by [`mailcraft_charset`]), by file extension.
+/// Text formats read as they are (decoded by [`thoxmail_charset`]), by file extension.
 const TEXT_EXT: &[&str] = &["txt", "csv", "log", "md", "json", "xml", "ics", "vcf", "ini", "cfg", "yaml", "yml", "sql", "rtf"];
 
 /// The text of the attachment `name` of type `mime` whose bytes are `data`, bounded as the
@@ -52,7 +52,7 @@ pub fn text(name: &str, mime: &str, data: &[u8]) -> Result<String, &'static str>
     let _ = mime;
     if TEXT_EXT.contains(&ext.as_str()) {
         // `guess` decodes: UTF-8 when the bytes are valid UTF-8, else Windows-1252.
-        return Ok(cap(mailcraft_charset::guess(data)));
+        return Ok(cap(thoxmail_charset::guess(data)));
     }
     Ok(String::new())
 }

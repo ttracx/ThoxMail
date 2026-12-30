@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Whole-message tests through the conversion: any message of the mailbox that is written reads
 //! back, and nothing that is read can panic. The format itself (names, encodings, boundaries, line
-//! lengths, message by message) is tested where it is written and read, in `mailcraft-mime`'s
+//! lengths, message by message) is tested where it is written and read, in `thoxmail-mime`'s
 //! `tests.rs`: a case about the bytes belongs there, not here again.
 
 use std::sync::Arc;
 
-use mailcraft_model::{Address, Attachment, Body, FlagStatus, Importance, Message};
 use proptest::prelude::*;
+use thoxmail_model::{Address, Attachment, Body, FlagStatus, Importance, Message};
 
 use crate::{WriteOptions, parse, parse_mbox, write, write_mbox};
 
@@ -26,7 +26,7 @@ fn expected(m: &Message, opts: &WriteOptions) -> Message {
     let html = m.body.html.as_deref().map(lines);
     let text = lines(&m.body.text);
     let text = match &html {
-        Some(html) if text.trim().is_empty() => mailcraft_html::to_text(html),
+        Some(html) if text.trim().is_empty() => thoxmail_html::to_text(html),
         _ => text,
     };
     let mut attachments = m.attachments.clone();
@@ -34,7 +34,7 @@ fn expected(m: &Message, opts: &WriteOptions) -> Message {
         attachments.sort_by_key(|a| !a.inline);
     }
     // What the HTML hides, with the alt text of a picture the pane draws.
-    let hidden_text = html.as_deref().map(|h| mailcraft_html::text_and_hidden(h).1).unwrap_or_default();
+    let hidden_text = html.as_deref().map(|h| thoxmail_html::text_and_hidden(h).1).unwrap_or_default();
     Message {
         hidden_text,
         message_id: m.message_id.clone(),
@@ -55,8 +55,8 @@ fn expected(m: &Message, opts: &WriteOptions) -> Message {
         importance: m.importance,
         categories: m.categories.clone(),
         answered: m.answered,
-        headers: mailcraft_model::headers::split(m.all_headers()).0,
-        header_block: mailcraft_model::headers::split(m.all_headers()).1,
+        headers: thoxmail_model::headers::split(m.all_headers()).0,
+        header_block: thoxmail_model::headers::split(m.all_headers()).1,
         hops_kept: true,
         results_ends_kept: true,
         results_asides_kept: true,
@@ -84,7 +84,7 @@ fn large_and_hostile_input_is_read_quickly() {
     let _ = parse(&m);
     let mut m = b"To: ".to_vec();
     m.extend(b"a@example.org,".repeat(50_000));
-    assert_eq!(parse(&m).to.len(), mailcraft_mime::MAX_RECIPIENTS);
+    assert_eq!(parse(&m).to.len(), thoxmail_mime::MAX_RECIPIENTS);
     let mut m = b"Cc: ".to_vec();
     m.extend(b"\"a\" <a@example.org>, (c) ".repeat(50_000));
     assert!(parse(&m).cc.len() > 1_000);
@@ -231,27 +231,27 @@ fn message() -> impl Strategy<Value = Message> {
             draft_plain: true,
             agent_started: true,
             pinned: true,
-            snooze: Some(mailcraft_model::Snooze { until: 1_900_000_000, after_id: 5, from: 7, ..Default::default() }),
+            snooze: Some(thoxmail_model::Snooze { until: 1_900_000_000, after_id: 5, from: 7, ..Default::default() }),
             warnings_dismissed: vec!["external".into()],
             forwarded: true,
             flag_due: Some(1),
             follow_up: None,
-            synced: Some(mailcraft_model::sync::RemoteFlags { uid: 11, read: true, ..Default::default() }),
-            keywords: mailcraft_model::keywords::ServerKeywords { words: vec!["not-carried".into()], ..Default::default() },
+            synced: Some(thoxmail_model::sync::RemoteFlags { uid: 11, read: true, ..Default::default() }),
+            keywords: thoxmail_model::keywords::ServerKeywords { words: vec!["not-carried".into()], ..Default::default() },
             not_downloaded: 62_914_560,
-            gmail_category: Some(mailcraft_model::GmailCategory::Social),
-            gmail_synced: Some(mailcraft_model::GmailCategory::Updates),
+            gmail_category: Some(thoxmail_model::GmailCategory::Social),
+            gmail_synced: Some(thoxmail_model::GmailCategory::Updates),
             gmail_refusals: 0,
             gmail_id: 42,
             gmail_labels: vec!["Not/Carried".into()],
-            server: Some(mailcraft_model::sync::ServerMessage { id: "AAMkAGI2-not-carried".into(), ..Default::default() }),
+            server: Some(thoxmail_model::sync::ServerMessage { id: "AAMkAGI2-not-carried".into(), ..Default::default() }),
             unfetched: false,
             refetch: false,
             refetched: false,
             attachments_on_server: false,
             // What the server it was on couldn't say (#1520): not carried, it comes back as any message.
             parts_sealed: true,
-            sealed_listing: mailcraft_model::SealedListing { from: mailcraft_model::Listed::Whole, ..Default::default() },
+            sealed_listing: thoxmail_model::SealedListing { from: thoxmail_model::Listed::Whole, ..Default::default() },
             server_attachments: Some(true),
             attachments_changed_here: Some(true),
             moving_out: None,
@@ -273,7 +273,7 @@ fn message() -> impl Strategy<Value = Message> {
             sign: None,
             sign_with: None,
             unsigned_at_send: false,
-            signature: Some(Box::new(mailcraft_model::KeptSignature { html: "<p>not carried</p>".into(), at: 3 })),
+            signature: Some(Box::new(thoxmail_model::KeptSignature { html: "<p>not carried</p>".into(), at: 3 })),
             encrypt: None,
             encrypt_with: None,
             blind_copies: Vec::new(),
@@ -417,9 +417,9 @@ fn recipients_and_categories_are_capped_across_the_message() {
     let t = std::time::Instant::now();
     let m = parse(raw.as_bytes());
     assert!(t.elapsed().as_secs() < 1, "{:?}", t.elapsed());
-    assert_eq!(m.to.len() + m.cc.len() + m.bcc.len(), mailcraft_mime::MAX_RECIPIENTS);
-    assert_eq!(m.categories.len(), mailcraft_mime::MAX_CATEGORIES);
-    assert_eq!(m.reply_to.len(), mailcraft_mime::MAX_RECIPIENTS);
+    assert_eq!(m.to.len() + m.cc.len() + m.bcc.len(), thoxmail_mime::MAX_RECIPIENTS);
+    assert_eq!(m.categories.len(), thoxmail_mime::MAX_CATEGORIES);
+    assert_eq!(m.reply_to.len(), thoxmail_mime::MAX_RECIPIENTS);
 }
 
 proptest! {
@@ -431,9 +431,9 @@ proptest! {
         }
         raw.push_str("\r\nbody");
         let m = parse(raw.as_bytes());
-        prop_assert!(m.to.len() + m.cc.len() + m.bcc.len() <= mailcraft_mime::MAX_RECIPIENTS);
-        prop_assert!(m.reply_to.len() <= mailcraft_mime::MAX_RECIPIENTS);
-        prop_assert!(m.categories.len() <= mailcraft_mime::MAX_CATEGORIES);
+        prop_assert!(m.to.len() + m.cc.len() + m.bcc.len() <= thoxmail_mime::MAX_RECIPIENTS);
+        prop_assert!(m.reply_to.len() <= thoxmail_mime::MAX_RECIPIENTS);
+        prop_assert!(m.categories.len() <= thoxmail_mime::MAX_CATEGORIES);
     }
 }
 
@@ -441,7 +441,7 @@ proptest! {
 /// out of what is kept, and a flood of stamps is itself capped.
 #[test]
 fn exchange_stamps_are_kept_past_the_header_cap() {
-    use mailcraft_model::auth_results::{AUTH_AS, MAX_AUTH_AS};
+    use thoxmail_model::auth_results::{AUTH_AS, MAX_AUTH_AS};
     let stamps = |m: &Message| m.headers.iter().filter(|(n, _)| n.eq_ignore_ascii_case(AUTH_AS)).map(|(_, v)| v.clone()).collect::<Vec<_>>();
     let padded = format!(
         "{}{AUTH_AS}: Internal\r\n{}x-ms-exchange-organization-authas: Anonymous\r\n\r\n",
@@ -470,7 +470,7 @@ fn exchange_stamps_are_kept_past_the_header_cap() {
 /// kept headers, on header fields or on header bytes; a flood of it is capped too.
 #[test]
 fn exchanges_direction_is_kept_past_the_header_cap() {
-    use mailcraft_model::auth_results::{DIRECTIONALITY, MAX_AUTH_AS};
+    use thoxmail_model::auth_results::{DIRECTIONALITY, MAX_AUTH_AS};
     let words = |m: &Message| m.headers.iter().filter(|(n, _)| n.eq_ignore_ascii_case(DIRECTIONALITY)).map(|(_, v)| v.clone()).collect::<Vec<_>>();
     for padding in ["X-Pad: 1\r\n".repeat(200), "X-Pad: 1\r\n".repeat(2_500), format!("X-Pad: {}\r\n", "p".repeat(250_000)).repeat(20)] {
         let padded = format!("From: a@example.org\r\n{padding}{DIRECTIONALITY}: Incoming\r\n\r\n");
@@ -487,7 +487,7 @@ fn exchanges_direction_is_kept_past_the_header_cap() {
 /// that reads the header can't tell, and the rule doesn't delete the message (#566).
 #[test]
 fn a_field_past_the_split_cap_is_said_cut() {
-    use mailcraft_model::{Action, Condition, Rule};
+    use thoxmail_model::{Action, Condition, Rule};
     let filler = "MIME-Version: 1.0\r\n".repeat(2_000);
     let raw = format!("From: a@example.org\r\nSubject: offer\r\n{filler}X-Gateway: keep-this\r\n\r\nbody\r\n");
     let m = parse(raw.as_bytes());
@@ -495,7 +495,7 @@ fn a_field_past_the_split_cap_is_said_cut() {
         name: "r".into(),
         enabled: true,
         conditions: vec![Condition::SubjectContains(vec!["offer".into()])],
-        exceptions: vec![Condition::Sensitivity(mailcraft_model::Sensitivity::Private)],
+        exceptions: vec![Condition::Sensitivity(thoxmail_model::Sensitivity::Private)],
         actions: vec![Action::Delete],
         ..Default::default()
     };
@@ -508,7 +508,7 @@ fn a_field_past_the_split_cap_is_said_cut() {
 /// message (#566).
 #[test]
 fn a_field_past_the_split_cap_leaves_a_header_exception_unable_to_tell() {
-    use mailcraft_model::{Action, Condition, Rule};
+    use thoxmail_model::{Action, Condition, Rule};
     let filler = "MIME-Version: 1.0\r\n".repeat(2_000);
     let raw = format!("From: a@example.org\r\nSubject: offer\r\n{filler}X-Gateway: keep-this\r\n\r\nbody\r\n");
     let m = parse(raw.as_bytes());
@@ -533,7 +533,7 @@ fn a_field_past_the_split_cap_leaves_a_header_exception_unable_to_tell() {
 fn a_header_rule_finds_a_word_in_any_line_of_the_header() {
     let raw = b"From: Ann <ann@example.org>\r\nTo: bo@example.org\r\nBcc: cy@example.org\r\nSubject: hello\r\nDate: Tue, 10 Nov 2026 10:00:00 +0000\r\nX-Priority: 1 (Highest)\r\nImportance: high\r\nReferences: <first@example.org>\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=koi8-r\r\nContent-Language: ru\r\nX-Mailer: Example\r\n\r\nbody\r\n";
     let m = parse(raw);
-    let header = |word: &str| mailcraft_model::Condition::HeaderContains(vec![word.into()]);
+    let header = |word: &str| thoxmail_model::Condition::HeaderContains(vec![word.into()]);
     let words = [
         "x-mailer: example",
         "importance: high",
@@ -560,7 +560,7 @@ fn a_header_rule_finds_a_word_in_any_line_of_the_header() {
 fn a_header_rule_cant_tell_of_a_message_without_its_lines_read_into_it() {
     let mut m = parse(b"From: ann@example.org\r\nSubject: hello\r\nX-Mailer: Example\r\nX-Priority: 1\r\n\r\nbody\r\n");
     m.read_header.clear();
-    let header = |word: &str| mailcraft_model::Condition::HeaderContains(vec![word.into()]);
+    let header = |word: &str| thoxmail_model::Condition::HeaderContains(vec![word.into()]);
     assert!(header("x-priority").unread_in(&m) && !header("x-priority").matches(&m));
     assert!(header("x-mailer: example").matches(&m));
 }
@@ -571,17 +571,17 @@ fn a_header_rule_cant_tell_of_a_message_without_its_lines_read_into_it() {
 fn a_header_exception_on_a_line_not_kept_leaves_the_message_alone() {
     let raw = b"From: ann@example.org\r\nTo: bo@example.org\r\nSubject: hello\r\nX-Priority: 1 (Highest)\r\n\r\nbody\r\n";
     let m = parse(raw);
-    let rule = mailcraft_model::Rule {
+    let rule = thoxmail_model::Rule {
         enabled: true,
-        conditions: vec![mailcraft_model::Condition::SubjectContains(vec!["hello".into()])],
-        exceptions: vec![mailcraft_model::Condition::HeaderContains(vec!["x-priority: 1".into()])],
-        actions: vec![mailcraft_model::Action::Delete],
+        conditions: vec![thoxmail_model::Condition::SubjectContains(vec!["hello".into()])],
+        exceptions: vec![thoxmail_model::Condition::HeaderContains(vec!["x-priority: 1".into()])],
+        actions: vec![thoxmail_model::Action::Delete],
         ..Default::default()
     };
     assert!(!rule.matches(&m), "the rule acts on a message its exception was to leave alone");
 }
 
-/// A header rule reads the header as it came, the lines MailCraft reads into the message too: a
+/// A header rule reads the header as it came, the lines ThoxMail reads into the message too: a
 /// group with no members (`undisclosed-recipients:;`, the usual header rule against spam), an
 /// encoded-word as the sender wrote it (in the subject, and in a field kept only decoded), a
 /// comment by an address and the Message-ID's angle brackets are found (#566).
@@ -589,7 +589,7 @@ fn a_header_exception_on_a_line_not_kept_leaves_the_message_alone() {
 fn a_header_rule_reads_the_lines_read_into_the_message_as_they_came() {
     let raw = b"From: ann@example.org (Ann Smith)\r\nTo: undisclosed-recipients:;\r\nSubject: =?UTF-8?Q?Gr=C3=BC=C3=9Fe?=\r\nOrganization: =?UTF-8?Q?B=C3=BCro?=\r\nMessage-ID: <abc@mail.example.org>\r\nDate: Tue, 10 Nov 2026 10:00:00 +0000\r\nMIME-Version: 1.0\r\n\r\nbody\r\n";
     let m = parse(raw);
-    let header = |word: &str| mailcraft_model::Condition::HeaderContains(vec![word.into()]);
+    let header = |word: &str| thoxmail_model::Condition::HeaderContains(vec![word.into()]);
     let words =
         ["undisclosed-recipients", "to: undisclosed", "=?utf-8?q?gr", "organization: =?utf-8?q?b=c3=bcro?=", "<abc@mail.example.org>", "(ann smith)"];
     let missed: Vec<&str> = words.into_iter().filter(|w| !header(w).matches(&m) || header(w).unread_in(&m)).collect();
@@ -602,11 +602,11 @@ fn a_header_rule_reads_the_lines_read_into_the_message_as_they_came() {
 fn a_header_exception_on_the_to_line_as_it_came_leaves_the_message_alone() {
     let raw = b"From: ann@example.org\r\nTo: undisclosed-recipients:;\r\nSubject: hello\r\nDate: Tue, 10 Nov 2026 10:00:00 +0000\r\nMIME-Version: 1.0\r\n\r\nbody\r\n";
     let m = parse(raw);
-    let rule = mailcraft_model::Rule {
+    let rule = thoxmail_model::Rule {
         enabled: true,
-        conditions: vec![mailcraft_model::Condition::SubjectContains(vec!["hello".into()])],
-        exceptions: vec![mailcraft_model::Condition::HeaderContains(vec!["undisclosed-recipients".into()])],
-        actions: vec![mailcraft_model::Action::Delete],
+        conditions: vec![thoxmail_model::Condition::SubjectContains(vec!["hello".into()])],
+        exceptions: vec![thoxmail_model::Condition::HeaderContains(vec!["undisclosed-recipients".into()])],
+        actions: vec![thoxmail_model::Action::Delete],
         ..Default::default()
     };
     assert!(!rule.matches(&m), "the rule deletes a message its exception was to leave alone");
@@ -618,7 +618,7 @@ fn a_header_exception_on_the_to_line_as_it_came_leaves_the_message_alone() {
 /// reply's mark stays on the message itself, for the rule that reads it.
 #[test]
 fn a_header_rule_reads_the_header_block_and_cant_tell_while_it_is_kept_outside() {
-    use mailcraft_model::{Action, Condition, ContentRef, HeaderBlock, Rule};
+    use thoxmail_model::{Action, Condition, ContentRef, HeaderBlock, Rule};
     let raw = b"From: ann@example.org\r\nTo: bo@example.org\r\nSubject: away\r\nAuto-Submitted: auto-replied\r\nX-Spam-Flag: YES\r\n\r\nbody\r\n";
     let m = parse(raw);
     assert!(m.header_block.is_loaded() && m.header_block.lines().iter().any(|l| l.name == "X-Spam-Flag"), "{:?}", m.header_block);
@@ -629,7 +629,7 @@ fn a_header_rule_reads_the_header_block_and_cant_tell_while_it_is_kept_outside()
 
     // Its block kept beside the mailbox file, as a saved message's is.
     let kept = HeaderBlock { data: Default::default(), kept: Some(ContentRef { sha256: [7; 32], len: 2_000 }) };
-    let m = mailcraft_model::Message { header_block: kept, ..m };
+    let m = thoxmail_model::Message { header_block: kept, ..m };
     assert!(header("x-spam-flag: yes").unread_in(&m) && !header("x-spam-flag: yes").holds_in(&m, &Default::default()));
     assert!(Condition::AutomaticReply.matches(&m), "read from the message itself");
     let rule = |conditions, exceptions| Rule { enabled: true, conditions, exceptions, actions: vec![Action::Delete], ..Default::default() };
@@ -643,7 +643,7 @@ fn a_header_rule_reads_the_header_block_and_cant_tell_while_it_is_kept_outside()
 /// still leaves it alone (#566).
 #[test]
 fn an_automatic_reply_mark_kept_in_the_header_block_is_read_there() {
-    use mailcraft_model::{Action, Condition, ContentRef, HeaderBlock, HeaderLine, Rule};
+    use thoxmail_model::{Action, Condition, ContentRef, HeaderBlock, HeaderLine, Rule};
     let mut m = parse(b"From: ann@example.org\r\nTo: bo@example.org\r\nSubject: away\r\nAuto-Submitted: auto-replied\r\n\r\nbody\r\n");
     m.headers.retain(|(name, _)| name != "Auto-Submitted");
     m.header_block = HeaderBlock::of(&[HeaderLine { at: 0, name: "Auto-Submitted".into(), value: "auto-replied".into() }]);
@@ -659,7 +659,7 @@ fn an_automatic_reply_mark_kept_in_the_header_block_is_read_there() {
     assert!(Condition::AutomaticReply.matches(&m) && !Condition::AutomaticReply.unread_in(&m));
     assert!(!rule.matches(&m), "the rule deletes an automatic reply its exception was to leave alone");
     assert!(rule.reads_header(), "Run Rules Now brings the block in for it");
-    let kept = mailcraft_model::Message {
+    let kept = thoxmail_model::Message {
         header_block: HeaderBlock { data: Default::default(), kept: Some(ContentRef { sha256: [7; 32], len: 2_000 }) },
         ..m
     };
@@ -673,7 +673,7 @@ fn an_automatic_reply_mark_kept_in_the_header_block_is_read_there() {
 /// it is an automatic reply decides on it (#566).
 #[test]
 fn lines_kept_as_they_came_cut_short_leave_only_a_header_rule_unable_to_tell() {
-    use mailcraft_model::Condition;
+    use thoxmail_model::Condition;
     let list = |prefix: &str, n: usize| (0..n).map(|i| format!("{prefix}-long-recipient-name-{i:04}@example.org")).collect::<Vec<_>>().join(",\r\n ");
     let raw = format!(
         "From: Boss <boss@example.org>\r\nTo: ada@example.org,\r\n {}\r\nCc: {}\r\nSubject: All staff\r\nX-Gateway: far-down\r\n\r\nHello.\r\n",
@@ -691,7 +691,7 @@ fn lines_kept_as_they_came_cut_short_leave_only_a_header_rule_unable_to_tell() {
         Condition::NotToMe,
         Condition::SentTo(words("ada@example.org")),
         Condition::Category(words("Red")),
-        Condition::Sensitivity(mailcraft_model::Sensitivity::Private),
+        Condition::Sensitivity(thoxmail_model::Sensitivity::Private),
         Condition::SubjectContains(words("staff")),
     ] {
         assert!(!told.unread_in(&m), "{told:?}");
@@ -742,11 +742,11 @@ fn a_message_read_here_is_split_with_its_hops_kept() {
 /// is not read by its run; one whose run a kept line ends is.
 #[test]
 fn a_run_of_results_ended_by_a_field_read_into_the_message_is_not_read_as_one() {
-    let icloud = mailcraft_model::Account {
-        kind: mailcraft_model::AccountKind::Imap,
+    let icloud = thoxmail_model::Account {
+        kind: thoxmail_model::AccountKind::Imap,
         email: "ada@icloud.example".into(),
-        incoming: Some(mailcraft_model::Server { host: "imap.mail.me.com".into(), port: 993, security: mailcraft_model::Security::Tls }),
-        ..mailcraft_model::Account::default()
+        incoming: Some(thoxmail_model::Server { host: "imap.mail.me.com".into(), port: 993, security: thoxmail_model::Security::Tls }),
+        ..thoxmail_model::Account::default()
     };
     let ar = |v: &str| format!("Authentication-Results: {v}\r\n");
     let (bimi, arc) = (ar("bimi.icloud.com; bimi=none"), ar("arc.icloud.com; arc=none"));
@@ -760,13 +760,13 @@ fn a_run_of_results_ended_by_a_field_read_into_the_message_is_not_read_as_one() 
     // iCloud's run cut short by the sender's Subject, the rest of the block the sender's.
     let forged = read(format!("{bimi}{arc}Subject: Your account\r\n{rest}From: alerts@bank.example\r\n\r\nbody\r\n"));
     assert!(!forged.results_ends_kept);
-    assert!(!mailcraft_model::auth_results::vouched(Some(&icloud), &forged));
+    assert!(!thoxmail_model::auth_results::vouched(Some(&icloud), &forged));
     // The whole run, ended by a line kept on the message: read.
     let whole = read(format!(
         "{bimi}{arc}{rest}Received: from mail.bank.example by mx.mail.me.com; Tue, 5 Dec 2026 10:00:00 +0000\r\nSubject: Your account\r\nFrom: alerts@bank.example\r\n\r\nbody\r\n"
     ));
     assert!(whole.results_ends_kept);
-    assert!(mailcraft_model::auth_results::vouched(Some(&icloud), &whole));
+    assert!(thoxmail_model::auth_results::vouched(Some(&icloud), &whole));
 }
 
 /// #2706: iCloud's mail as it comes down, its own lines among its results (`X-ARC-Info`,
@@ -775,11 +775,11 @@ fn a_run_of_results_ended_by_a_field_read_into_the_message_is_not_read_as_one() 
 /// it unread.
 #[test]
 fn icloud_mail_with_its_own_lines_among_its_results_vouches_as_it_is_read() {
-    let icloud = mailcraft_model::Account {
-        kind: mailcraft_model::AccountKind::Imap,
+    let icloud = thoxmail_model::Account {
+        kind: thoxmail_model::AccountKind::Imap,
         email: "ada@icloud.example".into(),
-        incoming: Some(mailcraft_model::Server { host: "imap.mail.me.com".into(), port: 993, security: mailcraft_model::Security::Tls }),
-        ..mailcraft_model::Account::default()
+        incoming: Some(thoxmail_model::Server { host: "imap.mail.me.com".into(), port: 993, security: thoxmail_model::Security::Tls }),
+        ..thoxmail_model::Account::default()
     };
     let head = "Received: from mail.bank.example by p00-icloudmta-asmtp.me.example with ESMTPS; Tue, 5 Dec 2026 10:00:01 +0000\r\n\
                 Authentication-Results: bimi.icloud.com; bimi=none\r\n\
@@ -795,11 +795,11 @@ fn icloud_mail_with_its_own_lines_among_its_results_vouches_as_it_is_read() {
     let read = |raw: String| Message { uid: 7, ..parse(raw.as_bytes()) };
     let m = read(format!("{head}{spf}X-Mailer-Ref: abc\r\nDKIM-Signature: v=1; d=bank.example\r\n{tail}"));
     assert!(m.results_ends_kept && m.results_asides_kept && m.hops_kept);
-    assert!(mailcraft_model::auth_results::vouched(Some(&icloud), &m), "{:?}", m.headers);
+    assert!(thoxmail_model::auth_results::vouched(Some(&icloud), &m), "{:?}", m.headers);
     // The sender's Subject right after the server's `Received-SPF`, then the `spf` it supplies.
     let forged = read(format!("{head}Subject: Your statement\r\n{spf}From: alerts@bank.example\r\n\r\nbody\r\n"));
     assert!(!forged.results_asides_kept);
-    assert!(!mailcraft_model::auth_results::vouched(Some(&icloud), &forged));
+    assert!(!thoxmail_model::auth_results::vouched(Some(&icloud), &forged));
     // A run whole before such a line is still read, however the line after it was taken
     // (#3107 review): only reading past the line needs it.
     let whole_first = read(format!(
@@ -809,7 +809,7 @@ fn icloud_mail_with_its_own_lines_among_its_results_vouches_as_it_is_read() {
          {spf}Received-SPF: pass\r\n{tail}"
     ));
     assert!(whole_first.results_ends_kept && !whole_first.results_asides_kept);
-    assert!(mailcraft_model::auth_results::vouched(Some(&icloud), &whole_first), "{:?}", whole_first.headers);
+    assert!(thoxmail_model::auth_results::vouched(Some(&icloud), &whole_first), "{:?}", whole_first.headers);
     // A line lost after one of those lines in a run further down (a forwarded message's) takes
     // nothing from the topmost run, which alone is read as the server's (#3107 review).
     let lower = read(format!(
@@ -817,7 +817,7 @@ fn icloud_mail_with_its_own_lines_among_its_results_vouches_as_it_is_read() {
          Authentication-Results: mx.other.example; dkim=pass\r\nDate: Tue, 5 Dec 2026 09:00:00 +0000\r\n{tail}"
     ));
     assert!(lower.results_ends_kept && lower.results_asides_kept);
-    assert!(mailcraft_model::auth_results::vouched(Some(&icloud), &lower), "{:?}", lower.headers);
+    assert!(thoxmail_model::auth_results::vouched(Some(&icloud), &lower), "{:?}", lower.headers);
     // Read as Send/Receive reads mail from the server, both marks are set (#2706: the report
     // wondered whether mail kept from a sync ever had them).
     let synced = crate::parse_fetched_unmarked(format!("{head}{spf}X-Mailer-Ref: abc\r\n{tail}").as_bytes());
@@ -829,11 +829,11 @@ fn icloud_mail_with_its_own_lines_among_its_results_vouches_as_it_is_read() {
 /// would. The message says lines of it were left out, so nothing in it vouches.
 #[test]
 fn a_senders_results_below_an_intake_hop_that_was_left_out_do_not_vouch() {
-    let account = mailcraft_model::Account {
-        kind: mailcraft_model::AccountKind::Imap,
+    let account = thoxmail_model::Account {
+        kind: thoxmail_model::AccountKind::Imap,
         email: "ada@example.org".into(),
-        incoming: Some(mailcraft_model::Server { host: "imap.example.org".into(), port: 993, security: mailcraft_model::Security::Tls }),
-        ..mailcraft_model::Account::default()
+        incoming: Some(thoxmail_model::Server { host: "imap.example.org".into(), port: 993, security: thoxmail_model::Security::Tls }),
+        ..thoxmail_model::Account::default()
     };
     let read = |note: &str| {
         let raw = format!(
@@ -847,8 +847,8 @@ fn a_senders_results_below_an_intake_hop_that_was_left_out_do_not_vouch() {
     };
     let hops = |m: &Message| m.headers.iter().filter(|(name, _)| name == "Received").count();
     let whole = read("short");
-    assert!(hops(&whole) == 2 && !mailcraft_model::auth_results::vouched(Some(&account), &whole));
+    assert!(hops(&whole) == 2 && !thoxmail_model::auth_results::vouched(Some(&account), &whole));
     let cut = read(&"x".repeat(70_000));
     assert!(cut.headers_cut && hops(&cut) == 1, "the server's hop is the one left out");
-    assert!(!mailcraft_model::auth_results::vouched(Some(&account), &cut));
+    assert!(!thoxmail_model::auth_results::vouched(Some(&account), &cut));
 }

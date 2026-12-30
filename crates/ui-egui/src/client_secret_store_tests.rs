@@ -9,11 +9,11 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use mailcraft_engine::Session;
-use mailcraft_host::SecretError;
-use mailcraft_host::secrets::OAUTH_CLIENT;
-use mailcraft_model::Id;
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_host::SecretError;
+use thoxmail_host::secrets::OAUTH_CLIENT;
+use thoxmail_model::Id;
 
 use crate::{MailApp, SecretStore, Services, SignInRequest};
 
@@ -50,7 +50,7 @@ fn app(store: &Arc<Store>, session: Session) -> MailApp {
 
 fn own_account(a: &mut MailApp) -> Id {
     let v = json!({"email": "alice@example.org", "incoming": {"host": "mail.example.org"}, "outgoing": {"host": "mail.example.org"},
-        "auth": "oauth2", "provider": "custom", "clientId": "mailcraft", "issuer": ISSUER,
+        "auth": "oauth2", "provider": "custom", "clientId": "thoxmail", "issuer": ISSUER,
         "authorizeUrl": format!("{ISSUER}/auth"), "tokenUrl": format!("{ISSUER}/token"), "hasSecret": true});
     a.execute("account.add", v).unwrap()["id"].as_u64().unwrap()
 }
@@ -69,7 +69,7 @@ fn read_store(a: &mut MailApp) {
 #[test]
 fn the_client_secret_is_in_the_store_and_back_after_a_restart() {
     let store = Arc::new(Store::default());
-    let mut a = app(&store, Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0));
+    let mut a = app(&store, Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0));
     let id = own_account(&mut a);
     a.set_client_secret(id, SECRET);
     let key = MailApp::secret_key(OAUTH_CLIENT, a.session.mailbox.account(id).unwrap());
@@ -85,7 +85,7 @@ fn the_client_secret_is_in_the_store_and_back_after_a_restart() {
 #[test]
 fn nothing_is_remembered_when_sign_ins_are_not() {
     let store = Arc::new(Store::default());
-    let mut a = app(&store, Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0));
+    let mut a = app(&store, Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0));
     a.ui.remember_sign_in = false;
     let id = own_account(&mut a);
     a.set_client_secret(id, SECRET);
@@ -108,7 +108,7 @@ fn counting(a: &mut MailApp) -> Arc<Mutex<usize>> {
 #[test]
 fn a_client_whose_secret_isnt_here_is_said_so_and_the_provider_never_asked() {
     let store = Arc::new(Store::default());
-    let mut a = app(&store, Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0));
+    let mut a = app(&store, Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0));
     let asked = counting(&mut a);
     // As a file from a build that never stored the secret has it: it says there is one.
     let id = own_account(&mut a);
@@ -131,7 +131,7 @@ fn a_client_whose_secret_isnt_here_is_said_so_and_the_provider_never_asked() {
 #[test]
 fn a_public_client_needs_no_secret() {
     let store = Arc::new(Store::default());
-    let mut a = app(&store, Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0));
+    let mut a = app(&store, Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0));
     let asked = counting(&mut a);
     let id = own_account(&mut a);
     a.execute("account.edit", json!({"id": id, "hasSecret": false})).unwrap();
@@ -146,7 +146,7 @@ fn a_public_client_needs_no_secret() {
 #[test]
 fn a_secret_kept_under_settings_that_changed_is_taken_out_of_the_store() {
     let store = Arc::new(Store::default());
-    let mut a = app(&store, Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0));
+    let mut a = app(&store, Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0));
     let id = own_account(&mut a);
     a.set_client_secret(id, SECRET);
     let before = a.session.mailbox.account(id).cloned().unwrap();
@@ -169,11 +169,11 @@ fn a_secret_kept_under_settings_that_changed_is_taken_out_of_the_store() {
 #[test]
 fn restoring_the_default_oauth_settings_lets_go_of_the_sign_in_for_the_other_client() {
     let store = Arc::new(Store::default());
-    let mut a = app(&store, Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0));
+    let mut a = app(&store, Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0));
     let v = json!({"email": "ada@gmail.example", "incoming": {"host": "imap.gmail.com"}, "outgoing": {"host": "smtp.gmail.com"},
         "auth": "oauth2", "provider": "google", "clientId": "my-own-client.apps.example"});
     let id = a.execute("account.add", v).unwrap()["id"].as_u64().unwrap();
-    let held = mailcraft_model::sync::Tokens { access: "access".into(), refresh: "refresh".into(), expires_at: NOW + 3_600, ..Default::default() };
+    let held = thoxmail_model::sync::Tokens { access: "access".into(), refresh: "refresh".into(), expires_at: NOW + 3_600, ..Default::default() };
     a.tokens.insert(id, held);
     a.execute("account.oauthRestoreDefaults", json!({"id": id})).unwrap();
     assert!(a.tokens.get(&id).is_none_or(|t| t.refresh.is_empty()), "the refresh token for the other client is still held");
@@ -185,12 +185,12 @@ fn restoring_the_default_oauth_settings_lets_go_of_the_sign_in_for_the_other_cli
 #[test]
 fn a_setup_secret_typed_for_other_settings_is_not_adopted() {
     let store = Arc::new(Store::default());
-    let mut a = app(&store, Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0));
+    let mut a = app(&store, Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0));
     let id = own_account(&mut a);
     let mut other = a.session.mailbox.account(id).unwrap().oauth.clone().unwrap();
     other.token = "https://elsewhere.example.org/token".into();
     a.set_setup_client_secret(&other, SECRET);
-    let tokens = mailcraft_model::sync::Tokens { access: "access".into(), refresh: "refresh".into(), expires_at: NOW + 3_600, ..Default::default() };
+    let tokens = thoxmail_model::sync::Tokens { access: "access".into(), refresh: "refresh".into(), expires_at: NOW + 3_600, ..Default::default() };
     a.adopt_tokens(id, tokens.clone());
     assert_eq!(a.client_secret_of(id), "");
     assert!(!a.client_secrets.contains_key(&0), "the setup secret is let go of either way");
@@ -207,7 +207,7 @@ fn a_setup_secret_typed_for_other_settings_is_not_adopted() {
 #[test]
 fn a_cancelled_renewal_after_a_refused_token_may_be_tried_again() {
     let store = Arc::new(Store::default());
-    let mut a = app(&store, Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0));
+    let mut a = app(&store, Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0));
     let id = own_account(&mut a);
     let (_kept, rx) = std::sync::mpsc::channel();
     a.signing_in = Some(crate::SigningIn {
@@ -235,10 +235,10 @@ fn a_cancelled_renewal_after_a_refused_token_may_be_tried_again() {
 #[test]
 fn a_renewal_that_cant_start_leaves_another_accounts_retry_alone() {
     let store = Arc::new(Store::default());
-    let mut a = app(&store, Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0));
+    let mut a = app(&store, Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0));
     let first = own_account(&mut a);
     let v = json!({"email": "bo@example.org", "incoming": {"host": "mail.example.org"}, "outgoing": {"host": "mail.example.org"},
-        "auth": "oauth2", "provider": "custom", "clientId": "mailcraft", "issuer": ISSUER,
+        "auth": "oauth2", "provider": "custom", "clientId": "thoxmail", "issuer": ISSUER,
         "authorizeUrl": format!("{ISSUER}/auth"), "tokenUrl": format!("{ISSUER}/token")});
     let second = a.execute("account.add", v).unwrap()["id"].as_u64().unwrap();
     let (_kept, rx) = std::sync::mpsc::channel();
@@ -258,7 +258,7 @@ fn a_renewal_that_cant_start_leaves_another_accounts_retry_alone() {
         cancel: Arc::new(std::sync::atomic::AtomicBool::new(false)),
     });
     a.token_retried.insert(first);
-    a.tokens.insert(second, mailcraft_model::sync::Tokens { refresh: "not-a-real-refresh-token".into(), ..Default::default() });
+    a.tokens.insert(second, thoxmail_model::sync::Tokens { refresh: "not-a-real-refresh-token".into(), ..Default::default() });
     a.retry_refused_token(second, true);
     assert!(a.token_retried.contains(&first), "the first account's retry was ended");
     assert!(!a.token_retried.contains(&second), "a renewal that never started was marked");
@@ -274,7 +274,7 @@ fn end_run(a: &mut MailApp, account: Id, refused: bool, called_off: bool) {
     let (tx, rx) = std::sync::mpsc::channel();
     let email = a.session.mailbox.account(account).unwrap().email.clone();
     let errors = if refused { vec!["The server refused the sign-in".to_string()] } else { Vec::new() };
-    tx.send(mailcraft_model::sync::SyncResult { account, email, errors, auth_refused: refused.then_some(true), ..Default::default() }).unwrap();
+    tx.send(thoxmail_model::sync::SyncResult { account, email, errors, auth_refused: refused.then_some(true), ..Default::default() }).unwrap();
     a.sync_run = Some((account, None, called_off, true));
     a.sync_signer = a.signer(account);
     a.sync_rx = Some(crate::MailRun::Imap { account, opening: a.session.openings(), rx });
@@ -289,11 +289,11 @@ fn end_run(a: &mut MailApp, account: Id, refused: bool, called_off: bool) {
 #[test]
 fn a_run_called_off_to_go_on_keeps_its_one_retry() {
     let store = Arc::new(Store::default());
-    let mut a = app(&store, Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0));
+    let mut a = app(&store, Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0));
     let id = own_account(&mut a);
     a.tokens.insert(
         id,
-        mailcraft_model::sync::Tokens { access: "not-a-real-access-token".into(), refresh: "not-a-real-refresh-token".into(), ..Default::default() },
+        thoxmail_model::sync::Tokens { access: "not-a-real-access-token".into(), refresh: "not-a-real-refresh-token".into(), ..Default::default() },
     );
     a.token_retried.insert(id);
     end_run(&mut a, id, true, true);

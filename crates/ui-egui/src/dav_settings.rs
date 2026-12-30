@@ -18,11 +18,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, TryRecvError};
 
 use egui::Ui;
-use mailcraft_engine::cmd::dav_account::{answer_sending, may_have};
-use mailcraft_model::{
+use serde_json::{Value, json};
+use thoxmail_engine::cmd::dav_account::{answer_sending, may_have};
+use thoxmail_model::{
     Account, AccountKind, DavFindFailure, DavFindQuestion, DavFound, DavProblem, Id, OAuthProvider, is_google_host, origin_of, provider,
 };
-use serde_json::{Value, json};
 
 use crate::dav_find::{DavFindEvent, DavFindJob};
 
@@ -44,10 +44,10 @@ pub struct DavSettings {
     /// The servers want a password of their own (not the account's mail password).
     pub(crate) separate: bool,
     /// They always do, whatever the box says: the account's mail secret never goes to them
-    /// ([`mailcraft_model::Account::mail_secret_never_to_dav`]).
+    /// ([`thoxmail_model::Account::mail_secret_never_to_dav`]).
     pub(crate) forced: bool,
     /// The password for [`DavSettings::password_origin`], when the servers have their own.
-    pub(crate) password: mailcraft_model::secret::Secret,
+    pub(crate) password: thoxmail_model::secret::Secret,
     /// The origin the field named when the password was typed (`None` before an address was), or
     /// the one Find filled in after the owner said yes to sending the password there.
     pub(crate) typed_for: Option<String>,
@@ -77,7 +77,7 @@ pub struct DavSettings {
     focused: Option<egui::Id>,
     /// How many changes still wait for the server Save would put away: the owner is asked first.
     pub(crate) waits: Option<usize>,
-    /// The mailbox it was opened in ([`mailcraft_engine::Session::openings`]): in another, whose
+    /// The mailbox it was opened in ([`thoxmail_engine::Session::openings`]): in another, whose
     /// account may have the same id (#503), it does nothing and goes (#2412).
     opening: u64,
 }
@@ -441,7 +441,7 @@ impl DavSettings {
                 (calendar_homes.clone(), contact_homes.clone(), self.username.trim().to_string());
             after.dav = Some(server);
             if MailApp::dav_secret_key(&after, &origin).is_some_and(|key| app.dav_forget_pending(&key)) {
-                self.error = tl!("MailCraft is still removing the old password for this server. Try Save again in a moment.").to_string();
+                self.error = tl!("ThoxMail is still removing the old password for this server. Try Save again in a moment.").to_string();
                 return false;
             }
         }
@@ -452,7 +452,7 @@ impl DavSettings {
             "username": self.username.trim(),
             "separatePassword": self.own_password(),
         });
-        let waits = mailcraft_engine::cmd::dav_account::would_drop(&app.session, &params);
+        let waits = thoxmail_engine::cmd::dav_account::would_drop(&app.session, &params);
         if waits > 0 && !discard {
             self.waits = Some(waits);
             return false;
@@ -480,7 +480,7 @@ impl DavSettings {
             && !app.hold_dav_password(self.account, &origin, &self.password)
         {
             // (Kept, but the password couldn't be: the window stays, with it, for another Save.)
-            self.error = tl!("MailCraft is still removing the old password for this server. Try Save again in a moment.").to_string();
+            self.error = tl!("ThoxMail is still removing the old password for this server. Try Save again in a moment.").to_string();
             return false;
         }
         // (The settings are new: the job may look at once, and what the last one said of the old
@@ -543,7 +543,7 @@ pub(crate) fn preview(may_send: bool) -> &'static str {
     if may_send {
         tl!("Preview: keep a backup of calendars and contacts you can't lose.")
     } else {
-        tl!("Preview: MailCraft was started so that it only reads calendars and contacts from these servers and sends nothing to them.")
+        tl!("Preview: ThoxMail was started so that it only reads calendars and contacts from these servers and sends nothing to them.")
     }
 }
 
@@ -551,7 +551,7 @@ pub(crate) fn preview(may_send: bool) -> &'static str {
 /// `None` for an account without servers, or while nothing may go to any ([`preview`]).
 pub(crate) fn sending(app: &MailApp, a: &Account) -> Option<String> {
     let dav = a.dav.as_ref()?;
-    let (events, contacts) = mailcraft_engine::cmd::dav_sync::waiting(&app.session, a.id, None);
+    let (events, contacts) = thoxmail_engine::cmd::dav_sync::waiting(&app.session, a.id, None);
     let n = events.saturating_add(contacts);
     let (calendars, people) = (dav.send_calendars == Some(true), dav.send_contacts == Some(true));
     // (Of one kind alone, the other isn't spoken of.)
@@ -585,7 +585,7 @@ pub(crate) fn sending(app: &MailApp, a: &Account) -> Option<String> {
 /// The question before the account's servers are put away while `n` changes still wait for them.
 /// `None` when none does.
 pub(crate) fn stop_question(app: &MailApp, a: &Account) -> Option<Question> {
-    let (events, contacts) = mailcraft_engine::cmd::dav_sync::waiting(&app.session, a.id, None);
+    let (events, contacts) = thoxmail_engine::cmd::dav_sync::waiting(&app.session, a.id, None);
     let n = events.saturating_add(contacts);
     (n > 0).then(|| Question {
         cancel: Some(tl!("Keep Using Them").to_string()),
@@ -676,18 +676,18 @@ impl MailApp {
         }
         let text = match (calendars, contacts) {
             (true, true) => tl!(
-                "MailCraft can now send what you change in the calendars and contacts of {account} to {server}, so your other devices see it too. Until you say so, they can only be read here. You can change this in File › Info."
+                "ThoxMail can now send what you change in the calendars and contacts of {account} to {server}, so your other devices see it too. Until you say so, they can only be read here. You can change this in File › Info."
             ),
             (true, false) => tl!(
-                "MailCraft can now send what you change in the calendars of {account} to {server}, so your other devices see it too. Until you say so, they can only be read here. You can change this in File › Info."
+                "ThoxMail can now send what you change in the calendars of {account} to {server}, so your other devices see it too. Until you say so, they can only be read here. You can change this in File › Info."
             ),
             _ => tl!(
-                "MailCraft can now send what you change in the contacts of {account} to {server}, so your other devices see it too. Until you say so, they can only be read here. You can change this in File › Info."
+                "ThoxMail can now send what you change in the contacts of {account} to {server}, so your other devices see it too. Until you say so, they can only be read here. You can change this in File › Info."
             ),
         };
-        let mut text = crate::i18n::fmt(text, &[("account", &mailcraft_names::shown(&a.email, 254)), ("server", &servers.join(", "))]);
+        let mut text = crate::i18n::fmt(text, &[("account", &thoxmail_names::shown(&a.email, 254)), ("server", &servers.join(", "))]);
         // (What an earlier version or another answer left waiting goes with a yes.)
-        let (events, people) = mailcraft_engine::cmd::dav_sync::waiting(&self.session, account, None);
+        let (events, people) = thoxmail_engine::cmd::dav_sync::waiting(&self.session, account, None);
         let waits = (if calendars { events } else { 0 }).saturating_add(if contacts { people } else { 0 });
         if waits > 0 {
             text.push_str("\n\n");
@@ -826,7 +826,7 @@ pub(crate) fn status(app: &MailApp, a: &Account) -> Option<String> {
         Some(DavProblem::NeedsPassword) if !app.dav_origins_wanting_password(a.id).is_empty() => return None,
         Some(DavProblem::NeedsPassword | DavProblem::WrongPassword | DavProblem::UnsupportedSignIn) => tl!("The server wouldn't sign in."),
         Some(DavProblem::Certificate) => tl!("The server's certificate isn't trusted, so nothing was sent to it."),
-        Some(DavProblem::Unreachable | DavProblem::Busy) => tl!("The server couldn't be reached. MailCraft tries again later."),
+        Some(DavProblem::Unreachable | DavProblem::Busy) => tl!("The server couldn't be reached. ThoxMail tries again later."),
         Some(DavProblem::NotCalendarServer) => {
             tl!(
                 "No calendars were found at this address: it may not be the calendars' folder. Find, in Change…, looks for the right one. If that finds nothing, clear the address and try Find again."
@@ -835,7 +835,7 @@ pub(crate) fn status(app: &MailApp, a: &Account) -> Option<String> {
         Some(DavProblem::Redirected | DavProblem::Refused) => {
             tl!("The address doesn't lead to calendars or contacts. Check it in Change….")
         }
-        Some(DavProblem::ServerErrors) => tl!("The server answered some requests with errors. MailCraft asks again later."),
+        Some(DavProblem::ServerErrors) => tl!("The server answered some requests with errors. ThoxMail asks again later."),
         Some(DavProblem::CutShort) => tl!("The server gives only part of a calendar or an address book at a time: some of it is missing here."),
         Some(DavProblem::Full) => tl!("The mailbox holds as much from this server as it may."),
         Some(DavProblem::None | DavProblem::Limits) | None => {
@@ -928,9 +928,9 @@ pub fn show(ctx: &egui::Context, d: &mut DavSettings, app: &mut MailApp, t: &Tok
                 }
                 // (A server nothing is read from isn't signed in to: its password is never taken, nor kept.)
                 let said = if remember && !unread {
-                    tl!("Once the server has taken it, MailCraft keeps it in your system's credential store, as File › Options lets it.")
+                    tl!("Once the server has taken it, ThoxMail keeps it in your system's credential store, as File › Options lets it.")
                 } else {
-                    tl!("MailCraft keeps it in memory until you close the app. It is never written to disk.")
+                    tl!("ThoxMail keeps it in memory until you close the app. It is never written to disk.")
                 };
                 hint(ui, t, said);
             } else {
@@ -939,7 +939,7 @@ pub fn show(ctx: &egui::Context, d: &mut DavSettings, app: &mut MailApp, t: &Tok
                     hint(
                         ui,
                         t,
-                        tl!("MailCraft doesn't have the account's mail password yet: Send/Receive asks for it. Or tick the box above and type it here."),
+                        tl!("ThoxMail doesn't have the account's mail password yet: Send/Receive asks for it. Or tick the box above and type it here."),
                     );
                 }
             }
@@ -956,7 +956,7 @@ pub fn show(ctx: &egui::Context, d: &mut DavSettings, app: &mut MailApp, t: &Tok
                 ui,
                 t,
                 tl!(
-                    "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."
+                    "Without a tick, these can only be read here. Meetings with other people can't be changed in ThoxMail yet: change them in your provider's own calendar."
                 ),
             );
             if let Some(line) = icloud_password(&account, d.password_origin().as_deref()) {
@@ -1007,7 +1007,7 @@ pub fn show(ctx: &egui::Context, d: &mut DavSettings, app: &mut MailApp, t: &Tok
                             ui,
                             t,
                             &crate::i18n::fmt(
-                                tl!("Save doesn't keep what was found on {hosts}: MailCraft didn't ask you about it. Type its address to use it."),
+                                tl!("Save doesn't keep what was found on {hosts}: ThoxMail didn't ask you about it. Type its address to use it."),
                                 &[("hosts", &hosts.join(", "))],
                             ),
                         );
@@ -1036,7 +1036,7 @@ pub fn show(ctx: &egui::Context, d: &mut DavSettings, app: &mut MailApp, t: &Tok
                 stop = ui.link(tl!("Stop using these servers")).on_hover_text(stop_tip()).clicked();
             }
             if !unread {
-                hint(ui, t, tl!("Saving sends nothing itself. MailCraft then reads the servers on its own."));
+                hint(ui, t, tl!("Saving sends nothing itself. ThoxMail then reads the servers on its own."));
             }
             let focused = ui.memory(|m| m.focused());
             if focused != d.focused {

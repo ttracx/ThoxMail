@@ -3,13 +3,13 @@
 //! What a mail-server synchronisation is asked to do and what it brings back.
 //!
 //! Plain data, so the pieces stay apart: the engine builds a [`SyncRequest`] and applies a
-//! [`SyncResult`] (both pure), and a host with sockets (`mailcraft-net`, on the desktop and in the
+//! [`SyncResult`] (both pure), and a host with sockets (`thoxmail-net`, on the desktop and in the
 //! CLI) does the talking in between, usually on a background thread.
 
 use serde::{Deserialize, Serialize};
 
 use crate::{Account, Address, FlagStatus, FolderCounts, FolderKind, Id, Importance, Message, Original};
-use mailcraft_time::Timestamp;
+use thoxmail_time::Timestamp;
 
 mod directory;
 mod drafts;
@@ -97,12 +97,12 @@ pub const MAX_TRIES: u8 = 3;
 /// How the marker of the copy of a sent message that a run keeps in the server's mailbox for sent
 /// mail begins ([`SyncResult::filing`], #2657): a copy that waits to go up again with it stays in
 /// Sent Items whatever the server says of it.
-pub const SENT_COPY_MARKER: &str = "mailcraft-sent-";
+pub const SENT_COPY_MARKER: &str = "thoxmail-sent-";
 
 /// How the marker of the copy of a Digitally signed sent message begins (one of
 /// [`SENT_COPY_MARKER`]'s): it goes up again only as the signed bytes that went, never written
 /// afresh without its signature (#2657).
-pub const SENT_SIGNED_COPY_MARKER: &str = "mailcraft-sent-signed-";
+pub const SENT_SIGNED_COPY_MARKER: &str = "thoxmail-sent-signed-";
 
 /// Most failing messages kept for one folder (#1581): a result can say anything.
 pub const MAX_FAILING: usize = 1000;
@@ -1206,7 +1206,7 @@ pub struct SyncResult {
     /// way ([`SyncResult::problem`]); [`SyncResult::problems`] pairs them with `errors`. Never
     /// sent anywhere: an answer that crosses as JSON has the English only.
     #[serde(skip)]
-    pub said: Vec<mailcraft_i18n::Text>,
+    pub said: Vec<thoxmail_i18n::Text>,
     /// This is a piece of an answer, and more follows. The last piece doesn't have it.
     #[serde(skip_serializing_if = "is_false")]
     pub partial: bool,
@@ -1228,7 +1228,7 @@ pub struct SyncResult {
 
 impl SyncResult {
     /// Tell a problem: its English among `errors`, and the text it is made of for the window.
-    pub fn problem(&mut self, said: mailcraft_i18n::Text) {
+    pub fn problem(&mut self, said: thoxmail_i18n::Text) {
         self.errors.push(said.to_string());
         self.said.push(said);
     }
@@ -1237,13 +1237,13 @@ impl SyncResult {
     /// with ([`SyncResult::problem`]) when its English is that line still, else the line as it
     /// is. (A line changed after it was told, a password blanked out of it say, is said as it
     /// now stands.)
-    pub fn problems(&self) -> Vec<mailcraft_i18n::Text> {
-        let mut unused: Vec<Option<&mailcraft_i18n::Text>> = self.said.iter().map(Some).collect();
+    pub fn problems(&self) -> Vec<thoxmail_i18n::Text> {
+        let mut unused: Vec<Option<&thoxmail_i18n::Text>> = self.said.iter().map(Some).collect();
         self.errors
             .iter()
             .map(|line| {
                 let found = unused.iter_mut().find(|t| t.is_some_and(|t| t.to_string() == *line)).and_then(Option::take);
-                found.cloned().unwrap_or_else(|| mailcraft_i18n::Text::verbatim(line.clone()))
+                found.cloned().unwrap_or_else(|| thoxmail_i18n::Text::verbatim(line.clone()))
             })
             .collect()
     }
@@ -1475,11 +1475,11 @@ impl SyncResult {
 
 /// `3 new messages, 1 sent`, `Up to date`, or the error.
 pub fn summary_line(error: Option<&str>, new: usize, sent: usize) -> String {
-    summary_line_in(mailcraft_i18n::Lang::English, error, new, sent)
+    summary_line_in(thoxmail_i18n::Lang::English, error, new, sent)
 }
 
 /// [`summary_line`] in `lang` (an error is said as it came).
-pub fn summary_line_in(lang: mailcraft_i18n::Lang, error: Option<&str>, new: usize, sent: usize) -> String {
+pub fn summary_line_in(lang: thoxmail_i18n::Lang, error: Option<&str>, new: usize, sent: usize) -> String {
     if let Some(e) = error {
         return e.to_string();
     }
@@ -1490,7 +1490,7 @@ pub fn summary_line_in(lang: mailcraft_i18n::Lang, error: Option<&str>, new: usi
         (0, _) => lang.tn(count(sent), "{sent} message sent", "{sent} messages sent"),
         (_, _) => lang.tn(count(new), "{n} new message, {sent} sent", "{n} new messages, {sent} sent"),
     };
-    mailcraft_i18n::fmt(template, &[("n", &new.to_string()), ("sent", &sent.to_string())])
+    thoxmail_i18n::fmt(template, &[("n", &new.to_string()), ("sent", &sent.to_string())])
 }
 
 // ---- Microsoft Graph (R3) ----
@@ -1802,7 +1802,7 @@ pub enum MessageChange {
         to_folder: Option<Id>,
     },
     /// The message was copied here into another folder of the account (`copy` is the copy here):
-    /// the server copies it, after giving the source MailCraft's invisible marker of the value
+    /// the server copies it, after giving the source ThoxMail's invisible marker of the value
     /// `marker`, by which a copy whose answer was lost is found (S21).
     #[serde(rename_all = "camelCase")]
     Copy {
@@ -2260,7 +2260,7 @@ pub const MAX_CLEAR_MARKERS: usize = 64;
 pub const MAX_MARKER_LEN: usize = 100;
 
 impl ClearMarker {
-    /// Shaped as a marker MailCraft makes: letters, digits and dashes, at most
+    /// Shaped as a marker ThoxMail makes: letters, digits and dashes, at most
     /// [`MAX_MARKER_LEN`]. One of any other shape (a file edited by hand) is never looked for:
     /// the look refuses it before asking the server.
     pub fn well_shaped(&self) -> bool {
@@ -2300,7 +2300,7 @@ impl SharedRefusal {
             SharedRefusal::NoAccess => "Microsoft won't open this shared mailbox for you: you need Full Access to it",
             SharedRefusal::NoMailbox => "Microsoft has no mailbox at this address",
             SharedRefusal::NotThroughGraph => "this mailbox can't be reached through Microsoft Graph (MailboxNotEnabledForRESTAPI)",
-            SharedRefusal::IsGroup => "this address is a Microsoft 365 group's, and MailCraft can't open a group's mailbox yet",
+            SharedRefusal::IsGroup => "this address is a Microsoft 365 group's, and ThoxMail can't open a group's mailbox yet",
         }
     }
 }

@@ -7,9 +7,9 @@
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
-use mailcraft_model::sync::{RemoteFlags, ServerMessage};
-use mailcraft_model::{Account, AccountKind, Address, Directory, FolderKind, Id, Mailbox, Message, OAuth, OAuthProvider, Pending, Queued};
 use serde_json::json;
+use thoxmail_model::sync::{RemoteFlags, ServerMessage};
+use thoxmail_model::{Account, AccountKind, Address, Directory, FolderKind, Id, Mailbox, Message, OAuth, OAuthProvider, Pending, Queued};
 
 use crate::Session;
 

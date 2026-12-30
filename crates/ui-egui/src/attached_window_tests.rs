@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! An attached message (#3112): shown by its subject, opened in a window of MailCraft's own and
+//! An attached message (#3112): shown by its subject, opened in a window of ThoxMail's own and
 //! never handed to another program unless the owner picks one, and the files of that window opened and saved from what it
 //! holds, by the rules a mailbox attachment's are.
 //!
@@ -8,10 +8,10 @@
 
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
-use mailcraft_engine::agent::{self, Access};
-use mailcraft_model::{Attachment, ContentRef, Id, Mailbox, Message};
 use serde_json::{Value, json};
+use thoxmail_engine::Session;
+use thoxmail_engine::agent::{self, Access};
+use thoxmail_model::{Attachment, ContentRef, Id, Mailbox, Message};
 
 use crate::{MailApp, Services};
 
@@ -144,7 +144,7 @@ fn a_message_stored_as_message_eml_is_shown_by_its_subject_read_once() {
 }
 
 #[test]
-fn an_attached_message_opens_in_a_window_of_mailcrafts_own() {
+fn an_attached_message_opens_in_a_window_of_thoxmails_own() {
     // Named as it comes; under a bare subject, as #2167's was; and as `message.eml` stored before.
     for name in ["The plans.eml", "Отчет - Проект", "message.eml", "plans.exe"] {
         let (mut app, id, opened) = app(Attachment::new(name, "message/rfc822", plans()));
@@ -471,7 +471,7 @@ fn the_windows_save_all_says_when_files_may_be_missing() {
     let saved = crate::files::poll(&mut app).unwrap().unwrap()["saved"].as_u64().unwrap();
     assert_eq!(saved, message.listed_attachments().count() as u64);
     let said = app.status_msg.as_ref().map(|(text, _)| text.clone()).unwrap();
-    assert_eq!(said, format!("Saved {saved} attachments The message has more parts than MailCraft reads: some files may be missing."));
+    assert_eq!(said, format!("Saved {saved} attachments The message has more parts than ThoxMail reads: some files may be missing."));
 }
 
 /// CodeRabbit on #3115: the names of every message in view stay read, however many there are: with

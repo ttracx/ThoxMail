@@ -23,14 +23,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use egui::{Align2, Rect, RichText, Sense, Stroke, Ui, pos2, vec2};
-use mailcraft_engine::Module;
-use mailcraft_engine::cmd::ews_mail::{ews_address_list_request, ews_resolve_request_for};
-use mailcraft_engine::cmd::people;
-use mailcraft_model::sync::{
+use serde_json::json;
+use thoxmail_engine::Module;
+use thoxmail_engine::cmd::ews_mail::{ews_address_list_request, ews_resolve_request_for};
+use thoxmail_engine::cmd::people;
+use thoxmail_model::sync::{
     DirectoryKind, DirectoryPerson, EwsAddressList, EwsResolveRequest, EwsResolveResult, MAX_RESOLVE_PEOPLE, MAX_RESOLVE_TEXT, one_line,
 };
-use mailcraft_model::{AccountChoice, ContactKey, Id, KeyKind};
-use serde_json::json;
+use thoxmail_model::{AccountChoice, ContactKey, Id, KeyKind};
 
 use crate::check_names::EwsResolveJob;
 use crate::graph_fetch::SignedInWith;
@@ -62,7 +62,7 @@ pub(crate) struct HeldList {
     /// Why the last download failed.
     pub(crate) error: Option<String>,
     /// Why the last download came back without what the account's own entry says its mailbox
-    /// takes mail at (its organisation, [`mailcraft_model::organisation`]), when it failed: said
+    /// takes mail at (its organisation, [`thoxmail_model::organisation`]), when it failed: said
     /// in File > Options > Mail whatever was read before.
     pub(crate) organisation_error: Option<String>,
     /// What kept it from asking, said in `error`: once that has gone, it asks again at once.
@@ -91,7 +91,7 @@ pub(crate) struct OrganisationAsk {
 
 /// The server and sign-in `account`'s list is downloaded with: its address, its EWS address, the
 /// user name and the certificate trusted for it (no password), or nothing when it has none.
-fn server_of(session: &mailcraft_engine::Session, account: Id) -> String {
+fn server_of(session: &thoxmail_engine::Session, account: Id) -> String {
     ews_address_list_request(session, account).map(|r| [r.email, r.url, r.username, r.trusted].join("\n")).unwrap_or_default()
 }
 
@@ -271,7 +271,7 @@ impl MailApp {
     }
 
     /// The Exchange server accounts whose list is downloaded though the Address Book isn't showing
-    /// it, for their organisation ([`mailcraft_model::organisation`]): each whose server hasn't yet
+    /// it, for their organisation ([`thoxmail_model::organisation`]): each whose server hasn't yet
     /// said what else its mailbox takes mail at (once, by itself), and each the owner asked to read
     /// again (`ui.readOrganisation`); with whether the owner asked.
     fn wanted_for_organisation(&self) -> Vec<(Id, bool)> {
@@ -279,8 +279,8 @@ impl MailApp {
         mailbox
             .account_rows()
             .iter()
-            .filter(|a| a.kind == mailcraft_model::AccountKind::Exchange && !a.is_shared())
-            .filter(|a| mailcraft_engine::cmd::ews_mail::has_address_list(mailbox, a.id))
+            .filter(|a| a.kind == thoxmail_model::AccountKind::Exchange && !a.is_shared())
+            .filter(|a| thoxmail_engine::cmd::ews_mail::has_address_list(mailbox, a.id))
             .filter_map(|a| {
                 let asked = self.organisation_asked.iter().any(|q| q.account == a.id);
                 (asked || a.server_addresses.is_none()).then_some((a.id, asked))
@@ -293,7 +293,7 @@ impl MailApp {
     /// it came from a look-up of its own address, not the address list.
     fn take_own_addresses(&mut self, account: Id, addresses: Vec<String>, looked_up: bool) {
         let main = self.session.mailbox.account(account).map(|a| a.email.clone()).unwrap_or_default();
-        let kept = mailcraft_model::organisation::clean_server_addresses(&main, addresses.iter().map(String::as_str));
+        let kept = thoxmail_model::organisation::clean_server_addresses(&main, addresses.iter().map(String::as_str));
         if self
             .session
             .mailbox
@@ -644,7 +644,7 @@ impl MailApp {
     fn start_job(&self, request: EwsResolveRequest, query: &str) -> Result<Pending, (String, Option<Blocked>)> {
         let account = request.account;
         let Some(resolve) = &self.services.ews_resolve else {
-            return Err((tl!("This version of MailCraft can't search an address list").to_string(), None));
+            return Err((tl!("This version of ThoxMail can't search an address list").to_string(), None));
         };
         let Some(secret) = self.ews_secret(account) else {
             return Err((tl!("The account's password is needed first: press Send/Receive and type it").to_string(), Some(Blocked::Password)));
@@ -760,8 +760,8 @@ pub(crate) fn book_choice(app: &mut MailApp, ui: &mut Ui) {
 
 /// The contacts folders of `account`, as a list of folders shows them: its own main folder
 /// first, its other own folders, then shared mailboxes' and people's, each by name.
-pub(crate) fn contact_folders(mailbox: &mailcraft_model::Mailbox, account: Id) -> Vec<Id> {
-    use mailcraft_model::contact_sync::FolderOwner;
+pub(crate) fn contact_folders(mailbox: &thoxmail_model::Mailbox, account: Id) -> Vec<Id> {
+    use thoxmail_model::contact_sync::FolderOwner;
     let mut folders: Vec<_> = mailbox.contact_folders.iter().filter(|f| f.account == account).collect();
     let rank = |owner: &FolderOwner| match owner {
         FolderOwner::Own => 0,
@@ -965,8 +965,8 @@ fn add_to_contacts(app: &mut MailApp, person: &DirectoryPerson) {
     let keys: Vec<serde_json::Value> = person
         .certificates
         .iter()
-        .filter(|der| mailcraft_engine::cmd::keys::card_key_from(der).is_ok())
-        .map(|der| json!({"data": mailcraft_engine::cmd::base64_encode(der)}))
+        .filter(|der| thoxmail_engine::cmd::keys::card_key_from(der).is_ok())
+        .map(|der| json!({"data": thoxmail_engine::cmd::base64_encode(der)}))
         .collect();
     let params = json!({
         "displayName": person.name, "email": person.email, "company": person.company,
@@ -1063,14 +1063,14 @@ fn card(app: &mut MailApp, ui: &mut Ui) {
                 .certificates
                 .iter()
                 .map(|der| ContactKey { kind: KeyKind::X509, data: der.to_vec(), ..ContactKey::default() })
-                .filter(|key| mailcraft_engine::cmd::keys::card_key_facts(key).format.is_some())
+                .filter(|key| thoxmail_engine::cmd::keys::card_key_facts(key).format.is_some())
                 .collect();
             if !readable.is_empty() {
                 crate::people_view::section(ui, tl!("Certificates"));
                 for key in &readable {
                     let der = &key.data;
                     crate::security::card_key_line(app, ui, key, &t);
-                    if mailcraft_engine::cmd::keys::card_key_from(der).is_err() {
+                    if thoxmail_engine::cmd::keys::card_key_from(der).is_err() {
                         ui.label(
                             RichText::new(tl!("Not for mail, or an authority's: Add to Contacts leaves it out."))
                                 .font(regular(11.5))
@@ -1083,7 +1083,7 @@ fn card(app: &mut MailApp, ui: &mut Ui) {
             let place = widgets::place_name(&app.session.mailbox, account);
             let from = if app.address_book.as_ref().is_some_and(|b| b.local.is_some()) {
                 crate::i18n::fmt(
-                    tl!("From the organisation's address book of {account}, held in memory while MailCraft runs and never saved: Add to Contacts keeps a copy on this computer."),
+                    tl!("From the organisation's address book of {account}, held in memory while ThoxMail runs and never saved: Add to Contacts keeps a copy on this computer."),
                     &[("account", &place)],
                 )
             } else {

@@ -10,7 +10,7 @@
 //! looking it up would tell whoever keeps it that the card is being looked at. Written as vCard
 //! 3.0.
 
-use mailcraft_model::ContactPicture;
+use thoxmail_model::ContactPicture;
 
 use crate::lines::ContentLine;
 use crate::text::{base64_bytes, unescape};
@@ -50,5 +50,5 @@ pub(crate) fn read(line: &ContentLine) -> Option<ContactPicture> {
 pub(crate) fn line(picture: &ContactPicture) -> Option<String> {
     let kept = ContactPicture::new(picture.data.to_vec())?;
     (kept.mime == picture.mime)
-        .then(|| format!("PHOTO;ENCODING=b;TYPE={}:{}", kept.vcard_type(), mailcraft_charset::base64::STANDARD.encode(kept.data.as_slice())))
+        .then(|| format!("PHOTO;ENCODING=b;TYPE={}:{}", kept.vcard_type(), thoxmail_charset::base64::STANDARD.encode(kept.data.as_slice())))
 }

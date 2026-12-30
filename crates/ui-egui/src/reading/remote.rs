@@ -39,10 +39,10 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use egui::{Color32, Sense, Stroke, Ui, vec2};
-pub use mailcraft_model::auth_results::vouched;
-use mailcraft_model::auth_results::{domain, sender};
-use mailcraft_model::{Account, Id, Message};
 use serde_json::{Value, json};
+pub use thoxmail_model::auth_results::vouched;
+use thoxmail_model::auth_results::{domain, sender};
+use thoxmail_model::{Account, Id, Message};
 
 use super::Place;
 use super::images::{self, Pictures, Remote};
@@ -337,7 +337,7 @@ fn remembered_unvouched(app: &MailApp, m: &Message) -> bool {
 /// Whether `address` is one of the contacts' own addresses: that address exactly, letter case
 /// aside, and plain ASCII ([`sender`]), so that a lookalike stands for nobody. Not one of a
 /// contact an agent made or gave the address to, until the owner has edited that contact
-/// ([`mailcraft_model::Contact::by_agent`]).
+/// ([`thoxmail_model::Contact::by_agent`]).
 ///
 /// This is asked at every frame, for the reading pane and for each row of a list, so the contacts
 /// are read once, into a set of the addresses, which is made again when the mailbox changes.
@@ -599,7 +599,7 @@ pub fn tick(app: &mut MailApp, ctx: &egui::Context) {
 }
 
 /// What the host says of a picture whose address is an `http://` one and whose server has no `https`
-/// (the desktop's `mailcraft_net::pictures::PictureError::NoHttps`, in these words: a test there
+/// (the desktop's `thoxmail_net::pictures::PictureError::NoHttps`, in these words: a test there
 /// holds the two together).
 pub const NO_HTTPS: &str = "its server couldn't be reached over an encrypted connection";
 /// Most addresses remembered as such: past it they are asked for anew.
@@ -826,7 +826,7 @@ pub fn line(app: &mut MailApp, ui: &mut Ui, m: &Message, doc: &Doc, access: Acce
                 }
                 let label = crate::i18n::fmt(tl!("Always download pictures from {sender}"), &[("sender", &short(&from, 60))]);
                 let why = crate::i18n::fmt(
-                    tl!("Your mail server didn't confirm that this message came from {sender}, so MailCraft won't remember them: a sender's address can be faked."),
+                    tl!("Your mail server didn't confirm that this message came from {sender}, so ThoxMail won't remember them: a sender's address can be faked."),
                     &[("sender", &short(&from, 60))],
                 );
                 // Not registered with `app.hit`: there is nothing to click. Greyed, with a few
@@ -867,7 +867,7 @@ pub fn line(app: &mut MailApp, ui: &mut Ui, m: &Message, doc: &Doc, access: Acce
 /// A number of bytes for the owner to read: `340 KB`, `12.4 MB`.
 fn size_label(bytes: u64) -> String {
     // (In KB at least.)
-    mailcraft_model::size_label_in(crate::i18n::current(), bytes.max(1024))
+    thoxmail_model::size_label_in(crate::i18n::current(), bytes.max(1024))
 }
 
 /// The rows of File › Options: the switch for all mail, the senders and the domains that are
@@ -911,7 +911,7 @@ pub fn options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     let Some((count, bytes)) = app.services.picture_cache.as_ref().map(|kept| kept.usage()) else { return };
     let mut keep = app.ui.keep_pictures;
     let tip = tl!(
-        "With this off, nothing about pictures from the web is written to this computer's disk. They are held in memory only while MailCraft runs, and dropped when the window is hidden or you clear pictures. A picture is then downloaded again when it is next needed, so its server may see more openings. Pictures already kept stay until you clear them."
+        "With this off, nothing about pictures from the web is written to this computer's disk. They are held in memory only while ThoxMail runs, and dropped when the window is hidden or you clear pictures. A picture is then downloaded again when it is next needed, so its server may see more openings. Pictures already kept stay until you clear them."
     );
     if ui.checkbox(&mut keep, tl!("Keep downloaded pictures on this computer")).on_hover_text(tip).changed() {
         let _ = app.run("ui.keepPictures", json!({"value": keep}));

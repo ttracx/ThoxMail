@@ -9,13 +9,13 @@ use std::collections::VecDeque;
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
-use mailcraft_engine::cmd::remote;
-use mailcraft_model::Id;
-use mailcraft_model::outlook_colors::OUTLOOK_COLORS;
-use mailcraft_model::remote::CategoriesDownload;
-use mailcraft_model::sync::Tokens;
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_engine::cmd::remote;
+use thoxmail_model::Id;
+use thoxmail_model::outlook_colors::OUTLOOK_COLORS;
+use thoxmail_model::remote::CategoriesDownload;
+use thoxmail_model::sync::Tokens;
 
 use crate::category_sync::{CategoriesJob, CategoriesResult};
 use crate::dialogs::Dialog;
@@ -29,18 +29,18 @@ type SignIns = Arc<Mutex<Vec<(Id, bool)>>>;
 type Answer = Arc<Mutex<Result<Tokens, String>>>;
 
 fn tokens(access: &str, refresh: &str) -> Tokens {
-    Tokens { access: access.into(), refresh: refresh.into(), expires_at: mailcraft_time::now() + 3_600, ..Default::default() }
+    Tokens { access: access.into(), refresh: refresh.into(), expires_at: thoxmail_time::now() + 3_600, ..Default::default() }
 }
 
 fn download(owner: Id) -> CategoriesDownload {
-    let red = mailcraft_model::Category { name: "Red category".into(), color: OUTLOOK_COLORS[0] };
+    let red = thoxmail_model::Category { name: "Red category".into(), color: OUTLOOK_COLORS[0] };
     CategoriesDownload { account: owner, email: OWNER.into(), categories: vec![red], complete: true }
 }
 
 /// A window with one Microsoft account whose sign-in covers neither its to-dos nor changing its
 /// categories, until Microsoft's page gives `answer`.
 fn window() -> (MailApp, Id, SignIns, Answer) {
-    let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0);
+    let mut s = Session::at(thoxmail_model::Mailbox::with_local_account("", ""), NOW, 0);
     let owner = s.run("account.add", &json!({"email": OWNER, "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
     remote::apply_categories(&mut s, &download(owner)).unwrap();
     let mut app = MailApp::new(s, Services::default());
@@ -171,7 +171,7 @@ fn the_question_is_the_owners_alone() {
     assert!(app.run("ui.allowSync", json!({"account": 0, "confirmed": true})).is_err());
     assert!(sign_ins.lock().unwrap().is_empty());
     // An agent asks the owner first, as for adding an account.
-    use mailcraft_engine::agent::{Access, Class, access};
+    use thoxmail_engine::agent::{Access, Class, access};
     assert_eq!(access("ui.allowSync"), Some(Access::Owner(Class::Accounts)));
 }
 
@@ -195,7 +195,7 @@ fn a_browser_that_cant_be_started_is_said_for_all_four() {
 /// say only those.
 #[test]
 fn a_microsoft_account_still_on_imap_is_asked_only_for_its_to_dos_and_automatic_replies() {
-    let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0);
+    let mut s = Session::at(thoxmail_model::Mailbox::with_local_account("", ""), NOW, 0);
     let added = json!({"email": OWNER, "auth": "oauth2", "provider": "microsoft", "kind": "imap"});
     let owner = s.run("account.add", &added).unwrap()["id"].as_u64().unwrap();
     let mut app = MailApp::new(s, Services::default());
@@ -256,7 +256,7 @@ fn to_dos_kept_in_step_already_are_left_out_of_the_question() {
     assert_eq!(app.session.driver.tasks.perm.get(&owner), Some(&Permission::Given));
 }
 
-/// An owner who let MailCraft change their mailbox settings already (their rules, automatic
+/// An owner who let ThoxMail change their mailbox settings already (their rules, automatic
 /// replies or categories were changed with it, as an older version asked it by itself) is asked
 /// only for their to-dos: neither the question, File › Info's tip nor the status bar says that
 /// the rest waits for it.

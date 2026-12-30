@@ -4,10 +4,10 @@
 //! the total, a message read leaves, an empty group goes, and the privacy switch says nothing
 //! of the mail. Every address and message is invented.
 
-use mailcraft_engine::Session;
-use mailcraft_engine::arrivals::Arrival;
-use mailcraft_model::{FolderKind, Message};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_engine::arrivals::Arrival;
+use thoxmail_model::{FolderKind, Message};
 
 use crate::notices::Notices;
 use crate::{Event, NotificationRecord};

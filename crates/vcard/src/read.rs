@@ -4,8 +4,8 @@
 
 use std::collections::HashMap;
 
-use mailcraft_model::{Contact, Labeled, PostalAddress};
-use mailcraft_time::Date;
+use thoxmail_model::{Contact, Labeled, PostalAddress};
+use thoxmail_time::Date;
 
 use crate::lines::{ContentLine, Lines};
 use crate::text::{base64_bytes, component, multi, quoted_printable, single, split, unescape};
@@ -24,7 +24,7 @@ const MAX_DEPTH: usize = 8;
 /// Most bytes of keys (`KEY`) kept from one text, all its cards together.
 pub(crate) const MAX_KEY_BYTES: usize = 64 << 20;
 /// Most bytes of pictures (`PHOTO`) kept from one text, all its cards together: each is at most
-/// [`mailcraft_model::ContactPicture::MAX_BYTES`], so without this a file of many cards could
+/// [`thoxmail_model::ContactPicture::MAX_BYTES`], so without this a file of many cards could
 /// keep hundreds of MiB of them. A card past it is still read, without its picture.
 pub(crate) const MAX_PICTURE_BYTES: usize = 64 << 20;
 
@@ -241,7 +241,7 @@ impl Card {
                     contact.picture = Some(picture);
                 }
             }
-            "X-FAVORITE" | "X-MAILCRAFT-FAVORITE" => {
+            "X-FAVORITE" | "X-THOXMAIL-FAVORITE" => {
                 contact.favorite |= matches!(line.value.trim().to_ascii_uppercase().as_str(), "TRUE" | "YES" | "1")
             }
             "X-ABLABEL" if !line.group.is_empty() && self.labels.len() < MAX_LABELS => {
@@ -280,7 +280,7 @@ pub(crate) fn decoded(line: &ContentLine) -> String {
         "BASE64" | "B" => base64_bytes(&line.value),
         _ => return line.value.clone(),
     };
-    mailcraft_charset::decode(&bytes, line.param("CHARSET").unwrap_or(""))
+    thoxmail_charset::decode(&bytes, line.param("CHARSET").unwrap_or(""))
 }
 
 /// `tel:+1-555-0100` and `mailto:a@example.org` (vCard 4.0 URIs) without the scheme.
@@ -493,7 +493,7 @@ NOTE:Second note.\r\n\
 CATEGORIES:Design,Tokyo office\r\n\
 CATEGORIES:Speakers\r\n\
 UID:urn:uuid:0d5c7e0a-0000-4000-8000-0000000000a1\r\n\
-X-MAILCRAFT-FAVORITE:true\r\n\
+X-THOXMAIL-FAVORITE:true\r\n\
 END:VCARD\r\n";
 
     #[test]
@@ -622,7 +622,7 @@ ADR;TYPE=dom,postal,parcel:;;1 Main St;Riverton\nitem2.ADR:;;2 Side St\nitem2.X-
     fn favorites_and_single_line_fields() {
         for (line, want) in [
             ("X-FAVORITE:TRUE", true),
-            ("X-MAILCRAFT-FAVORITE:true", true),
+            ("X-THOXMAIL-FAVORITE:true", true),
             ("X-FAVORITE:1", true),
             ("X-FAVORITE: yes ", true),
             ("X-FAVORITE:FALSE", false),

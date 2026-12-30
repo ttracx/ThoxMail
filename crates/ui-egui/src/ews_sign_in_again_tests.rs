@@ -9,9 +9,9 @@ use std::sync::{Arc, Mutex, mpsc};
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use mailcraft_engine::Session;
-use mailcraft_model::sync::EwsMailResult;
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::sync::EwsMailResult;
 
 use crate::{MailApp, Services, dialogs};
 
@@ -29,7 +29,7 @@ type Pipe = Arc<Mutex<Option<mpsc::Sender<EwsMailResult>>>>;
 /// A window with one Exchange server account, whose host's runs the test answers. The passwords
 /// each run went with, in order.
 fn app() -> (MailApp, u64, Pipe, Arc<Mutex<Vec<String>>>) {
-    let mut a = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut a = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     a.autosave = false;
     a.session.driver.set_auto_sync(false);
     let (pipe, sent) = (Pipe::default(), Arc::new(Mutex::new(Vec::new())));
@@ -290,7 +290,7 @@ fn the_status_bar_offers_to_sign_in_again_to_a_mail_server_that_gave_no_reason()
     let (mut a, _, _, _) = app();
     let imap =
         a.execute("account.add", json!({"email": "bo@imap.example", "incoming": {"host": "imap.example.org"}})).unwrap()["id"].as_u64().unwrap();
-    let no = |ask| mailcraft_model::sync::SignInNo { said: "LOGIN failed.".into(), ask };
+    let no = |ask| thoxmail_model::sync::SignInNo { said: "LOGIN failed.".into(), ask };
     a.session.note_sign_in_no(imap, false, &no(false));
     let mut h = window(a);
     assert!(h.state().hit.rect("signInAgain", imap).is_none(), "the server named another reason");

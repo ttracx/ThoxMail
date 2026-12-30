@@ -5,14 +5,14 @@
 //!
 //! A message is hostile, and so is its source: nothing of it is rendered or fetched here, and it
 //! comes back as text alone. Its characters are already text (the message's character set was
-//! read when it came in, `mailcraft-charset`); what can't be seen is made visible: a control
+//! read when it came in, `thoxmail-charset`); what can't be seen is made visible: a control
 //! character as its picture (`␛`), a format character or another that shows nothing as its code
 //! (`<U+202E>`), so that a right-to-left override or a zero-width space can't hide or turn what is
 //! around it. The whole is at most [`MAX_SOURCE`] bytes.
 
-use mailcraft_model::auth_results::Summary;
-use mailcraft_model::{Account, AccountKind, Message, format_list};
 use serde_json::{Value, json};
+use thoxmail_model::auth_results::Summary;
+use thoxmail_model::{Account, AccountKind, Message, format_list};
 
 use crate::cmd::fail;
 use crate::{CmdResult, Part, Session, p};
@@ -42,7 +42,7 @@ fn source_of(s: &mut Session, v: &Value, details: bool) -> CmdResult {
     if details {
         let lines = m.all_headers();
         let account = s.mailbox.account(m.account);
-        let auth = mailcraft_model::auth_results::summary(s.mailbox.receiver(m.account), &m);
+        let auth = thoxmail_model::auth_results::summary(s.mailbox.receiver(m.account), &m);
         let (source, truncated) = visible(&raw, MAX_SOURCE);
         let summary: Vec<Value> = trace(&lines, auth, exchange_stamped(account, &m))
             .into_iter()
@@ -67,7 +67,7 @@ const MAX_VALUE: usize = 200;
 
 /// Whether the stamps Exchange writes (`X-MS-Exchange-Organization-*`) in `m` are Exchange's: `m`
 /// is of an Exchange server or a Microsoft account, is on the server (a message brought in from a
-/// file, or made here, is not), and was read by a MailCraft that leaves the stamps behind when
+/// file, or made here, is not), and was read by a ThoxMail that leaves the stamps behind when
 /// mail goes to another account ([`Message::fresh_stamps`]). Any other message may carry the
 /// sender's own, and a sender could make it look internal or clean with them.
 fn exchange_stamped(account: Option<&Account>, m: &Message) -> bool {
@@ -243,7 +243,7 @@ fn split_at_word_as<'a>(text: &'a str, word: &str, quotes: bool) -> (Option<(&'a
     (None, depth > 0)
 }
 
-/// The message's header lines, as it was read: those MailCraft models, then the rest it kept.
+/// The message's header lines, as it was read: those ThoxMail models, then the rest it kept.
 fn header_lines(m: &Message, offset: i32) -> String {
     let mut out = String::new();
     let mut line = |name: &str, value: &str| {
@@ -260,7 +260,7 @@ fn header_lines(m: &Message, offset: i32) -> String {
     line("Cc", &format_list(&m.cc));
     line("Bcc", &format_list(&m.bcc));
     line("Subject", &m.subject);
-    line("Date", &mailcraft_time::format_rfc5322(m.date, offset));
+    line("Date", &thoxmail_time::format_rfc5322(m.date, offset));
     line("Message-ID", &angled(&m.message_id));
     line("In-Reply-To", &angled(&m.in_reply_to));
     line("References", &m.references.iter().map(|r| angled(r)).collect::<Vec<_>>().join(" "));
@@ -306,9 +306,9 @@ pub fn visible(text: &str, max: usize) -> (String, bool) {
 }
 
 /// Whether `c` shows nothing itself or changes how what is around it shows: a format character
-/// (`mailcraft-names`), a line or paragraph separator, a variation selector, a filler.
+/// (`thoxmail-names`), a line or paragraph separator, a variation selector, a filler.
 fn shows_nothing(c: char) -> bool {
-    mailcraft_names::is_format(c)
+    thoxmail_names::is_format(c)
         || matches!(
             c,
             '\u{2028}' | '\u{2029}' | '\u{034f}' | '\u{115f}' | '\u{1160}' | '\u{3164}' | '\u{ffa0}' | '\u{fe00}'..='\u{fe0f}' | '\u{e0100}'..='\u{e01ef}'

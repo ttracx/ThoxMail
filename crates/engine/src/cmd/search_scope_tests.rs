@@ -3,8 +3,8 @@
 //! #493: where a search looks: the folder in view, it and its subfolders, the mailbox in view
 //! (its account), or every mailbox.
 
-use mailcraft_model::{FolderKind, Id, Message};
 use serde_json::{Value, json};
+use thoxmail_model::{FolderKind, Id, Message};
 
 use crate::Session;
 

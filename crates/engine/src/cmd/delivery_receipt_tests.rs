@@ -3,11 +3,11 @@
 //! Request a Delivery Receipt: the message being written asks for one, kept with its draft, and
 //! a request in mail that comes in is never taken up. The receipt itself is not a header.
 
-use mailcraft_mime_model::WriteOptions;
-use mailcraft_model::sync::{GraphMessage, MessagePage, ServerMessage};
-use mailcraft_model::{AccountKind, ServerFolder};
-use mailcraft_time::{Date, DateTime};
 use serde_json::{Value, json};
+use thoxmail_mime_model::WriteOptions;
+use thoxmail_model::sync::{GraphMessage, MessagePage, ServerMessage};
+use thoxmail_model::{AccountKind, ServerFolder};
+use thoxmail_time::{Date, DateTime};
 
 use crate::{Session, sample};
 
@@ -56,7 +56,7 @@ fn the_message_sent_keeps_the_request_and_adds_no_header_for_it() {
     let sent = s.loaded_message(id).unwrap();
     assert!(sent.delivery_receipt);
     assert!(!sent.read_receipt);
-    let mime = String::from_utf8(mailcraft_mime_model::write(&sent, &WriteOptions::default())).unwrap();
+    let mime = String::from_utf8(thoxmail_mime_model::write(&sent, &WriteOptions::default())).unwrap();
     assert!(!mime.to_ascii_lowercase().contains("disposition-notification-to"), "{mime}");
     assert!(!mime.to_ascii_lowercase().contains("return-receipt"), "{mime}");
 }
@@ -100,7 +100,7 @@ fn a_header_on_a_draft_does_not_ask_for_one() {
 #[test]
 fn a_request_in_mail_that_comes_in_is_never_taken_up() {
     let raw = b"From: Bea <bea@example.org>\r\nTo: owner@example.org\r\nSubject: Arrived?\r\nReturn-Receipt-To: bea@example.org\r\n\r\nHello\r\n";
-    let m = mailcraft_mime_model::parse(raw);
+    let m = thoxmail_mime_model::parse(raw);
     assert!(!m.delivery_receipt, "nothing is set by what a sender asks");
     let mut s = session();
     let id = s.mailbox.messages.values().find(|m| !m.draft).unwrap().id;
@@ -167,10 +167,10 @@ fn a_toggle_stays_in_the_open_message_until_the_save_marks_it_pending() {
 
 #[test]
 fn a_draft_of_a_microsoft_account_takes_it_up() {
-    let mut m = mailcraft_model::Message {
+    let mut m = thoxmail_model::Message {
         id: 7,
         draft: true,
-        server_draft: Some(mailcraft_model::sync::ServerDraft { marker: "m".into(), ..Default::default() }),
+        server_draft: Some(thoxmail_model::sync::ServerDraft { marker: "m".into(), ..Default::default() }),
         ..Default::default()
     };
     assert_eq!(super::graph_drafts::draft_up(&m).unwrap().delivery_receipt, None);
@@ -179,7 +179,7 @@ fn a_draft_of_a_microsoft_account_takes_it_up() {
     assert_eq!(super::graph_drafts::draft_up_whole(&m).unwrap().delivery_receipt, Some(true));
     // Already on the server, with no stored baseline: turning it off still goes up.
     m.delivery_receipt = false;
-    m.server = Some(mailcraft_model::sync::ServerMessage { id: "AAMk".into(), ..Default::default() });
+    m.server = Some(thoxmail_model::sync::ServerMessage { id: "AAMk".into(), ..Default::default() });
     assert_eq!(super::graph_drafts::draft_up(&m).unwrap().delivery_receipt, Some(false));
     // Saved once with the flag on, and the server never answered: no id, no baseline. Saving
     // it off still says false, so a copy that landed is cleared. The first save of a new

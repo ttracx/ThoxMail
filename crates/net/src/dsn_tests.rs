@@ -3,8 +3,8 @@
 //! A delivery receipt on the fake SMTP server: requested when EHLO offers DSN, and the message
 //! still goes, with the owner told, when it does not.
 
-use mailcraft_model::sync::{FolderState, SyncRequest};
-use mailcraft_model::{Account, AccountKind, Address, FolderKind, Message, Security, Server};
+use thoxmail_model::sync::{FolderState, SyncRequest};
+use thoxmail_model::{Account, AccountKind, Address, FolderKind, Message, Security, Server};
 
 use crate::fake::{Fake, SmtpWorld};
 use crate::sync::sync;
@@ -27,7 +27,7 @@ fn going(delivery_receipt: bool) -> Message {
     }
 }
 
-fn sent(offer_dsn: bool, message: Message) -> (mailcraft_model::sync::SyncResult, Vec<String>) {
+fn sent(offer_dsn: bool, message: Message) -> (thoxmail_model::sync::SyncResult, Vec<String>) {
     let smtp = Fake::smtp(world(offer_dsn));
     let account = Account {
         id: 7,

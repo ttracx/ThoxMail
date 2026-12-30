@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Digital signatures checked where a message is read (#30): from the bytes a Digitally signed
-//! message came as ([`mailcraft_model::Message::original`]), against the certificates the host
+//! message came as ([`thoxmail_model::Message::original`]), against the certificates the host
 //! trusts ([`Session::set_trust_anchors`]: the system's certification authorities on the
 //! desktop, none in the browser, whose signers are then "not verified"). The result is worked
 //! out when it is first asked for and kept in memory, never written, and worked out again when
@@ -9,14 +9,14 @@
 //! authorities handed in). Nothing is sent anywhere for it, and revocation isn't checked (#30 R7).
 //!
 //! What an opaque signed message holds is its text and files already, read with it
-//! (`mailcraft_mime_model::parse`); the file it came as is the Digital signature, told here by its bytes
+//! (`thoxmail_mime_model::parse`); the file it came as is the Digital signature, told here by its bytes
 //! ([`Session::digital_signature_part`]).
 //!
 //! A signer's certificate that rests on a trusted authority, is valid now and is for the sender
-//! is kept for the sender's address ([`mailcraft_model::Mailbox::public_keys`], #30 R9), at the
+//! is kept for the sender's address ([`thoxmail_model::Mailbox::public_keys`], #30 R9), at the
 //! next command: what the check learns is no step of the history (and an undo leaves it).
 //!
-//! OpenPGP (PGP/MIME and inline, `mailcraft-openpgp`) is checked against the keys kept for the
+//! OpenPGP (PGP/MIME and inline, `thoxmail-openpgp`) is checked against the keys kept for the
 //! sender's address, the OpenPGP keys on the cards of the contacts with that address, and the
 //! keys the message carries (attached, or in its `Autocrypt:` header). There is no web of trust
 //! (#30 R6): a key is verified for an address only when the owner marked it so in the window
@@ -33,10 +33,10 @@ mod background_tests;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
-use mailcraft_model::digital_signature::{Coverage, DigitalSignature, MAX_SIGNER_ADDRESSES, SignatureFormat, Signer, Verdict, Why, signer_text};
-use mailcraft_model::public_keys::{MAX_KEY_BYTES, PublicKey};
-use mailcraft_model::{Id, KeyKind, Message};
-use mailcraft_openpgp as pgp;
+use thoxmail_model::digital_signature::{Coverage, DigitalSignature, MAX_SIGNER_ADDRESSES, SignatureFormat, Signer, Verdict, Why, signer_text};
+use thoxmail_model::public_keys::{MAX_KEY_BYTES, PublicKey};
+use thoxmail_model::{Id, KeyKind, Message};
+use thoxmail_openpgp as pgp;
 
 use crate::{Part, Session};
 
@@ -55,7 +55,7 @@ const READ_AGAIN_BYTES: u64 = 64 * 1024 * 1024;
 #[derive(Default)]
 pub(crate) struct SignatureChecks {
     /// The certificates the host trusts.
-    pub(crate) anchors: Arc<mailcraft_smime::Anchors>,
+    pub(crate) anchors: Arc<thoxmail_smime::Anchors>,
     /// What was found of each message, with what it was worked out from ([`Basis`]).
     kept: HashMap<Id, (Basis, Found)>,
     /// The checks under way on a thread of the front end's ([`Session::begin_signature_check`]),
@@ -209,7 +209,7 @@ const MAX_CONTACT_KEYS: usize = 16;
 pub const MAX_GNUPG_VALID: usize = 20_000;
 
 /// The keys (with bytes, of a format checked here) on the cards of the contacts with `address`.
-fn contact_keys<'a>(session: &'a Session, address: &'a str) -> impl Iterator<Item = &'a mailcraft_model::ContactKey> + 'a {
+fn contact_keys<'a>(session: &'a Session, address: &'a str) -> impl Iterator<Item = &'a thoxmail_model::ContactKey> + 'a {
     let wanted = !address.is_empty();
     session
         .mailbox
@@ -271,9 +271,9 @@ fn one_from_field(bytes: &[u8]) -> String {
 /// doesn't) or the same one. `None`, nobody alone, when either names several or `entity` another
 /// (#2420).
 pub(crate) fn sender_inside(outer: &[u8], entity: &[u8]) -> Option<String> {
-    use mailcraft_mime::Sender;
-    let Sender::One(sender) = mailcraft_mime::sender(outer) else { return None };
-    match mailcraft_mime::sender(entity) {
+    use thoxmail_mime::Sender;
+    let Sender::One(sender) = thoxmail_mime::sender(outer) else { return None };
+    match thoxmail_mime::sender(entity) {
         Sender::Missing => Some(sender),
         Sender::One(inner) if inner.trim().eq_ignore_ascii_case(sender.trim()) => Some(sender),
         Sender::One(_) | Sender::Unclear => None,
@@ -435,7 +435,7 @@ fn looks_smime_signed(m: &Message) -> bool {
 }
 
 /// Whether `a` is a signature's own part (S/MIME or OpenPGP), not something signed.
-fn is_signature_file(a: &mailcraft_model::Attachment) -> bool {
+fn is_signature_file(a: &thoxmail_model::Attachment) -> bool {
     let mime = a.mime.to_ascii_lowercase();
     ["pkcs7-signature", "signed-data", "pgp-signature"].iter().any(|t| mime.contains(t))
         || a.name.eq_ignore_ascii_case("smime.p7s")
@@ -481,7 +481,7 @@ impl Session {
         I: IntoIterator<Item = B>,
         B: AsRef<[u8]>,
     {
-        self.signatures.anchors = Arc::new(mailcraft_smime::Anchors::new(ders));
+        self.signatures.anchors = Arc::new(thoxmail_smime::Anchors::new(ders));
         self.signatures.anchors_read = Some(!self.signatures.anchors.is_empty());
         self.signatures.work_out_again();
     }
@@ -664,8 +664,8 @@ impl Session {
     /// S/MIME or OpenPGP. The bytes of a message are its own; they are also what an Encrypted
     /// message opened to ([`Session::finish_decrypt`]), whose signature rests on the same keys.
     pub(crate) fn check_signed_bytes(&mut self, m: &Message, bytes: &[u8]) -> Found {
-        match mailcraft_mime::signed_parts(bytes) {
-            Some(parts) if parts.kind != mailcraft_mime::SignedKind::PgpDetached => self.check_smime(m, parts, Pane::Stored),
+        match thoxmail_mime::signed_parts(bytes) {
+            Some(parts) if parts.kind != thoxmail_mime::SignedKind::PgpDetached => self.check_smime(m, parts, Pane::Stored),
             parts => self.check_openpgp(m, bytes, &one_from_field(bytes), parts.as_ref(), Pane::Stored),
         }
     }
@@ -674,18 +674,18 @@ impl Session {
     /// sender `from` ([`sender_inside`]; empty when there is no one sender): never the From
     /// fields of the entity itself (#2420).
     pub(crate) fn check_signed_inside(&mut self, m: &Message, entity: &[u8], from: &str) -> Found {
-        match mailcraft_mime::signed_parts(entity) {
-            Some(mut parts) if parts.kind != mailcraft_mime::SignedKind::PgpDetached => {
+        match thoxmail_mime::signed_parts(entity) {
+            Some(mut parts) if parts.kind != thoxmail_mime::SignedKind::PgpDetached => {
                 parts.one_from = !from.is_empty();
-                self.check_smime(m, parts, Pane::Opened(&mailcraft_mime_model::parse(entity)))
+                self.check_smime(m, parts, Pane::Opened(&thoxmail_mime_model::parse(entity)))
             }
-            parts => self.check_openpgp(m, entity, from, parts.as_ref(), Pane::Opened(&mailcraft_mime_model::parse(entity))),
+            parts => self.check_openpgp(m, entity, from, parts.as_ref(), Pane::Opened(&thoxmail_mime_model::parse(entity))),
         }
     }
 
     /// The OpenPGP Digital signature of `m`, whose bytes are `bytes` (PGP/MIME when `parts` says
     /// so, else perhaps inline), for the sender the From field `from` names (empty: nobody alone).
-    /// What is checked is what `mailcraft-mime`, which reads what the pane shows, finds in
+    /// What is checked is what `thoxmail-mime`, which reads what the pane shows, finds in
     /// `bytes`: the halves `parts` gives, or the text part `signed_text` gives, never what
     /// another reading of the same bytes would find (GHSA-pmw2-38rr-fqq9).
     ///
@@ -696,7 +696,7 @@ impl Session {
         m: &Message,
         bytes: &[u8],
         from: &str,
-        parts: Option<&mailcraft_mime::SignedParts>,
+        parts: Option<&thoxmail_mime::SignedParts>,
         pane: Pane<'_>,
     ) -> Found {
         let address = m.from.email.trim().to_lowercase();
@@ -720,7 +720,7 @@ impl Session {
         }
         let now = u64::try_from(self.now()).unwrap_or(0);
         // An inline signature is looked for only in a message that isn't PGP/MIME to this reader.
-        let text = if !matches!(pane, Pane::Inside { .. }) && parts.is_none() { mailcraft_mime::signed_text(bytes) } else { None };
+        let text = if !matches!(pane, Pane::Inside { .. }) && parts.is_none() { thoxmail_mime::signed_text(bytes) } else { None };
         // The signed part of a message whose signed part is only part of it, for the check that
         // the pane shows it below: none when it is the whole message.
         let wrapped = match (parts, &text) {
@@ -778,7 +778,7 @@ impl Session {
     /// Whether what the reading pane shows of `m` has in it what it shows of the signed `part`
     /// (header and body) on its own, whole words at each end: the words that were signed.
     fn signed_part_shown(&self, m: &Message, part: &[u8]) -> bool {
-        let signed = mailcraft_mime_model::parse(part);
+        let signed = thoxmail_mime_model::parse(part);
         let signed = signed.shown_text();
         let signed = signed.trim();
         let shows = |m: &Message| !signed.is_empty() && has_whole(&m.shown_text(), signed);
@@ -790,13 +790,7 @@ impl Session {
 
     /// What `pane` shows of `m` beside what is signed with OpenPGP in it (`parts`, or a text signed
     /// inline).
-    fn pane_shows(
-        &self,
-        m: &Message,
-        parts: Option<&mailcraft_mime::SignedParts>,
-        text: Option<&mailcraft_mime::SignedText>,
-        pane: Pane<'_>,
-    ) -> Shows {
+    fn pane_shows(&self, m: &Message, parts: Option<&thoxmail_mime::SignedParts>, text: Option<&thoxmail_mime::SignedText>, pane: Pane<'_>) -> Shows {
         if let Pane::Inside { data, inline, .. } = pane {
             // (All of it was signed; what is beside it in the clear, the caller looks at. But the
             // character set an inline text is read in is named outside the encryption, by whoever
@@ -804,14 +798,14 @@ impl Session {
             return match inline {
                 None => Shows::OnlySigned,
                 Some((read, _)) if shows_utf8(read, data) => Shows::OnlySigned,
-                Some((_, charset)) if mailcraft_charset::keeps_ascii(charset) => Shows::More,
+                Some((_, charset)) if thoxmail_charset::keeps_ascii(charset) => Shows::More,
                 Some(_) => Shows::Other,
             };
         }
         match (parts, text) {
-            (Some(parts), _) => self.shows(m, pane, &parts.content, &mailcraft_mime_model::parse(&parts.content), Some(&parts.signature)),
+            (Some(parts), _) => self.shows(m, pane, &parts.content, &thoxmail_mime_model::parse(&parts.content), Some(&parts.signature)),
             (None, Some(text)) => {
-                let signed = mailcraft_mime_model::parse(&text.part);
+                let signed = thoxmail_mime_model::parse(&text.part);
                 match self.shows(m, pane, &text.part, &signed, None) {
                     // (The bytes were signed, not the character set the part says they are in.)
                     Shows::OnlySigned if !shows_utf8(&signed, &text.text) => Shows::More,
@@ -838,7 +832,7 @@ impl Session {
             },
         };
         // (A file whose bytes can't be had, not fetched or lost, isn't known to be the signed one.)
-        let bytes = |i: usize, a: &mailcraft_model::Attachment| match pane {
+        let bytes = |i: usize, a: &thoxmail_model::Attachment| match pane {
             Pane::Stored if !a.is_loaded() => self.content(m.id, Part::Attachment(i)).ok(),
             _ => Some(a.data.clone()),
         };
@@ -909,11 +903,11 @@ impl Session {
     }
 
     /// The S/MIME Digital signature of `m`, of the halves `parts`, whose message `pane` shows.
-    fn check_smime(&mut self, m: &Message, parts: mailcraft_mime::SignedParts, pane: Pane<'_>) -> Found {
+    fn check_smime(&mut self, m: &Message, parts: thoxmail_mime::SignedParts, pane: Pane<'_>) -> Found {
         let signed = match parts.kind {
-            mailcraft_mime::SignedKind::SmimeDetached => mailcraft_smime::Signed::Detached { content: &parts.content, signature: &parts.signature },
-            mailcraft_mime::SignedKind::SmimeOpaque => mailcraft_smime::Signed::Opaque(&parts.signature),
-            mailcraft_mime::SignedKind::PgpDetached => return Found::default(),
+            thoxmail_mime::SignedKind::SmimeDetached => thoxmail_smime::Signed::Detached { content: &parts.content, signature: &parts.signature },
+            thoxmail_mime::SignedKind::SmimeOpaque => thoxmail_smime::Signed::Opaque(&parts.signature),
+            thoxmail_mime::SignedKind::PgpDetached => return Found::default(),
         };
         let address = m.from.email.trim().to_lowercase();
         let mut known: Vec<Arc<Vec<u8>>> =
@@ -928,9 +922,9 @@ impl Session {
         // as for OpenPGP (GHSA-xh67-66vf-wmp6): beside HTML the pane shows instead, it is no
         // signature of what the owner reads. (Every kind is named, so a new one is decided here.)
         let content = match parts.kind {
-            mailcraft_mime::SignedKind::SmimeDetached => Some(std::borrow::Cow::Borrowed(parts.content.as_slice())),
-            mailcraft_mime::SignedKind::SmimeOpaque => mailcraft_ber::signed_content(&parts.signature).map(std::borrow::Cow::Owned),
-            mailcraft_mime::SignedKind::PgpDetached => None,
+            thoxmail_mime::SignedKind::SmimeDetached => Some(std::borrow::Cow::Borrowed(parts.content.as_slice())),
+            thoxmail_mime::SignedKind::SmimeOpaque => thoxmail_ber::signed_content(&parts.signature).map(std::borrow::Cow::Owned),
+            thoxmail_mime::SignedKind::PgpDetached => None,
         };
         if !parts.whole && !content.as_ref().is_some_and(|content| self.signed_part_shown(m, content)) {
             return Found::default();
@@ -939,11 +933,11 @@ impl Session {
         // (GHSA-fq73-px8r-vrp4): a server may have put other words or files in their place.
         let whole = parts.whole
             && content.is_some_and(|content| {
-                self.shows(m, pane, &content, &mailcraft_mime_model::parse(&content), Some(&parts.signature)) == Shows::OnlySigned
+                self.shows(m, pane, &content, &thoxmail_mime_model::parse(&content), Some(&parts.signature)) == Shows::OnlySigned
             });
         let coverage = if whole { Coverage::Whole } else { Coverage::Part };
-        let context = mailcraft_smime::Context { anchors: &self.signatures.anchors, from, now, known: &known, coverage };
-        let Some(mut checked) = mailcraft_smime::check(signed, &context) else { return Found::default() };
+        let context = thoxmail_smime::Context { anchors: &self.signatures.anchors, from, now, known: &known, coverage };
+        let Some(mut checked) = thoxmail_smime::check(signed, &context) else { return Found::default() };
         // No authority to trust here at all: said as that (none could be read, or they haven't
         // been yet), not as an issuer this computer doesn't trust.
         if checked.signature.why == Some(Why::UnknownIssuer) && self.signatures.anchors.is_empty() {
@@ -1001,7 +995,7 @@ impl Session {
                 self.signatures.to_read_again.pop();
                 continue;
             };
-            let size = m.original.as_ref().map_or(0, mailcraft_model::Original::size);
+            let size = m.original.as_ref().map_or(0, thoxmail_model::Original::size);
             if spent > 0 && spent.saturating_add(size) > budget {
                 break;
             }
@@ -1009,11 +1003,11 @@ impl Session {
             let known_cut = m.parts_cut;
             self.signatures.to_read_again.pop();
             let Ok(bytes) = self.content(id, Part::Original) else { continue };
-            if !mailcraft_mime::signed_parts(&bytes).is_some_and(|p| p.kind == mailcraft_mime::SignedKind::SmimeOpaque) {
+            if !thoxmail_mime::signed_parts(&bytes).is_some_and(|p| p.kind == thoxmail_mime::SignedKind::SmimeOpaque) {
                 continue;
             }
-            let read = mailcraft_mime_model::parse(&bytes);
-            let files: Vec<mailcraft_model::Attachment> = read.attachments.into_iter().skip(1).collect();
+            let read = thoxmail_mime_model::parse(&bytes);
+            let files: Vec<thoxmail_model::Attachment> = read.attachments.into_iter().skip(1).collect();
             let nothing = read.body.text.trim().is_empty() && read.body.html.is_none() && files.is_empty();
             // (Nothing read of one cut short is still worth saying, once, #3139.)
             if nothing && (known_cut || !read.parts_cut) {
@@ -1134,12 +1128,12 @@ const SIGNATURE_FILES: [&str; 12] = [
     "attachment.sig",
     "smime.p7s",
     "smime.p7m",
-    // (One with no name, as `mailcraft-mime` calls it.)
+    // (One with no name, as `thoxmail-mime` calls it.)
     "attachment.asc",
     "attachment.p7s",
 ];
 
-/// What `mailcraft-mime` calls the part of an opaque S/MIME message (`pkcs7-mime`, `x-pkcs7-mime`)
+/// What `thoxmail-mime` calls the part of an opaque S/MIME message (`pkcs7-mime`, `x-pkcs7-mime`)
 /// that gives it no name: counted for that type alone.
 const NAMELESS_OPAQUE: [&str; 2] = ["attachment.p7m", "attachment"];
 
@@ -1150,7 +1144,7 @@ fn same_body(shown: &Message, signed: &Message) -> bool {
     let html = |m: &Message| m.body.html.as_deref().map(|html| html.trim_end().to_string());
     html(shown) == html(signed)
         && (same_lines(&shown.body.text, &signed.body.text)
-            || shown.body.html.as_deref().is_some_and(|html| !mailcraft_html::shown_text(Some(html), "", false, |_| None).trim().is_empty()))
+            || shown.body.html.as_deref().is_some_and(|html| !thoxmail_html::shown_text(Some(html), "", false, |_| None).trim().is_empty()))
 }
 
 /// Whether the text `shown` is the lines of `signed`, the white space each ends in and around them
@@ -1180,14 +1174,14 @@ fn shows_utf8(read: &Message, bytes: &[u8]) -> bool {
 /// message read from a file of LF lines shows a file sent as text in those: that is the signed one
 /// when it is what `part` gives in LF lines (so one sent in base64 has to be the same bytes).
 fn only_signed_files(
-    shown: &[mailcraft_model::Attachment],
-    bytes: impl Fn(usize, &mailcraft_model::Attachment) -> Option<Arc<Vec<u8>>>,
-    signed: &[mailcraft_model::Attachment],
+    shown: &[thoxmail_model::Attachment],
+    bytes: impl Fn(usize, &thoxmail_model::Attachment) -> Option<Arc<Vec<u8>>>,
+    signed: &[thoxmail_model::Attachment],
     part: &[u8],
     mut signature: Option<&[u8]>,
 ) -> bool {
     let mut signed = signed.iter().enumerate();
-    let in_lf = std::cell::LazyCell::new(|| mailcraft_mime_model::parse(&lf(part).collect::<Vec<u8>>()).attachments);
+    let in_lf = std::cell::LazyCell::new(|| thoxmail_mime_model::parse(&lf(part).collect::<Vec<u8>>()).attachments);
     shown.iter().enumerate().all(|(i, a)| {
         let kind = a.mime.to_ascii_lowercase();
         if let Some(own) = signature
@@ -1204,7 +1198,7 @@ fn only_signed_files(
             a.name == f.name
                 && a.content_id == f.content_id
                 // (A picture the HTML shows is kept with the type its bytes are.)
-                && (a.mime == f.mime || mailcraft_model::shown::picture_kind(&f.data) == Some(a.mime.as_str()))
+                && (a.mime == f.mime || thoxmail_model::shown::picture_kind(&f.data) == Some(a.mime.as_str()))
                 && a.size() <= f.data.len()
                 && bytes(i, a).is_some_and(|b| {
                     b == f.data || lf(&f.data).eq(b.iter().copied()) && in_lf.get(at).is_some_and(|f| b == f.data)
@@ -1219,13 +1213,13 @@ fn lf(bytes: &[u8]) -> impl Iterator<Item = u8> + '_ {
 }
 
 /// Whether `hay` has `needle` in it with no letter or digit run on at either end ("OK" is not in
-/// "BOOK"), looking past characters that show nothing (`mailcraft_names::is_format`) as words do.
+/// "BOOK"), looking past characters that show nothing (`thoxmail_names::is_format`) as words do.
 /// After a place that fails at an end, the next is looked for one character on (so overlapping
 /// places count), at most [`MAX_PLACES`] of them: past that, hostile text that fails at every
 /// place gets no answer but `false` (no signature, never a wrong one), in time linear in `hay`.
 pub(crate) fn has_whole(hay: &str, needle: &str) -> bool {
     let word = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
-    let shown = |c: &char| !mailcraft_names::is_format(*c);
+    let shown = |c: &char| !thoxmail_names::is_format(*c);
     let starts_word = needle.chars().find(shown).is_some_and(char::is_alphanumeric);
     let ends_word = needle.chars().rev().find(shown).is_some_and(char::is_alphanumeric);
     if needle.is_empty() {

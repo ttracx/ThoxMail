@@ -3,8 +3,8 @@
 //! An address is suggested under one name, the one it is used with most often (#2352), and an
 //! address nobody writes to by hand is not suggested.
 
-use mailcraft_model::{Address, FolderKind, Message};
-use mailcraft_time::{Date, DateTime};
+use thoxmail_model::{Address, FolderKind, Message};
+use thoxmail_time::{Date, DateTime};
 
 use crate::Session;
 
@@ -13,7 +13,7 @@ fn now() -> i64 {
 }
 
 fn session() -> Session {
-    Session::at(mailcraft_model::Mailbox::with_local_account("Avery Quinn", "avery@lumen.example"), now(), 0)
+    Session::at(thoxmail_model::Mailbox::with_local_account("Avery Quinn", "avery@lumen.example"), now(), 0)
 }
 
 /// Mail that arrived in the Inbox from `name <email>`.

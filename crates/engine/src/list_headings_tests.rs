@@ -6,7 +6,7 @@
 //! With a bench, ignored by `cargo test`:
 //!
 //! ```text
-//! cargo test --release -p mailcraft-engine list_headings_bench -- --ignored --nocapture
+//! cargo test --release -p thoxmail-engine list_headings_bench -- --ignored --nocapture
 //! ```
 //!
 //! Measured on 2026-12-19 (32 threads, release build), on the computer's own clock and zone: a list
@@ -14,8 +14,8 @@
 
 use std::time::Instant;
 
-use mailcraft_model::{Folder, FolderKind, Mailbox, Message};
-use mailcraft_time::Zone;
+use thoxmail_model::{Folder, FolderKind, Mailbox, Message};
+use thoxmail_time::Zone;
 
 use crate::{Session, SortBy};
 
@@ -78,7 +78,7 @@ fn the_headings_are_those_each_message_gives() {
 #[test]
 #[ignore]
 fn list_headings_bench() {
-    let n: usize = std::env::var("MAILCRAFT_HEADINGS_BENCH_MESSAGES").ok().and_then(|v| v.parse().ok()).unwrap_or(100_000);
+    let n: usize = std::env::var("THOXMAIL_HEADINGS_BENCH_MESSAGES").ok().and_then(|v| v.parse().ok()).unwrap_or(100_000);
     let (mb, folder) = mailbox(n, 900);
     // On the computer's own clock and zone, as the window has them.
     let mut s = Session::new(mb);

@@ -3,7 +3,7 @@
 //! A picture's mark is read as a pair (#2579, review of #2764): what stands between two pictures
 //! stays text where it was, even when it reads as the id of the picture after it.
 
-use mailcraft_model::pictures::FIRST_ID;
+use thoxmail_model::pictures::FIRST_ID;
 
 use super::*;
 

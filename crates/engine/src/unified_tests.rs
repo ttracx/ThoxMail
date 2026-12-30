@@ -4,9 +4,9 @@
 //! folder. What is done to a message from it is done in the message's own account, and each
 //! account's next Send/Receive asks its own server for it, as from that account's folder.
 
-use mailcraft_model::sync::{FolderDelta, RemoteOp, SyncResult};
-use mailcraft_model::{Address, Body, FolderKind, Id, Message};
 use serde_json::json;
+use thoxmail_model::sync::{FolderDelta, RemoteOp, SyncResult};
+use thoxmail_model::{Address, Body, FolderKind, Id, Message};
 
 use crate::Session;
 use crate::cmd::account::{apply_sync, sync_request};
@@ -294,7 +294,7 @@ fn rows_of_all_accounts_go_among_the_favorites_and_come_back_out() {
     assert_eq!(s.mailbox.folder(inbox(&s, a)).map(|f| f.favorite), Some(inbox_marked));
     // Kept in the mailbox file.
     let saved = serde_json::to_value(&s.mailbox).unwrap();
-    let back: mailcraft_model::Mailbox = serde_json::from_value(saved).unwrap();
+    let back: thoxmail_model::Mailbox = serde_json::from_value(saved).unwrap();
     assert_eq!(back.all_accounts_favorites, [FolderKind::Inbox, FolderKind::Archive]);
     // A toggle takes it out.
     let removed = s.run("folder.favorite", &json!({"allAccounts": "inbox"})).unwrap();
@@ -309,7 +309,7 @@ fn rows_of_all_accounts_go_among_the_favorites_and_come_back_out() {
 #[test]
 fn an_all_accounts_favorite_leaves_outlooks_list_alone_and_takes_only_its_kinds() {
     let (mut s, a, _) = two();
-    let theirs = mailcraft_model::ServerFavorites { account: a, folders: vec![inbox(&s, a)] };
+    let theirs = thoxmail_model::ServerFavorites { account: a, folders: vec![inbox(&s, a)] };
     s.mailbox.favorites_from_server.push(theirs.clone());
     assert!(crate::cmd::folder::favorites_from_server(&s, a));
     s.run("folder.favorite", &json!({"allAccounts": "inbox", "value": true})).unwrap();

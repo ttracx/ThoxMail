@@ -3,7 +3,7 @@
 //! How the message header shares its row between the sender's name, address, tag and date (#630).
 
 use egui::{Pos2, Rect, vec2};
-use mailcraft_model::Address;
+use thoxmail_model::Address;
 
 use super::header_date_on_own_line;
 use super::tests::{app_with, select, web_message, window};
@@ -22,7 +22,7 @@ fn a_narrow_pane_draws_the_sender_the_tag_and_the_date_apart() {
     let email = "newsletter.monthly.updates@harborbooks-and-stationery.example";
     for width in [960.0, 1060.0, 1280.0] {
         let mut m = super::tests::web_message(0, email, "Long", &[]);
-        m.from = mailcraft_model::Address::new("Harbor Books and Stationery Supplies", email);
+        m.from = thoxmail_model::Address::new("Harbor Books and Stationery Supplies", email);
         let (app, ids) = super::tests::app_with(vec![m]);
         let mut harness = super::tests::window(app, (width, 800.0));
         super::tests::select(&mut harness, ids[0]);
@@ -47,7 +47,7 @@ fn a_compact_pane_gives_the_address_its_own_line() {
 
     let email = "maya.okafor@long-name.example";
     let mut message = super::tests::web_message(0, email, "Sender details", &[]);
-    message.from = mailcraft_model::Address::new("Maya Okafor", email);
+    message.from = thoxmail_model::Address::new("Maya Okafor", email);
     let (app, ids) = super::tests::app_with(vec![message]);
     let mut h = super::tests::window(app, (1280.0, 800.0));
     super::tests::select(&mut h, ids[0]);
@@ -133,7 +133,7 @@ fn people(count: usize) -> Vec<Address> {
     (0..count).map(|n| Address::new(format!("Person Number{n}"), format!("person{n}@example.org"))).collect()
 }
 
-fn message(cc: usize) -> mailcraft_model::Message {
+fn message(cc: usize) -> thoxmail_model::Message {
     let mut m = web_message(0, "sender@example.org", "Planning", &[]);
     m.cc = people(cc);
     m
@@ -291,9 +291,9 @@ fn an_open_line_scrolls_and_leaves_the_body_in_sight_in_a_short_window() {
 fn a_message_whose_body_is_not_here_is_not_said_to_have_no_text() {
     use egui_kittest::kittest::Queryable as _;
     let empty = web_message(0, "sender@example.org", "Empty", &[]);
-    let server = Some(mailcraft_model::sync::ServerMessage { id: "M0".into(), folder: "F1".into(), ..Default::default() });
-    let waiting = mailcraft_model::Message { unfetched: true, server, subject: "Waiting".into(), ..empty.clone() };
-    let too_large = mailcraft_model::Message { not_downloaded: 5_000_000, subject: "Too large".into(), ..waiting.clone() };
+    let server = Some(thoxmail_model::sync::ServerMessage { id: "M0".into(), folder: "F1".into(), ..Default::default() });
+    let waiting = thoxmail_model::Message { unfetched: true, server, subject: "Waiting".into(), ..empty.clone() };
+    let too_large = thoxmail_model::Message { not_downloaded: 5_000_000, subject: "Too large".into(), ..waiting.clone() };
     for (m, said) in [(waiting, "Only the beginning of this message is here"), (too_large, "This message is too large to download")] {
         let (app, ids) = app_with(vec![m]);
         let mut h = window(app, (1280.0, 800.0));
@@ -410,7 +410,7 @@ fn names_cut_before_the_same_words() -> Vec<Address> {
         people[at].name = format!("{}…; and 10 moreZ", "y".repeat(length));
         people
     })
-    .find(|people| mailcraft_model::format_list_capped(people, super::SHOWN_NAMES).0.find('…') == Some(super::RECIPIENTS_OPEN_BYTES))
+    .find(|people| thoxmail_model::format_list_capped(people, super::SHOWN_NAMES).0.find('…') == Some(super::RECIPIENTS_OPEN_BYTES))
     .expect("one of them is cut there")
 }
 
@@ -419,7 +419,7 @@ fn opened_line_of(people_on_it: &[Address]) -> (Window, String) {
     let mut m = web_message(0, "sender@example.org", "Planning", &[]);
     m.cc = people_on_it.to_vec();
     m.bcc = people(1);
-    let (names, _) = mailcraft_model::format_list_capped(&m.cc, super::SHOWN_NAMES);
+    let (names, _) = thoxmail_model::format_list_capped(&m.cc, super::SHOWN_NAMES);
     let (app, ids) = app_with(vec![m]);
     let mut h = window(app, (1280.0, 800.0));
     select(&mut h, ids[0]);
@@ -542,10 +542,10 @@ fn the_keyboard_opens_and_folds_a_line() {
     assert!((cc_line(&h).height() - folded).abs() < 0.5);
 }
 
-/// The pictures for the pull request, in both themes, when `MAILCRAFT_SHOTS_DIR` names a folder.
+/// The pictures for the pull request, in both themes, when `THOXMAIL_SHOTS_DIR` names a folder.
 #[test]
 fn shots() {
-    let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") else { return };
+    let Ok(dir) = std::env::var("THOXMAIL_SHOTS_DIR") else { return };
     let dir = std::path::Path::new(&dir);
     let mut m = message(60);
     m.to = people(60);

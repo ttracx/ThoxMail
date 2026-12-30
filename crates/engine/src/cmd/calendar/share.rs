@@ -11,11 +11,11 @@
 //! own calendars alone (never of a calendar somebody shared with them), and names nobody who is
 //! invited. Tracking says what is already known here of the answers; it asks no server.
 
-use mailcraft_i18n::date::Dated;
-use mailcraft_model::search::Query;
-use mailcraft_model::{Address, Body, Event, Id, Message, Response, ShowAs};
-use mailcraft_time::{Date, DateTime};
 use serde_json::{Value, json};
+use thoxmail_i18n::date::Dated;
+use thoxmail_model::search::Query;
+use thoxmail_model::{Address, Body, Event, Id, Message, Response, ShowAs};
+use thoxmail_time::{Date, DateTime};
 
 use super::{bad, fail, needs_event, remote, target};
 use crate::cmd::{base64_encode, needs_compose};
@@ -28,7 +28,7 @@ const MAX_ITEMS: usize = 2_000;
 /// The most characters of one appointment's notes, or of its place, in a summary.
 pub(super) const MAX_NOTES: usize = 10_000;
 /// The most characters and lines the listed appointments take, below what a message holds
-/// (`mailcraft_model::rich`), which drops the rest without a word.
+/// (`thoxmail_model::rich`), which drops the rest without a word.
 const MAX_TEXT: usize = 900_000;
 const MAX_LINES: usize = 45_000;
 /// Most people a message to a meeting's people is addressed to.
@@ -129,7 +129,7 @@ pub struct Summary {
 /// Text from an appointment, for one line of a message: no control or format characters, and
 /// not too long.
 fn one_line(text: &str, max: usize) -> String {
-    mailcraft_names::shown(text, max)
+    thoxmail_names::shown(text, max)
 }
 
 /// The notes of an appointment, line by line. No line is cut, for it may be the link to join:
@@ -151,8 +151,8 @@ pub(super) fn notes_of(text: &str) -> String {
 }
 
 fn day_said(w: Dated, d: Date) -> String {
-    let day = mailcraft_i18n::date::Day { year: d.year, month: d.month, day: d.day, weekday: d.weekday().index() };
-    mailcraft_i18n::date::long(&w, day)
+    let day = thoxmail_i18n::date::Day { year: d.year, month: d.month, day: d.day, weekday: d.weekday().index() };
+    thoxmail_i18n::date::long(&w, day)
 }
 
 /// The owner's own calendars that a summary is of: the one `calendar` names (refused when it is
@@ -187,7 +187,7 @@ impl Summary {
         };
         let (shown, name) = calendars(s, v)?;
         let here = remote::offset_of(s);
-        let mut occurrences: Vec<(mailcraft_model::Occurrence, &Event)> = s
+        let mut occurrences: Vec<(thoxmail_model::Occurrence, &Event)> = s
             .mailbox
             .events
             .values()
@@ -239,7 +239,7 @@ impl Summary {
         let lang = s.interface_language;
         let w = s.dated();
         let twelve = s.dated().conventions.twelve_hour; // text for recipients: the language's clock, not the owner's display choice
-        let clock = |at: DateTime| mailcraft_i18n::date::time(&w, at.hour, at.minute, twelve);
+        let clock = |at: DateTime| thoxmail_i18n::date::time(&w, at.hour, at.minute, twelve);
         let mut out = String::new();
         out.push_str(&self.subject(w));
         out.push('\n');
@@ -297,7 +297,7 @@ impl Summary {
             .enumerate()
             .map(|(n, item)| Event {
                 id: n as Id + 1,
-                uid: format!("mailcraft-shared-{}-{}@mailcraft.local", item.start.iso().replace([':', '-'], ""), n + 1),
+                uid: format!("thoxmail-shared-{}-{}@thoxmail.local", item.start.iso().replace([':', '-'], ""), n + 1),
                 title: if item.title.is_empty() { item.show_as.label().to_string() } else { item.title.clone() },
                 location: item.location.clone(),
                 description: item.notes.clone(),
@@ -309,8 +309,8 @@ impl Summary {
             })
             .collect();
         let refs: Vec<&Event> = events.iter().collect();
-        let opts = mailcraft_ical::WriteOptions { method: "PUBLISH".into(), now: s.now() };
-        mailcraft_ical::write_in(&refs, &[], &opts, Some(s.zone()))
+        let opts = thoxmail_ical::WriteOptions { method: "PUBLISH".into(), now: s.now() };
+        thoxmail_ical::write_in(&refs, &[], &opts, Some(s.zone()))
     }
 
     pub fn detail(&self) -> Detail {
@@ -468,7 +468,7 @@ fn tracking(s: &mut Session, v: &Value) -> CmdResult {
 /// An appointment as a message, for the search box's language to read: its title the subject,
 /// its organizer the sender, who is invited the recipients (optional ones on Cc), where it is and
 /// its notes the text, and the day it starts the day it came.
-fn as_message(e: &Event, at: mailcraft_time::Timestamp) -> Message {
+fn as_message(e: &Event, at: thoxmail_time::Timestamp) -> Message {
     let (optional, required): (Vec<_>, Vec<_>) = e.attendees.iter().partition(|a| a.optional);
     Message {
         subject: e.title.clone(),

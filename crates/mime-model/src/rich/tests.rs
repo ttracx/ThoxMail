@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-use mailcraft_model::rich::{
+use proptest::prelude::*;
+use thoxmail_model::rich::{
     Align, Built, Font, Format, ListKind, MAX_LEVEL, MAX_SIZE, MIN_SIZE, Paragraph, RichText, Run, Style, safe_color, safe_link,
 };
-use mailcraft_model::signature::{Layout, MAX_WIDTH, Signature};
-use proptest::prelude::*;
+use thoxmail_model::signature::{Layout, MAX_WIDTH, Signature};
 
 use super::*;
 
@@ -36,8 +36,8 @@ fn html_signature_parts_drop_orphaned_pictures_and_obey_the_image_count_limit() 
     let image = "<img src=\"data:image/png;base64,iVBORw0KGgo=\">";
     let (html, pictures) = html_signature_parts(&format!("{image}<body><p>Avery</p></body>"), &|n| format!("p{n}"));
     assert!(pictures.is_empty(), "a picture discarded before body must not be attached: {html}");
-    let (html, pictures) = html_signature_parts(&image.repeat(mailcraft_html::MAX_DATA_PICTURES + 1), &|n| format!("p{n}"));
-    assert_eq!(pictures.len(), mailcraft_html::MAX_DATA_PICTURES);
+    let (html, pictures) = html_signature_parts(&image.repeat(thoxmail_html::MAX_DATA_PICTURES + 1), &|n| format!("p{n}"));
+    assert_eq!(pictures.len(), thoxmail_html::MAX_DATA_PICTURES);
     assert_eq!(html.matches("src=\"cid:").count(), pictures.len());
 }
 
@@ -91,12 +91,12 @@ fn assert_in_set(html: &str) {
             || tag
                 .strip_prefix("<a href=\"")
                 .and_then(|t| t.strip_suffix("\">"))
-                .is_some_and(|url| !url.contains(['"', '<', '>']) && safe_link(&mailcraft_html::unescape(url)).is_some())
+                .is_some_and(|url| !url.contains(['"', '<', '>']) && safe_link(&thoxmail_html::unescape(url)).is_some())
             || tag.strip_prefix("<span style=\"color:").and_then(|t| t.strip_suffix("\">")).is_some_and(|c| safe_color(c).as_deref() == Some(c))
             || tag.strip_prefix("<span style=\"font-family:").and_then(|t| t.strip_suffix("\">")).is_some_and(|f| {
                 // A `font-family` as it comes out of a `Font`: the six's own lists, or the
                 // families named here quoted where they need it, lower case, escaped.
-                let un = mailcraft_html::unescape(f);
+                let un = thoxmail_html::unescape(f);
                 Built::ALL.iter().any(|font| font.css() == un) || Font::parse(&un).is_some_and(|font| font.css() == un)
             })
             || is_cid_img(tag)
@@ -527,11 +527,11 @@ proptest! {
     /// line that isn't a header, and no NUL or bare CR or LF anywhere in its header.
     #[test]
     fn a_message_from_any_text_keeps_its_headers(t in arb_text(), subject in "\\PC{0,40}|[\\r\\n\\x00a-z:]{0,20}") {
-        let m = mailcraft_model::Message {
+        let m = thoxmail_model::Message {
             subject,
-            from: mailcraft_model::Address::new("Ada", "ada@example.org"),
-            to: vec![mailcraft_model::Address::new("Bob\r\nBcc: x@example.org", "bob@example.org")],
-            body: mailcraft_model::Body { text: t.to_plain(), html: Some(document(&to_html(&t), None)) },
+            from: thoxmail_model::Address::new("Ada", "ada@example.org"),
+            to: vec![thoxmail_model::Address::new("Bob\r\nBcc: x@example.org", "bob@example.org")],
+            body: thoxmail_model::Body { text: t.to_plain(), html: Some(document(&to_html(&t), None)) },
             ..Default::default()
         };
         let bytes = crate::write(&m, &crate::WriteOptions::default());
@@ -574,11 +574,11 @@ fn logo_signature(layout: Layout) -> Signature {
 
 #[test]
 fn a_signature_is_written_with_its_colours_fonts_and_pictures() {
-    let cid = |p: &mailcraft_model::signature::Picture| format!("sig-{}@mailcraft.invalid", p.id);
+    let cid = |p: &thoxmail_model::signature::Picture| format!("sig-{}@thoxmail.invalid", p.id);
     let inline = signature_html(&logo_signature(Layout::Inline), &cid);
     assert!(
         inline.starts_with(
-            "<div><img src=\"cid:sig-1@mailcraft.invalid\" width=\"120\" alt=\"Lumen &quot;Studio&quot; &lt;logo&gt;\" style=\"border:0\">"
+            "<div><img src=\"cid:sig-1@thoxmail.invalid\" width=\"120\" alt=\"Lumen &quot;Studio&quot; &lt;logo&gt;\" style=\"border:0\">"
         ),
         "{inline}"
     );
@@ -608,13 +608,13 @@ fn a_signature_is_written_with_its_colours_fonts_and_pictures() {
 
 #[test]
 fn a_picture_above_the_signature_is_aligned_as_its_paragraph_was() {
-    let cid = |p: &mailcraft_model::signature::Picture| format!("sig-{}@mailcraft.invalid", p.id);
+    let cid = |p: &thoxmail_model::signature::Picture| format!("sig-{}@thoxmail.invalid", p.id);
     let mut sig = logo_signature(Layout::PictureAbove);
     let mut body = sig.body().clone();
     body.set_align(0, 0, Align::Center).unwrap();
     sig.set_body(body).unwrap();
     let above = signature_html(&sig, &cid);
-    assert!(above.starts_with("<div style=\"text-align:center\"><img src=\"cid:sig-1@mailcraft.invalid\""), "{above}");
+    assert!(above.starts_with("<div style=\"text-align:center\"><img src=\"cid:sig-1@thoxmail.invalid\""), "{above}");
     assert!(above.contains("</div>\r\n<div style=\"text-align:center\"><span style=\"color:#1f6feb\">"), "{above}");
     assert_in_set(&above);
 }
@@ -628,10 +628,10 @@ fn a_logo_standing_twice_goes_out_beside_the_text_and_once_in_it() {
         Paragraph::new(vec![Run::plain("Lumen Studio"), Run::picture(1, Style::default())], ListKind::None),
     ]);
     let sig = Signature::assemble("Work", body, &[logo], Layout::PictureLeft);
-    let left = signature_html(&sig, &|p| format!("sig-{}@mailcraft.invalid", p.id));
+    let left = signature_html(&sig, &|p| format!("sig-{}@thoxmail.invalid", p.id));
     // Once on the left, and once where it stood the second time; the first time it is the lead.
     assert_eq!(left.matches("<img").count(), 2, "{left}");
-    assert!(left.contains("<div>Lumen Studio<img src=\"cid:sig-1@mailcraft.invalid\""), "{left}");
+    assert!(left.contains("<div>Lumen Studio<img src=\"cid:sig-1@thoxmail.invalid\""), "{left}");
     assert!(left.contains("<div>Avery Quinn</div>"), "{left}");
     assert_in_set(&left);
 }
@@ -668,7 +668,7 @@ fn pictures_of_a_draft_come_back_in_their_places() {
     text.insert_rich(4, &RichText::from_paragraphs(vec![Paragraph::new(vec![Run::picture(a.id, Style::default())], Default::default())])).unwrap();
     let end = text.len();
     text.insert_rich(end, &RichText::from_paragraphs(vec![Paragraph::new(vec![Run::picture(b.id, Style::default())], Default::default())])).unwrap();
-    let html = to_html_with(&text, &|id| [&a, &b].into_iter().find(|p| p.id == id).map(|p| Img::of(p, format!("pic-{}.x@mailcraft.invalid", p.id))));
+    let html = to_html_with(&text, &|id| [&a, &b].into_iter().find(|p| p.id == id).map(|p| Img::of(p, format!("pic-{}.x@thoxmail.invalid", p.id))));
     let mut seen = Vec::new();
     let back = from_html_with_pictures(&html, &mut |img| {
         seen.push(img.clone());
@@ -701,12 +701,12 @@ fn a_cid_src_is_read_with_its_character_references_decoded() {
 fn only_pictures_claimed_and_never_a_stray_object_character() {
     let html = format!(
         "<div>a{}b<img src=\"https://x.example/p.png\">c<IMG SRC='CID:q@x' width=5>d<imgx src=\"cid:q@x\"></div>",
-        mailcraft_model::rich::OBJECT
+        thoxmail_model::rich::OBJECT
     );
     let back = from_html_with_pictures(&html, &mut |img| (img.cid == "q@x").then_some(7));
     assert_eq!(back.pictures(), vec![7]);
-    assert!(!back.text().replace(mailcraft_model::rich::OBJECT, "").contains(mailcraft_model::rich::OBJECT));
-    assert_eq!(back.text().chars().filter(|c| *c == mailcraft_model::rich::OBJECT).count(), 1);
+    assert!(!back.text().replace(thoxmail_model::rich::OBJECT, "").contains(thoxmail_model::rich::OBJECT));
+    assert_eq!(back.text().chars().filter(|c| *c == thoxmail_model::rich::OBJECT).count(), 1);
 }
 
 proptest! {
@@ -738,7 +738,7 @@ fn a_family_installed_here_is_written_and_comes_back_through_a_paste() {
     assert!(html.contains("<span style=\"font-family:&#39;fira code&#39;, monospace\">code</span>"), "{html}");
     assert_eq!(from_html(&html), t);
     // A list that names a family keeps the family and what the list asks for after it; a list that
-    // asks only for a kind of font keeps what MailCraft has for that kind — `monospace` is the one
+    // asks only for a kind of font keeps what ThoxMail has for that kind — `monospace` is the one
     // fixed-width font of the set, so pasted text art keeps its columns (#969).
     let serif = Style { font: Font::parse("Noto Serif, serif"), ..Style::default() };
     assert_eq!(
@@ -790,7 +790,7 @@ fn a_long_description_is_cut_and_its_picture_still_found() {
     let _ = from_html_with_pasted_pictures(&out, false, &mut |img| {
         claimed += 1;
         assert_eq!(img.cid, "pasted-0");
-        assert_eq!(img.alt.chars().count(), mailcraft_model::signature::MAX_ALT);
+        assert_eq!(img.alt.chars().count(), thoxmail_model::signature::MAX_ALT);
         Some(1)
     });
     assert_eq!(claimed, 1, "the tag was read for its picture");
@@ -802,18 +802,18 @@ fn a_quote_is_taken_whole_or_not_at_all() {
     assert!(whole.text().contains("Hello there"), "{}", whole.text());
 
     // One block past the cap, and the tail past it: the read stops, so this is not whole.
-    let mut blocks = "<p>x</p>".repeat(mailcraft_html::MAX_BLOCKS);
+    let mut blocks = "<p>x</p>".repeat(thoxmail_html::MAX_BLOCKS);
     blocks.push_str("<p>NOT-WHOLE</p>");
     assert!(from_quote_with_pictures(&blocks, &mut |_| None).is_none(), "past the block cap");
 
     // Longer than what the read looks at. Checked before the read, so it stays cheap.
-    let long = "a".repeat(mailcraft_html::MAX_INPUT + 1);
+    let long = "a".repeat(thoxmail_html::MAX_INPUT + 1);
     assert!(from_quote_with_pictures(&long, &mut |_| None).is_none(), "past the input cap");
 
-    let chars = format!("<p>{}</p>", "a".repeat(mailcraft_model::rich::MAX_CHARS + 1));
+    let chars = format!("<p>{}</p>", "a".repeat(thoxmail_model::rich::MAX_CHARS + 1));
     assert!(from_quote_with_pictures(&chars, &mut |_| None).is_none(), "past the character cap");
 
-    let lines = format!("<pre>{}</pre>", "x\n".repeat(mailcraft_model::rich::MAX_PARAGRAPHS + 1));
+    let lines = format!("<pre>{}</pre>", "x\n".repeat(thoxmail_model::rich::MAX_PARAGRAPHS + 1));
     assert!(from_quote_with_pictures(&lines, &mut |_| None).is_none(), "past the paragraph cap");
 
     // Each line of the link is charged the address again, past the copy allowance. The address
@@ -823,8 +823,8 @@ fn a_quote_is_taken_whole_or_not_at_all() {
     assert!(from_quote_with_pictures(&linked, &mut |_| None).is_none(), "a link the copy allowance cannot keep");
 
     // Further rows are not a loss: their text stays, in the last cell.
-    let rows: String = (0..mailcraft_html::MAX_TABLE_ROWS + 5).map(|i| format!("<tr><td>r{i}</td></tr>")).collect();
-    let last = mailcraft_html::MAX_TABLE_ROWS + 4;
+    let rows: String = (0..thoxmail_html::MAX_TABLE_ROWS + 5).map(|i| format!("<tr><td>r{i}</td></tr>")).collect();
+    let last = thoxmail_html::MAX_TABLE_ROWS + 4;
     let table = from_quote_with_pictures(&format!("<table>{rows}</table>"), &mut |_| None).expect("further rows stay in the last cell");
     assert!(table.text().contains(&format!("r{last}")), "{}", table.text());
 }
@@ -846,7 +846,7 @@ fn characters_rich_text_cleans_do_not_make_a_short_original_too_large() {
 /// Superscript and subscript that are pasted, or in a draft, go out as they came in.
 #[test]
 fn superscript_and_subscript_survive_the_round_trip() {
-    use mailcraft_model::rich::Raised;
+    use thoxmail_model::rich::Raised;
     let text =
         from_html("<p>the 5<sup>th</sup>, H<sub>2</sub>O, <a href=\"https://example.org\">x<span style=\"vertical-align:super\">1</span></a></p>");
     assert_eq!(text.to_plain().lines().next().unwrap().split(',').next(), Some("the 5th"));
@@ -880,7 +880,7 @@ fn superscript_and_subscript_survive_the_round_trip() {
 /// A superscript of a size of its own keeps it, pasted and when its draft is opened again.
 #[test]
 fn a_superscript_keeps_the_size_it_was_given() {
-    use mailcraft_model::rich::Raised;
+    use thoxmail_model::rich::Raised;
     let sizes = |text: &RichText| -> Vec<Option<u8>> {
         text.paragraphs().iter().flat_map(|p| &p.runs).filter(|r| r.style.raised.is_some()).map(|r| r.style.size).collect()
     };
@@ -909,7 +909,7 @@ fn a_horizontal_line_stays_a_line_and_one_in_a_kept_table_leaves_no_character_be
     // A kept table's cells hold text alone.
     let table = from_html_for_compose("<table border=1><tr><td>a<hr>b</td><td>c</td></tr></table>");
     let run = &table.paragraphs()[0].runs[0];
-    assert!(run.table.as_ref().is_some_and(|t| !t.plain().contains(mailcraft_model::rich::OBJECT)), "{run:?}");
+    assert!(run.table.as_ref().is_some_and(|t| !t.plain().contains(thoxmail_model::rich::OBJECT)), "{run:?}");
 }
 
 #[test]
@@ -991,7 +991,7 @@ fn a_line_in_a_box_inside_an_item_leaves_the_numbers_going() {
 #[test]
 fn a_line_counts_when_an_original_is_near_the_size_limit() {
     let fits = |n: usize| {
-        let text = Run::new("x".repeat(mailcraft_model::rich::MAX_CHARS - n), Style::default());
+        let text = Run::new("x".repeat(thoxmail_model::rich::MAX_CHARS - n), Style::default());
         paragraphs_fit(&[Paragraph::new(vec![text, Run::rule()], ListKind::None)])
     };
     assert!(fits(3) && !fits(2));

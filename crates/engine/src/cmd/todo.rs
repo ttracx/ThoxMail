@@ -19,9 +19,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use mailcraft_model::{AccountChoice, FlagStatus, FolderKind, Id, Importance, MAX_FOLDER_DEPTH, Message};
-use mailcraft_time::{Date, Timestamp};
 use serde_json::{Value, json};
+use thoxmail_model::{AccountChoice, FlagStatus, FolderKind, Id, Importance, MAX_FOLDER_DEPTH, Message};
+use thoxmail_time::{Date, Timestamp};
 
 use super::tasks::{self, kept_at, shown_account};
 use super::tasks_remote::keeps_tasks;
@@ -218,19 +218,19 @@ pub fn sorted(s: &Session, filter: TaskFilter) -> Vec<Item> {
 /// When a due date is, as the list says it: `Today`, `Tomorrow`, a weekday within the week, else
 /// the date; `No date`.
 fn due_label(due: Option<Date>, today: Date) -> String {
-    mailcraft_model::Task { due, ..Default::default() }.due_label(today)
+    thoxmail_model::Task { due, ..Default::default() }.due_label(today)
 }
 
 fn message_json(s: &Session, f: &Flagged) -> Option<Value> {
     let m = s.mailbox.message(f.id)?;
     let today = s.today();
-    let origin = mailcraft_model::Origin { account: f.account, ..Default::default() };
+    let origin = thoxmail_model::Origin { account: f.account, ..Default::default() };
     Some(json!({
         "kind": "message", "id": f.id, "subject": m.subject, "from": m.from.display(), "folder": f.folder,
         "folderName": s.mailbox.folder(f.folder).map(|x| x.name.clone()).unwrap_or_default(), "account": f.account,
         "keptAt": kept_at(&s.mailbox, &origin), "start": f.start.map(Date::iso), "due": f.due.map(Date::iso),
         "dueLabel": due_label(f.due, today), "overdue": f.is_overdue(today), "complete": f.complete,
-        "completed": f.completed.map(mailcraft_time::format_iso_utc), "importance": f.importance, "categories": m.categories,
+        "completed": f.completed.map(thoxmail_time::format_iso_utc), "importance": f.importance, "categories": m.categories,
     }))
 }
 

@@ -162,7 +162,7 @@ fn links_that_are_left_alone() {
         "https://acme.zoom.us/j/1?pwd=x&utm_source=1",
         "https://meet.google.com/abc-defg-hij?utm_source=1",
         "https://acme.webex.com/meet/a?utm_source=1",
-        // Signing in, and MailCraft's own.
+        // Signing in, and ThoxMail's own.
         "https://login.microsoftonline.com/common/oauth2/v2.0/authorize?utm_source=1",
         "https://accounts.google.com/o/oauth2/auth?utm_source=1",
         "https://shop.example/login?utm_source=1",
@@ -173,8 +173,8 @@ fn links_that_are_left_alone() {
         "https://app.example/#/sign%2Din?utm_source=1",
         "https://app.example/#/login&utm_source=1",
         "https://shop.example/a?client_id=1&redirect_uri=x&utm_source=1",
-        "https://mailcraft.work/?utm_source=1",
-        "https://github.com/UCSLabs/mailcraft/releases?utm_source=1",
+        "https://thox.ai/?utm_source=1",
+        "https://github.com/ttracx/ThoxMail/releases?utm_source=1",
     ] {
         assert_eq!(cleaned(url), None, "{url}");
     }

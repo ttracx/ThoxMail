@@ -4,7 +4,7 @@
 //! taken in.
 //!
 //! A result is handed over by a host and may say anything, so before anything of it is taken in
-//! ([`bounded`], after [`mailcraft_model::sync::ZimbraMailResult::check`] has refused what is larger
+//! ([`bounded`], after [`thoxmail_model::sync::ZimbraMailResult::check`] has refused what is larger
 //! than anything real):
 //!
 //! - **Ids** (a folder's, an item's) are opaque: held to the length the model allows and to no
@@ -23,10 +23,10 @@
 
 use std::collections::BTreeMap;
 
-use mailcraft_model::sync::{
+use thoxmail_model::sync::{
     FolderListing, GraphFolder, GraphMessage, MAX_LISTED_FOLDERS, MessagePage, ZimbraMailResult, ZimbraMessagePage, ZimbraResume, zimbra_id_ok,
 };
-use mailcraft_model::{FolderKind, Id, Mailbox};
+use thoxmail_model::{FolderKind, Id, Mailbox};
 
 use super::graph_down::{self, Down, ServerIndex};
 use super::jmap_down::{MAX_BUSY, MAX_PREVIEW, MAX_TEXT, line, lines, people, person};
@@ -44,7 +44,7 @@ fn bounded_message(m: &mut GraphMessage) -> bool {
     }
     let server = &mut m.server;
     server.gone = false;
-    server.thread = mailcraft_model::sync::thread_id(&server.thread);
+    server.thread = thoxmail_model::sync::thread_id(&server.thread);
     (server.thread_asked, server.thread_tries) = (false, 0);
     server.change_key.clear();
     server.categories.truncate(50);

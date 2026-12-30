@@ -4,8 +4,8 @@
 //! bounded and never panic, as given and in base64.
 #![no_main]
 
-use mailcraft_charset::base64::STANDARD;
-use mailcraft_proto::SaslFailure;
+use thoxmail_charset::base64::STANDARD;
+use thoxmail_proto::SaslFailure;
 
 libfuzzer_sys::fuzz_target!(|data: &[u8]| {
     let _ = SaslFailure::read(data);

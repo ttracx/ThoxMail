@@ -5,14 +5,14 @@
 //! queued to be sent is dropped, for Exchange (EWS), Microsoft Graph and JMAP accounts alike, so
 //! that it never puts back what the owner took out. Every message here is invented.
 
-use mailcraft_engine::Session;
-use mailcraft_engine::cmd::{ews_mail, graph_mail, graph_send, jmap_mail};
-use mailcraft_model::sync::{
+use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_engine::cmd::{ews_mail, graph_mail, graph_send, jmap_mail};
+use thoxmail_model::sync::{
     EwsFolderDeltas, EwsMailResult, EwsMessagePage, FolderListing, GraphFetchResult, GraphFetched, GraphFolder, GraphMailResult, GraphMessage,
     JmapMailResult, MessagePage, ServerMessage,
 };
-use mailcraft_model::{Address, FolderKind, Id};
-use serde_json::json;
+use thoxmail_model::{Address, FolderKind, Id};
 
 const ME: &str = "ada@example.org";
 const EWS: &str = "https://exchange.example.org/EWS/Exchange.asmx";

@@ -3,9 +3,9 @@
 //! Reading a message: its header, attachments and body, in the reading pane or in a window of
 //! its own ([`show_message`] is both).
 //!
-//! HTML mail is shown through `mailcraft-html`'s display blocks, never executed: scripts and
+//! HTML mail is shown through `thoxmail-html`'s display blocks, never executed: scripts and
 //! style sheets don't exist here. What a message may decide is on a short whitelist (colours,
-//! emphasis, alignment, sizes, tables; see `mailcraft-html`), and its colours are checked against
+//! emphasis, alignment, sizes, tables; see `thoxmail-html`), and its colours are checked against
 //! the window's before they are used ([`colors`]). Pictures attached to the message are decoded
 //! and shown where they belong ([`images`]).
 //!
@@ -80,9 +80,9 @@ mod warnings_tests;
 use std::sync::Arc;
 
 use egui::{Align2, Rect, Sense, Stroke, Ui, pos2, vec2};
-use mailcraft_html::Block;
-use mailcraft_model::{FlagStatus, Importance, Message, shown_list_capped};
 use serde_json::json;
+use thoxmail_html::Block;
+use thoxmail_model::{FlagStatus, Importance, Message, shown_list_capped};
 
 pub(crate) use invitation::{options as invitation_options, question as invitation_question, row_marks};
 pub use remote::{Access, NO_HTTPS, PATIENCE_MS as PICTURE_PATIENCE_MS, RemotePictures};
@@ -126,7 +126,7 @@ const RECIPIENTS_OPEN_LEAST: f32 = 40.0;
 /// Most of a message's Gmail labels shown in the reading pane (#1153).
 const SHOWN_LABELS: usize = 16;
 /// Most characters of a sender's name the reading pane shows, as the message list does (#454).
-const SHOWN_NAME: usize = mailcraft_engine::columns::SHOWN_NAME;
+const SHOWN_NAME: usize = thoxmail_engine::columns::SHOWN_NAME;
 
 /// The widest a picture in a message's body is shown, in points. Its text fills the pane, as
 /// Outlook's does, and as the body of a reply being written does above the original (#47).
@@ -251,7 +251,7 @@ fn draft_tag_width(ui: &Ui, t: &Tokens) -> f32 {
 }
 
 /// Said over a draft whose text written here was lost with its content file, and which has the text
-/// its server had ([`mailcraft_model::sync::ServerDraft::earlier`], #3255).
+/// its server had ([`thoxmail_model::sync::ServerDraft::earlier`], #3255).
 pub(crate) fn earlier_draft_said() -> &'static str {
     tl!("The text of this draft is an earlier version, from the server: what was written since was lost.")
 }
@@ -383,7 +383,7 @@ fn keyed_scroll(app: &mut MailApp, ui: &mut Ui, place: Place) {
 /// What the reading pane says of a message of which only the headers and a preview are here.
 pub(crate) fn unfetched_said(app: &MailApp, m: &Message) -> &'static str {
     if m.never_coming() {
-        // Larger than MailCraft takes (#3129): it isn't coming.
+        // Larger than ThoxMail takes (#3129): it isn't coming.
         tl!("This message is too large to download. Read it in another mail program or on the web.")
     } else if app.fetching.fetching(m.id) {
         tl!("Downloading the whole message…")
@@ -429,7 +429,7 @@ const UNREADABLE_KEPT: usize = 8;
 fn unreadable_line(ui: &mut Ui, m: &Message, text_shown: bool, t: &Tokens, windows: usize) {
     // Kept for the last few messages shown (the pane and windows), under one key: not one entry
     // in egui's memory for every message ever read.
-    let key = egui::Id::unique("mailcraft-unreadable");
+    let key = egui::Id::unique("thoxmail-unreadable");
     let this = egui::Id::unique((m.id, m.subject.len(), m.body.text.len(), m.body.html.as_ref().map_or(0, String::len), text_shown));
     let known = ui.ctx().data(|d| d.get_temp::<Vec<(egui::Id, bool)>>(key)).unwrap_or_default();
     let unreadable = match known.iter().find(|(of, _)| *of == this) {
@@ -495,12 +495,12 @@ fn quote_message(app: &MailApp, ctx: &egui::Context) -> Option<Arc<Message>> {
     // #602), and, but for an answer, the message's attachments: a forward carries the original's
     // itself, its pictures among them, and so does one opened again as a draft (a picture its
     // HTML calls by a Content-ID written otherwise, `cid:logo%40…`, stays among them).
-    let answer = matches!(c.mode, mailcraft_engine::ComposeMode::Reply | mailcraft_engine::ComposeMode::ReplyAll);
+    let answer = matches!(c.mode, thoxmail_engine::ComposeMode::Reply | thoxmail_engine::ComposeMode::ReplyAll);
     let forward = !answer || quote.pictures.is_empty();
-    let attached: &[mailcraft_model::Attachment] = if forward { &c.attachments } else { &[] };
+    let attached: &[thoxmail_model::Attachment] = if forward { &c.attachments } else { &[] };
     let pictures = || quote.pictures.iter().chain(attached);
     // The same pictures: the same parts, by their ids and their very bytes, in the same order.
-    let same_part = |a: &mailcraft_model::Attachment, b: &mailcraft_model::Attachment| {
+    let same_part = |a: &thoxmail_model::Attachment, b: &thoxmail_model::Attachment| {
         a.content_id == b.content_id && a.name == b.name && Arc::ptr_eq(&a.data, &b.data)
     };
     let same = |m: &Arc<Message>| {
@@ -513,7 +513,7 @@ fn quote_message(app: &MailApp, ctx: &egui::Context) -> Option<Arc<Message>> {
         return Some(m.clone());
     }
     let mut m = source.map(|s| (**s).clone()).unwrap_or_default();
-    m.body = mailcraft_model::Body { text: quote.text.clone(), html: Some(quote.html.clone()) };
+    m.body = thoxmail_model::Body { text: quote.text.clone(), html: Some(quote.html.clone()) };
     m.attachments = pictures().cloned().collect();
     // Its body is the quote's, whole: nothing of it waits on disk.
     m.kept = None;
@@ -528,7 +528,7 @@ fn quote_message(app: &MailApp, ctx: &egui::Context) -> Option<Arc<Message>> {
 
 /// Where the carried originals are kept, in the context the windows share.
 fn quotes_key() -> egui::Id {
-    egui::Id::unique("mailcraft-compose-quote")
+    egui::Id::unique("thoxmail-compose-quote")
 }
 
 /// The carried originals of messages no longer being written go, with their pictures' bytes:
@@ -800,8 +800,8 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
                     let has_address = !named.is_empty();
                     // (The address whole, as long as an address can be: it is copied as it is
                     // shown, and the label cuts it to its width.)
-                    let shown_name = if has_address { named } else { m.from.shown_name(mailcraft_model::MAX_ADDRESS) };
-                    let looks_like_address = mailcraft_model::confusables::as_seen(&m.from.name, 1_000).contains('@');
+                    let shown_name = if has_address { named } else { m.from.shown_name(thoxmail_model::MAX_ADDRESS) };
+                    let looks_like_address = thoxmail_model::confusables::as_seen(&m.from.name, 1_000).contains('@');
                     let name = egui::RichText::new(shown_name.clone()).font(semibold(13.0)).color(if looks_like_address { t.orange } else { t.text });
                     let address_text = format!("<{}>", m.from.email);
                     let name_width = ui.painter().layout_no_wrap(shown_name, semibold(13.0), t.text).size().x;
@@ -862,7 +862,7 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
                     });
                 }
                 // (`said` is the line in the interface language, with `{names}` still to fill.)
-                let mut line = |app: &mut MailApp, ui: &mut Ui, field: select::Field, said: &str, list: &[mailcraft_model::Address]| {
+                let mut line = |app: &mut MailApp, ui: &mut Ui, field: select::Field, said: &str, list: &[thoxmail_model::Address]| {
                     let Some((which, hit)) = recipients_line(field) else { return };
                     if !list.is_empty() {
                         // (A sender can write thousands of names; the first ones are shown.)
@@ -976,9 +976,9 @@ fn notes(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, draft: bool, t: &Toke
     if m.forwarded {
         lines.push(("forward", tl!("You forwarded this message.").to_string()));
     }
-    // A message past what MailCraft reads of one: its list of files ends early, and says nothing (#3139).
+    // A message past what ThoxMail reads of one: its list of files ends early, and says nothing (#3139).
     if m.parts_cut {
-        lines.push(("warning", tl!("This message has more parts than MailCraft reads. Some of its files or text may be missing here.").to_string()));
+        lines.push(("warning", tl!("This message has more parts than ThoxMail reads. Some of its files or text may be missing here.").to_string()));
     }
     for (icon, text) in lines {
         ui.horizontal(|ui| {
@@ -1043,7 +1043,7 @@ fn gmail_labels(app: &mut MailApp, ui: &mut Ui, m: &Message) {
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
         for label in &labels {
-            let text = crate::widgets::label_tag_text(ui.painter(), mailcraft_model::gmail::label_leaf(label), 10.5, crate::widgets::LABEL_TAG_MAX);
+            let text = crate::widgets::label_tag_text(ui.painter(), thoxmail_model::gmail::label_leaf(label), 10.5, crate::widgets::LABEL_TAG_MAX);
             let (r, response) = ui.allocate_exact_size(vec2(crate::widgets::label_tag_width(&text), 18.0), Sense::hover());
             crate::widgets::paint_label_tag(ui.painter(), pos2(r.min.x, r.center().y), text, 16.0);
             app.hit.add("gmailLabel", m.id, r);
@@ -1060,7 +1060,7 @@ pub(crate) fn attachments(app: &mut MailApp, ui: &mut Ui, m: &Message, place: Pl
     // The signature part of a message whose signature was checked (that very part, by its bytes)
     // is what its bar says; it is reached from the bar's Details (#30).
     let signature = app.session.digital_signature_known(m.id).and_then(|_| app.session.digital_signature_part(m.id));
-    let files: Vec<(usize, &mailcraft_model::Attachment)> =
+    let files: Vec<(usize, &thoxmail_model::Attachment)> =
         m.listed_attachments().filter(|(index, _)| !invitation::stands_for(meeting.as_deref(), *index) && Some(*index) != signature).collect();
     if files.is_empty() {
         return;
@@ -1118,7 +1118,7 @@ fn chip(
     m: &Message,
     held: Option<u64>,
     index: usize,
-    a: &mailcraft_model::Attachment,
+    a: &thoxmail_model::Attachment,
     t: &Tokens,
     clear: bool,
     numbered: Option<&str>,
@@ -1127,12 +1127,12 @@ fn chip(
     // override can make `fdp.exe` read as `exe.pdf`. An attached message goes by its subject, with
     // a letter for its icon, as Outlook shows one (#3112), and by the name it is saved under: it
     // is never handed to another program.
-    let message = mailcraft_engine::cmd::mail::attached::is_attached_message(a);
+    let message = thoxmail_engine::cmd::mail::attached::is_attached_message(a);
     let shown = match numbered {
         Some(name) if message => name.to_string(),
         _ => {
             let named = crate::attached_files::shown_name(app, m.id, index, a);
-            if message { mailcraft_engine::cmd::mail::attached::message_save_name(&named) } else { mailcraft_engine::opening::file_name(&named) }
+            if message { thoxmail_engine::cmd::mail::attached::message_save_name(&named) } else { thoxmail_engine::opening::file_name(&named) }
         }
     };
     // A number or a Latin word in an Arabic or Hebrew name keeps its order (#2909); what is read
@@ -1148,9 +1148,9 @@ fn chip(
             pos2(main.min.x + 34.0, main.min.y + 27.0),
             Align2::LEFT_CENTER,
             if clear {
-                crate::i18n::fmt(tl!("{size} · not encrypted"), &[("size", &mailcraft_model::size_label_in(crate::i18n::current(), a.size() as u64))])
+                crate::i18n::fmt(tl!("{size} · not encrypted"), &[("size", &thoxmail_model::size_label_in(crate::i18n::current(), a.size() as u64))])
             } else {
-                mailcraft_model::size_label_in(crate::i18n::current(), a.size() as u64)
+                thoxmail_model::size_label_in(crate::i18n::current(), a.size() as u64)
             },
             regular(10.5),
             t.text_dim,

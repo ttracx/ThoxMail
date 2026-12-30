@@ -4,10 +4,10 @@
 //! what it listed, what the window's list says of a message once it is open, and that none of it is
 //! written, searched or given to an agent. The host that holds the keys is played by the tests.
 
-use mailcraft_model::digital_signature::SignatureFormat;
-use mailcraft_model::sync::{GraphFetched, GraphMessage};
-use mailcraft_model::{Action, Address, Condition, Importance, Listed, Message, Rule, SealedListing, Sensitivity};
 use serde_json::json;
+use thoxmail_model::digital_signature::SignatureFormat;
+use thoxmail_model::sync::{GraphFetched, GraphMessage};
+use thoxmail_model::{Action, Address, Condition, Importance, Listed, Message, Rule, SealedListing, Sensitivity};
 use zeroize::Zeroizing;
 
 use super::tests::{ME, email, here, piece, run, session, window};
@@ -113,7 +113,7 @@ fn an_account_knows_what_its_server_said_at_the_last_run_that_reached_it() {
     assert_eq!(a["encryptedBodies"], true);
     let mut odd = a.clone();
     odd["encryptedBodies"] = json!("yes");
-    assert!(!serde_json::from_value::<mailcraft_model::Account>(odd).unwrap().encrypted_bodies);
+    assert!(!serde_json::from_value::<thoxmail_model::Account>(odd).unwrap().encrypted_bodies);
     // An answer meant for another server is refused before it is believed.
     let late = JmapMailResult { encrypted_bodies: Some(false), session: "https://old.example.org/jmap".into(), ..piece(account) };
     assert!(apply_jmap_mail(&mut s, late).is_err() && said(&s));
@@ -290,7 +290,7 @@ fn a_rule_that_reads_to_alone_goes_by_the_to_the_server_lists() {
     // Sent only to me needs the Cc too, which isn't listed.
     let (s, _, id) = with_message(true, blob());
     let m = s.mailbox.message(id).unwrap();
-    let how = mailcraft_model::Matching { me: ME, ..Default::default() };
+    let how = thoxmail_model::Matching { me: ME, ..Default::default() };
     assert!(Condition::SentOnlyToMe.untold_in(m, &how) && !Condition::SentOnlyToMe.holds_in(m, &how));
 }
 
@@ -602,7 +602,7 @@ fn a_plain_message_of_such_a_server_keeps_its_own_text_and_files() {
 fn a_sealed_message_moved_to_an_ordinary_account_stays_sealed() {
     let (mut s, _, id) = with_message(true, blob());
     let local = s.mailbox.local_account();
-    let inbox = s.mailbox.folder_of_kind(local, mailcraft_model::FolderKind::Inbox).unwrap();
+    let inbox = s.mailbox.folder_of_kind(local, thoxmail_model::FolderKind::Inbox).unwrap();
     let m = s.mailbox.message_mut(id).unwrap();
     (m.account, m.folder, m.server) = (local, inbox, None);
     let take = |s: &mut Session, mime: &[u8]| {

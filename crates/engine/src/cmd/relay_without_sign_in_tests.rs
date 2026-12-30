@@ -3,8 +3,8 @@
 //! #836: an outgoing server may be a relay that takes mail without a sign-in, from the window, the
 //! CLI and an agent alike. Kept through a save and a load.
 
-use mailcraft_model::{Account, Mailbox};
 use serde_json::{Value, json};
+use thoxmail_model::{Account, Mailbox};
 
 use crate::Session;
 

@@ -9,7 +9,7 @@
 //! - It reads the message's recipients and finds the ones that are the owner's certificates (by
 //!   issuer and serial number, or by subject key identifier).
 //! - **It never unwraps a content-encryption key itself.** The wrapped key goes to the key
-//!   holder the caller hands in (the system's store, a PKCS#11 token: `apps/mailcraft`), which
+//!   holder the caller hands in (the system's store, a PKCS#11 token: `apps/thoxmail`), which
 //!   holds the RSA private key and gives the unwrapped key back. No RSA private-key operation
 //!   runs in this crate or in this process (#30, decision 6). Key agreement (ECDH) isn't read
 //!   at all yet: such a recipient is one this can't use.
@@ -22,7 +22,7 @@
 //!
 //! **One failure.** Whatever is wrong with the wrapped key, the padding, the algorithm
 //! parameters or the content, the answer is [`DecryptError::Failed`] and nothing else (RFC 3218's
-//! rule against a padding oracle): who sent the message can't tell from anything MailCraft shows
+//! rule against a padding oracle): who sent the message can't tell from anything ThoxMail shows
 //! which of them it was. Only what is the same for every message and tells a sender nothing is
 //! said apart: no recipient is one of the owner's certificates ([`DecryptError::NoKey`]), the
 //! message uses key agreement ([`DecryptError::Unsupported`]), and what the key holder itself
@@ -35,7 +35,7 @@ use aes_gcm::aead::consts::{U12, U13, U14, U15, U16};
 use aes_gcm::aead::{AeadInOut, KeyInit};
 use const_oid::ObjectIdentifier;
 use der::Decode;
-use mailcraft_ber::{self as ber, Tlv};
+use thoxmail_ber::{self as ber, Tlv};
 use zeroize::Zeroizing;
 
 use crate::cert::Cert;

@@ -5,10 +5,10 @@
 //! `image001.png@…`), checked as any picture a draft hands back is, and goes out again under a
 //! Content-ID of this program's.
 
-use mailcraft_model::pictures::FIRST_ID;
-use mailcraft_model::{Attachment, Body, FolderKind, Id, Message};
-use mailcraft_time::{Date, DateTime};
 use serde_json::{Value, json};
+use thoxmail_model::pictures::FIRST_ID;
+use thoxmail_model::{Attachment, Body, FolderKind, Id, Message};
+use thoxmail_time::{Date, DateTime};
 
 use crate::{Compose, Session, sample};
 
@@ -49,8 +49,8 @@ fn written_elsewhere(s: &mut Session, kind: FolderKind, html: &str, parts: Vec<A
         account,
         folder,
         draft: kind == FolderKind::Drafts,
-        from: mailcraft_model::Address::new("", &from),
-        to: vec![mailcraft_model::Address::new("", "maya@lumen.example")],
+        from: thoxmail_model::Address::new("", &from),
+        to: vec![thoxmail_model::Address::new("", "maya@lumen.example")],
         subject: "Chart".into(),
         message_id: "elsewhere.1@example.org".into(),
         body: Body { text: "See the chart".into(), html: Some(format!("<html><body>{html}</body></html>")) },
@@ -105,9 +105,9 @@ fn a_picture_of_an_imported_draft_stays_in_the_text_whatever_its_content_id() {
          \r\n\
          {data}\r\n\
          --rel--\r\n",
-        data = mailcraft_charset::base64::STANDARD.encode(&picture),
+        data = thoxmail_charset::base64::STANDARD.encode(&picture),
     );
-    let data = mailcraft_charset::base64::STANDARD.encode(eml.as_bytes());
+    let data = thoxmail_charset::base64::STANDARD.encode(eml.as_bytes());
     let r = run(&mut s, "file.import", json!({"name": "chart.eml", "data": data, "folder": drafts}));
     let draft = r["ids"][0].as_u64().unwrap();
     let m = s.mailbox.message(draft).unwrap();
@@ -145,7 +145,7 @@ fn a_reply_outlook_for_mac_saved_on_the_server_keeps_its_pasted_pictures_in_the_
     let account = s.mailbox.default_account().unwrap().id;
     let drafts = s.mailbox.folder_of_kind(account, FolderKind::Drafts).unwrap();
     let (one, two) = (png(60, 1), png(30, 2));
-    let b64 = |v: &[u8]| mailcraft_charset::base64::STANDARD.encode(v);
+    let b64 = |v: &[u8]| thoxmail_charset::base64::STANDARD.encode(v);
     let eml = format!(
         "From: Avery Quinn <avery@lumen.example>\r\n\
          To: Maya Okafor <maya@lumen.example>\r\n\
@@ -231,12 +231,12 @@ fn a_part_under_another_programs_content_id_is_checked_as_any_picture() {
 #[test]
 fn pictures_under_other_content_ids_each_take_an_id_of_their_own() {
     let mut s = session();
-    let ours = format!("pic-{}.draft@mailcraft.invalid", FIRST_ID + 4);
+    let ours = format!("pic-{}.draft@thoxmail.invalid", FIRST_ID + 4);
     let parts = vec![
         inline(OUTLOOK_CID, "image001.png", png(10, 1)),
         inline(&ours, "ours.png", png(10, 2)),
         inline("ii_m4x9k2p70@example.org", "photo.png", png(10, 3)),
-        inline("sig-3.elsewhere@mailcraft.invalid", "logo.png", png(10, 4)),
+        inline("sig-3.elsewhere@thoxmail.invalid", "logo.png", png(10, 4)),
     ];
     let html = parts.iter().map(|a| format!("<p>{}<img src=\"cid:{}\"></p>", a.name, a.content_id)).collect::<String>();
     let id = written_elsewhere(&mut s, FolderKind::Drafts, &html, parts);
@@ -258,7 +258,7 @@ fn pictures_under_other_content_ids_each_take_an_id_of_their_own() {
         assert_eq!(p.data.as_slice(), png(10, fill).as_slice(), "picture {at}");
     }
     // A new picture takes none of their ids.
-    run(&mut s, "insert.picture", json!({"data": mailcraft_charset::base64::STANDARD.encode(png(9, 5))}));
+    run(&mut s, "insert.picture", json!({"data": thoxmail_charset::base64::STANDARD.encode(png(9, 5))}));
     let mut all: Vec<u32> = compose(&s).pictures.iter().map(|p| p.id).collect();
     all.sort_unstable();
     all.dedup();
@@ -295,7 +295,7 @@ fn a_picture_shown_twice_is_one_picture() {
 #[test]
 fn a_picture_under_another_content_id_takes_an_id_a_picture_may_have() {
     let mut s = session();
-    let low = inline("pic-5.x@mailcraft.invalid", "low.png", png(8, 1));
+    let low = inline("pic-5.x@thoxmail.invalid", "low.png", png(8, 1));
     let theirs = inline(OUTLOOK_CID, "image001.png", png(8, 2));
     let html = format!("<div><img src=\"cid:{}\"><img src=\"cid:{}\"></div>", low.content_id, theirs.content_id);
     let id = written_elsewhere(&mut s, FolderKind::Drafts, &html, vec![low, theirs]);
@@ -304,7 +304,7 @@ fn a_picture_under_another_content_id_takes_an_id_a_picture_may_have() {
     assert_eq!(c.pictures.len(), 1, "{:?}", c.pictures);
     assert!(c.pictures[0].id >= FIRST_ID && c.pictures[0].data.as_slice() == png(8, 2).as_slice());
     assert_eq!(c.attachments.len(), 1, "the refused one stays an attachment");
-    assert_eq!(c.attachments[0].content_id, "pic-5.x@mailcraft.invalid");
+    assert_eq!(c.attachments[0].content_id, "pic-5.x@thoxmail.invalid");
 }
 
 /// Resend Message of a message the owner sent from another program: its picture is in the text.
@@ -391,7 +391,7 @@ fn a_picture_the_text_does_not_show_stays_an_attachment() {
 #[test]
 fn a_picture_under_a_pic_content_id_without_a_number_takes_an_id_of_its_own() {
     let mut s = session();
-    let ours = inline(&format!("pic-{}.draft@mailcraft.invalid", FIRST_ID + 2), "ours.png", png(8, 1));
+    let ours = inline(&format!("pic-{}.draft@thoxmail.invalid", FIRST_ID + 2), "ours.png", png(8, 1));
     let named = inline("pic-logo@example.org", "logo.png", png(8, 2));
     let html = format!("<div><img src=\"cid:{}\"><img src=\"cid:{}\"></div>", named.content_id, ours.content_id);
     let id = written_elsewhere(&mut s, FolderKind::Drafts, &html, vec![named, ours]);
@@ -410,11 +410,11 @@ fn a_picture_under_a_pic_content_id_without_a_number_takes_an_id_of_its_own() {
 /// is still the text's, where it was, and they stay attachments and are saved again.
 #[test]
 fn pictures_named_only_in_a_comment_leave_room_for_one_the_text_shows() {
-    use mailcraft_model::pictures::MAX_PICTURES;
+    use thoxmail_model::pictures::MAX_PICTURES;
     let mut parts: Vec<Attachment> =
         (0..MAX_PICTURES).map(|i| inline(&format!("image{i:03}.png@01DA2B3C.4D5E6F70"), "hidden.png", png(8, u8::try_from(i).unwrap()))).collect();
     let hidden: String = parts.iter().map(|a| format!("<img src=\"cid:{}\">", a.content_id)).collect();
-    let shown = inline(&format!("pic-{FIRST_ID}.x@mailcraft.invalid"), "shown.png", png(8, 200));
+    let shown = inline(&format!("pic-{FIRST_ID}.x@thoxmail.invalid"), "shown.png", png(8, 200));
     let html = format!("<!-- {hidden} --><p>See<img src=\"cid:{}\"></p>", shown.content_id);
     parts.push(shown);
     let (c, mut before, mut after) = opened_and_saved(&html, parts);
@@ -434,7 +434,7 @@ fn pictures_named_only_in_a_comment_leave_room_for_one_the_text_shows() {
 /// (`-- >` does not end it), as the reading of the text has it (#2788).
 #[test]
 fn a_picture_named_in_a_comment_first_is_described_by_the_img_the_text_shows() {
-    let ours = format!("pic-{FIRST_ID}.x@mailcraft.invalid");
+    let ours = format!("pic-{FIRST_ID}.x@thoxmail.invalid");
     for cid in [OUTLOOK_CID, ours.as_str()] {
         let visible = format!("<p>See<img src=\"cid:{cid}\" alt=\"Chart\" width=\"120\"></p>");
         for comment in [
@@ -458,13 +458,13 @@ fn a_picture_named_in_a_comment_first_is_described_by_the_img_the_text_shows() {
 /// the text's and is saved as one, and they stay attachments and are saved again.
 #[test]
 fn pictures_the_text_hides_leave_room_for_one_the_text_shows() {
-    use mailcraft_model::pictures::MAX_PICTURES;
+    use thoxmail_model::pictures::MAX_PICTURES;
     for wrap in ["<div hidden>{}</div>", "<div style=\"display:none\">{}</div>", "<template>{}</template>"] {
         let mut parts: Vec<Attachment> = (0..MAX_PICTURES)
             .map(|i| inline(&format!("image{i:03}.png@01DA2B3C.4D5E6F70"), "hidden.png", png(8, u8::try_from(i).unwrap())))
             .collect();
         let hidden: String = parts.iter().map(|a| format!("<img src=\"cid:{}\" alt=\"hidden\" width=\"30\">", a.content_id)).collect();
-        let shown = inline(&format!("pic-{FIRST_ID}.x@mailcraft.invalid"), "shown.png", png(8, 200));
+        let shown = inline(&format!("pic-{FIRST_ID}.x@thoxmail.invalid"), "shown.png", png(8, 200));
         let html = format!("{}<p>See<img src=\"cid:{}\" alt=\"Chart\"></p>", wrap.replace("{}", &hidden), shown.content_id);
         parts.push(shown);
         let mut s = session();
@@ -495,7 +495,7 @@ fn pictures_the_text_hides_leave_room_for_one_the_text_shows() {
 /// another program's or this program's own (#2579, review of #2764).
 #[test]
 fn a_picture_hidden_first_is_described_by_the_img_the_text_shows() {
-    let ours = format!("pic-{FIRST_ID}.x@mailcraft.invalid");
+    let ours = format!("pic-{FIRST_ID}.x@thoxmail.invalid");
     for cid in [OUTLOOK_CID, ours.as_str()] {
         let visible = format!("<p>See<img src=\"cid:{cid}\" alt=\"Chart\" width=\"120\"></p>");
         for hidden in [
@@ -546,7 +546,7 @@ fn a_picture_the_text_leaves_out_where_it_stands_stays_an_attachment() {
 /// small is left out, as the reading of the text leaves it out.
 #[test]
 fn a_tiny_picture_of_this_programs_own_stays_in_the_text() {
-    let cid = format!("pic-{FIRST_ID}.draft@mailcraft.invalid");
+    let cid = format!("pic-{FIRST_ID}.draft@thoxmail.invalid");
     for width in [1, 2] {
         let html = format!("<div>See<img src=\"cid:{cid}\" width=\"{width}\" alt=\"dot\" style=\"border:0\"></div>");
         let (c, _, after) = opened_and_saved(&html, vec![inline(&cid, "dot.png", png(8, 1))]);
@@ -607,7 +607,7 @@ fn a_mark_the_text_writes_never_moves_another_programs_picture() {
     run(&mut s, "mail.editDraft", json!({"id": id}));
     let c = compose(&s);
     assert_eq!(c.pictures.iter().map(|p| p.id).collect::<Vec<_>>(), [FIRST_ID], "{:?}", c.attachments);
-    let object = mailcraft_model::rich::OBJECT;
+    let object = thoxmail_model::rich::OBJECT;
     assert_eq!(c.body.text().text(), format!("{FIRST_ID} before{object} after"));
     let m = saved(&mut s);
     let html = m.body.html.as_deref().unwrap();
@@ -640,7 +640,7 @@ fn pictures_omitted_from_the_draft_text_do_not_use_its_picture_slots() {
     let visible = format!("pic-{}.x", FIRST_ID + 1);
     let mut html = format!("<img src='cid:{tiny}' width='1'><span style='display:table-cell' hidden><td>");
     let mut parts = vec![inline(&tiny, "dot.png", png(8, 1)), inline(&visible, "visible.png", png(8, 2))];
-    let cap = mailcraft_model::pictures::MAX_PICTURES;
+    let cap = thoxmail_model::pictures::MAX_PICTURES;
     for index in 1..cap {
         let cid = format!("hidden-{index}@example.org");
         html.push_str(&format!("<img src='cid:{cid}'>"));
@@ -661,7 +661,7 @@ fn a_large_duplicate_past_the_input_cutoff_does_not_hide_a_tiny_picture() {
     // Discovery budgets seven bytes for each mark. The two full-size copies need
     // thirteen each with their real ids, so the latter is beyond the final read.
     let start_tags = start.find("<!--").unwrap();
-    let padding = mailcraft_html::MAX_INPUT - "<html><body>".len() - (start.len() - start_tags) - "-->".len() - 22;
+    let padding = thoxmail_html::MAX_INPUT - "<html><body>".len() - (start.len() - start_tags) - "-->".len() - 22;
     let html = format!("{start}{}--><img src='cid:{cid}' width='120'>", "x".repeat(padding));
     let parts = vec![inline(&cid, "dot.png", png(8, 1)), inline(&other, "other.png", png(8, 2))];
     let (c, before, after) = opened_and_saved(&html, parts);
@@ -688,8 +688,8 @@ fn plain_text_sends_keep_pictures_from_other_clients_as_files() {
         }
         let id = run(&mut s, "compose.send", json!({}))["id"].as_u64().unwrap();
         let sent = s.mailbox.message(id).unwrap();
-        let wire = mailcraft_mime_model::write(sent, &mailcraft_mime_model::WriteOptions::default());
-        let back = mailcraft_mime_model::parse(&wire);
+        let wire = thoxmail_mime_model::write(sent, &thoxmail_mime_model::WriteOptions::default());
+        let back = thoxmail_mime_model::parse(&wire);
         assert!(back.body.html.is_none(), "{command}, reopen={reopen}");
         assert_eq!(parts_of(&back), vec![picture.clone()], "{command}, reopen={reopen}");
         assert_eq!(back.attachments[0].name, "image001.png");
@@ -700,7 +700,7 @@ fn plain_text_sends_keep_pictures_from_other_clients_as_files() {
 
 /// Another mail program may write a Content-ID starting with `pic-` and a small number below
 /// `FIRST_ID` (such as `pic-1.png@example.org`). It belongs to that program, so the picture stays
-/// inline in the text and goes out under a Content-ID of MailCraft's own.
+/// inline in the text and goes out under a Content-ID of ThoxMail's own.
 #[test]
 fn a_picture_from_another_program_with_a_pic_id_below_first_id_stays_in_the_text() {
     let mut s = session();

@@ -14,7 +14,7 @@ use crate::import_tree::MAX_UNSAVED_TREE_BYTES;
 use crate::spill::MEANWHILE;
 
 fn plain_session() -> Session {
-    Session::at(mailcraft_model::Mailbox::with_local_account("", ""), now(), 0)
+    Session::at(thoxmail_model::Mailbox::with_local_account("", ""), now(), 0)
 }
 
 /// A mailbox kept in a file in `dir`.
@@ -155,7 +155,7 @@ fn a_tree_read_for_one_mailbox_file_is_not_put_into_another() {
     let mut s = kept_session(&dir);
     let room = crate::import_tree::Room::of(&s).unwrap();
     let parsed = crate::import_tree::load_path(&root, None, false, &room, &crate::import_tree::Progress::default()).unwrap();
-    s.path = Some(dir.0.join("other.mailcraft"));
+    s.path = Some(dir.0.join("other.thoxmail"));
     let e = crate::import_tree::finish(&mut s, parsed, false).unwrap_err().to_string();
     assert!(e.contains("moved to another file"), "{e}");
     assert!(s.mailbox.messages.is_empty());
@@ -350,7 +350,7 @@ fn no_more_comes_in_than_the_mailbox_can_be_opened_with_again() {
     drop(s);
     let mut s = kept_session(&dir);
     let parsed = load(&s, &root, |_| {});
-    s.mailbox.add_contact(mailcraft_model::Contact::default());
+    s.mailbox.add_contact(thoxmail_model::Contact::default());
     s.staged_tree = Some(parsed);
     let e = s.run("file.importFolderTree", &json!({"staged": true})).unwrap_err().to_string();
     crate::store::TEST_ITEMS.set(0);
@@ -459,8 +459,8 @@ fn what_went_to_disk_is_there_after_undo_a_sweep_and_save_as_and_encrypted_with_
         s.run("edit.redo", &json!({})).unwrap();
         assert!(whole(&mut s), "encrypted: {encrypted}");
         if !encrypted {
-            s.run("file.saveAs", &json!({"path": dir.0.join("copy.mailcraft")})).unwrap();
-            assert_eq!(crate::io::open_path(&dir.0.join("copy.mailcraft")).unwrap().messages.len(), 40);
+            s.run("file.saveAs", &json!({"path": dir.0.join("copy.thoxmail")})).unwrap();
+            assert_eq!(crate::io::open_path(&dir.0.join("copy.thoxmail")).unwrap().messages.len(), 40);
         }
     }
 }

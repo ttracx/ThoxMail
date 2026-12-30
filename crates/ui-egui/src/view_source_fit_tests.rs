@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Details and View Source in the smallest window MailCraft opens, in both palettes: however tall
+//! Details and View Source in the smallest window ThoxMail opens, in both palettes: however tall
 //! the message's lines make what is shown, Close and Copy stay inside the window and inside the
 //! dialog, the whole dialog with its title fits in the window, and Close closes it (#2685: a
 //! message that passed many servers with long names drew the Details window taller than the
@@ -108,7 +108,7 @@ fn details_of_a_long_route_keep_their_buttons_in_the_smallest_window() {
         // The summary is still the Details' own, above the header lines.
         assert!(w.query_by_label("Return path").is_some(), "{theme}: the sender's lines are shown");
         assert!(w.query_by_label("All header lines").is_some(), "{theme}: the header lines are shown");
-        if let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") {
+        if let Ok(dir) = std::env::var("THOXMAIL_SHOTS_DIR") {
             w.render().unwrap().save(std::path::Path::new(&dir).join(format!("details-long-route-{theme}.png"))).unwrap();
         }
         buttons_in_reach_and_close(&mut w, &format!("{theme} Details"));
@@ -164,7 +164,7 @@ fn view_source_keeps_its_buttons_in_the_smallest_window() {
             w.run_steps(4);
             let cut = w.query_by_label("The source is long: only its first megabyte is shown.").is_some();
             assert_eq!(cut, truncated, "{theme}: the second word of care is shown for a source cut short only");
-            if let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") {
+            if let Ok(dir) = std::env::var("THOXMAIL_SHOTS_DIR") {
                 let name = if truncated { format!("view-source-small-cut-{theme}.png") } else { format!("view-source-small-{theme}.png") };
                 w.render().unwrap().save(std::path::Path::new(&dir).join(name)).unwrap();
             }

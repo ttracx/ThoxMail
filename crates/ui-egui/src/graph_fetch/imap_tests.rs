@@ -7,9 +7,9 @@
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
-use mailcraft_model::sync::{GraphFetchResult, GraphFetched, ImapFetchKey};
-use mailcraft_model::{Body, FolderKind, Message};
+use thoxmail_engine::Session;
+use thoxmail_model::sync::{GraphFetchResult, GraphFetched, ImapFetchKey};
+use thoxmail_model::{Body, FolderKind, Message};
 
 use super::*;
 use crate::Services;
@@ -22,7 +22,7 @@ const NOW: i64 = 1_791_993_600;
 /// which only the headers and a preview are here, and a host that keeps every job for the test
 /// to answer. The password is known when `password` is.
 fn window(password: bool) -> (MailApp, Id, Jobs) {
-    let mut app = MailApp::new(Session::at(mailcraft_model::Mailbox::default(), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_model::Mailbox::default(), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     let account =
@@ -171,7 +171,7 @@ fn a_password_typed_during_a_download_outlives_the_old_one_s_refusal() {
 fn the_background_waits_while_the_server_turns_the_sign_in_away() {
     let (mut app, waiting, jobs) = window(true);
     let account = app.session.mailbox.message(waiting).unwrap().account;
-    app.session.note_sign_in_no(account, false, &mailcraft_model::sync::SignInNo { said: "LOGIN failed.".into(), ask: true });
+    app.session.note_sign_in_no(account, false, &thoxmail_model::sync::SignInNo { said: "LOGIN failed.".into(), ask: true });
     assert!(way(&app, account, SignInFor::Background).is_none());
     assert!(matches!(way(&app, account, SignInFor::Owner), Some(Way::Imap(_))));
     // (The message is recent: the background's to bring.)
@@ -186,7 +186,7 @@ fn the_background_waits_while_the_server_turns_the_sign_in_away() {
     assert!(job.request.background);
     // Its no is to the password it went with, not to one typed meanwhile.
     app.adopt_password(account, "hunter2".into());
-    let no = mailcraft_model::sync::SignInNo { said: "LOGIN failed.".into(), ask: true };
+    let no = thoxmail_model::sync::SignInNo { said: "LOGIN failed.".into(), ask: true };
     tx.send(GraphFetchResult { account, email: "ada@mail.example".into(), sign_in_unclear: Some(no.clone()), ..Default::default() }).unwrap();
     app.session.sync_progress.full_paused = true;
     app.drive_fetch();
@@ -303,11 +303,11 @@ fn a_reply_the_control_channel_s_input_asked_for_opens_as_its_own_once_the_messa
 
 // ---- fourth review ----
 
-fn r4_no() -> mailcraft_model::sync::SignInNo {
-    mailcraft_model::sync::SignInNo { said: "LOGIN failed.".into(), ask: true }
+fn r4_no() -> thoxmail_model::sync::SignInNo {
+    thoxmail_model::sync::SignInNo { said: "LOGIN failed.".into(), ask: true }
 }
 
-type R4Runs = Arc<Mutex<Vec<mpsc::Sender<mailcraft_model::sync::SyncResult>>>>;
+type R4Runs = Arc<Mutex<Vec<mpsc::Sender<thoxmail_model::sync::SyncResult>>>>;
 
 /// An account whose server said an unclear no to its password, a recent message still to download.
 fn r4_window() -> (MailApp, Id, Id, Jobs, R4Runs) {
@@ -338,7 +338,7 @@ fn r4_a_slip_refused_to_a_run_and_to_the_download_beside_it_does_not_cost_the_ol
         let (job, tx) = jobs.lock().unwrap().pop().expect("what the owner asks for goes beside the run");
         assert_eq!(job.secret, "a slip");
         tx.send(GraphFetchResult { account, email: "ada@mail.example".into(), auth_refused: true, ..Default::default() }).unwrap();
-        let answer = mailcraft_model::sync::SyncResult { account, auth_refused: Some(true), errors: vec!["wrong".into()], ..Default::default() };
+        let answer = thoxmail_model::sync::SyncResult { account, auth_refused: Some(true), errors: vec!["wrong".into()], ..Default::default() };
         runs.lock().unwrap().pop().unwrap().send(answer).unwrap();
         app.session.sync_progress.full_paused = true;
         if run_first {
@@ -444,14 +444,14 @@ fn the_message_on_screen_comes_once_the_sign_in_waits_no_more() {
 /// An access token its server refuses is let go; one renewed meanwhile is another, and stays.
 #[test]
 fn a_refused_token_costs_the_one_the_download_went_with_alone() {
-    use mailcraft_model::secret::Secret;
+    use thoxmail_model::secret::Secret;
     for renewed in [false, true] {
         let (mut app, waiting, jobs) = window(false);
         let account = app.session.mailbox.message(waiting).unwrap().account;
         app.session.mailbox.account_mut(account).unwrap().oauth = Some(Default::default());
-        let token = |access: &str| mailcraft_model::sync::Tokens {
+        let token = |access: &str| thoxmail_model::sync::Tokens {
             access: Secret::new(access),
-            expires_at: mailcraft_time::now() + 3_600,
+            expires_at: thoxmail_time::now() + 3_600,
             ..Default::default()
         };
         app.tokens.insert(account, token("one"));
@@ -509,14 +509,14 @@ fn r5_after_an_offline_run_the_next_round_lets_everything_go_on() {
     app.start_sync(&json!({"account": account, "password": "good"})).unwrap();
     app.session.sel.messages = vec![waiting];
     app.drive_fetch();
-    let off = mailcraft_model::sync::SyncResult { account, errors: vec!["unreachable".into()], ..Default::default() };
+    let off = thoxmail_model::sync::SyncResult { account, errors: vec!["unreachable".into()], ..Default::default() };
     runs.lock().unwrap().pop().unwrap().send(off).unwrap();
     app.poll_sync();
     app.drive_fetch();
     assert!(jobs.lock().unwrap().is_empty());
     assert!(app.can_sync_quietly(account));
     app.start_sync(&json!({"account": account, "quiet": true})).unwrap();
-    let yes = mailcraft_model::sync::SyncResult { account, signed_in: true, partial: true, ..Default::default() };
+    let yes = thoxmail_model::sync::SyncResult { account, signed_in: true, partial: true, ..Default::default() };
     runs.lock().unwrap().pop().unwrap().send(yes).unwrap();
     app.poll_sync();
     app.drive_fetch();

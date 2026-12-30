@@ -6,8 +6,8 @@
 
 use std::path::PathBuf;
 
-use mailcraft_model::Id;
 use serde_json::{Value, json};
+use thoxmail_model::Id;
 
 use super::account::{note_sign_in_needed, sign_in_identity, signer};
 use crate::Session;
@@ -114,7 +114,7 @@ fn an_account_left_without_a_server_loses_the_mark() {
     let id = add(&mut s, json!({"email": "imap@example.org", "incoming": {"host": "imap.example.org"}, "outgoing": {"host": "smtp.example.org"}}));
     note_sign_in_needed(&mut s, id, true);
     s.run("account.edit", &json!({"id": id, "incoming": null, "outgoing": null})).unwrap();
-    assert_eq!(s.mailbox.account(id).unwrap().kind, mailcraft_model::AccountKind::Local);
+    assert_eq!(s.mailbox.account(id).unwrap().kind, thoxmail_model::AccountKind::Local);
     assert!(!needed(&s, id));
     assert_eq!(listed(&mut s, id), json!(false));
     // Given a server, turned down, and the edit undone: it is the local account it was.
@@ -123,7 +123,7 @@ fn an_account_left_without_a_server_loses_the_mark() {
     note_sign_in_needed(&mut s, local, true);
     assert!(needed(&s, local));
     s.run("edit.undo", &json!({})).unwrap();
-    assert_eq!(s.mailbox.account(local).unwrap().kind, mailcraft_model::AccountKind::Local);
+    assert_eq!(s.mailbox.account(local).unwrap().kind, thoxmail_model::AccountKind::Local);
     assert!(!needed(&s, local));
     // An account marked, made one with no server, and the edit undone: its server is back, and the
     // mark with it (nothing signed it in meanwhile).
@@ -132,7 +132,7 @@ fn an_account_left_without_a_server_loses_the_mark() {
     s.run("account.edit", &json!({"id": back, "incoming": null})).unwrap();
     assert!(!needed(&s, back));
     s.run("edit.undo", &json!({})).unwrap();
-    assert_eq!(s.mailbox.account(back).unwrap().kind, mailcraft_model::AccountKind::Imap);
+    assert_eq!(s.mailbox.account(back).unwrap().kind, thoxmail_model::AccountKind::Imap);
     assert!(needed(&s, back));
     assert_eq!(listed(&mut s, back), json!(true));
     // (An edit that keeps the server keeps the mark, as undoing one does: [`undo_and_redo_leave_the_mark_as_it_is_now`].)
@@ -222,7 +222,7 @@ fn the_servers_and_the_providers_settings_are_part_of_the_sign_in() {
     let mut s = Session::empty();
     let id = add(&mut s, json!({"email": "ada@example.org", "incoming": {"host": "imap.example.org"}, "outgoing": {"host": "smtp.example.org"}}));
     let mut left_out = Vec::new();
-    let mut other = |s: &mut Session, what: &'static str, edit: &dyn Fn(&mut mailcraft_model::Account)| {
+    let mut other = |s: &mut Session, what: &'static str, edit: &dyn Fn(&mut thoxmail_model::Account)| {
         let then = signer(&s.mailbox, id).unwrap();
         edit(s.mailbox.account_mut(id).unwrap());
         if signer(&s.mailbox, id).unwrap() == then {
@@ -230,24 +230,24 @@ fn the_servers_and_the_providers_settings_are_part_of_the_sign_in() {
         }
     };
     other(&mut s, "incoming port", &|a| a.incoming.as_mut().unwrap().port = 1993);
-    other(&mut s, "incoming encryption", &|a| a.incoming.as_mut().unwrap().security = mailcraft_model::Security::StartTls);
+    other(&mut s, "incoming encryption", &|a| a.incoming.as_mut().unwrap().security = thoxmail_model::Security::StartTls);
     other(&mut s, "outgoing server", &|a| a.outgoing.as_mut().unwrap().host = "mail.example.org".into());
     other(&mut s, "outgoing port", &|a| a.outgoing.as_mut().unwrap().port = 1587);
-    other(&mut s, "outgoing encryption", &|a| a.outgoing.as_mut().unwrap().security = mailcraft_model::Security::StartTls);
+    other(&mut s, "outgoing encryption", &|a| a.outgoing.as_mut().unwrap().security = thoxmail_model::Security::StartTls);
     other(&mut s, "no sign-in at the outgoing server", &|a| a.outgoing_without_sign_in = true);
     other(&mut s, "its own sign-in", &|a| (a.outgoing_without_sign_in, a.outgoing_own_sign_in) = (false, true));
     other(&mut s, "its user name", &|a| a.outgoing_username = "relay".into());
     other(&mut s, "its user name's case", &|a| a.outgoing_username = "Relay".into());
     other(&mut s, "a sign-in on a page", &|a| {
-        a.oauth = Some(mailcraft_model::OAuth { provider: mailcraft_model::OAuthProvider::Custom, client_id: "one".into(), ..Default::default() });
+        a.oauth = Some(thoxmail_model::OAuth { provider: thoxmail_model::OAuthProvider::Custom, client_id: "one".into(), ..Default::default() });
     });
     other(&mut s, "the application", &|a| a.oauth.as_mut().unwrap().client_id = "two".into());
     other(&mut s, "the provider's address", &|a| a.oauth.as_mut().unwrap().issuer = "https://id.example.org".into());
-    other(&mut s, "how the mail servers are given the token", &|a| a.oauth.as_mut().unwrap().mechanism = mailcraft_model::SaslChoice::XOAuth2);
+    other(&mut s, "how the mail servers are given the token", &|a| a.oauth.as_mut().unwrap().mechanism = thoxmail_model::SaslChoice::XOAuth2);
     other(&mut s, "what the tokens are for", &|a| a.oauth.as_mut().unwrap().scopes = "mail".into());
     other(&mut s, "of the usual, what they are for", &|a| a.oauth.as_mut().unwrap().base_scopes = Some("openid".into()));
     other(&mut s, "a client secret", &|a| a.oauth.as_mut().unwrap().has_secret = true);
-    other(&mut s, "how it is sent", &|a| a.oauth.as_mut().unwrap().client_auth = mailcraft_model::ClientAuth::Post);
+    other(&mut s, "how it is sent", &|a| a.oauth.as_mut().unwrap().client_auth = thoxmail_model::ClientAuth::Post);
     assert!(left_out.is_empty(), "{left_out:?}");
     // Case and spaces are no other server.
     let then = signer(&s.mailbox, id).unwrap();
@@ -263,7 +263,7 @@ fn the_servers_and_the_providers_settings_are_part_of_the_sign_in() {
 /// certificate; what a run learns of it, and how the account looks here, are no part of the sign-in.
 #[test]
 fn an_exchange_or_zimbra_server_is_part_of_the_sign_in() {
-    type Change = fn(&mut mailcraft_model::Account);
+    type Change = fn(&mut thoxmail_model::Account);
     let changes: [(&str, bool, Change); 10] = [
         ("Exchange address", true, |a| a.ews.as_mut().unwrap().url = "https://other.example.org/EWS/Exchange.asmx".into()),
         ("Exchange user name", true, |a| a.ews.as_mut().unwrap().username = "EXAMPLE\\ada".into()),
@@ -273,15 +273,15 @@ fn an_exchange_or_zimbra_server_is_part_of_the_sign_in() {
         ("Zimbra user name", true, |a| a.zimbra.as_mut().unwrap().username = "ada".into()),
         ("Zimbra certificate", true, |a| a.zimbra.as_mut().unwrap().trusted = "ab".repeat(32)),
         ("Zimbra state", false, |a| a.zimbra.as_mut().unwrap().token = "later".into()),
-        ("GNOME's account", true, |a| a.goa = Some(mailcraft_model::GoaAccount { id: "1".into(), provider: "imap_smtp".into() })),
+        ("GNOME's account", true, |a| a.goa = Some(thoxmail_model::GoaAccount { id: "1".into(), provider: "imap_smtp".into() })),
         ("its name and signature", false, |a| (a.name, a.signature) = ("Work".into(), "Mine".into())),
     ];
     let mut wrong = Vec::new();
     for (what, other, change) in changes {
-        let mut a = mailcraft_model::Account {
+        let mut a = thoxmail_model::Account {
             email: "ada@example.org".into(),
-            ews: Some(mailcraft_model::EwsServer { url: "https://exchange.example.org/EWS/Exchange.asmx".into(), ..Default::default() }),
-            zimbra: Some(mailcraft_model::ZimbraServer { url: "https://mail.example.org".into(), ..Default::default() }),
+            ews: Some(thoxmail_model::EwsServer { url: "https://exchange.example.org/EWS/Exchange.asmx".into(), ..Default::default() }),
+            zimbra: Some(thoxmail_model::ZimbraServer { url: "https://mail.example.org".into(), ..Default::default() }),
             ..Default::default()
         };
         let then = sign_in_identity(&a);
@@ -305,10 +305,10 @@ impl Drop for Temp {
 /// opens with none; a clear one isn't written.
 #[test]
 fn the_mark_is_kept_in_the_mailbox_file() {
-    let dir = Temp(std::env::temp_dir().join(format!("mailcraft-1556-{}", std::process::id())));
+    let dir = Temp(std::env::temp_dir().join(format!("thoxmail-1556-{}", std::process::id())));
     let _ = std::fs::remove_dir_all(&dir.0);
     std::fs::create_dir_all(&dir.0).unwrap();
-    let path = dir.0.join("mailbox.mailcraft");
+    let path = dir.0.join("mailbox.thoxmail");
     let mut s = Session::empty();
     let (a, b) = (
         add(&mut s, json!({"email": "a@example.org", "incoming": {"host": "imap.example.org"}})),
@@ -325,7 +325,7 @@ fn the_mark_is_kept_in_the_mailbox_file() {
     crate::store::save(&path, &s.mailbox).unwrap();
     assert!(crate::store::open(&path).unwrap().mailbox.needing_sign_in().is_empty());
     // A file from before there was one says nothing, which is none.
-    let before: mailcraft_model::Account = serde_json::from_str(r#"{"id": 7, "email": "c@example.org", "kind": "imap"}"#).unwrap();
+    let before: thoxmail_model::Account = serde_json::from_str(r#"{"id": 7, "email": "c@example.org", "kind": "imap"}"#).unwrap();
     assert!(!before.sign_in_needed);
     assert!(!serde_json::to_string(&before).unwrap().contains("signInNeeded"));
 }

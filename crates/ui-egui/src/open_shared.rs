@@ -17,16 +17,16 @@
 
 use std::collections::HashSet;
 
-use mailcraft_model::Id;
-use mailcraft_model::remote::{OpenedWhy, opened_id};
 use serde_json::{Value, json};
+use thoxmail_model::Id;
+use thoxmail_model::remote::{OpenedWhy, opened_id};
 
 use crate::MailApp;
 use crate::dialogs::{Dialog, Question};
 
 /// Whether other people's calendars can be opened under `account` (the engine's rule).
-pub(crate) fn can_open(account: &mailcraft_model::Account) -> bool {
-    mailcraft_engine::cmd::calendar_opened::eligible(account).is_ok()
+pub(crate) fn can_open(account: &thoxmail_model::Account) -> bool {
+    thoxmail_engine::cmd::calendar_opened::eligible(account).is_ok()
 }
 
 /// What the window keeps of opening calendars by address.
@@ -53,15 +53,15 @@ pub(crate) fn why_words(why: OpenedWhy, address: &str) -> String {
             tl!("You don't have access to the calendar of {address}. They need to share it with you; if they just did, try again in an hour.")
         }
         OpenedWhy::NoSuchPerson => tl!("There's no mailbox at {address}, or its calendar can't be reached through Microsoft."),
-        OpenedWhy::NoPermission => tl!("MailCraft isn't allowed to read other people's calendars yet."),
+        OpenedWhy::NoPermission => tl!("ThoxMail isn't allowed to read other people's calendars yet."),
         OpenedWhy::Unreachable => {
-            tl!("Couldn't reach Microsoft to open the calendar of {address}. MailCraft keeps the address and tries again by itself.")
+            tl!("Couldn't reach Microsoft to open the calendar of {address}. ThoxMail keeps the address and tries again by itself.")
         }
         OpenedWhy::IsGroup => tl!(
             "{address} is a group without a calendar of its own, such as a distribution list. Only a Microsoft 365 group's calendar can be opened."
         ),
         OpenedWhy::GroupPermission => tl!(
-            "{address} is a Microsoft 365 group. Its calendar opens once your organisation's administrator allows MailCraft to read groups (Group.Read.All); MailCraft keeps the address until then."
+            "{address} is a Microsoft 365 group. Its calendar opens once your organisation's administrator allows ThoxMail to read groups (Group.Read.All); ThoxMail keeps the address until then."
         ),
     };
     crate::i18n::fmt(words, &[("address", address)])

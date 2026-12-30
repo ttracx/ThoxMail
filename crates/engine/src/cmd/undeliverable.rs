@@ -28,7 +28,7 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-use mailcraft_model::{FolderKind, Id, Message, is_valid_email};
+use thoxmail_model::{FolderKind, Id, Message, is_valid_email};
 
 use super::compose::for_each_sent_address;
 use crate::Session;

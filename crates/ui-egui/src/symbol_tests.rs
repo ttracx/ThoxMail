@@ -4,9 +4,9 @@
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use mailcraft_engine::Session;
-use mailcraft_engine::cmd::format::SYMBOLS;
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_engine::cmd::format::SYMBOLS;
 
 use crate::dialogs::Dialog;
 use crate::{MailApp, Services};
@@ -15,7 +15,7 @@ use crate::{MailApp, Services};
 const NOW: i64 = 1_791_993_600;
 
 fn writing(text: &str) -> MailApp {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.execute("mail.new", json!({})).unwrap();
     let len = app.session.compose.as_ref().unwrap().body.text().len();

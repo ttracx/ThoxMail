@@ -16,7 +16,7 @@ use std::io::{Read, Write};
 use super::Imap;
 use super::parse::{self, Value};
 use crate::{ProtoError, for_trace};
-use mailcraft_i18n::{Arg, said};
+use thoxmail_i18n::{Arg, said};
 
 /// Most lines [`Imap::idle_begin`] reads on the way to the go-ahead, and [`Imap::idle_end`] on the
 /// way to the command's end.

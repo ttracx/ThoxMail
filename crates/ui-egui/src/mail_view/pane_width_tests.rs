@@ -4,8 +4,8 @@
 //! as the owner set them while the window is made smaller, and back at those widths when the window
 //! is made large again.
 
-use mailcraft_engine::Session;
 use serde_json::json;
+use thoxmail_engine::Session;
 
 use super::*;
 use crate::{Services, UiState};
@@ -18,7 +18,7 @@ type Window = egui_kittest::Harness<'static, MailApp>;
 /// The main window `width` wide, the owner's widths 300 (folders) and 500 (list), the reading pane
 /// on the right.
 fn window(width: f32) -> Window {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     app.overlay_scroll_bars = false;

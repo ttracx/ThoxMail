@@ -17,13 +17,13 @@
 //! Only the owner does either: an agent never dismisses or snoozes a reminder for the owner, as
 //! for a message's follow-up reminder (#948).
 //!
-//! [`Mailbox::reminder_actions`]: mailcraft_model::Mailbox::reminder_actions
+//! [`Mailbox::reminder_actions`]: thoxmail_model::Mailbox::reminder_actions
 
-use mailcraft_model::remote::{EventResult, OPENED_PREFIX, at_address, clean_key};
-use mailcraft_model::remote_reminders::{MAX_REMINDER_ACTIONS, MAX_REMINDER_OPS, ReminderAction, ReminderDo, ReminderOutcome};
-use mailcraft_model::{Account, Id};
-use mailcraft_time::{DateTime, Timestamp};
 use serde_json::{Value, json};
+use thoxmail_model::remote::{EventResult, OPENED_PREFIX, at_address, clean_key};
+use thoxmail_model::remote_reminders::{MAX_REMINDER_ACTIONS, MAX_REMINDER_OPS, ReminderAction, ReminderDo, ReminderOutcome};
+use thoxmail_model::{Account, Id};
+use thoxmail_time::{DateTime, Timestamp};
 
 use super::{bad, remote};
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};

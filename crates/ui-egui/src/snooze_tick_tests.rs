@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-use mailcraft_engine::Session;
-use mailcraft_model::{FolderKind, Mailbox, Message};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::{FolderKind, Mailbox, Message};
 
 use super::EVERY;
 use crate::{MailApp, Services};

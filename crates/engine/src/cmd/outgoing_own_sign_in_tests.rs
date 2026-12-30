@@ -4,8 +4,8 @@
 //! a save and a load, and never for an account that has no outgoing server or signs in with a
 //! token.
 
-use mailcraft_model::{Account, Mailbox};
 use serde_json::{Value, json};
+use thoxmail_model::{Account, Mailbox};
 
 use crate::Session;
 

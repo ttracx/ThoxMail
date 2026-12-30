@@ -10,9 +10,9 @@
 //! engine gives the answer. A question that goes away unanswered is put again at the next start, and
 //! one whose account got another server or sign-in name while it was open is put again at once.
 
-use mailcraft_engine::cmd::account::answer_categories;
-use mailcraft_model::Id;
 use serde_json::{Value, json};
+use thoxmail_engine::cmd::account::answer_categories;
+use thoxmail_model::Id;
 
 use crate::MailApp;
 use crate::dialogs::{Dialog, Question};
@@ -62,7 +62,7 @@ impl MailApp {
     /// Put the question for `account`; not again by itself in this run.
     fn ask_categories(&mut self, account: Id) -> bool {
         let Some(a) = self.session.mailbox.account(account) else { return false };
-        let ask = question(&mailcraft_names::shown(&a.email, 254));
+        let ask = question(&thoxmail_names::shown(&a.email, 254));
         let params = json!({"account": account, "server": a.sign_in_server(false)});
         self.categories_put_off.insert(account);
         self.set_dialog(Some(Dialog::Confirm { command: COMMAND.to_string(), params, ask: Box::new(ask) }));
@@ -94,8 +94,8 @@ impl MailApp {
             return;
         };
         let id = a.id;
-        a.kind = mailcraft_model::AccountKind::Imap;
-        a.incoming.get_or_insert_with(|| mailcraft_model::Server { host: "imap.example.org".into(), port: 993, ..Default::default() });
+        a.kind = thoxmail_model::AccountKind::Imap;
+        a.incoming.get_or_insert_with(|| thoxmail_model::Server { host: "imap.example.org".into(), port: 993, ..Default::default() });
         if settings {
             a.answer_categories(true);
             let _ = self.run("account.add", json!({"id": id}));

@@ -6,8 +6,8 @@
 //!
 //! The people, domains and addresses are invented.
 
-use mailcraft_model::{Address, FolderKind, Id, Message};
 use serde_json::{Value, json};
+use thoxmail_model::{Address, FolderKind, Id, Message};
 
 use crate::Session;
 use crate::agent::{Access, Class, access};
@@ -80,7 +80,7 @@ fn a_domain_that_would_take_in_everybody_is_refused_and_nothing_changes() {
     {
         assert!(s.run("mail.setOrganisationDomains", &bad).is_err(), "{bad}");
     }
-    let many: Vec<String> = (0..=mailcraft_model::organisation::MAX_ORGANISATION_DOMAINS).map(|i| format!("d{i}.example")).collect();
+    let many: Vec<String> = (0..=thoxmail_model::organisation::MAX_ORGANISATION_DOMAINS).map(|i| format!("d{i}.example")).collect();
     assert!(s.run("mail.setOrganisationDomains", &json!({"domains": many})).is_err());
     assert_eq!(s.mailbox.organisation_domains, ["corvid.example"]);
 }

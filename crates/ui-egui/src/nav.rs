@@ -8,10 +8,10 @@ use std::collections::{HashMap, HashSet};
 
 use egui::text::LayoutJob;
 use egui::{Align2, Color32, CornerRadius, Painter, Pos2, Rect, Sense, Shape, Stroke, TextFormat, Ui, pos2, vec2};
-use mailcraft_engine::Module;
-use mailcraft_engine::cmd::folder::sort_as_listed;
-use mailcraft_model::{Account, AccountKind, Folder, FolderKind, GmailCategory, Id, Mailbox, SearchFavorite};
 use serde_json::json;
+use thoxmail_engine::Module;
+use thoxmail_engine::cmd::folder::sort_as_listed;
+use thoxmail_model::{Account, AccountKind, Folder, FolderKind, GmailCategory, Id, Mailbox, SearchFavorite};
 
 use crate::favorites_sync::Note;
 use crate::theme::{Tokens, bold, paint_clipped, regular};
@@ -142,7 +142,7 @@ fn dropped_as(m: Module) -> Option<(&'static str, &'static str)> {
     }
 }
 
-pub(crate) use mailcraft_engine::sync_driver::fetch::DROP;
+pub(crate) use thoxmail_engine::sync_driver::fetch::DROP;
 
 /// Messages let go over Calendar, Tasks or People in the module bar (#873), as in classic Outlook:
 /// a new appointment (in a window of its own), task or contact opens, filled in from the first of
@@ -162,7 +162,7 @@ pub(crate) fn drop_on_module(app: &mut MailApp, m: Module, dragged: &[Id]) {
 
 /// The first two messages of a drop (`ids`) that are still in the mailbox.
 pub(crate) fn dropped(app: &MailApp, p: &serde_json::Value) -> Vec<Id> {
-    mailcraft_engine::sync_driver::fetch::dropped(&app.session, p)
+    thoxmail_engine::sync_driver::fetch::dropped(&app.session, p)
 }
 
 /// `ui.dropOnModule`; `None` for any other command.
@@ -233,7 +233,7 @@ fn switch_label(m: Module, id: &str) -> &'static str {
 
 /// Whether a place in the switch is the one in view: Mail and the Folders view (#2727) are both
 /// Mail, told apart by how the folder pane shows.
-fn switch_active(s: &mailcraft_engine::Session, m: Module, id: &str) -> bool {
+fn switch_active(s: &thoxmail_engine::Session, m: Module, id: &str) -> bool {
     s.view.module == m && s.view.folder_list == (id == FOLDERS)
 }
 
@@ -242,7 +242,7 @@ fn switch_active(s: &mailcraft_engine::Session, m: Module, id: &str) -> bool {
 /// pane can be hidden, and what is left of Mail's is a strip too narrow for the row; People
 /// and Tasks always have theirs, and the Folders view (#2727) is a pane. Without a pane the bar down the window's edge stays, so the
 /// switch is never out of reach.
-pub fn foot_in_use(s: &mailcraft_engine::Session) -> bool {
+pub fn foot_in_use(s: &thoxmail_engine::Session) -> bool {
     s.view.nav_foot && (s.view.folder_pane || s.view.folder_list || matches!(s.view.module, Module::People | Module::Tasks))
 }
 
@@ -323,7 +323,7 @@ pub fn module_foot(app: &mut MailApp, ui: &mut Ui) {
 /// holds folders (#991: an IMAP account alone may have 10,000), so that none is left out; only
 /// the rows in sight are drawn.
 const MAX_DEPTH: usize = 32;
-const MAX_ROWS: usize = mailcraft_model::MAX_FOLDERS;
+const MAX_ROWS: usize = thoxmail_model::MAX_FOLDERS;
 
 /// The folders of `account` as the pane lists them, depth first, skipping what is under a folded
 /// one: each with its depth and whether it has subfolders.
@@ -353,7 +353,7 @@ type Tree<'a> = HashMap<Option<Id>, Vec<&'a Folder>>;
 /// The unread mail of each account that `wanted` names, as its folded heading shows it (#1950):
 /// the unread counts its folders' rows would show, added up. Junk Email's total, sent and deleted
 /// mail, which those rows don't count as unread, aren't in it.
-fn unread_by_account(mailbox: &Mailbox, counts: &mailcraft_engine::counts::FolderCounts, wanted: impl Fn(Id) -> bool) -> HashMap<Id, usize> {
+fn unread_by_account(mailbox: &Mailbox, counts: &thoxmail_engine::counts::FolderCounts, wanted: impl Fn(Id) -> bool) -> HashMap<Id, usize> {
     let mut out: HashMap<Id, usize> = HashMap::new();
     for f in mailbox.folders.iter().filter(|f| wanted(f.account)) {
         let held = counts.folder(f.id);
@@ -368,7 +368,7 @@ fn unread_by_account(mailbox: &Mailbox, counts: &mailcraft_engine::counts::Folde
 /// The unread mail each folded folder hides: the unread counts the rows of every folder under it
 /// would show, added up (#2935). A folder under one of another account, which only a damaged file
 /// has, is listed nowhere under it, and isn't counted there.
-fn unread_under_folded(mailbox: &Mailbox, counts: &mailcraft_engine::counts::FolderCounts, folded: &[Id]) -> HashMap<Id, usize> {
+fn unread_under_folded(mailbox: &Mailbox, counts: &thoxmail_engine::counts::FolderCounts, folded: &[Id]) -> HashMap<Id, usize> {
     let mut out: HashMap<Id, usize> = HashMap::new();
     if folded.is_empty() {
         return out;
@@ -531,7 +531,7 @@ fn heading(app: &mut MailApp, ui: &mut Ui, id: Id, name: &str, height: f32, text
     let color = app.session.mailbox.account(id).and_then(|a| a.color).filter(|_| id != FAVORITES && id != ALL_ACCOUNTS);
     let room = if color.is_some() { ACCOUNT_DOT_ROOM } else { 0.0 };
     // And one that has to be signed in again (#1556): a mark right after its name, before the count.
-    let marked = id != FAVORITES && app.session.mailbox.account(id).is_some_and(mailcraft_model::Account::needs_sign_in);
+    let marked = id != FAVORITES && app.session.mailbox.account(id).is_some_and(thoxmail_model::Account::needs_sign_in);
     let mark_room = if marked { crate::sign_in_needed::MARK_ROOM } else { 0.0 };
     // Folded, the unread mail under it, on the line of the name; open, its rows show it (#1950).
     // (The dot has its column at the pane's right, so the count and the name end before it.)
@@ -592,7 +592,7 @@ fn heading(app: &mut MailApp, ui: &mut Ui, id: Id, name: &str, height: f32, text
                 ui.separator();
             }
             // An online archive (#1818): read again from its server, or hidden.
-            if app.session.mailbox.account(id).is_some_and(mailcraft_model::Account::is_archive) {
+            if app.session.mailbox.account(id).is_some_and(thoxmail_model::Account::is_archive) {
                 if ui.add(egui::Button::new(tl!("Refresh")).min_size(vec2(180.0, 0.0))).clicked() {
                     // (Run as the owner asked: why it can't, offline say, goes to the status bar.)
                     let _ = app.run("ui.sync", json!({"account": id}));
@@ -663,7 +663,7 @@ fn move_before(own: &[Id], account: Id, up: bool) -> Option<Option<Id>> {
 }
 
 /// A folder being dragged up or down among the folders beside it, or (`favorite`) among the
-/// Favorites kept in MailCraft (#1514).
+/// Favorites kept in ThoxMail (#1514).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct FolderDrag {
     pub id: Id,
@@ -671,11 +671,11 @@ pub(crate) struct FolderDrag {
 }
 
 /// What a folder's row moves among (#1514), top to bottom, it among them: under Favorites
-/// (`favorite`) the favourites kept in MailCraft, in its account's list the folders beside it
+/// (`favorite`) the favourites kept in ThoxMail, in its account's list the folders beside it
 /// but Inbox, Drafts, Sent Items and Deleted Items, which lead. Empty where it doesn't move.
 fn reorder_peers(app: &MailApp, id: Id, favorite: bool) -> Vec<Id> {
     if favorite {
-        let own = mailcraft_engine::cmd::folder::own_favorites(&app.session);
+        let own = thoxmail_engine::cmd::folder::own_favorites(&app.session);
         if own.contains(&id) { own } else { Vec::new() }
     } else {
         app.session.mailbox.reorder_siblings(id)
@@ -878,10 +878,10 @@ fn folder_row(app: &mut MailApp, ui: &mut Ui, f: &Folder, depth: usize, has_chil
     let name = if key == "fav" { result_folder_label(&app.session.mailbox, f) } else { folder_name(f).to_string() };
     let t = Tokens::get(ui.ctx());
     // An account whose Favorites are Outlook's has them changed in Outlook: nothing to do here.
-    let from_outlook = mailcraft_engine::cmd::folder::favorites_from_server(&app.session, f.account);
+    let from_outlook = thoxmail_engine::cmd::folder::favorites_from_server(&app.session, f.account);
     // Dragged up or down among the folders beside it, or among the Favorites kept here (#1514).
     let favorite_row = key == "fav";
-    let movable = if favorite_row { f.favorite && !from_outlook } else { !mailcraft_model::leads(f) };
+    let movable = if favorite_row { f.favorite && !from_outlook } else { !thoxmail_model::leads(f) };
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::hover());
     let resp = ui.interact(r, ui.scope_id().with((key, f.id)), if movable { Sense::click_and_drag() } else { Sense::click() });
     app.hit.add("folder", f.id, r);
@@ -1052,7 +1052,7 @@ pub(crate) fn kind_icon(kind: FolderKind) -> &'static str {
 /// The calendars Calendar lists in its own pane, worked out once each time the Folders view
 /// (#2727) is drawn, for every account's [`place_rows`].
 fn listed_calendars(app: &MailApp) -> HashSet<Id> {
-    mailcraft_engine::cmd::calendar_settings::calendar_groups(&app.session).into_iter().flat_map(|g| g.calendars).collect()
+    thoxmail_engine::cmd::calendar_settings::calendar_groups(&app.session).into_iter().flat_map(|g| g.calendars).collect()
 }
 
 /// Under an account in the Folders view (#2727), after its mail folders, as Outlook lists them
@@ -1070,12 +1070,12 @@ fn place_rows(app: &mut MailApp, ui: &mut Ui, account: Id, listed: &HashSet<Id>)
         .map(|c| (c.id, crate::calendar_view::calendar_name(c)))
         .collect();
     // In People's order: the account's own folders, then shared mailboxes', then people's.
-    let contacts: Vec<(Id, String)> = if !local && mailcraft_engine::cmd::people::keeps_contacts(mb, account) {
+    let contacts: Vec<(Id, String)> = if !local && thoxmail_engine::cmd::people::keeps_contacts(mb, account) {
         crate::address_book::contact_folders(mb, account).into_iter().map(|id| (id, crate::people_view::folder_name_in_account(mb, id))).collect()
     } else {
         Vec::new()
     };
-    let tasks = local || mailcraft_engine::cmd::tasks_remote::keeps_tasks(mb, account);
+    let tasks = local || thoxmail_engine::cmd::tasks_remote::keeps_tasks(mb, account);
     for (id, name) in calendars {
         if place_row(app, ui, "folderCalendar", id, "calendar", &name) {
             let _ = app.run("view.calendar", json!({}));
@@ -1137,7 +1137,7 @@ fn saved_search_on(fav: &SearchFavorite, query: &str, scope: &str, folder: Id, e
 }
 
 /// What a saved search's row shows beside its name: the unread mail it finds
-/// ([`mailcraft_engine::list::saved_search_unread`]), worked out again only when the mailbox, the
+/// ([`thoxmail_engine::list::saved_search_unread`]), worked out again only when the mailbox, the
 /// bodies it holds in memory, the day, the first day of the week, the zone dates are searched in
 /// or the search changes, not at every frame. One search is counted a frame: the others show what
 /// they last counted and are counted in the frames after, so marking a message read never counts
@@ -1172,7 +1172,7 @@ fn saved_search_count(app: &MailApp, ctx: &egui::Context, fav: &SearchFavorite) 
         return kept.map_or(Count::Nothing, |(_, count)| count);
     }
     ctx.data_mut(|d| d.insert_temp(counted, frame));
-    let count = match mailcraft_engine::list::saved_search_unread(s, fav).and_then(|n| n.found()) {
+    let count = match thoxmail_engine::list::saved_search_unread(s, fav).and_then(|n| n.found()) {
         Some(n) if n > 0 => Count::Unread(n),
         _ => Count::Nothing,
     };
@@ -1322,7 +1322,7 @@ fn unified_row(app: &mut MailApp, ui: &mut Ui, kind: FolderKind, count: Count, s
     let t = Tokens::get(ui.ctx());
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::hover());
     let resp = ui.interact(r, ui.scope_id().with(("unified", kind.code(), favorite_row)), Sense::click());
-    let place = mailcraft_engine::unified::KINDS.iter().position(|k| *k == kind).unwrap_or(0) as Id;
+    let place = thoxmail_engine::unified::KINDS.iter().position(|k| *k == kind).unwrap_or(0) as Id;
     app.hit.add(if favorite_row { "unifiedFavorite" } else { "unifiedFolder" }, place, r);
     let row = highlight(r).shrink2(vec2(0.0, ROW_HIGHLIGHT_INSET));
     row_backdrop(ui, &t, row, selected, &resp);
@@ -1352,8 +1352,8 @@ fn unified_row(app: &mut MailApp, ui: &mut Ui, kind: FolderKind, count: Count, s
 }
 
 /// What the row of every account's folder of `kind` counts (#625): `None` when no account has one.
-fn unified_count(app: &MailApp, counts: &mailcraft_engine::counts::FolderCounts, kind: FolderKind) -> Option<Count> {
-    let folders = mailcraft_engine::unified::folders(&app.session.mailbox, kind);
+fn unified_count(app: &MailApp, counts: &thoxmail_engine::counts::FolderCounts, kind: FolderKind) -> Option<Count> {
+    let folders = thoxmail_engine::unified::folders(&app.session.mailbox, kind);
     if folders.is_empty() {
         return None;
     }
@@ -1408,7 +1408,7 @@ fn favorites_note(app: &mut MailApp, ui: &mut Ui, account: Id, note: &Note) {
         let r = quiet_lines(ui, tl!(note.text()));
         app.hit.add("favoritesNote", account, r);
         let about = tl!(
-            "Your organisation keeps this permission for its administrators to give. Once one of them has approved it, choose it again here. Until then the Favorites kept in MailCraft are shown."
+            "Your organisation keeps this permission for its administrators to give. Once one of them has approved it, choose it again here. Until then the Favorites kept in ThoxMail are shown."
         );
         ui.interact(r, ui.scope_id().with(("favorites_note", account)), Sense::hover()).on_hover_text(about);
         for step in app.favorites_steps(note) {
@@ -1432,7 +1432,7 @@ fn favorites_note(app: &mut MailApp, ui: &mut Ui, account: Id, note: &Note) {
             paint_clipped(ui.painter(), pos2(left, y), width, tl!("Show Outlook's Favorites"), font, t.accent_text);
             // Signing in with Microsoft once more, for that alone.
             let about = tl!(
-                "Sign in with Microsoft once more to let MailCraft read the folders you keep under Favorites in Outlook. They are only read, never changed, and everything else stays as it is."
+                "Sign in with Microsoft once more to let ThoxMail read the folders you keep under Favorites in Outlook. They are only read, never changed, and everything else stays as it is."
             );
             if resp.on_hover_text(about).clicked()
                 && let Err(e) = app.run("ui.connectFavorites", json!({"account": account}))
@@ -1447,7 +1447,7 @@ fn favorites_note(app: &mut MailApp, ui: &mut Ui, account: Id, note: &Note) {
             app.hit.add("favoritesNote", account, r);
             paint_clipped(ui.painter(), pos2(left, y), width, tl!(why), font, t.text_dim);
             resp.on_hover_text(tl!(
-                "Outlook's Favorites can't be shown for this account, so the ones kept in MailCraft are. File › Options can ask again."
+                "Outlook's Favorites can't be shown for this account, so the ones kept in ThoxMail are. File › Options can ask again."
             ));
         }
         // Why, in a few words, and the way to ask again right after it.
@@ -1719,10 +1719,10 @@ pub fn folder_pane(app: &mut MailApp, ui: &mut Ui) {
         // The favourites as the engine lists them: Outlook's own, in Outlook's order, for an
         // account whose server has them; else the ones that are marked here.
         let favorites: Vec<Folder> =
-            mailcraft_engine::cmd::folder::favorites(&app.session).into_iter().filter_map(|id| app.session.mailbox.folder(id).cloned()).collect();
+            thoxmail_engine::cmd::folder::favorites(&app.session).into_iter().filter_map(|id| app.session.mailbox.folder(id).cloned()).collect();
         let saved: Vec<SearchFavorite> = app.session.mailbox.search_favorites.clone();
         // And the rows of All Accounts put among them (#2904), whether or not its section shows.
-        let all_accounts = mailcraft_engine::unified::favorites(&app.session.mailbox);
+        let all_accounts = thoxmail_engine::unified::favorites(&app.session.mailbox);
         let view_query = app.session.view.search.clone();
         let view_scope = crate::chrome::scope_code(app.session.view.scope);
         // And what there is to say of Outlook's, in one quiet line under the heading.
@@ -1749,9 +1749,9 @@ pub fn folder_pane(app: &mut MailApp, ui: &mut Ui) {
         // Gmail's categories of it (#911), that category's row is, and the Inbox's isn't; when
         // they are tabs above the list instead (`view.gmailCategories`), the Inbox's is.
         let gmail_tabs = app.session.view.gmail_tabs;
-        let gmail_now = mailcraft_engine::gmail::in_view(&app.session);
+        let gmail_now = thoxmail_engine::gmail::in_view(&app.session);
         // (Every account's folder of a kind, #625: its row under All Accounts, no folder's.)
-        let unified = mailcraft_engine::unified::of(&app.session);
+        let unified = thoxmail_engine::unified::of(&app.session);
         let current = if (gmail_now.is_some() && !gmail_tabs) || unified.is_some() { 0 } else { app.session.view.folder };
         let gmail_current = app.session.view.folder;
         let among_favorites = !folded.contains(&FAVORITES) && favorites.iter().any(|f| f.id == current);
@@ -1782,7 +1782,7 @@ pub fn folder_pane(app: &mut MailApp, ui: &mut Ui) {
         // All Accounts and the Favorites, the pane's first two groups. Pinned (the pin on the
         // Favorites heading), they stay above the folders that scroll, and are drawn there; else
         // they scroll with them.
-        let offered = app.ui.show_all_accounts && mailcraft_engine::unified::offered(&app.session.mailbox);
+        let offered = app.ui.show_all_accounts && thoxmail_engine::unified::offered(&app.session.mailbox);
         let has_favorites = !favorites.is_empty() || !saved.is_empty() || !all_accounts.is_empty() || note.is_some();
         // Without Favorites the pin sits on the All Accounts heading, so All Accounts can be kept alone.
         let pinned = app.ui.pin_favorites && (has_favorites || offered);
@@ -1791,7 +1791,7 @@ pub fn folder_pane(app: &mut MailApp, ui: &mut Ui) {
             // accounts at least, a shared mailbox counting as one (#625): each kind that one of them has.
             if offered {
                 let rows: Vec<(FolderKind, Count)> =
-                    mailcraft_engine::unified::KINDS.into_iter().filter_map(|kind| Some((kind, unified_count(app, &counts, kind)?))).collect();
+                    thoxmail_engine::unified::KINDS.into_iter().filter_map(|kind| Some((kind, unified_count(app, &counts, kind)?))).collect();
                 // Folded, what its rows show unread, together (#1950).
                 let unread = rows.iter().fold(0usize, |sum, (_, c)| if let Count::Unread(n) = c { sum.saturating_add(*n) } else { sum });
                 let (left, row_top, width) = (ui.cursor().min.x, ui.cursor().min.y, ui.available_width());
@@ -1893,7 +1893,7 @@ pub fn folder_pane(app: &mut MailApp, ui: &mut Ui) {
                 // A read that failed, or that has no password to go with, says so whether or not
                 // its folders are here (#1834 review). (A folder of it on screen with its heading
                 // folded, or opened from Favorites, is read by [`MailApp::archive_tick`].)
-                if app.session.mailbox.account(*account).is_some_and(mailcraft_model::Account::is_archive) {
+                if app.session.mailbox.account(*account).is_some_and(thoxmail_model::Account::is_archive) {
                     if rows.is_empty() || (!app.offline() && app.archive_not_read(*account).is_some()) {
                         archive_note(app, ui, *account);
                     } else if !app.offline() {
@@ -1903,7 +1903,7 @@ pub fn folder_pane(app: &mut MailApp, ui: &mut Ui) {
                 for (f, depth, has_children) in rows {
                     // A Gmail account's Inbox has Gmail's categories under it, folded with it,
                     // unless they are tabs above its list.
-                    let gmail = !gmail_tabs && f.kind == FolderKind::Inbox && mailcraft_engine::gmail::listed_under(&mut app.session, f.id);
+                    let gmail = !gmail_tabs && f.kind == FolderKind::Inbox && thoxmail_engine::gmail::listed_under(&mut app.session, f.id);
                     // A row out of sight takes its place and is not drawn (#991: thousands of
                     // folders), but is still known where it is.
                     let top = ui.cursor().min.y;
@@ -1962,7 +1962,7 @@ pub(crate) fn folder_name(f: &Folder) -> &str {
 /// What gives a folder its name in another interface language than English ([`folder_name`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Named {
-    /// The local folder imported mail goes to ([`mailcraft_model::IMPORTED`]).
+    /// The local folder imported mail goes to ([`thoxmail_model::IMPORTED`]).
     Imported,
     /// Its kind.
     Kind(FolderKind),
@@ -1972,7 +1972,7 @@ enum Named {
 fn named_by(f: &Folder) -> Option<Named> {
     let on_server = !f.remote.is_empty() || f.server.is_some();
     match f.kind {
-        FolderKind::Custom => (!on_server && f.name == mailcraft_model::IMPORTED).then_some(Named::Imported),
+        FolderKind::Custom => (!on_server && f.name == thoxmail_model::IMPORTED).then_some(Named::Imported),
         kind => (on_server || f.name == kind.default_name()).then_some(Named::Kind(kind)),
     }
 }
@@ -2021,7 +2021,7 @@ pub(crate) fn account_title(a: &Account) -> String {
 pub(crate) fn account_name(a: &Account) -> String {
     let label = account_label(a);
     // (The address as the label shows it for an account without a name, so that it isn't said twice.)
-    let email = mailcraft_model::Address::new("", a.email.as_str()).shown_name(ACCOUNT_NAME);
+    let email = thoxmail_model::Address::new("", a.email.as_str()).shown_name(ACCOUNT_NAME);
     // (An archive's label has its address in it already.)
     if email.is_empty() || email == label || a.is_archive() { label } else { format!("{label} ({email})") }
 }
@@ -2075,7 +2075,7 @@ fn archive_note(app: &mut MailApp, ui: &mut Ui, archive: Id) {
 
 /// What an account's heading in the folder pane says: its name, and for a shared mailbox
 /// Microsoft won't open for the owner, No access (#70; the mail already here stays readable).
-pub(crate) fn heading_name(app: &MailApp, a: &mailcraft_model::Account) -> String {
+pub(crate) fn heading_name(app: &MailApp, a: &thoxmail_model::Account) -> String {
     // An online archive is named as Outlook names it, in the interface's language (#1818).
     if a.is_archive() {
         return account_label(a);

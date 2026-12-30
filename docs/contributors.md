@@ -2,7 +2,7 @@
 
 > **Last reviewed:** 2026-10-15 · **Last updated:** 2026-11-01 · **Change:** patch · **Target:** Microsoft Outlook (Microsoft 365, classic desktop)
 
-**About ▸ Contributors** credits everyone who contributed to MailCraft. It works as WordCraft's does; this page is the decision.
+**About ▸ Contributors** credits everyone who contributed to ThoxMail. It works as WordCraft's does; this page is the decision.
 
 ## Decision
 
@@ -21,10 +21,10 @@
   missing name falls back to `@username`. Alphabetical sorting is case-insensitive and ignores the `@`.
 - Each name links to the person's GitHub profile, which opens only when it is clicked.
 
-### Where MailCraft differs from the standard
+### Where ThoxMail differs from the standard
 
 - **No About ▸ Models.** The standard also credits the AI models named in `Co-Authored-By`
-  trailers. MailCraft's commits and PRs credit AI help with a plain line instead,
+  trailers. ThoxMail's commits and PRs credit AI help with a plain line instead,
   `Human-reviewed, AI-assisted, nobody's mailbox harmed.`, and carry no such trailer, so that tab
   would be empty (the older trailers in the history are not counted), and it is left out.
   `build.rs` reads no `models` list.
@@ -44,9 +44,9 @@
   when it deletes it; a commit GitHub ties to no account counts as unattributed, a bot's to nobody).
 - The files are data, not assets: `ATTRIBUTION.md` has no row for them.
 
-## In MailCraft
+## In ThoxMail
 
-- The About window is `Dialog::About` in `crates/ui-egui/src/dialogs.rs` (Help › About MailCraft;
+- The About window is `Dialog::About` in `crates/ui-egui/src/dialogs.rs` (Help › About ThoxMail;
   File › About › Show Contributors). Its Contributors tab is `crates/ui-egui/src/credits.rs`.
 - From the control channel: `ui.dialog {"name": "contributors"}` (or `{"name": "about", "tab":
   "contributors"}`) opens the tab; `ui.inspect` then names the dialog `contributors`. The same
@@ -55,7 +55,7 @@
 ## Testers
 
 **About ▸ Testers** thanks, by name, the testers who said yes to being credited. A tester is
-someone who has used a MailCraft release on their own mail and reported what went wrong; signing
+someone who has used a ThoxMail release on their own mail and reported what went wrong; signing
 up alone doesn't count. Anyone who also contributes code is credited in both tabs.
 
 - **Consent.** A tester says yes by ticking "Credit me in About › Testers" in the

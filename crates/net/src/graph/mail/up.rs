@@ -12,7 +12,7 @@
 //!   added in Outlook meanwhile stays (S17).
 //! - **Moves** (`POST /me/messages/{id}/move`). A move whose answer was lost is looked for by the
 //!   message's immutable id, which a move keeps, before it is asked again (S21).
-//! - **Copies**: the source is given MailCraft's invisible marker (a single-value extended
+//! - **Copies**: the source is given ThoxMail's invisible marker (a single-value extended
 //!   property, of a value used once), the destination is searched for that value, and only when
 //!   nothing there has it is the copy asked for (`POST /me/messages/{id}/copy`), which carries
 //!   the marker: a copy whose answer was lost, in this run or an earlier one, is found and not
@@ -39,10 +39,10 @@
 
 use std::collections::HashMap;
 
-use mailcraft_model::sync::{FlagUp, MessageChange, MessageChangeDone, MessageOutcome, SharedRefusal, merge_categories};
-use mailcraft_model::{FlagStatus, Importance};
-use mailcraft_time::{DateTime, Timestamp};
 use serde_json::{Map, Value, json};
+use thoxmail_model::sync::{FlagUp, MessageChange, MessageChangeDone, MessageOutcome, SharedRefusal, merge_categories};
+use thoxmail_model::{FlagStatus, Importance};
+use thoxmail_time::{DateTime, Timestamp};
 
 use super::super::pace::Kind;
 use super::super::{BATCH, BATCH_SIZE, Doing, Graph, IMMUTABLE_IDS, MAX_BATCH, WRITE_TIMEOUT, logged_code, text};
@@ -51,9 +51,9 @@ use super::id_of;
 use crate::NetError;
 use crate::http;
 
-/// MailCraft's marker: a named string property of a property set of MailCraft's own, which
-/// nothing but MailCraft reads.
-pub(crate) const MARKER: &str = "String {6d1c4e3a-8f2b-4c5d-9e0a-1b2c3d4e5f60} Name MailCraftMarker";
+/// ThoxMail's marker: a named string property of a property set of ThoxMail's own, which
+/// nothing but ThoxMail reads.
+pub(crate) const MARKER: &str = "String {6d1c4e3a-8f2b-4c5d-9e0a-1b2c3d4e5f60} Name ThoxMailMarker";
 /// Most categories taken from the server's answer, and longest name.
 const MAX_CATEGORIES: usize = 25;
 const MAX_CATEGORY: usize = 255;
@@ -92,7 +92,7 @@ pub(super) fn messages(
     changes: &[MessageChange],
     out: &mut Vec<MessageChangeDone>,
 ) -> Result<usize, NetError> {
-    let changes: Vec<&MessageChange> = changes.iter().take(mailcraft_model::sync::MAX_MESSAGE_CHANGES).collect();
+    let changes: Vec<&MessageChange> = changes.iter().take(thoxmail_model::sync::MAX_MESSAGE_CHANGES).collect();
     if changes.is_empty() {
         return Ok(0);
     }

@@ -11,7 +11,7 @@
 //! ([`copy_key`]) over a folder that takes them are copied there, and the pointer says so (#1772).
 
 use egui::{CursorIcon, Id as EguiId};
-use mailcraft_model::{Id, Mailbox};
+use thoxmail_model::{Id, Mailbox};
 
 /// What the folder under the pointer wrote this frame: whether it takes the drag (kept by its
 /// type, under the null id).

@@ -11,11 +11,11 @@ use std::sync::mpsc::{Sender, channel};
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use mailcraft_engine::Session;
-use mailcraft_engine::import_pst::Event;
-use mailcraft_pst::test_writer::{self as w, FileSpec, FolderSpec, Layout, MessageSpec};
-use mailcraft_pst::{Encryption, Format};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_engine::import_pst::Event;
+use thoxmail_pst::test_writer::{self as w, FileSpec, FolderSpec, Layout, MessageSpec};
+use thoxmail_pst::{Encryption, Format};
 
 use crate::dialogs::Dialog;
 use crate::import_pst::PstJob;
@@ -28,7 +28,7 @@ struct Scratch(PathBuf);
 
 impl Scratch {
     fn new(name: &str) -> Scratch {
-        let dir = std::env::temp_dir().join(format!("mailcraft-ui-import-pst-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("thoxmail-ui-import-pst-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Scratch(dir)
@@ -74,9 +74,9 @@ fn pst(dir: &Scratch, n: usize, password: Option<&str>) -> String {
 }
 
 fn window(services: Services, dir: &Scratch) -> Harness<'static, MailApp> {
-    let mut session = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let mut session = Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0);
     // The report is written beside the mailbox: in the scratch folder.
-    session.path = Some(dir.0.join("mail.mailcraft"));
+    session.path = Some(dir.0.join("mail.thoxmail"));
     let app = MailApp::new(session, services);
     let mut h = Harness::builder().with_accessibility_check(false).allow_missing_glyphs().with_size(egui::vec2(1280.0, 900.0)).build_ui_state(
         |ui, app: &mut MailApp| {
@@ -158,13 +158,13 @@ fn with_no_folder_on_this_computer_the_choice_says_why_instead_of_springing_back
     let path = pst(&dir, 1, None);
     let mut h = window(Services::default(), &dir);
     for a in &mut h.state_mut().session.mailbox.accounts {
-        a.kind = mailcraft_model::AccountKind::Imap;
+        a.kind = thoxmail_model::AccountKind::Imap;
     }
     open(&mut h, &path);
     let pick = h.get_by_label("Under a folder on this computer:");
     assert!(pick.accesskit_node().is_disabled(), "nothing to pick, so it can't be chosen");
     assert!(says(&h, NO_FOLDER_YET), "the dialog says why");
-    if let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") {
+    if let Ok(dir) = std::env::var("THOXMAIL_SHOTS_DIR") {
         h.render().unwrap().save(std::path::Path::new(&dir).join("import-pst-no-folder-yet.png")).unwrap();
     }
     h.get_by_label("Under a folder on this computer:").click();
@@ -222,7 +222,7 @@ fn batches_come_in_as_they_arrive_and_cancel_keeps_them() {
     let (job, tx) = jobs_rx.try_recv().unwrap();
     // The file is read here; the outcome is held back until Cancel has been pressed.
     let mut events = Vec::new();
-    mailcraft_engine::import_pst::read_path(&job.path, &job.job, &job.progress, &mut |e| {
+    thoxmail_engine::import_pst::read_path(&job.path, &job.job, &job.progress, &mut |e| {
         events.push(e);
         true
     });
@@ -274,7 +274,7 @@ fn an_import_whose_window_goes_is_one_step_to_undo() {
     click(&mut h, "Import");
     let (job, tx) = jobs_rx.try_recv().unwrap();
     let mut events = Vec::new();
-    mailcraft_engine::import_pst::read_path(&job.path, &job.job, &job.progress, &mut |e| {
+    thoxmail_engine::import_pst::read_path(&job.path, &job.job, &job.progress, &mut |e| {
         events.push(e);
         true
     });
@@ -311,7 +311,7 @@ fn batches_go_in_while_no_frame_is_painted() {
     click(&mut h, "Import");
     let (job, tx) = jobs_rx.try_recv().unwrap();
     let mut events = Vec::new();
-    mailcraft_engine::import_pst::read_path(&job.path, &job.job, &job.progress, &mut |e| {
+    thoxmail_engine::import_pst::read_path(&job.path, &job.job, &job.progress, &mut |e| {
         events.push(e);
         true
     });

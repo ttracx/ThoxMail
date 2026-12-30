@@ -4,8 +4,8 @@
 //! came as (`MAX_ORIGINALS`, #3366): an Encrypted message could never be opened again, so it is
 //! left out and counted; a signed one comes in, and the answer says its signature can't be checked.
 
-use mailcraft_model::{ContentRef, Id, MAX_ORIGINALS, Message, Original};
 use serde_json::{Value, json};
+use thoxmail_model::{ContentRef, Id, MAX_ORIGINALS, Message, Original};
 
 use crate::Session;
 use crate::decrypt::Decryption;
@@ -28,7 +28,7 @@ fn mbox(messages: &[&[u8]]) -> Vec<u8> {
 /// A mailbox kept in a file in `dir`, whose originals leave room for `room` bytes more, and the
 /// message that takes the rest (its bytes are only named, not there).
 fn nearly_full(dir: &Temp, room: usize) -> (Session, Id) {
-    let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), now(), 0);
+    let mut s = Session::at(thoxmail_model::Mailbox::with_local_account("", ""), now(), 0);
     s.run("file.save", &json!({"path": dir.mailbox()})).unwrap();
     let folder = s.mailbox.inbox().unwrap();
     let kept = Some(ContentRef { sha256: [7; 32], len: MAX_ORIGINALS - room as u64 });
@@ -51,7 +51,7 @@ fn an_encrypted_message_without_the_bytes_it_came_as_never_opens_again() {
     let (mut s, filler) = nearly_full(&dir, 0);
     let folder = s.mailbox.inbox().unwrap();
     for bytes in encrypted() {
-        let m = Message { folder, ..mailcraft_mime_model::parse_fetched(&bytes) };
+        let m = Message { folder, ..thoxmail_mime_model::parse_fetched(&bytes) };
         assert!(m.has_original());
         s.mailbox.add_message(m).unwrap();
     }
@@ -127,9 +127,9 @@ fn a_message_file_is_left_out_and_counted_the_same() {
 #[test]
 fn an_encrypted_message_too_large_to_keep_as_it_came_is_left_out_too() {
     let dir = Temp::new("originals-large");
-    let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), now(), 0);
+    let mut s = Session::at(thoxmail_model::Mailbox::with_local_account("", ""), now(), 0);
     let line = format!("{}\r\n", "A".repeat(76));
-    let fill = line.repeat(mailcraft_model::MAX_ORIGINAL / line.len() + 1);
+    let fill = line.repeat(thoxmail_model::MAX_ORIGINAL / line.len() + 1);
     let large = String::from_utf8(pgp_mime("alice@example.org")).unwrap().replace("wcDMA3wvqk35PDeyAQv/\r\n", &fill);
     let path = dir.0.join("a.eml");
     std::fs::write(&path, large).unwrap();

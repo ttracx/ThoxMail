@@ -99,7 +99,7 @@ const ADDRESSES: [&str; 4] = ["identity provider (issuer)", "sign-in", "token", 
 fn with_address(which: usize, address: &str) -> OAuth {
     let mut oauth = OAuth {
         provider: OAuthProvider::Custom,
-        client_id: "mailcraft".into(),
+        client_id: "thoxmail".into(),
         issuer: "https://id.example.org".into(),
         authorize: "https://id.example.org/auth".into(),
         token: "https://id.example.org/token".into(),

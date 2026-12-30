@@ -33,7 +33,7 @@ pub use utf7::{decode_utf7, encode_utf7};
 
 use crate::line::{Line, Skip, Wire};
 use crate::{FAILURE_ANSWER, MAX_LINE, MAX_LITERAL, ProtoError, Secrets, for_trace, oauthbearer, tidy, xoauth2};
-use mailcraft_i18n::{Arg, Text, said};
+use thoxmail_i18n::{Arg, Text, said};
 
 /// Most responses the server may send to one command.
 const MAX_RESPONSES: usize = 250_000;
@@ -620,7 +620,7 @@ fn is_untagged(line: &[u8]) -> Skip {
     if Status::parse(&String::from_utf8_lossy(rest.get(..word_end).unwrap_or(&[]))).is_some() { Skip::Status } else { Skip::Data }
 }
 
-/// Flag-list lines in a SELECT/EXAMINE response whose contents MailCraft does not use: only these
+/// Flag-list lines in a SELECT/EXAMINE response whose contents ThoxMail does not use: only these
 /// may be skipped when longer than [`MAX_LINE`](crate::MAX_LINE), so `UIDVALIDITY`, `UIDNEXT`, and
 /// `EXISTS` are never silently dropped.
 fn is_select_flags(line: &[u8]) -> Skip {
@@ -945,7 +945,7 @@ impl<S: Read + Write> Imap<S> {
     /// (NO or BAD) still leaves the owner signed in: what the command says is a courtesy, never
     /// what the session rests on. A server that hasn't said what it can do yet — after STARTTLS,
     /// whose [`resume`] clears the list — is asked for its capabilities first. Only the program's
-    /// name goes out, `("name" "MailCraft")`: no version, and nothing of the owner or the sign-in.
+    /// name goes out, `("name" "ThoxMail")`: no version, and nothing of the owner or the sign-in.
     fn identify(&mut self) -> Result<(), ProtoError> {
         // A server that hasn't said what it can do (after STARTTLS, whose `resume` clears them, or
         // one whose greeting had no `CAPABILITY` code) is asked first: RFC 3501 §6.2.1 has the
@@ -956,7 +956,7 @@ impl<S: Read + Write> Imap<S> {
         if !self.offers("ID") {
             return Ok(());
         }
-        let id = "(\"name\" \"MailCraft\")";
+        let id = "(\"name\" \"ThoxMail\")";
         let _ = self.exchange(Command::new("ID").arg(id), &mut ignore)?;
         Ok(())
     }
@@ -1818,7 +1818,7 @@ impl<S: Read + Write> Imap<S> {
             };
             let size = usize::try_from(claimed).ok().filter(|n| literal_bytes.saturating_add(*n) <= MAX_LITERAL).ok_or_else(|| {
                 ProtoError::Protocol(said!(
-                    "the server sent {claimed} bytes in one piece, more than the {mb} MB MailCraft accepts",
+                    "the server sent {claimed} bytes in one piece, more than the {mb} MB ThoxMail accepts",
                     claimed,
                     mb = MAX_LITERAL >> 20
                 ))

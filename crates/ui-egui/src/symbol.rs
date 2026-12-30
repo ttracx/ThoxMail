@@ -6,8 +6,8 @@
 //! refuses control and format characters and what shows nothing. It stays open for more.
 
 use egui::{RichText, Ui, vec2};
-use mailcraft_engine::cmd::format::SYMBOLS;
 use serde_json::{Value, json};
+use thoxmail_engine::cmd::format::SYMBOLS;
 
 use crate::MailApp;
 use crate::dialogs::button_row;

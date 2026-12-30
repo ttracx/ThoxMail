@@ -7,8 +7,8 @@
 
 use std::sync::Arc;
 
-use mailcraft_model::{Account, FlagStatus, FolderKind, Id, Mailbox, Message};
 use serde_json::{Value, json};
+use thoxmail_model::{Account, FlagStatus, FolderKind, Id, Mailbox, Message};
 
 use crate::agent::Class;
 use crate::{CmdError, CmdResult, CommandSpec, Registry, Session};
@@ -75,7 +75,7 @@ fn another(waiting: bool) -> Value {
         let folder = m.folder_of_kind(account, FolderKind::Outbox).unwrap();
         m.add_message(Message { account, folder, ..Default::default() }).unwrap();
     }
-    json!({"name": "Another", "data": mailcraft_charset::base64::STANDARD.encode(crate::io::write_mailbox(&m).unwrap())})
+    json!({"name": "Another", "data": thoxmail_charset::base64::STANDARD.encode(crate::io::write_mailbox(&m).unwrap())})
 }
 
 /// The commands refused once the other mailbox is in place, with what the agent is allowed.

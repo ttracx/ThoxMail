@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Calendar item identity must include which visible occurrence was selected.
 
-use mailcraft_engine::Selection;
-use mailcraft_time::Date;
 use serde_json::json;
+use thoxmail_engine::Selection;
+use thoxmail_time::Date;
 
 #[test]
 fn selection_distinguishes_two_occurrences_of_the_same_series() {

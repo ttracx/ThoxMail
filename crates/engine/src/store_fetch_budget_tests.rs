@@ -4,10 +4,10 @@
 //! in from disk does (#2616): once saved, what is past the budget goes back to naming it on disk,
 //! however much the server has to give.
 
-use mailcraft_model::sync::{
+use thoxmail_model::sync::{
     EwsFolderDeltas, EwsMailResult, EwsMessagePage, GraphFetchResult, GraphFetched, GraphFolder, GraphMessage, ServerMessage,
 };
-use mailcraft_model::{Address, FolderKind};
+use thoxmail_model::{Address, FolderKind};
 
 use super::*;
 use crate::cmd::ews_mail::{apply_ews_fetch, apply_ews_mail, ews_fetch_request};
@@ -188,7 +188,7 @@ fn what_stays_after_a_partial_let_go_is_still_counted() {
 /// account and its Inbox) at work. In memory at any time: the budget and a batch (`copies`: and
 /// the batch's copies), not all of it; and every message, copies too, still reads whole.
 fn imap_download_within_budget(rules: impl Fn(&mut Session, Id, Id) -> Vec<serde_json::Value>, copies: u64) {
-    use mailcraft_model::sync::{FolderDelta, SyncResult};
+    use thoxmail_model::sync::{FolderDelta, SyncResult};
     // (Each test its own file: they run side by side.)
     let tmp = Temp::new(&format!("fetch-budget-imap-{copies}"));
     let path = tmp.file();
@@ -299,7 +299,7 @@ fn copies_a_rule_makes_of_an_imap_download_keep_about_the_budget_in_memory() {
 /// again, count against the budget as the mail they copy does (#2616).
 #[test]
 fn copies_rules_that_waited_make_are_counted() {
-    use mailcraft_model::sync::{FolderDelta, SyncResult};
+    use thoxmail_model::sync::{FolderDelta, SyncResult};
     let mut s = Session::empty();
     let servers = json!({"email": ME, "incoming": {"host": "imap.mail.example"}});
     let account = s.run("account.add", &servers).unwrap()["id"].as_u64().unwrap();

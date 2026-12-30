@@ -6,7 +6,7 @@
 
 use egui::PointerButton;
 use egui_kittest::kittest::Queryable as _;
-use mailcraft_model::{Address, Message};
+use thoxmail_model::{Address, Message};
 
 use super::*;
 use crate::dialogs::Dialog;
@@ -123,7 +123,7 @@ fn what_is_offered_for_unusual_messages() {
     assert_eq!(offered(&f), [(false, When::Subject, subject.as_str()), (false, When::SentTo, "list@lists.example")]);
     f.offers[0].ticked = true;
     f.name = f.offered_name();
-    assert_eq!(f.name.chars().count(), mailcraft_model::MAX_NAME);
+    assert_eq!(f.name.chars().count(), thoxmail_model::MAX_NAME);
     assert_eq!(f.lacks(), None);
     // One text, the semicolon in it too.
     assert_eq!(f.command().1["conditions"], json!([{"type": "subjectContains", "value": subject}]));
@@ -233,7 +233,7 @@ fn the_right_click_menu_creates_a_rule_from_the_message() {
     assert_eq!(mb.rules.len(), rules + 1);
     let made = mb.rules.iter().max_by_key(|r| r.id).unwrap();
     assert_eq!(made.name, name);
-    assert_eq!(made.conditions, vec![mailcraft_model::Condition::From(vec![sender])]);
+    assert_eq!(made.conditions, vec![thoxmail_model::Condition::From(vec![sender])]);
 }
 
 /// A ticked subject with a semicolon stays one text when the owner edits it: never split into words
@@ -261,7 +261,7 @@ fn an_edited_subject_stays_one_text() {
 /// offers, as `12` does; one that is none is still refused (#2447 review).
 #[test]
 fn a_message_id_written_with_a_point_offers_the_message() {
-    let mut app = crate::MailApp::new(Session::at(mailcraft_engine::sample::mailbox(1_791_000_000, 0), 1_791_000_000, 0), crate::Services::default());
+    let mut app = crate::MailApp::new(Session::at(thoxmail_engine::sample::mailbox(1_791_000_000, 0), 1_791_000_000, 0), crate::Services::default());
     app.autosave = false;
     let m = app.session.mailbox.messages.values().find(|m| !m.draft && by_address(m.from.email.trim())).map(|m| m.id).unwrap();
     app.execute("ui.dialog", json!({"name": "rules", "message": m as f64})).unwrap();
@@ -304,7 +304,7 @@ fn a_quoted_address_with_a_semicolon_is_offered_whole() {
 /// whose the archive's are, as Always Move does (#2276).
 #[test]
 fn create_rule_on_an_archives_message_is_its_owners_rule() {
-    use mailcraft_model::{Account, AccountKind, EwsServer};
+    use thoxmail_model::{Account, AccountKind, EwsServer};
     let mut s = Session::empty();
     let ews = Some(EwsServer { url: "https://mail.example.org/EWS/Exchange.asmx".into(), ..Default::default() });
     let me = s.mailbox.add_account(Account {

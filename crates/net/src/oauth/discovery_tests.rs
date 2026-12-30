@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use proptest::prelude::*;
 
-use mailcraft_model::ClientAuth;
+use thoxmail_model::ClientAuth;
 
 use super::discovery::{absolute, addresses, ask_public, client_auth_of, discover, may_redirect, next_hop, read};
 use crate::NetError;

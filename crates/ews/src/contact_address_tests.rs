@@ -12,9 +12,9 @@
 use std::future::{Future, ready};
 use std::sync::Mutex;
 
-use mailcraft_model::Labeled;
-use mailcraft_model::contact_sync::{ContactChangeKind, ContactField, ContactOp, ContactOutcome, ContactResult, ContactsUpload};
-use mailcraft_model::remote::RemoteContact;
+use thoxmail_model::Labeled;
+use thoxmail_model::contact_sync::{ContactChangeKind, ContactField, ContactOp, ContactOutcome, ContactResult, ContactsUpload};
+use thoxmail_model::remote::RemoteContact;
 
 use super::rules_tests::ok;
 use crate::directory_run::sync_directory;
@@ -85,7 +85,7 @@ fn push_change(server: &Strict, field: ContactField, values: RemoteContact) -> C
         ..Default::default()
     };
     let client = crate::Client::new("http://127.0.0.1/EWS/Exchange.asmx", crate::Secret::new("test")).unwrap();
-    let request = mailcraft_model::sync::EwsDirectoryRequest {
+    let request = thoxmail_model::sync::EwsDirectoryRequest {
         account: 1,
         email: "ada@example.org".into(),
         contact_changes: Some(ContactsUpload { account: 1, email: "ada@example.org".into(), ops: vec![op] }),

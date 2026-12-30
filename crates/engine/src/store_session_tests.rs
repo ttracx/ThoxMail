@@ -5,7 +5,7 @@
 
 use std::sync::Mutex;
 
-use mailcraft_model::{Action, Condition, ContentRef, Rule};
+use thoxmail_model::{Action, Condition, ContentRef, Rule};
 
 use super::*;
 use crate::{CmdError, CommandSpec, Registry};
@@ -124,7 +124,7 @@ fn a_search_under_a_small_budget_finds_every_match_and_stays_within_it() {
 /// out within the search's budget, and with none left is counted too.
 #[test]
 fn a_search_counts_the_bodies_on_disk_it_didnt_read_once_each() {
-    use mailcraft_model::shown::remembered;
+    use thoxmail_model::shown::remembered;
     let tmp = Temp::new("search-unread");
     let path = tmp.file();
     let mut mb = mailbox(24);
@@ -180,8 +180,8 @@ fn a_search_counts_the_bodies_on_disk_it_didnt_read_once_each() {
 /// its body on disk (bodies of their own, `tag`: what was read is remembered across the
 /// program). Returns the session, its account, Archive and the one that waits.
 fn rules_waiting_reopened(path: &Path, tag: &str) -> (Session, Id, Id, Id) {
-    use mailcraft_model::sync::{FolderDelta, SyncResult};
-    use mailcraft_model::{Address, Body, FolderKind};
+    use thoxmail_model::sync::{FolderDelta, SyncResult};
+    use thoxmail_model::{Address, Body, FolderKind};
     let mut s = Session::empty();
     let a = s.run("account.add", &json!({"email": "ada@mail.example", "incoming": {"host": "imap.mail.example"}})).unwrap()["id"].as_u64().unwrap();
     let first = FolderDelta { remote: "INBOX".into(), kind: FolderKind::Inbox, uid_validity: 7, uid_seen: 1, complete: true, ..Default::default() };
@@ -221,7 +221,7 @@ fn rules_waiting_reopened(path: &Path, tag: &str) -> (Session, Id, Id, Id) {
 fn rules_that_wait_read_the_body_kept_on_disk_when_the_mailbox_is_opened_again() {
     let tmp = Temp::new("rules-wait-reopen");
     let (mut s, a, archive, id) = rules_waiting_reopened(&tmp.file(), "reopen-read");
-    crate::cmd::account::apply_sync(&mut s, mailcraft_model::sync::SyncResult { account: a, ..Default::default() }).unwrap();
+    crate::cmd::account::apply_sync(&mut s, thoxmail_model::sync::SyncResult { account: a, ..Default::default() }).unwrap();
     let m = s.mailbox.message(id).unwrap();
     assert_eq!((m.folder, m.rules_waiting.is_some()), (archive, false));
     assert_eq!(s.mailbox.messages.values().filter(|m| m.folder == archive).count(), 2);
@@ -229,7 +229,7 @@ fn rules_that_wait_read_the_body_kept_on_disk_when_the_mailbox_is_opened_again()
 
 #[test]
 fn waiting_rules_count_saved_body_loads_against_the_period_budget() {
-    use mailcraft_model::{Body, FlagStatus, FolderKind, RulesWaiting};
+    use thoxmail_model::{Body, FlagStatus, FolderKind, RulesWaiting};
 
     let tmp = Temp::new("waiting-rules-load-budget");
     let path = tmp.file();
@@ -295,17 +295,17 @@ fn rules_that_wait_never_read_a_body_that_couldnt_be_read() {
     fs::remove_dir_all(blob_dir(&path)).unwrap();
     clear_cache();
     for _ in 0..3 {
-        crate::cmd::account::apply_sync(&mut s, mailcraft_model::sync::SyncResult { account: a, ..Default::default() }).unwrap();
+        crate::cmd::account::apply_sync(&mut s, thoxmail_model::sync::SyncResult { account: a, ..Default::default() }).unwrap();
     }
     let m = s.mailbox.message(id).unwrap();
     assert!(m.kept.as_deref().is_some_and(|k| k.failed), "its read failed");
     assert_eq!((m.folder, m.rules_waiting.is_some()), (inbox, true));
     // Nor once the notice is all its body is, with nothing left on disk to bring in.
     let m = std::sync::Arc::make_mut(s.mailbox.messages.get_mut(&id).unwrap());
-    m.body = mailcraft_model::Body { text: crate::store_placeholder().to_string(), html: None };
-    m.kept = Some(Box::new(mailcraft_model::KeptBody { failed: true, ..Default::default() }));
+    m.body = thoxmail_model::Body { text: crate::store_placeholder().to_string(), html: None };
+    m.kept = Some(Box::new(thoxmail_model::KeptBody { failed: true, ..Default::default() }));
     assert!(!m.body_is_kept());
-    crate::cmd::account::apply_sync(&mut s, mailcraft_model::sync::SyncResult { account: a, ..Default::default() }).unwrap();
+    crate::cmd::account::apply_sync(&mut s, thoxmail_model::sync::SyncResult { account: a, ..Default::default() }).unwrap();
     let m = s.mailbox.message(id).unwrap();
     assert_eq!((m.folder, m.rules_waiting.is_some()), (inbox, true));
 }
@@ -484,7 +484,7 @@ fn a_reply_carries_a_picture_only_the_pane_it_was_read_in_shows() {
         clear_cache();
         let mut s = session_without_bodies(&path);
         assert!(!s.mailbox.message(id).unwrap().attachments[0].is_loaded());
-        s.read_at(id, crate::ReadIn::Pane, mailcraft_html::Env::for_pane(width, false), false);
+        s.read_at(id, crate::ReadIn::Pane, thoxmail_html::Env::for_pane(width, false), false);
         s.run("mail.reply", &json!({"id": id})).unwrap();
         let quote = s.compose.as_ref().unwrap().quote.as_ref().unwrap();
         assert_eq!(quote.html.contains("cid:logo@pic.example"), carried, "{width}");
@@ -567,8 +567,8 @@ fn run_rules_now_reads_an_invitation_but_not_a_calendar_part_too_large_to_be_sho
     });
     s.run("rules.run", &json!({"folder": inbox})).unwrap();
     // The invitation is read, flagged and kept; mail that isn't one is deleted.
-    assert_eq!(s.mailbox.message(asks).map(|m| (m.flag, m.folder)), Some((mailcraft_model::FlagStatus::Flagged, inbox)));
-    let deleted = s.mailbox.folder_of_kind(s.mailbox.message(plain).unwrap().account, mailcraft_model::FolderKind::Deleted);
+    assert_eq!(s.mailbox.message(asks).map(|m| (m.flag, m.folder)), Some((thoxmail_model::FlagStatus::Flagged, inbox)));
+    let deleted = s.mailbox.folder_of_kind(s.mailbox.message(plain).unwrap().account, thoxmail_model::FolderKind::Deleted);
     assert_eq!(s.mailbox.message(plain).map(|m| m.folder), deleted);
     // The part too large to be shown isn't asked for, and what it is can't be told: neither rule
     // acts on it, and it isn't deleted for not being an invitation.
@@ -576,7 +576,7 @@ fn run_rules_now_reads_an_invitation_but_not_a_calendar_part_too_large_to_be_sho
     assert!(!noting.asked.lock().unwrap().contains(&large));
     let huge = s.mailbox.message(huge).unwrap();
     assert!(!huge.attachments[0].is_loaded());
-    assert_eq!((huge.flag, huge.folder), (mailcraft_model::FlagStatus::None, inbox));
+    assert_eq!((huge.flag, huge.folder), (thoxmail_model::FlagStatus::None, inbox));
 }
 
 #[test]
@@ -621,8 +621,8 @@ fn a_result_opened_during_a_search_that_reads_bodies_does_not_search_again() {
 
 #[test]
 fn a_pending_draft_and_an_outbox_message_reopened_from_disk_go_up_with_their_real_content() {
-    use mailcraft_model::FolderKind;
-    use mailcraft_model::sync::{DraftState, ServerDraft};
+    use thoxmail_model::FolderKind;
+    use thoxmail_model::sync::{DraftState, ServerDraft};
     let tmp = Temp::new("graph-up-whole");
     let path = tmp.file();
     let mut s = Session::at(Mailbox::with_local_account("", ""), 1_800_000_000, 0);
@@ -640,11 +640,11 @@ fn a_pending_draft_and_an_outbox_message_reopened_from_disk_go_up_with_their_rea
     };
     // Never up yet: everything goes. Up before, then retitled: only the subject goes.
     let mut fresh = message(drafts, "Fresh");
-    fresh.server_draft = Some(ServerDraft { marker: "mailcraft-draft-a".into(), pending: true, saves: 1, ..Default::default() });
+    fresh.server_draft = Some(ServerDraft { marker: "thoxmail-draft-a".into(), pending: true, saves: 1, ..Default::default() });
     let mut retitled = message(drafts, "Before");
-    retitled.server = Some(mailcraft_model::sync::ServerMessage { id: "AAkA-retitled".into(), ..Default::default() });
+    retitled.server = Some(thoxmail_model::sync::ServerMessage { id: "AAkA-retitled".into(), ..Default::default() });
     retitled.server_draft = Some(ServerDraft {
-        marker: "mailcraft-draft-b".into(),
+        marker: "thoxmail-draft-b".into(),
         synced: Some(DraftState::of(&retitled)),
         pending: true,
         saves: 2,
@@ -890,7 +890,7 @@ fn a_file_mailbox_keeps_its_calendar_paperclips_when_attachment_bytes_are_releas
     assert!(cases.iter().all(|id| !session.mailbox.message(*id).unwrap().attachments[0].is_loaded()));
     assert_eq!(clips(&session.mailbox), [false, true, true]);
     let kinds = cases.map(|id| crate::columns::meeting_mail(&session.mailbox.message(id).unwrap().attachments[0]));
-    let request = Some(mailcraft_model::MeetingMail::Request);
+    let request = Some(thoxmail_model::MeetingMail::Request);
     assert_eq!(kinds, [request, None, request], "let go of, the row keeps its mark");
 }
 
@@ -934,7 +934,7 @@ fn saving_an_oversized_invitation_from_an_old_index_learns_its_paperclip() {
 
 #[test]
 fn undo_and_redo_of_a_flag_keep_the_learned_invitation_classification() {
-    use mailcraft_model::FlagStatus;
+    use thoxmail_model::FlagStatus;
 
     let tmp = Temp::new("undo-calendar-paperclip");
     let path = tmp.file();
@@ -986,7 +986,7 @@ fn a_file_removed_from_an_invitation_kept_on_disk_takes_the_paperclip_with_it() 
 /// A session whose "Brewing notes" conversation has two messages in `kind`: the newer with
 /// "zymurgy" in a short body kept in the file, the older with it in a long body back on disk
 /// after a search; conversation view, that search, and the conversation's row clicked (#503).
-fn found_on_disk(tmp: &Temp, kind: mailcraft_model::FolderKind) -> (Session, Id, Id) {
+fn found_on_disk(tmp: &Temp, kind: thoxmail_model::FolderKind) -> (Session, Id, Id) {
     let path = tmp.file();
     let mut mb = mailbox(24);
     let folder = mb.folder_of_kind(mb.accounts[0].id, kind).unwrap();
@@ -1038,7 +1038,7 @@ fn asked_then_run(s: &mut Session, id: &str, row: Id, mut params: Value) -> Stri
 #[test]
 fn an_agents_delete_for_good_in_a_search_is_asked_about_what_it_deletes() {
     let tmp = Temp::new("agent-for-good");
-    let (mut s, newer, older) = found_on_disk(&tmp, mailcraft_model::FolderKind::Deleted);
+    let (mut s, newer, older) = found_on_disk(&tmp, thoxmail_model::FolderKind::Deleted);
     let asked = asked_then_run(&mut s, "mail.delete", newer, json!({}));
     let gone = [newer, older].into_iter().filter(|id| s.mailbox.message(*id).is_none()).count();
     assert_eq!((asked.as_str(), gone), ("permanently delete 2 messages (\u{201c}Brewing notes\u{201d}, \u{201c}Brewing notes\u{201d})", 2));
@@ -1047,8 +1047,8 @@ fn an_agents_delete_for_good_in_a_search_is_asked_about_what_it_deletes() {
 #[test]
 fn an_agents_move_to_the_outbox_in_a_search_is_asked_about_what_it_sends() {
     let tmp = Temp::new("agent-outbox");
-    let (mut s, newer, older) = found_on_disk(&tmp, mailcraft_model::FolderKind::Inbox);
-    let outbox = s.mailbox.folder_of_kind(s.mailbox.accounts[0].id, mailcraft_model::FolderKind::Outbox).unwrap();
+    let (mut s, newer, older) = found_on_disk(&tmp, thoxmail_model::FolderKind::Inbox);
+    let outbox = s.mailbox.folder_of_kind(s.mailbox.accounts[0].id, thoxmail_model::FolderKind::Outbox).unwrap();
     let asked = asked_then_run(&mut s, "mail.move", newer, json!({"folder": outbox}));
     let sent = [newer, older].into_iter().filter(|id| s.mailbox.message(*id).is_some_and(|m| m.folder == outbox)).count();
     assert_eq!(
@@ -1059,7 +1059,7 @@ fn an_agents_move_to_the_outbox_in_a_search_is_asked_about_what_it_sends() {
 
 /// Run Rules Now with "body contains" and "delete it" while a message's text kept on
 /// disk can't be read just now (a file another program holds, a damaged file): the rule doesn't
-/// read MailCraft's own note in its place ("This message's text is unavailable…") as the
+/// read ThoxMail's own note in its place ("This message's text is unavailable…") as the
 /// message's text, as it doesn't the note of a message too large to download, and deletes nothing
 /// on it (#566).
 #[test]
@@ -1090,7 +1090,7 @@ fn run_rules_now_doesnt_delete_on_the_note_of_a_text_that_couldnt_be_read() {
     let left = s.mailbox.messages_in(inbox).count();
     assert!(
         s.mailbox.message(victim).is_some_and(|m| m.folder == inbox),
-        "deleted on MailCraft's note in place of its text: matched {matched:?} of {kept_outside} kept on disk, {left} of 24 left in the Inbox"
+        "deleted on ThoxMail's note in place of its text: matched {matched:?} of {kept_outside} kept on disk, {left} of 24 left in the Inbox"
     );
 }
 
@@ -1100,8 +1100,8 @@ fn run_rules_now_doesnt_delete_on_the_note_of_a_text_that_couldnt_be_read() {
 /// content must be kept too: seen again, it is not fetched again.
 #[test]
 fn mail_set_aside_with_a_deleted_folder_keeps_its_content_through_a_rename_a_save_and_a_sweep() {
-    use mailcraft_model::FolderKind;
-    use mailcraft_model::sync::{FolderListing, GraphFolder, GraphMailResult, GraphMessage, MessagePage, ServerMessage};
+    use thoxmail_model::FolderKind;
+    use thoxmail_model::sync::{FolderListing, GraphFolder, GraphMailResult, GraphMessage, MessagePage, ServerMessage};
 
     use crate::cmd::graph_mail::apply_graph_mail;
 
@@ -1181,8 +1181,8 @@ fn mail_set_aside_with_a_deleted_folder_keeps_its_content_through_a_rename_a_sav
 /// another message.
 #[test]
 fn mail_set_aside_by_a_listing_taken_without_a_command_keeps_its_content_through_a_sweep() {
-    use mailcraft_model::FolderKind;
-    use mailcraft_model::sync::{FolderListing, GraphFolder, GraphMailResult, GraphMessage, MessagePage, ServerMessage};
+    use thoxmail_model::FolderKind;
+    use thoxmail_model::sync::{FolderListing, GraphFolder, GraphMailResult, GraphMessage, MessagePage, ServerMessage};
 
     use crate::cmd::graph_mail::apply_graph_mail;
 

@@ -14,7 +14,7 @@
 //!   stopped partway through a later round does not make it one again, #609);
 //! - mail a rule moved out of the Inbox as it arrived, and mail in Junk E-mail or any other
 //!   folder;
-//! - the mail of a shared mailbox, of a local account, and of an account a newer MailCraft
+//! - the mail of a shared mailbox, of a local account, and of an account a newer ThoxMail
 //!   added, which no run here keeps in step (nothing arrives in either by itself);
 //! - an Inbox the server numbered anew during the run (UIDVALIDITY changed), whose mail all comes
 //!   down again;
@@ -32,7 +32,7 @@
 //! Nothing here shows anything: it only says which messages, and who they are from. The text is
 //! the message's own, hostile, and the window cleans it before it goes anywhere.
 
-use mailcraft_model::{FolderKind, Id, Mailbox};
+use thoxmail_model::{FolderKind, Id, Mailbox};
 
 /// The mailbox as a run found it ([`mark`]).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -81,7 +81,7 @@ pub fn mark(mailbox: &Mailbox) -> InboxMark {
 
 /// An account of the owner's own that a server keeps mail for, and a run here keeps in step:
 /// there, not a shared mailbox, not an online archive (#1818: it only holds mail moved there), not
-/// one that lives in this mailbox only, and not one a newer MailCraft added.
+/// one that lives in this mailbox only, and not one a newer ThoxMail added.
 fn own(mailbox: &Mailbox, account: Id) -> bool {
     mailbox.account(account).is_some_and(|a| !a.is_shared() && a.kind.has_server()) && mailbox.counts_as_new_mail(account)
 }
@@ -103,8 +103,8 @@ pub fn arrivals_holding(mailbox: &Mailbox, before: &InboxMark) -> (Vec<Arrival>,
 
 /// Whether the rules of `m` wait for a later turn, to read what its body shows, with the message
 /// here whole: they will run. (Those of a message not here whole wait for it to be, or for good,
-/// [`mailcraft_model::Message::partly_here`]; such mail is told of at once.)
-fn waits(m: &mailcraft_model::Message) -> bool {
+/// [`thoxmail_model::Message::partly_here`]; such mail is told of at once.)
+fn waits(m: &thoxmail_model::Message) -> bool {
     m.rules_waiting.is_some() && !m.partly_here()
 }
 
@@ -129,7 +129,7 @@ pub fn released(mailbox: &Mailbox, held: &[Id], expired: impl Fn(Id) -> bool) ->
 }
 
 /// Whether `m` is unread, in an Inbox.
-fn unread_in_inbox(mailbox: &Mailbox, m: &mailcraft_model::Message) -> bool {
+fn unread_in_inbox(mailbox: &Mailbox, m: &thoxmail_model::Message) -> bool {
     !m.read && mailbox.folder(m.folder).is_some_and(|f| f.kind == FolderKind::Inbox)
 }
 
@@ -158,7 +158,7 @@ fn collect(mailbox: &Mailbox, before: &InboxMark, hold: bool) -> (Vec<Arrival>, 
         }
     }
     new.truncate(MOST - ruled.len());
-    let mut all: Vec<&mailcraft_model::Message> = ruled.into_iter().chain(new).collect();
+    let mut all: Vec<&thoxmail_model::Message> = ruled.into_iter().chain(new).collect();
     all.sort_by_key(|m| m.id);
     (all.into_iter().map(arrival).collect(), held)
 }
@@ -177,7 +177,7 @@ pub fn alerts_in(said: &serde_json::Value) -> Vec<Id> {
     said.get("alerts").and_then(serde_json::Value::as_array).into_iter().flatten().filter_map(serde_json::Value::as_u64).collect()
 }
 
-fn arrival(m: &mailcraft_model::Message) -> Arrival {
+fn arrival(m: &thoxmail_model::Message) -> Arrival {
     Arrival {
         message: m.id,
         account: m.account,
@@ -192,9 +192,9 @@ fn arrival(m: &mailcraft_model::Message) -> Arrival {
 /// Primary alone (#911), mail Gmail put in another category. One whose category isn't known yet
 /// is alerted for: better told once too often than not at all. (A rule's alert is the owner's own
 /// ask, and is told of whatever the category.)
-fn alerts_for(mailbox: &Mailbox, m: &mailcraft_model::Message) -> bool {
+fn alerts_for(mailbox: &Mailbox, m: &thoxmail_model::Message) -> bool {
     let primary_only = mailbox.account(m.account).is_some_and(|a| a.is_gmail() && a.alert_primary_only);
-    !primary_only || m.gmail_category.is_none_or(|c| c == mailcraft_model::GmailCategory::Primary)
+    !primary_only || m.gmail_category.is_none_or(|c| c == thoxmail_model::GmailCategory::Primary)
 }
 
 #[cfg(test)]

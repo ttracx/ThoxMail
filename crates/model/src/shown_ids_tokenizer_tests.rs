@@ -28,16 +28,16 @@ fn message(html: &str) -> Message {
 
 /// Whether the reading pane draws the part `id` names in its look `env`: a picture of what it
 /// lays out of `html` whose address finds that part, as the pane finds it ([`part_for`]).
-fn drawn_in(html: &str, env: &mailcraft_html::Env, id: &str) -> bool {
+fn drawn_in(html: &str, env: &thoxmail_html::Env, id: &str) -> bool {
     let parts = [picture(id)];
-    mailcraft_html::images(&mailcraft_html::parse_in(html, env).blocks)
+    thoxmail_html::images(&thoxmail_html::parse_in(html, env).blocks)
         .iter()
-        .any(|b| matches!(&b.kind, mailcraft_html::BlockKind::Image { src, .. } if part_for(&parts, src).is_some()))
+        .any(|b| matches!(&b.kind, thoxmail_html::BlockKind::Image { src, .. } if part_for(&parts, src).is_some()))
 }
 
 /// [`drawn_in`] the wide light look.
 fn drawn(html: &str, id: &str) -> bool {
-    drawn_in(html, &mailcraft_html::Env::default(), id)
+    drawn_in(html, &thoxmail_html::Env::default(), id)
 }
 
 /// A `cid:` the pane never reads as an `<img>`: inside content it drops or shows as text, a
@@ -122,7 +122,7 @@ fn a_picture_the_pane_draws_is_shown_in_place() {
 fn a_picture_one_look_draws_and_a_spacer_still_count() {
     let responsive = "<style>.narrow { display: none } @media (max-width: 600px) { .narrow { display: block } }</style>\
                       <img class=narrow src=\"cid:logo@a.example\">";
-    let (envs, every) = mailcraft_html::media_envs(&mailcraft_html::media_lists(responsive));
+    let (envs, every) = thoxmail_html::media_envs(&thoxmail_html::media_lists(responsive));
     assert!(every && envs.len() > 1);
     assert!(!drawn(responsive, ID) && envs.iter().any(|env| drawn_in(responsive, env, ID)), "drawn in the narrow look only");
     assert!(shown_ids(responsive).shows(ID));
@@ -136,7 +136,7 @@ fn a_picture_one_look_draws_and_a_spacer_still_count() {
 /// are whole all the same: the pane can draw no other.
 #[test]
 fn a_picture_past_what_the_pane_reads_is_listed() {
-    let past = format!("<p>{}</p><img src=\"cid:logo@a.example\">", "a".repeat(mailcraft_html::MAX_INPUT));
+    let past = format!("<p>{}</p><img src=\"cid:logo@a.example\">", "a".repeat(thoxmail_html::MAX_INPUT));
     assert!(!drawn(&past, ID));
     let ids = shown_ids(&past);
     assert!(!ids.shows(ID) && ids.is_whole());
@@ -147,7 +147,7 @@ fn a_picture_past_what_the_pane_reads_is_listed() {
     let written = format!(
         "<img src=\"data:image/png;base64,{}\"><p>{}</p><img src=\"cid:logo@a.example\">",
         "A".repeat(64 * 1024),
-        "a".repeat(mailcraft_html::MAX_INPUT - 1024)
+        "a".repeat(thoxmail_html::MAX_INPUT - 1024)
     );
     assert!(drawn(&written, ID));
     assert!(shown_ids(&written).shows(ID) && message(&written).listed_attachments().count() == 0);
@@ -158,8 +158,8 @@ fn a_picture_past_what_the_pane_reads_is_listed() {
 #[test]
 fn a_picture_behind_a_box_stays_listed() {
     let html = "<table background=\"cid:logo@a.example\" width=600><tr><td>Hello</td></tr></table>";
-    let blocks = mailcraft_html::parse(html);
-    assert!(mailcraft_html::bg_pictures(&blocks).iter().any(|b| b.src == "cid:logo@a.example"));
+    let blocks = thoxmail_html::parse(html);
+    assert!(thoxmail_html::bg_pictures(&blocks).iter().any(|b| b.src == "cid:logo@a.example"));
     assert!(!drawn(html, ID) && !shown_ids(html).shows(ID));
     assert_eq!(message(html).listed_attachments().count(), 1);
 }
@@ -168,11 +168,11 @@ fn a_picture_behind_a_box_stays_listed() {
 /// some look of the message draws it.
 #[test]
 fn the_corpus_shows_in_place_what_the_pane_draws() {
-    use mailcraft_html::corpus::{MISSING_PICTURE, PICTURES, messages};
+    use thoxmail_html::corpus::{MISSING_PICTURE, PICTURES, messages};
     let ids: Vec<&str> = PICTURES.iter().map(|(id, ..)| *id).chain([MISSING_PICTURE, "not-attached@evil.example"]).collect();
     let mut asked = 0;
     for (name, html) in messages() {
-        let (envs, every) = mailcraft_html::media_envs(&mailcraft_html::media_lists(html));
+        let (envs, every) = thoxmail_html::media_envs(&thoxmail_html::media_lists(html));
         assert!(every, "{name}");
         let shown = shown_ids(html);
         for id in &ids {
@@ -213,7 +213,7 @@ proptest! {
 
 /// Rough cost of [`shown_ids`] on one large body and on many small ones, the first time and once
 /// it is remembered
-/// (`cargo test -p mailcraft-model --release shown_ids_cost -- --ignored --nocapture`).
+/// (`cargo test -p thoxmail-model --release shown_ids_cost -- --ignored --nocapture`).
 #[test]
 #[ignore = "a timing note, not a check"]
 fn shown_ids_cost() {
@@ -242,7 +242,7 @@ fn shown_ids_cost() {
         line.repeat(150),
         line.repeat(150)
     );
-    let corpus = mailcraft_html::corpus::messages();
+    let corpus = thoxmail_html::corpus::messages();
     let t = Instant::now();
     for _ in 0..1_000 {
         for (_, html) in &corpus {
@@ -253,7 +253,7 @@ fn shown_ids_cost() {
     println!("the corpus: {} messages, {bytes} bytes, {:?} for all of them", corpus.len(), t.elapsed() / 1_000);
     // The most a sender can ask for: as many looks as are told apart, and a hidden picture none draws.
     let looks: String = (0..40).map(|i| format!("@media (max-width: {}px) {{ .x{i} {{ color: red }} }}", 300 + i * 10)).collect();
-    let hostile = format!("<style>{looks}</style><p hidden><img src=cid:a></p>{}", "<p>x</p>".repeat(mailcraft_html::MAX_INPUT / 9));
+    let hostile = format!("<style>{looks}</style><p hidden><img src=cid:a></p>{}", "<p>x</p>".repeat(thoxmail_html::MAX_INPUT / 9));
     let written = format!("<img src=\"data:image/png;base64,{}\">{small}", "A".repeat(8 << 20));
     for (name, html, times) in [
         ("a hostile mail", &hostile, 20),

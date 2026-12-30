@@ -3,7 +3,7 @@
 //! #3249: one cell copied in a spreadsheet is pasted as text in the line, not as a table.
 
 use super::{ImgRef, from_html_for_compose, from_html_with_pasted_pictures, to_html};
-use mailcraft_model::rich::{Align, ListKind, RichText};
+use thoxmail_model::rich::{Align, ListKind, RichText};
 
 /// What Excel puts on the clipboard around `cells`, whole, as macOS and Linux hand it over.
 fn excel(cells: &str) -> String {
@@ -127,11 +127,11 @@ fn what_one_cell_holds_goes_in_as_what_it_is() {
 }
 
 /// A table of one cell with no spreadsheet's mark stays one: a box someone drew, one copied in
-/// MailCraft itself, or one with words around it.
+/// ThoxMail itself, or one with words around it.
 #[test]
 fn a_one_cell_table_of_no_spreadsheet_stays_a_table() {
     let own = to_html(&from_html_for_compose("<table><tr><td>Note</td></tr></table>"));
-    assert!(own.contains("data-mailcraft-grid"), "{own}");
+    assert!(own.contains("data-thoxmail-grid"), "{own}");
     let around = excel("<td>Note</td>").replace("</body>", "<p>and words</p></body>");
     let word = "<html><head><meta name=ProgId content=Word.Document></head><body><table class=MsoTableGrid><tr><td><p>Note</p></td></tr></table></body></html>";
     for html in ["<table><tr><td>Note</td></tr></table>", own.as_str(), around.as_str(), word] {

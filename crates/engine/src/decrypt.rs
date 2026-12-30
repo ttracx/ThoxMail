@@ -3,7 +3,7 @@
 //! Encrypted messages opened where they are read (#30 part 6, R8, R15, R22, R23).
 //!
 //! **What an Encrypted message opens to exists in memory only.** The mailbox keeps the message
-//! as it came (its bytes, [`mailcraft_model::Message::original`], and the parts read from them:
+//! as it came (its bytes, [`thoxmail_model::Message::original`], and the parts read from them:
 //! an Encrypted message's own parts are the encrypted file); the text and files it opens to are
 //! held here, for the session, in [`Decryptions`]: never in the mailbox, never saved, never in
 //! the undo history, never in a search, a rule, a list's preview or a notification, and never
@@ -31,8 +31,8 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::hash::BuildHasher;
 use std::sync::{Arc, Mutex};
 
-use mailcraft_model::digital_signature::{DigitalSignature, SignatureFormat};
-use mailcraft_model::{Address, Id, Message};
+use thoxmail_model::digital_signature::{DigitalSignature, SignatureFormat};
+use thoxmail_model::{Address, Id, Message};
 use zeroize::Zeroizing;
 
 use crate::cmd::compose;
@@ -53,7 +53,7 @@ pub(crate) const MAX_KINDS: usize = 8_192;
 pub enum Failure {
     /// None of the message's recipients is one of the owner's keys.
     NoKey,
-    /// The message is encrypted in a way MailCraft doesn't read (a password, key agreement on an
+    /// The message is encrypted in a way ThoxMail doesn't read (a password, key agreement on an
     /// S/MIME certificate, an algorithm it doesn't know).
     Unsupported,
     /// The place the owner's keys are (GnuPG, the system's certificate store, a smartcard)
@@ -68,7 +68,7 @@ pub enum Failure {
     WrongPassphrase,
     /// What it opens to is more than a message is kept at (it is not opened).
     TooLarge,
-    /// It opened, but what is inside is compressed with bzip2, which MailCraft doesn't read.
+    /// It opened, but what is inside is compressed with bzip2, which ThoxMail doesn't read.
     Bzip2,
     /// Anything else, all alike: a key that doesn't open it, a message changed or damaged.
     Failed,
@@ -152,21 +152,21 @@ impl Outside {
 pub struct Decrypted {
     /// The message it is.
     id: Id,
-    body: mailcraft_model::Body,
-    attachments: Vec<mailcraft_model::Attachment>,
+    body: thoxmail_model::Body,
+    attachments: Vec<thoxmail_model::Attachment>,
     hidden_text: String,
     /// Parts of what was encrypted weren't read ([`Message::parts_cut`], #3139).
     parts_cut: bool,
     /// The people named inside the encryption alone, for a message whose server lists no Cc.
-    cc: Vec<mailcraft_model::Address>,
-    bcc: Vec<mailcraft_model::Address>,
-    reply_to: Vec<mailcraft_model::Address>,
+    cc: Vec<thoxmail_model::Address>,
+    bcc: Vec<thoxmail_model::Address>,
+    reply_to: Vec<thoxmail_model::Address>,
     /// The Digital signature that was inside it, checked.
     pub signature: Option<Arc<DigitalSignature>>,
     /// What that check rested on (the keys, what GnuPG trusts, the day, and the authorities): when
     /// any of it changes, what was opened is let go of and opened again, so that a verdict is never
     /// kept past what it rested on.
-    signed_on: Option<(crate::digital_signature::Basis, Arc<mailcraft_smime::Anchors>)>,
+    signed_on: Option<(crate::digital_signature::Basis, Arc<thoxmail_smime::Anchors>)>,
     pub format: SignatureFormat,
     /// See [`Plain::authenticated`].
     pub authenticated: bool,
@@ -174,7 +174,7 @@ pub struct Decrypted {
     pub outside: Outside,
     /// The files that were beside it, unencrypted: listed first among the files, and told apart
     /// by [`Outside::files`] (the window marks them as not encrypted).
-    outside_files: Vec<mailcraft_model::Attachment>,
+    outside_files: Vec<thoxmail_model::Attachment>,
     /// The bytes it was opened from: what it rests on.
     basis: Basis,
     bytes: usize,
@@ -241,7 +241,7 @@ impl Decryptions {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    fn hashed(&self, id: Id, o: &mailcraft_model::Original) -> Basis {
+    fn hashed(&self, id: Id, o: &thoxmail_model::Original) -> Basis {
         let mut cache = self.hashes.lock().unwrap_or_else(|e| e.into_inner());
         if let Some((from, hash)) = cache.get(&id)
             && from.upgrade().is_some_and(|a| Arc::ptr_eq(&a, &o.data))
@@ -320,14 +320,13 @@ impl Decryptions {
 
 /// The format of the Encrypted message `bytes`, when it is one.
 pub(crate) fn kind_of(bytes: &[u8]) -> Option<SignatureFormat> {
-    use mailcraft_mime::Protection;
-    match mailcraft_mime::protection(bytes)? {
+    use thoxmail_mime::Protection;
+    match thoxmail_mime::protection(bytes)? {
         Protection::Encrypted => Some(SignatureFormat::OpenPgp),
-        Protection::InlinePgp => mailcraft_openpgp::encrypted_message(bytes).map(|_| SignatureFormat::OpenPgp),
+        Protection::InlinePgp => thoxmail_openpgp::encrypted_message(bytes).map(|_| SignatureFormat::OpenPgp),
         Protection::Pkcs7 => {
-            let parts = mailcraft_mime::signed_parts(bytes)?;
-            (parts.kind == mailcraft_mime::SignedKind::SmimeOpaque && mailcraft_smime::is_enveloped(&parts.signature))
-                .then_some(SignatureFormat::Smime)
+            let parts = thoxmail_mime::signed_parts(bytes)?;
+            (parts.kind == thoxmail_mime::SignedKind::SmimeOpaque && thoxmail_smime::is_enveloped(&parts.signature)).then_some(SignatureFormat::Smime)
         }
         Protection::Signed => None,
     }
@@ -679,7 +678,7 @@ impl Session {
         let charset = plain.inline.then(|| {
             self.content(stored.id, Part::Original)
                 .ok()
-                .and_then(|o| mailcraft_openpgp::encrypted_message(&o))
+                .and_then(|o| thoxmail_openpgp::encrypted_message(&o))
                 .and_then(|m| m.charset)
                 .unwrap_or_else(|| "utf-8".to_string())
         });
@@ -689,7 +688,7 @@ impl Session {
             Zeroizing::new(entity)
         });
         let entity: &[u8] = inline_entity.as_ref().map_or(plain.data.as_slice(), |e| e.as_slice());
-        let read = mailcraft_mime_model::parse(entity);
+        let read = thoxmail_mime_model::parse(entity);
         // (What an inline text is shown as is made in a character set nobody signed.)
         let inline = charset.as_deref().map(|charset| (&read, charset));
         let outside_files = outside_files(stored, plain.inline);
@@ -777,7 +776,7 @@ impl Session {
 
 /// `d` for a signature that covers only part of what the message shows.
 pub(crate) fn partly(d: &DigitalSignature) -> DigitalSignature {
-    d.clone().covering(mailcraft_model::digital_signature::Coverage::Part)
+    d.clone().covering(thoxmail_model::digital_signature::Coverage::Part)
 }
 
 /// What `stored` had beside what was encrypted. Inline: any text but white space outside the
@@ -804,11 +803,11 @@ pub(crate) fn outside_of(stored: &Message, inline: bool) -> Outside {
 /// told by its place, never by its name (senders name it `encrypted.asc`, `msg.asc`, or nothing):
 /// in PGP/MIME it is the `application/octet-stream` part right after the `application/pgp-encrypted`
 /// control part (RFC 3156 §4); in S/MIME it is the `application/pkcs7-mime` part.
-pub(crate) fn outside_files(stored: &Message, inline: bool) -> Vec<mailcraft_model::Attachment> {
+pub(crate) fn outside_files(stored: &Message, inline: bool) -> Vec<thoxmail_model::Attachment> {
     if inline {
         return Vec::new();
     }
-    let mime = |a: &mailcraft_model::Attachment| a.mime.trim().to_ascii_lowercase();
+    let mime = |a: &thoxmail_model::Attachment| a.mime.trim().to_ascii_lowercase();
     let control = stored.attachments.iter().position(|a| mime(a).starts_with("application/pgp-encrypted"));
     let data = control
         .and_then(|i| i.checked_add(1))

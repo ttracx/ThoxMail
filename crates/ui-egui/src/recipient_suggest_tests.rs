@@ -5,10 +5,10 @@
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable as _;
-use mailcraft_engine::Session;
-use mailcraft_engine::cmd::compose::suggest;
-use mailcraft_model::{Contact, Labeled};
 use serde_json::{Value, json};
+use thoxmail_engine::Session;
+use thoxmail_engine::cmd::compose::suggest;
+use thoxmail_model::{Contact, Labeled};
 
 use crate::dialogs::Dialog;
 use crate::forms::Form;
@@ -19,7 +19,7 @@ const NOW: i64 = 1_791_993_600;
 
 /// The sample mailbox in the window, after `command`.
 fn window(command: &str, params: Value) -> Harness<'static, MailApp> {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     let _ = app.execute("ui.dismissReminder", json!({"all": true}));
     app.execute(command, params).unwrap();
@@ -133,7 +133,7 @@ fn shift_tab_takes_nobody() {
 /// name whole: the address is cut, the name is not squeezed into a column of letters.
 #[test]
 fn a_long_address_keeps_its_row_one_line_high() {
-    use mailcraft_engine::cmd::compose::Suggestion;
+    use thoxmail_engine::cmd::compose::Suggestion;
     let long = format!("{}@clients.example", "98de5480".repeat(8));
     let row_height = |email: &str, name: &str| {
         let who = Suggestion { name: name.into(), email: email.into(), contact: false };

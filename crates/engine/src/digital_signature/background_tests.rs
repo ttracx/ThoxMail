@@ -4,9 +4,9 @@
 //! before the check has ended, and an answer for something else than what is there now let go of.
 //! RFC 9216's example messages, taken for large ones by a limit of nothing.
 
-use mailcraft_model::digital_signature::{Verdict, Why};
-use mailcraft_model::{Id, Mailbox};
 use serde_json::json;
+use thoxmail_model::digital_signature::{Verdict, Why};
+use thoxmail_model::{Id, Mailbox};
 
 use super::background::CHECK_AT_ONCE;
 use crate::Session;
@@ -20,7 +20,7 @@ const NOW: i64 = 1_794_182_400;
 
 fn mailbox(bytes: &[u8]) -> (Mailbox, Id) {
     let mut mb = Mailbox::with_local_account("Bob", "bob@smime.example");
-    let mut m = mailcraft_mime_model::parse_fetched(bytes);
+    let mut m = thoxmail_mime_model::parse_fetched(bytes);
     m.folder = mb.inbox().unwrap();
     let id = mb.add_message(m).unwrap();
     (mb, id)

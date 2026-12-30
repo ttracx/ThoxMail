@@ -4,8 +4,8 @@
 //! do; a touchpad's points move it exactly as far as egui is given them (#1513). On Linux and the
 //! BSDs the program's `touchpad` plugin multiplies them first (#2763); these windows have none.
 
-use mailcraft_engine::Session;
 use serde_json::json;
+use thoxmail_engine::Session;
 
 use super::*;
 use crate::Services;
@@ -17,12 +17,12 @@ type Window = egui_kittest::Harness<'static, MailApp>;
 
 /// The sample mailbox with 60 more messages in the Inbox, so that the list scrolls.
 fn window() -> Window {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     let inbox = app.session.view.folder;
     for i in 0..60u32 {
-        let from = mailcraft_model::Address::new(format!("Sender {i}"), format!("s{i}@example.org"));
+        let from = thoxmail_model::Address::new(format!("Sender {i}"), format!("s{i}@example.org"));
         let m = Message {
             folder: inbox,
             subject: format!("Message {i}"),
@@ -180,7 +180,7 @@ fn in_the_browser_a_second_finger_leaves_the_list_to_the_first() {
 #[test]
 fn a_mouse_still_drags_a_message_with_an_unrelated_touch_held_down() {
     use egui::{Event, Modifiers, PointerButton, TouchDeviceId, TouchId, TouchPhase};
-    use mailcraft_model::FolderKind;
+    use thoxmail_model::FolderKind;
 
     let mut harness = window();
     let row = harness.state_mut().session.rows().get(3).unwrap().id;

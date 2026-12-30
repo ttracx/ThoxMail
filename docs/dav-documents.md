@@ -5,12 +5,12 @@
 **Status:** the document helpers under calendar and contacts servers. What the program does with them,
 and on which servers: [dav-servers.md](dav-servers.md).
 
-`mailcraft_model::dav` describes a discovered calendar or address book and a resource snapshot.
+`thoxmail_model::dav` describes a discovered calendar or address book and a resource snapshot.
 Snapshots retain the original document, the parsed contacts or events and the opaque ETag.
 Unknown collection permissions default to read-only. They contain no passwords or tokens.
 
-`mailcraft_dav` does no I/O: it builds requests, reads answers and edits documents.
-`mailcraft_net::dav` runs the requests, and the engine decides what is asked and what is sent.
+`thoxmail_dav` does no I/O: it builds requests, reads answers and edits documents.
+`thoxmail_net::dav` runs the requests, and the engine decides what is asked and what is sent.
 
 ## Editing a document
 
@@ -67,7 +67,7 @@ daylight-saving boundary. They use synthetic documents and arbitrary generated i
 server. They exercise preservation, conservative refusals, namespace separation, successful
 and failed propstats, hostile XML and the size/depth/count budgets.
 
-The pure `mailcraft-dav` crate is at layer 3 and builds for WebAssembly. Cargo-fuzz targets
+The pure `thoxmail-dav` crate is at layer 3 and builds for WebAssembly. Cargo-fuzz targets
 `dav_xml` and `dav_document` exercise both readers, `dav_answers` the typed multistatus answers, addresses and statuses, and `dav_discovery` the discovery state machine fed hostile answers (it checks that a password goes only to a host that challenged for it, and never to a Microsoft or Google host); CI runs them when `crates/dav` changes.
 Structured property tests also mutate valid cards and events (folds, stray CRs, quotes and
 missing END lines).

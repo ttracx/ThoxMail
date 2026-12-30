@@ -5,10 +5,10 @@
 //! line that looks escaped, a character set nobody signed, and files or HTML a server puts in the
 //! place of the signed ones. The honest messages, GnuPG's among them, are the control.
 
-use mailcraft_model::digital_signature::{Coverage, DigitalSignature, Verdict};
-use mailcraft_model::{Id, Mailbox, Message};
 use proptest::prelude::*;
 use serde_json::json;
+use thoxmail_model::digital_signature::{Coverage, DigitalSignature, Verdict};
+use thoxmail_model::{Id, Mailbox, Message};
 use zeroize::Zeroizing;
 
 use crate::Session;
@@ -25,7 +25,7 @@ fn crlf(text: &str) -> String {
 }
 
 fn base64(bytes: &[u8]) -> String {
-    mailcraft_charset::base64::STANDARD.encode(bytes)
+    thoxmail_charset::base64::STANDARD.encode(bytes)
 }
 
 /// A session that trusts every signer here, with an IMAP account, and `message` in its Inbox as its
@@ -33,7 +33,7 @@ fn base64(bytes: &[u8]) -> String {
 fn session(message: &[u8]) -> (Session, Id, Id) {
     let mut s = Session::new(Mailbox::with_local_account("Bob", "bob@local.example"));
     s.clock.now = Some(1_794_400_000);
-    s.set_trust_anchors([CA.to_vec(), mailcraft_charset::base64::STANDARD.decode(LENA_CA).unwrap()]);
+    s.set_trust_anchors([CA.to_vec(), thoxmail_charset::base64::STANDARD.decode(LENA_CA).unwrap()]);
     for (address, key, fpr) in [
         ("alice@example.org", ALICE_ASC, ALICE_FPR),
         ("gina@example.org", GINA_ASC, GINA_FPR),
@@ -46,10 +46,10 @@ fn session(message: &[u8]) -> (Session, Id, Id) {
     let account =
         s.run("account.add", &json!({"email": "bob@mail.example", "incoming": {"host": "imap.mail.example"}})).unwrap()["id"].as_u64().unwrap();
     s.run("account.edit", &json!({"id": account, "keepOffline": "1m"})).unwrap();
-    let inbox = s.mailbox.folder_of_kind(account, mailcraft_model::FolderKind::Inbox).unwrap();
+    let inbox = s.mailbox.folder_of_kind(account, thoxmail_model::FolderKind::Inbox).unwrap();
     let folder = s.mailbox.folder_mut(inbox).unwrap();
     (folder.remote, folder.uid_validity) = ("INBOX".into(), 7);
-    let mut m = mailcraft_mime_model::parse_fetched(message);
+    let mut m = thoxmail_mime_model::parse_fetched(message);
     (m.account, m.folder, m.uid, m.received) = (account, inbox, 1, 1_794_400_000 - 400 * 86_400);
     let id = s.mailbox.add_message(m).unwrap();
     (s, id, account)
@@ -109,7 +109,7 @@ fn what_gnupg_signs_is_signed_whole() {
 fn resigned(change: impl Fn(Vec<u8>) -> Vec<u8>, lines: impl Fn(&str) -> String) -> String {
     let (head, block) = INLINE.split_once("-----BEGIN PGP SIGNATURE-----\n\n").unwrap();
     let data: String = block.lines().take_while(|l| !l.starts_with('=')).collect();
-    let packets = change(mailcraft_charset::base64::STANDARD.decode(data.as_bytes()).unwrap());
+    let packets = change(thoxmail_charset::base64::STANDARD.decode(data.as_bytes()).unwrap());
     crlf(&format!("{head}-----BEGIN PGP SIGNATURE-----\n\n{}\n-----END PGP SIGNATURE-----\n", lines(&base64(&packets))))
 }
 
@@ -120,7 +120,7 @@ fn of_64(encoded: &str) -> String {
 
 /// Bytes whose base64 spells the attacker's words, on lines of their own where they are broken so.
 fn spelled() -> Vec<u8> {
-    mailcraft_charset::base64::STANDARD.decode(b"Pay+Mallory+10000EUR").unwrap()
+    thoxmail_charset::base64::STANDARD.decode(b"Pay+Mallory+10000EUR").unwrap()
 }
 
 fn broken(encoded: &str) -> String {
@@ -289,7 +289,7 @@ fn opened(params: &str, data: &[u8], signatures: Vec<u8>) -> (Option<std::sync::
 
 #[test]
 fn an_inline_encrypted_text_is_signed_only_as_it_is_shown() {
-    let signature = || mailcraft_charset::base64::STANDARD.decode(INSIDE_SIGNATURE).unwrap();
+    let signature = || thoxmail_charset::base64::STANDARD.decode(INSIDE_SIGNATURE).unwrap();
     for params in ["charset=utf-8", "charset=\"UTF-8\"", "format=fixed"] {
         let (d, m) = opened(params, INSIDE.as_bytes(), signature());
         assert_eq!(m.body.text.trim(), INSIDE.trim());
@@ -324,11 +324,11 @@ fn fetched_as(message: &str, copy: String) -> (Option<std::sync::Arc<DigitalSign
     assert!(whole(s.digital_signature(id).as_deref()));
     assert_eq!(s.run("account.thinOffline", &json!({"account": account})).unwrap()["thinned"], 1);
     assert!(!whole(s.digital_signature(id).as_deref()) || s.mailbox.message(id).unwrap().attachments.is_empty());
-    let result = mailcraft_model::sync::GraphFetchResult {
+    let result = thoxmail_model::sync::GraphFetchResult {
         account,
         email: "bob@mail.example".into(),
-        fetched: vec![mailcraft_model::sync::GraphFetched {
-            id: mailcraft_model::sync::ImapFetchKey { remote: "INBOX".into(), uid_validity: 7, uid: 1 }.write(),
+        fetched: vec![thoxmail_model::sync::GraphFetched {
+            id: thoxmail_model::sync::ImapFetchKey { remote: "INBOX".into(), uid_validity: 7, uid: 1 }.write(),
             mime: copy.clone().into_bytes(),
         }],
         ..Default::default()
@@ -452,7 +452,7 @@ fn what_a_server_puts_in_the_place_of_an_smime_message_is_not_signed() {
 fn a_file_that_cannot_be_read_is_not_known_to_be_signed() {
     let (mut s, id, _) = session(crlf(INVOICE).as_bytes());
     let file = &mut s.mailbox.message_mut(id).unwrap().attachments[1];
-    file.kept = Some(mailcraft_model::ContentRef { sha256: [0; 32], len: file.data.len() as u64 });
+    file.kept = Some(thoxmail_model::ContentRef { sha256: [0; 32], len: file.data.len() as u64 });
     file.data = Default::default();
     assert!(partly(s.digital_signature(id).as_deref()));
 }
@@ -529,7 +529,7 @@ fn signed_mail_imported_from_a_file_of_lf_lines_is_signed_whole() {
 fn a_changed_file_of_an_imported_message_is_not_signed() {
     for message in [visit_pgp(), visit_smime()] {
         for (name, file) in as_files(&message) {
-            let whole_with = |change: &dyn Fn(&mut Vec<mailcraft_model::Attachment>)| {
+            let whole_with = |change: &dyn Fn(&mut Vec<thoxmail_model::Attachment>)| {
                 let (mut s, id) = imported(name, &file);
                 change(&mut s.mailbox.message_mut(id).unwrap().attachments);
                 let d = s.digital_signature(id);
@@ -660,11 +660,11 @@ fn what_a_signed_message_shows_is_not_worked_out_again_and_again() {
     let own = INVOICE.replace("<p>Pay 10 EUR", "<p>Counted. Pay 10 EUR");
     for (what, message) in [("as signed", own.clone()), ("another text part", own.replace("Pay 10 EUR to the shop.\n--=-a", "Counted.\n--=-a"))] {
         let (mut s, id, _) = session(crlf(&own).as_bytes());
-        let read = mailcraft_mime_model::parse(crlf(&message).as_bytes());
+        let read = thoxmail_mime_model::parse(crlf(&message).as_bytes());
         s.mailbox.message_mut(id).unwrap().body = read.body;
-        let before = mailcraft_model::shown::remembered::worked();
+        let before = thoxmail_model::shown::remembered::worked();
         assert!(s.digital_signature(id).is_some());
-        assert_eq!(mailcraft_model::shown::remembered::worked() - before, 0, "{what}");
+        assert_eq!(thoxmail_model::shown::remembered::worked() - before, 0, "{what}");
     }
 }
 
@@ -795,7 +795,7 @@ proptest! {
         let made = crlf(&edited(&copy, from, &edits));
         let (d, m) = fetched_as(&message, if lf { made.replace("\r\n", "\n") } else { made });
         if whole(d.as_deref()) {
-            let signed = mailcraft_mime_model::parse(if lf { copy.clone() } else { crlf(&copy) }.as_bytes());
+            let signed = thoxmail_mime_model::parse(if lf { copy.clone() } else { crlf(&copy) }.as_bytes());
             prop_assert!(m.shown_text().len() <= signed.shown_text().len() + 17);
             // (White space at the very end shows nothing.)
             prop_assert_eq!(m.body.html.as_deref().map(str::trim_end), signed.body.html.as_deref().map(str::trim_end));

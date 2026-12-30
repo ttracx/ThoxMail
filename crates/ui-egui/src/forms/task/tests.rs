@@ -8,7 +8,7 @@ use super::*;
 const NOW: i64 = 1_791_993_600;
 
 fn session() -> Session {
-    Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0)
+    Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0)
 }
 
 fn task_id(s: &Session, title: &str) -> Id {
@@ -169,7 +169,7 @@ fn a_new_task_repeats_as_the_dialog_says() {
     assert_eq!((t.due, t.repeat.as_ref().map(|r| r.first)), (Date::new(2026, 10, 20), Date::new(2026, 10, 20)));
     // With no due date it starts today, a Wednesday.
     let mut f = TaskForm::new(&s, &json!({"title": "Stretch"}));
-    answer(&mut f, |d| d.repeat.days = vec![mailcraft_time::Weekday::Thu]);
+    answer(&mut f, |d| d.repeat.days = vec![thoxmail_time::Weekday::Thu]);
     assert_eq!(f.due, "2026-10-15");
 }
 
@@ -283,7 +283,7 @@ fn start_and_reminder_come_along_when_the_dialog_moves_the_due_date() {
     let id = s.run("tasks.new", &task).unwrap()["id"].as_u64().unwrap();
     let mut f = TaskForm::edit(&s, &json!({"id": id})).unwrap();
     answer(&mut f, |d| {
-        d.repeat.freq = Some(mailcraft_model::Freq::Monthly);
+        d.repeat.freq = Some(thoxmail_model::Freq::Monthly);
         d.day = 31;
     });
     assert_eq!((f.due.as_str(), f.start.as_str(), f.remind_date.as_str()), ("2026-10-31", "2026-10-30", "2026-10-31"));
@@ -338,7 +338,7 @@ fn a_due_date_half_typed_leaves_the_rule_as_it_was_set() {
         let _ = h.state_mut().execute("ui.dismissReminder", json!({"all": true}));
         h.state_mut().execute("ui.dialog", json!({"name": "task", "title": "Typed", "due": "2026-10-28"})).unwrap();
         h.run_steps(3);
-        form(&mut h).repeat = Repeat { freq: Some(mailcraft_model::Freq::Monthly), nth: Some(4), ..Default::default() };
+        form(&mut h).repeat = Repeat { freq: Some(thoxmail_model::Freq::Monthly), nth: Some(4), ..Default::default() };
         h.run_steps(2);
         h.get_all_by_value(&shown(28)).next().unwrap().click();
         h.run_steps(2);
@@ -375,7 +375,7 @@ fn a_moved_due_date_and_then_another_pattern_bring_start_and_reminder_along() {
     let mut f = TaskForm::edit(&s, &json!({"id": id})).unwrap();
     f.due = "2026-10-20".into();
     f.due_changed();
-    answer(&mut f, |d| d.repeat.days = vec![mailcraft_time::Weekday::Thu]);
+    answer(&mut f, |d| d.repeat.days = vec![thoxmail_time::Weekday::Thu]);
     assert_eq!(saved(&mut s, &f), days("2026-10-22", "2026-10-21", "2026-10-22"));
     // The due date alone.
     let mut f = TaskForm::edit(&s, &json!({"id": id})).unwrap();

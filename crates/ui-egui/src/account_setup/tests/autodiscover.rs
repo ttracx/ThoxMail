@@ -315,7 +315,7 @@ fn a_search_again_still_out_is_dropped_when_the_exchange_page_is_left() {
 
 /// What the domain's own records name: its IMAP and SMTP servers.
 fn own_imap_servers() -> Discovered {
-    use mailcraft_model::provider::{FoundServer, Via};
+    use thoxmail_model::provider::{FoundServer, Via};
     let server = |host: &str, port| Some(FoundServer { server: Server { host: host.into(), port, security: Security::Tls }, via: Via::Srv });
     Discovered {
         exchangers: vec![HOSTED_MX.into()],
@@ -379,7 +379,7 @@ fn the_imap_page_keeps_its_own_user_name_and_what_was_changed_on_it() {
     // (A user name is taken from the document the domain publishes, not from its records.)
     let mut named = Discovered { username: "%EMAILLOCALPART%".into(), ..own_imap_servers() };
     for found in [&mut named.incoming, &mut named.outgoing].into_iter().flatten() {
-        found.via = mailcraft_model::provider::Via::Autoconfig;
+        found.via = thoxmail_model::provider::Via::Autoconfig;
     }
     discoveries(&mut a, Some(Ok(named)));
     autodiscovers(&mut a, Some(Ok(vec![HOSTED_AUTODISCOVER])));
@@ -432,7 +432,7 @@ fn the_exchange_choice_is_said_above_the_password_without_hovering() {
 
 #[test]
 fn exchange_is_offered_on_the_imap_page_only_when_the_domain_names_both() {
-    use mailcraft_model::provider::Via;
+    use thoxmail_model::provider::Via;
     let start = |discovered: Discovered, hosts: Vec<&str>| {
         let mut a = app(false);
         checks(&mut a, None);
@@ -482,7 +482,7 @@ fn exchange_is_offered_on_the_imap_page_only_when_the_domain_names_both() {
 
 #[test]
 fn a_domain_that_names_its_own_imap_servers_is_not_asked_about_exchange() {
-    use mailcraft_model::provider::{FoundServer, Via};
+    use thoxmail_model::provider::{FoundServer, Via};
     let mut a = app(false);
     checks(&mut a, None);
     // The domain names an Autodiscover host and, in its RFC 6186 records, its IMAP and SMTP servers.

@@ -3,9 +3,9 @@
 //! Resend Message (a sent message opened again as a new one) and Direct Replies To (the
 //! `Reply-To` line of the message being written).
 
-use mailcraft_model::{FolderKind, Id};
-use mailcraft_time::{Date, DateTime};
 use serde_json::{Value, json};
+use thoxmail_model::{FolderKind, Id};
+use thoxmail_time::{Date, DateTime};
 
 use crate::{Session, sample};
 

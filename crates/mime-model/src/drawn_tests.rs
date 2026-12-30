@@ -6,8 +6,8 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use mailcraft_model::shown::part_for;
-use mailcraft_model::{Attachment, Body, Message};
+use thoxmail_model::shown::part_for;
+use thoxmail_model::{Attachment, Body, Message};
 
 use crate::{WriteOptions, drawn_parts, parse, write};
 
@@ -63,7 +63,7 @@ fn many_parts_and_many_pictures_that_match_none_are_looked_through_quickly() {
     let id = |kind: &str, n: usize| format!("{}{kind}{n:06}@a.example", "q".repeat(60));
     let parts: Vec<Attachment> = (0..1_000).map(|n| Attachment { data: Arc::new(PNG.to_vec()), ..part(&id("p", n)) }).collect();
     let html: String = (0..20_000).map(|n| format!("<img src=\"cid:{}\">", id("i", n))).collect();
-    assert_eq!(mailcraft_html::images(&mailcraft_html::parse_text(&html)).len(), 20_000);
+    assert_eq!(thoxmail_html::images(&thoxmail_html::parse_text(&html)).len(), 20_000);
     let started = Instant::now();
     assert!(drawn_parts(&html, &parts).is_empty());
     // (Tens of milliseconds, laying out the HTML included; a part-by-part search takes seconds.)

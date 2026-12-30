@@ -221,7 +221,7 @@ impl IdFinder {
     }
 }
 
-const INSTRUCTIONS: &str = "MailCraft is a mail, calendar, contacts and tasks program (in the style of Microsoft Outlook). Every \
+const INSTRUCTIONS: &str = "ThoxMail is a mail, calendar, contacts and tasks program (in the style of Microsoft Outlook). Every \
 action is a command: find ids and parameters with list_commands and run them with execute (or several with batch). \
 Typical flow: list_folders → list_messages {folder: \"Inbox\"} → read_message {id} (`partsCut: true`: not \
 all of it was read, so say so before relying on it) → execute mail.reply {id} → \
@@ -243,8 +243,8 @@ when there is no window unless the owner started the server with `--allow`. File
 by path (pass base64 `data` instead), unless the owner gave a folder with `--files`.";
 
 /// Resource URIs.
-pub const MAILBOX_URI: &str = "mailcraft://mailbox";
-pub const COMMANDS_URI: &str = "mailcraft://commands";
+pub const MAILBOX_URI: &str = "thoxmail://mailbox";
+pub const COMMANDS_URI: &str = "thoxmail://commands";
 
 /// An MCP server bound to one backend.
 pub struct Server {
@@ -376,9 +376,9 @@ impl Server {
                 Ok(json!({
                     "protocolVersion": version,
                     "capabilities": {"tools": {}, "resources": {}},
-                    "serverInfo": {"name": "mailcraft", "title": "MailCraft", "version": env!("CARGO_PKG_VERSION"), "websiteUrl": "https://github.com/UCSLabs/mailcraft"},
+                    "serverInfo": {"name": "thoxmail", "title": "ThoxMail", "version": env!("CARGO_PKG_VERSION"), "websiteUrl": "https://github.com/ttracx/ThoxMail"},
                     "instructions": format!(
-                        "{INSTRUCTIONS} Backend: {}. Project: https://github.com/UCSLabs/mailcraft",
+                        "{INSTRUCTIONS} Backend: {}. Project: https://github.com/ttracx/ThoxMail",
                         self.backend.describe()
                     ),
                 }))

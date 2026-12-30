@@ -3,7 +3,7 @@
 //! Events of calendar documents that repeat in a way that can't be kept: what the owner is told of
 //! them, in the same words wherever they come from.
 
-use mailcraft_model::Event;
+use thoxmail_model::Event;
 
 /// Most titles named in one line.
 const MAX_NAMED: usize = 3;
@@ -27,7 +27,7 @@ impl Titles {
     fn add(&mut self, title: &str) {
         if self.named.len() < MAX_NAMED {
             let untitled = || said!("(No title)").to_string();
-            self.named.push(mailcraft_names::incoming(title, MAX_TITLE).unwrap_or_else(untitled));
+            self.named.push(thoxmail_names::incoming(title, MAX_TITLE).unwrap_or_else(untitled));
         } else {
             self.more = true;
         }

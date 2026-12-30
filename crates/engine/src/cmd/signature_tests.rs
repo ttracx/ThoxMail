@@ -3,9 +3,9 @@
 //! Signatures through commands (R4.5.1): rich text, pictures, the two defaults, and mailboxes
 //! from before there were any of these.
 
-use mailcraft_model::rich::Align;
-use mailcraft_time::{Date, DateTime};
 use serde_json::{Value, json};
+use thoxmail_model::rich::Align;
+use thoxmail_time::{Date, DateTime};
 
 use crate::{Session, sample};
 
@@ -19,7 +19,7 @@ fn run(s: &mut Session, id: &str, params: Value) -> Value {
 }
 
 fn png() -> String {
-    mailcraft_charset::base64::STANDARD.encode(b"\x89PNG\r\n\x1a\nIHDR....")
+    thoxmail_charset::base64::STANDARD.encode(b"\x89PNG\r\n\x1a\nIHDR....")
 }
 
 #[test]
@@ -63,9 +63,9 @@ fn embedded_html_signature_keeps_its_style_and_picture_in_drafts_and_sent_mail()
     assert!(m.body.html.as_ref().unwrap().contains(&format!("src=\"cid:{}\"", m.attachments[0].content_id)));
     assert_ne!(m.attachments[0].content_id, draft_cid);
     assert!(m.body.text.contains("Avery Quinn"));
-    let wire = mailcraft_mime_model::write(m, &mailcraft_mime_model::WriteOptions::default());
+    let wire = thoxmail_mime_model::write(m, &thoxmail_mime_model::WriteOptions::default());
     assert!(String::from_utf8_lossy(&wire).contains("Content-Type: multipart/related;"));
-    let received = mailcraft_mime::parse(&wire);
+    let received = thoxmail_mime::parse(&wire);
     assert_eq!(received.attachments.len(), 1);
     assert_eq!(received.attachments[0].data, m.attachments[0].data);
     assert!(received.attachments[0].inline);
@@ -136,10 +136,10 @@ fn draft_signature_markers_cannot_expose_hidden_content() {
         run(&mut s, "compose.close", json!({}));
         let m = s.mailbox.message_mut(id).unwrap();
         m.body.html = Some(format!(
-            "<html><body><p>Visible message</p>{open}<!--mailcraft-signature--><p>Hidden signature</p><!--/mailcraft-signature-->{close}</body></html>"
+            "<html><body><p>Visible message</p>{open}<!--thoxmail-signature--><p>Hidden signature</p><!--/thoxmail-signature-->{close}</body></html>"
         ));
         // Known as the signature, so that only its being hidden speaks against it.
-        m.signature = Some(Box::new(mailcraft_model::KeptSignature { html: "<p>Hidden signature</p>".into(), at: 0 }));
+        m.signature = Some(Box::new(thoxmail_model::KeptSignature { html: "<p>Hidden signature</p>".into(), at: 0 }));
         run(&mut s, "mail.editDraft", json!({"id": id}));
         assert!(s.compose.as_ref().unwrap().body.plain().contains("Visible message"));
         assert!(!s.compose.as_ref().unwrap().body.plain().contains("Hidden signature"));
@@ -152,7 +152,7 @@ fn draft_signature_markers_cannot_expose_hidden_content() {
 fn truncated_draft_signature_keeps_its_picture_as_a_file() {
     for remaining in [1, 4] {
         let part = signature_part("logo@draft.example", b"one");
-        let before = format!("<p>{}</p>", "x".repeat(mailcraft_model::rich::MAX_CHARS - remaining));
+        let before = format!("<p>{}</p>", "x".repeat(thoxmail_model::rich::MAX_CHARS - remaining));
         let (mut s, draft) = marked_signature_draft(&before, "<p>Bounded signature</p><img src=\"cid:logo@draft.example\">", vec![part.clone()]);
         run(&mut s, "mail.editDraft", json!({"id": draft}));
         let c = s.compose.as_ref().unwrap();
@@ -176,12 +176,12 @@ fn signature_cid_renaming_keeps_exact_and_encoded_matches_distinct() {
         let m = s.mailbox.message(draft).unwrap();
         assert_eq!(m.attachments.len(), 2);
         assert_ne!(m.attachments[0].content_id.to_ascii_lowercase(), m.attachments[1].content_id.to_ascii_lowercase());
-        let blocks = mailcraft_html::parse_text(m.body.html.as_ref().unwrap());
-        let parts = mailcraft_model::shown::PartIndex::new(&m.attachments);
-        let drawn: Vec<_> = mailcraft_html::images(&blocks)
+        let blocks = thoxmail_html::parse_text(m.body.html.as_ref().unwrap());
+        let parts = thoxmail_model::shown::PartIndex::new(&m.attachments);
+        let drawn: Vec<_> = thoxmail_html::images(&blocks)
             .into_iter()
             .filter_map(|b| match &b.kind {
-                mailcraft_html::BlockKind::Image { src, .. } => Some(parts.find(src).unwrap().1.data.as_slice()),
+                thoxmail_html::BlockKind::Image { src, .. } => Some(parts.find(src).unwrap().1.data.as_slice()),
                 _ => None,
             })
             .collect();
@@ -263,13 +263,13 @@ fn signature_source_rewrite_preserves_other_attributes_and_text() {
     assert_eq!(result, html.replace(&format!(" src=\"{source}\" width"), " src=\"cid:new@draft.example\" width"));
 }
 
-fn signature_part(cid: &str, suffix: &[u8]) -> mailcraft_model::Attachment {
+fn signature_part(cid: &str, suffix: &[u8]) -> thoxmail_model::Attachment {
     let mut bytes = b"\x89PNG\r\n\x1a\nIHDR....".to_vec();
     bytes.extend_from_slice(suffix);
-    mailcraft_model::Attachment { content_id: cid.to_string(), inline: true, ..mailcraft_model::Attachment::new("synthetic.png", "image/png", bytes) }
+    thoxmail_model::Attachment { content_id: cid.to_string(), inline: true, ..thoxmail_model::Attachment::new("synthetic.png", "image/png", bytes) }
 }
 
-fn marked_signature_draft(before: &str, signature: &str, parts: Vec<mailcraft_model::Attachment>) -> (Session, u64) {
+fn marked_signature_draft(before: &str, signature: &str, parts: Vec<thoxmail_model::Attachment>) -> (Session, u64) {
     let mut s = session();
     run(&mut s, "mail.new", json!({"to": "recipient@example.org", "body": "Message"}));
     run(&mut s, "compose.formatHtml", json!({}));
@@ -277,10 +277,10 @@ fn marked_signature_draft(before: &str, signature: &str, parts: Vec<mailcraft_mo
     let draft = s.compose.as_ref().unwrap().draft.unwrap();
     run(&mut s, "compose.close", json!({}));
     let m = s.mailbox.message_mut(draft).unwrap();
-    m.body.html = Some(format!("<html><body>{before}<!--mailcraft-signature-->{signature}<!--/mailcraft-signature--></body></html>"));
+    m.body.html = Some(format!("<html><body>{before}<!--thoxmail-signature-->{signature}<!--/thoxmail-signature--></body></html>"));
     m.attachments = parts;
     // The signature it was written with, so that what stands there is known for it.
-    m.signature = Some(Box::new(mailcraft_model::KeptSignature { html: signature.into(), at: 0 }));
+    m.signature = Some(Box::new(thoxmail_model::KeptSignature { html: signature.into(), at: 0 }));
     (s, draft)
 }
 
@@ -288,8 +288,8 @@ fn marked_signature_draft(before: &str, signature: &str, parts: Vec<mailcraft_mo
 fn reopened_draft_signature_parts_over_the_caps_fall_back_without_a_big_part() {
     let small = b"\x89PNG\r\n\x1a\nIHDR....".to_vec();
     let mut big = small.clone();
-    big.resize(mailcraft_html::MAX_DATA_PICTURE_BYTES.saturating_add(1), 0);
-    let too_many = mailcraft_html::MAX_DATA_PICTURES.saturating_add(1);
+    big.resize(thoxmail_html::MAX_DATA_PICTURE_BYTES.saturating_add(1), 0);
+    let too_many = thoxmail_html::MAX_DATA_PICTURES.saturating_add(1);
     // (parts, whether they are restored as the signature's own): two small ones are, as a control.
     for (parts, restored) in [(vec![small.clone(); 2], true), (vec![small; too_many], false), (vec![big], false)] {
         let mut s = session();
@@ -304,22 +304,22 @@ fn reopened_draft_signature_parts_over_the_caps_fall_back_without_a_big_part() {
         for (n, data) in parts.into_iter().enumerate() {
             let cid = format!("sig-{}@draft.example", n + 1);
             imgs.push_str(&format!("<img src=\"cid:{cid}\">"));
-            m.attachments.push(mailcraft_model::Attachment {
+            m.attachments.push(thoxmail_model::Attachment {
                 content_id: cid,
                 inline: true,
-                ..mailcraft_model::Attachment::new(format!("signature-{n}.png"), "image/png", data)
+                ..thoxmail_model::Attachment::new(format!("signature-{n}.png"), "image/png", data)
             });
         }
         m.body.html = Some(format!(
-            "<html><body><p>Visible message</p><!--mailcraft-signature--><p>Avery Quinn</p>{imgs}<!--/mailcraft-signature--></body></html>"
+            "<html><body><p>Visible message</p><!--thoxmail-signature--><p>Avery Quinn</p>{imgs}<!--/thoxmail-signature--></body></html>"
         ));
-        m.signature = Some(Box::new(mailcraft_model::KeptSignature { html: format!("<p>Avery Quinn</p>{imgs}"), at: 0 }));
+        m.signature = Some(Box::new(thoxmail_model::KeptSignature { html: format!("<p>Avery Quinn</p>{imgs}"), at: 0 }));
         run(&mut s, "mail.editDraft", json!({"id": id}));
         let c = s.compose.as_ref().unwrap();
         let kept = c.signature.as_ref().map_or(0, |sig| sig.parts.len());
         assert_eq!(kept, if restored { count } else { 0 });
-        assert!(c.signature.iter().flat_map(|sig| &sig.parts).all(|p| p.data.len() <= mailcraft_html::MAX_DATA_PICTURE_BYTES));
-        assert!(c.pictures.iter().all(|p| p.data.len() <= mailcraft_model::pictures::MAX_PICTURE_BYTES));
+        assert!(c.signature.iter().flat_map(|sig| &sig.parts).all(|p| p.data.len() <= thoxmail_html::MAX_DATA_PICTURE_BYTES));
+        assert!(c.pictures.iter().all(|p| p.data.len() <= thoxmail_model::pictures::MAX_PICTURE_BYTES));
         // Refused as the signature's own, they stay the draft's files or, as any part the text
         // shows (#2579), come back as pictures of the text: nothing is lost.
         assert_eq!(c.attachments.len() + c.pictures.len(), if restored { 0 } else { count });
@@ -388,7 +388,7 @@ fn a_signature_takes_rich_text_pasted_html_and_pictures_within_the_caps() {
     assert_eq!(sig.plain(), "[Lumen Studio]Avery Quinn\nLumen");
     assert_eq!(sig.picture(u32::try_from(id).unwrap()).unwrap().width, Some(120));
     // Not a picture, a web address, and a picture that isn't there.
-    let junk = { mailcraft_charset::base64::STANDARD.encode(b"<html>") };
+    let junk = { thoxmail_charset::base64::STANDARD.encode(b"<html>") };
     assert!(s.run("signature.picture.add", &json!({"name": "Work", "data": junk})).unwrap_err().to_string().contains("PNG, JPEG or GIF"));
     assert!(
         s.run("signature.picture.add", &json!({"name": "Work", "path": "https://example.org/logo.png"}))
@@ -402,7 +402,7 @@ fn a_signature_takes_rich_text_pasted_html_and_pictures_within_the_caps() {
     // A save and an open keep all of it.
     run(&mut s, "signature.picture.add", json!({"name": "Work", "data": png()}));
     let json = serde_json::to_string(&s.mailbox).unwrap();
-    let back: mailcraft_model::Mailbox = serde_json::from_str(&json).unwrap();
+    let back: thoxmail_model::Mailbox = serde_json::from_str(&json).unwrap();
     assert_eq!(back.signatures, s.mailbox.signatures);
 }
 
@@ -434,7 +434,7 @@ fn colour_and_font_are_formats_of_the_message() {
 fn a_mailbox_from_before_has_its_signatures_and_defaults_as_they_were() {
     let json = r#"{"accounts": [{"id": 1, "email": "avery@lumen.example", "signature": "Standard"}],
         "signatures": [{"name": "Standard", "text": "Avery Quinn\nLumen Studio"}]}"#;
-    let mb: mailcraft_model::Mailbox = serde_json::from_str(json).unwrap();
+    let mb: thoxmail_model::Mailbox = serde_json::from_str(json).unwrap();
     let a = mb.account(1).unwrap();
     assert_eq!((a.signature.as_str(), a.reply_signature()), ("Standard", "Standard"));
     assert_eq!(mb.signature("standard").unwrap().plain(), "Avery Quinn\nLumen Studio");
@@ -458,15 +458,15 @@ fn a_signature_with_a_logo_goes_out_with_the_picture_inside_the_message() {
     let id = run(&mut s, "compose.send", json!({}))["id"].as_u64().unwrap();
     let m = s.mailbox.message(id).unwrap().clone();
     let pic = m.attachments.iter().find(|a| a.inline).expect("the logo goes with the message");
-    assert!(pic.content_id.starts_with("sig-") && pic.content_id.ends_with("@mailcraft.invalid") && pic.mime == "image/png");
+    assert!(pic.content_id.starts_with("sig-") && pic.content_id.ends_with("@thoxmail.invalid") && pic.mime == "image/png");
     let html = m.body.html.clone().unwrap();
     assert!(html.contains(&format!("cid:{}", pic.content_id)) && html.contains("Lumen Studio logo") && html.contains("Hello"), "{html}");
     // The plain-text part has the words, and the picture said in words.
     assert!(m.body.text.starts_with("Hello\n\n[Lumen Studio logo]Avery Quinn\nLumen Studio"), "{:?}", m.body.text);
     // On the wire the picture is part of the HTML, and it reads back.
-    let bytes = mailcraft_mime_model::write(&m, &mailcraft_mime_model::WriteOptions::default());
+    let bytes = thoxmail_mime_model::write(&m, &thoxmail_mime_model::WriteOptions::default());
     assert!(String::from_utf8_lossy(&bytes).contains("multipart/related"));
-    let back = mailcraft_mime_model::parse(&bytes);
+    let back = thoxmail_mime_model::parse(&bytes);
     let read = back.attachments.iter().find(|a| a.content_id == pic.content_id).expect("the picture reads back");
     assert_eq!(read.data, pic.data);
 }
@@ -623,7 +623,7 @@ fn pictures_go_in_at_the_caret_of_the_open_signature_and_out_with_it() {
     run(&mut s, "signature.layout", json!({"value": "pictureLeft"}));
     run(&mut s, "signature.save", json!({}));
     let sig = s.mailbox.signature("Standard").unwrap();
-    assert_eq!((sig.pictures().len(), sig.picture(id).unwrap().width, sig.layout), (1, Some(120), mailcraft_model::signature::Layout::PictureLeft));
+    assert_eq!((sig.pictures().len(), sig.picture(id).unwrap().width, sig.layout), (1, Some(120), thoxmail_model::signature::Layout::PictureLeft));
     // Taken out of the text, it is let go when saved.
     run(&mut s, "signature.picture.remove", json!({"id": id}));
     assert!(s.signature_edit.as_ref().unwrap().body.text().pictures().is_empty());
@@ -648,7 +648,7 @@ fn a_signature_pasted_from_outlook_on_the_web_keeps_its_formatting() {
     assert_eq!(text.to_plain(), "Avery Quinn\nLumen Studio\nlumen.example <https://lumen.example/>");
     let runs: Vec<_> = text.paragraphs().iter().flat_map(|p| p.runs.clone()).collect();
     let name = runs.iter().find(|r| r.text == "Avery Quinn").unwrap();
-    assert!(name.style.bold && name.style.font == Some(mailcraft_model::rich::Built::Calibri.font()) && name.style.size == Some(12), "{name:?}");
+    assert!(name.style.bold && name.style.font == Some(thoxmail_model::rich::Built::Calibri.font()) && name.style.size == Some(12), "{name:?}");
     let org = runs.iter().find(|r| r.text == "Lumen Studio").unwrap();
     assert_eq!(org.style.color.as_deref(), Some("#1f4e79"));
     assert!(runs.iter().any(|r| r.style.link.as_deref() == Some("https://lumen.example/")));
@@ -664,9 +664,9 @@ fn a_signature_made_from_details_has_working_links_and_follows_them_until_edited
     let r = run(&mut s, "signature.details", json!({"name": "Card", "details": details}));
     assert_eq!((r["laidOut"].as_bool(), r["handEdited"].as_bool()), (Some(true), Some(false)));
     let sig = s.mailbox.signature("Card").unwrap();
-    assert_eq!(sig.layout, mailcraft_model::signature::Layout::PictureLeft);
+    assert_eq!(sig.layout, thoxmail_model::signature::Layout::PictureLeft);
     assert_eq!(sig.body().pictures().len(), 1);
-    let html = mailcraft_mime_model::rich::signature_html(sig, &|p| format!("p{}", p.id));
+    let html = thoxmail_mime_model::rich::signature_html(sig, &|p| format!("p{}", p.id));
     for link in ["href=\"tel:+442079460000\"", "href=\"tel:07700900000\"", "href=\"mailto:avery@lumen.example\"", "href=\"https://lumen.example\""] {
         assert!(html.contains(link), "{link} in {html}");
     }
@@ -869,7 +869,7 @@ fn an_html_signature_is_rich_text_again_with_its_words_and_refuses_what_it_would
     logo(&mut s);
     assert!(s.run("signature.html", &json!({"name": "Logo", "html": "<b>Avery</b>"})).is_err());
     assert!(s.mailbox.signature("Logo").unwrap().html().is_none() && s.mailbox.signature("Logo").unwrap().pictures().len() == 1);
-    let big = "x".repeat(mailcraft_model::signature::MAX_HTML + 1);
+    let big = "x".repeat(thoxmail_model::signature::MAX_HTML + 1);
     assert!(s.run("signature.html", &json!({"name": "Standard", "html": big})).is_err());
     assert!(s.run("signature.html", &json!({"name": "Standard", "html": 7})).is_err());
     assert!(s.mailbox.signature("Standard").unwrap().html().is_none());
@@ -926,7 +926,7 @@ fn a_signature_in_the_fixed_width_font_is_kept_in_it() {
     run(&mut s, "format.font", json!({"value": "courier new", "from": 0, "to": end}));
     run(&mut s, "signature.save", json!({}));
     let json = serde_json::to_string(&s.mailbox).unwrap();
-    let back: mailcraft_model::Mailbox = serde_json::from_str(&json).unwrap();
+    let back: thoxmail_model::Mailbox = serde_json::from_str(&json).unwrap();
     let first = back.signature("Standard").unwrap().body().paragraphs().first().unwrap().runs.first().unwrap().style.font.clone();
     assert_eq!(first.as_ref().map(|f| f.label()), Some("Courier New"));
 }
@@ -960,15 +960,15 @@ fn reopening_a_signed_reply_draft_keeps_the_quote_separate_when_signature_recove
         run(&mut s, "signature.set", json!({"name": "Styled", "text": ""}));
         run(&mut s, "signature.html", json!({"name": "Styled", "html": "<p>Visible sign-off</p><blockquote>Hidden template text</blockquote>"}));
         run(&mut s, "signature.defaults", json!({"account": account, "reply": "Styled"}));
-        let inbox = s.mailbox.folder_of_kind(account, mailcraft_model::FolderKind::Inbox).unwrap();
+        let inbox = s.mailbox.folder_of_kind(account, thoxmail_model::FolderKind::Inbox).unwrap();
         let original = s
             .mailbox
-            .add_message(mailcraft_model::Message {
+            .add_message(thoxmail_model::Message {
                 account,
                 folder: inbox,
-                from: mailcraft_model::Address::new("Kit", "kit@example.org"),
+                from: thoxmail_model::Address::new("Kit", "kit@example.org"),
                 subject: "Original".into(),
-                body: mailcraft_model::Body { text: "Original words".into(), html: Some("<p>Original words</p>".into()) },
+                body: thoxmail_model::Body { text: "Original words".into(), html: Some("<p>Original words</p>".into()) },
                 ..Default::default()
             })
             .unwrap();
@@ -977,7 +977,7 @@ fn reopening_a_signed_reply_draft_keeps_the_quote_separate_when_signature_recove
         let draft = run(&mut s, "compose.saveDraft", json!({}))["draft"].as_u64().unwrap();
         run(&mut s, "compose.close", json!({}));
         let html = s.mailbox.message_mut(draft).unwrap().body.html.as_mut().unwrap();
-        assert!(html.contains(QUOTE_MARK) && html.contains("mailcraft-signature"), "{html}");
+        assert!(html.contains(QUOTE_MARK) && html.contains("thoxmail-signature"), "{html}");
         if matches!(case, "cross-boundary styles" | "limit after quote") {
             *html = html.replacen(
                 "My reply",
@@ -989,27 +989,27 @@ fn reopening_a_signed_reply_draft_keeps_the_quote_separate_when_signature_recove
         }
         if case == "cross-boundary styles" {
             *html = html.replacen(
-                "<!--mailcraft-signature-->",
-                r#"<table data-mailcraft-grid="1"><tr><td>Draft cell</td></tr></table><!--mailcraft-signature-->"#,
+                "<!--thoxmail-signature-->",
+                r#"<table data-thoxmail-grid="1"><tr><td>Draft cell</td></tr></table><!--thoxmail-signature-->"#,
                 1,
             );
             *html = html.replacen(QUOTE_MARK, &format!("{QUOTE_MARK}<style>blockquote {{display:none}}</style>"), 1);
             *html = html.replacen("</head>", "<style>.not-carried {display:none}</style></head>", 1);
             *html = html.replacen("Original words", "<span class='not-carried'>Hidden quote text</span>Original words", 1);
         } else if case == "limit after quote" {
-            let padding = " ".repeat(mailcraft_html::MAX_INPUT + 1);
+            let padding = " ".repeat(thoxmail_html::MAX_INPUT + 1);
             *html = html.replacen("</body>", &format!("{padding}</body>"), 1);
-            assert!(html.len() > mailcraft_html::MAX_INPUT);
+            assert!(html.len() > thoxmail_html::MAX_INPUT);
         } else if case == "limit before quote" {
             // Escaped characters can exceed the parser's byte limit before the quote.
-            let body = "&amp;".repeat(mailcraft_html::MAX_INPUT / "&amp;".len() + 32);
+            let body = "&amp;".repeat(thoxmail_html::MAX_INPUT / "&amp;".len() + 32);
             *html = html.replacen("My reply", &body, 1);
-            assert!(html.find(QUOTE_MARK).unwrap() > mailcraft_html::MAX_INPUT);
+            assert!(html.find(QUOTE_MARK).unwrap() > thoxmail_html::MAX_INPUT);
         } else if case == "too many media environments" {
             let widths: String = (1..=8).map(|step| format!("@media (min-width:{}px) {{ .example {{ color: red }} }}", step * 100)).collect();
             let style = format!("<style>{widths}@media (prefers-color-scheme:dark) {{ .example {{ color: white }} }}</style>");
             *html = html.replacen("</head>", &format!("{style}</head>"), 1);
-            assert!(!mailcraft_html::media_envs(&mailcraft_html::media_lists(html)).1);
+            assert!(!thoxmail_html::media_envs(&thoxmail_html::media_lists(html)).1);
         }
 
         if matches!(case, "limit before quote" | "too many media environments") {
@@ -1054,7 +1054,7 @@ fn reopening_a_signed_reply_draft_keeps_the_quote_separate_when_signature_recove
 
 #[test]
 fn reopening_keeps_the_description_of_an_authored_picture_when_signature_recovery_fails() {
-    let cid = format!("pic-{}.draft@mailcraft.invalid", mailcraft_model::pictures::FIRST_ID);
+    let cid = format!("pic-{}.draft@thoxmail.invalid", thoxmail_model::pictures::FIRST_ID);
     let picture = format!(r#"<p>My reply <img src="cid:{cid}" alt="Status diagram"></p>"#);
     let (mut s, draft) = marked_signature_draft(
         &picture,
@@ -1114,7 +1114,7 @@ fn an_expanded_draft_prefix_that_would_be_truncated_leaves_the_saved_draft_intac
     *html = html
         .replace("<html>", &format!("<html><head>{style}</head>"))
         .replace("</body>", &format!("{}<style>blockquote {{display:none}}</style><p>Original words</p></div></body>", super::compose::QUOTE_MARK));
-    assert!(html.len() < mailcraft_html::MAX_INPUT, "the stored HTML fits the read limit");
+    assert!(html.len() < thoxmail_html::MAX_INPUT, "the stored HTML fits the read limit");
     let saved = s.mailbox.message(draft).unwrap().body.clone();
 
     let error = s.run("mail.editDraft", &json!({"id": draft})).unwrap_err().to_string();
@@ -1126,7 +1126,7 @@ fn an_expanded_draft_prefix_that_would_be_truncated_leaves_the_saved_draft_intac
 
 #[test]
 fn only_replies_with_an_html_signature_promote_plain_text_to_html() {
-    use mailcraft_model::{Address, Body, FolderKind, Message};
+    use thoxmail_model::{Address, Body, FolderKind, Message};
 
     let mut s = session();
     let account = account(&s);
@@ -1589,7 +1589,7 @@ fn a_signature_put_back_goes_above_an_original_in_html_made_text() {
 /// that aren't shown, or too long to be shown whole, reads otherwise there than in the message.
 #[test]
 fn a_signature_put_back_goes_above_the_original_of_a_sender_shown_otherwise() {
-    use mailcraft_model::{Address, Body, FolderKind, Message};
+    use thoxmail_model::{Address, Body, FolderKind, Message};
     let mut s = session();
     let a = account(&s);
     let none = run(&mut s, "account.add", json!({"email": "bo@example.org", "name": "Bo"}))["id"].as_u64().unwrap();

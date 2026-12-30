@@ -13,7 +13,7 @@
 use std::collections::HashMap;
 use std::sync::{Mutex, PoisonError};
 
-use mailcraft_model::Id;
+use thoxmail_model::Id;
 
 use crate::Session;
 

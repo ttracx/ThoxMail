@@ -4,16 +4,16 @@
 
 use egui::{Pos2, vec2};
 use egui_kittest::Harness;
-use mailcraft_engine::Session;
-use mailcraft_model::{FolderKind, Id};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::{FolderKind, Id};
 
 use crate::{MailApp, Services};
 
 const NOW: i64 = 1_791_993_600;
 
 fn window() -> Harness<'static, MailApp> {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     let mut harness = Harness::builder()

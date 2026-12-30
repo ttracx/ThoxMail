@@ -4,9 +4,9 @@
 //! (#1757).
 
 use egui::RawInput;
-use mailcraft_engine::Session;
-use mailcraft_model::Id;
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::Id;
 
 use crate::MailApp;
 
@@ -15,7 +15,7 @@ const NOW: i64 = 1_791_993_600;
 
 /// The window waiting `delay` seconds, and two unread messages of the list.
 fn app(delay: u32) -> (MailApp, Id, Id) {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), crate::Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), crate::Services::default());
     app.autosave = false;
     app.session.run("file.options", &json!({"readDelay": delay})).unwrap();
     let s = &mut app.session;

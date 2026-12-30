@@ -5,9 +5,9 @@
 //! HTML the picture is inside its link; in the plain-text part the address follows the picture's
 //! description. An original edited as text sends its pictures' links as it sends its words'.
 
-use mailcraft_model::{Address, Attachment, Id, Message};
-use mailcraft_time::{Date, DateTime};
 use serde_json::{Value, json};
+use thoxmail_model::{Address, Attachment, Id, Message};
+use thoxmail_time::{Date, DateTime};
 
 use crate::{Session, sample};
 
@@ -23,7 +23,7 @@ fn run(s: &mut Session, id: &str, params: Value) -> Value {
 }
 
 fn png() -> String {
-    mailcraft_charset::base64::STANDARD.encode(b"\x89PNG\r\n\x1a\nIHDR....")
+    thoxmail_charset::base64::STANDARD.encode(b"\x89PNG\r\n\x1a\nIHDR....")
 }
 
 /// The link on the first picture of the text being edited.
@@ -136,7 +136,7 @@ fn newsletter(s: &mut Session) -> Id {
         to: vec![Address::new("Avery Quinn", "avery@lumen.example")],
         subject: "News".into(),
         date: 1_791_000_000,
-        body: mailcraft_model::Body { text: "Our news\n\nLast month".into(), html: Some(html.into()) },
+        body: thoxmail_model::Body { text: "Our news\n\nLast month".into(), html: Some(html.into()) },
         attachments: vec![part("sale.png", "sale@shop.example", 1), part("chart.png", "chart@shop.example", 2)],
         ..Default::default()
     };

@@ -23,7 +23,7 @@ fn the_switch_is_on_for_old_settings_round_trips_and_a_damaged_one_reads_as_on()
 
 #[test]
 fn the_command_sets_and_toggles_but_refuses_invalid_values() {
-    let mut app = MailApp::new(mailcraft_engine::Session::new(mailcraft_model::Mailbox::default()), Services::default());
+    let mut app = MailApp::new(thoxmail_engine::Session::new(thoxmail_model::Mailbox::default()), Services::default());
     assert!(app.ui.dock_badge);
     assert_eq!(app.execute("ui.dockBadge", json!({"value": false})).unwrap()["value"], false);
     for junk in [json!(null), json!(1), json!("true"), json!([]), json!({})] {
@@ -39,7 +39,7 @@ fn the_command_sets_and_toggles_but_refuses_invalid_values() {
 fn the_checkbox_is_in_general_on_by_default_in_light_and_dark() {
     use egui_kittest::kittest::Queryable as _;
     for theme in ["light", "dark"] {
-        let mut app = MailApp::new(mailcraft_engine::Session::new(mailcraft_model::Mailbox::default()), Services::default());
+        let mut app = MailApp::new(thoxmail_engine::Session::new(thoxmail_model::Mailbox::default()), Services::default());
         app.session.driver.set_auto_sync(false);
         app.autosave = false;
         app.execute("ui.theme", json!({"value": theme})).unwrap();
@@ -58,7 +58,7 @@ fn the_checkbox_is_in_general_on_by_default_in_light_and_dark() {
             );
         harness.run_steps(4);
         assert!(harness.state().ui.dock_badge);
-        if let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") {
+        if let Ok(dir) = std::env::var("THOXMAIL_SHOTS_DIR") {
             harness.render().unwrap().save(std::path::Path::new(&dir).join(format!("dock-badge-options-{theme}.png"))).unwrap();
         }
         harness.get_by_label("Show the unread count on the Dock icon").click();
@@ -91,7 +91,7 @@ impl Asks {
 
 fn with(asks: &Asks) -> MailApp {
     let mut app = MailApp::new(
-        mailcraft_engine::Session::new(mailcraft_model::Mailbox::default()),
+        thoxmail_engine::Session::new(thoxmail_model::Mailbox::default()),
         Services { alert: Some(Box::new(asks.clone())), ..Default::default() },
     );
     app.autosave = false;
@@ -99,7 +99,7 @@ fn with(asks: &Asks) -> MailApp {
 }
 
 /// The Dock draws the count only for an app the notification centre knows and lets badge it, and
-/// the centre learns of MailCraft only when it is asked: so the system is asked at the first
+/// the centre learns of ThoxMail only when it is asked: so the system is asked at the first
 /// frame while the count is on, once, not at the first desktop alert (which never comes while the
 /// window stays in front). Off, nothing is asked until it is turned on; no command asks.
 #[test]

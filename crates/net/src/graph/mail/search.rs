@@ -31,10 +31,10 @@
 
 use std::sync::Arc;
 
-use mailcraft_model::Importance;
-use mailcraft_model::search::{Query, ServerField, ServerTerm};
-use mailcraft_model::sync::{GraphSearchRequest, GraphSearchResult};
 use serde_json::Value;
+use thoxmail_model::Importance;
+use thoxmail_model::search::{Query, ServerField, ServerTerm};
+use thoxmail_model::sync::{GraphSearchRequest, GraphSearchResult};
 
 use super::super::pace::{Gate, Kind, Priority, Retry};
 use super::super::{ASK_TIMEOUT, Doing, Graph, MAX_PAGE, graph_base};
@@ -139,7 +139,7 @@ pub(crate) fn search_messages_with(base: &str, token: &str, request: &GraphSearc
 
 /// Graph requires the ordered property to appear first in the filter.
 fn received_filter((from, until): (Option<i64>, Option<i64>)) -> Option<String> {
-    let utc = mailcraft_time::format_iso_utc;
+    let utc = thoxmail_time::format_iso_utc;
     match (from, until) {
         (Some(a), Some(b)) if a < b => Some(format!("receivedDateTime ge {} and receivedDateTime lt {}", utc(a), utc(b))),
         (Some(a), None) => Some(format!("receivedDateTime ge {}", utc(a))),

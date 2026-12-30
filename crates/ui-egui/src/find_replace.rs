@@ -6,8 +6,8 @@
 //! select, with the dialog off it (#3376). Replace All is one step of the message's undo.
 
 use egui::{Context, Pos2, Rect, RichText, Ui, Vec2, vec2};
-use mailcraft_model::rich::MAX_FIND;
 use serde_json::{Value, json};
+use thoxmail_model::rich::MAX_FIND;
 
 use crate::MailApp;
 use crate::dialogs::button_row;

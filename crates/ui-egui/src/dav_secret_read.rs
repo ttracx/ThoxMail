@@ -59,7 +59,7 @@ impl DavSecretRead {
 
 impl MailApp {
     /// The names the job would need from the store now: for each account whose servers have a
-    /// password of their own, each origin read from ([`mailcraft_model::Account::dav_read_origins`])
+    /// password of their own, each origin read from ([`thoxmail_model::Account::dav_read_origins`])
     /// that has none in this session. None for an account that may have no calendar servers: its settings are never used (#2419).
     fn dav_names_to_read(&self) -> Vec<String> {
         let mut names = Vec::new();

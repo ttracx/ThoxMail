@@ -11,8 +11,8 @@
 //! when the owner lets sign-ins be remembered (`dav_secret_read.rs`).
 
 use egui::Ui;
-use mailcraft_model::Id;
 use serde_json::json;
+use thoxmail_model::Id;
 
 use crate::MailApp;
 use crate::dialogs::{buttons, window};
@@ -106,15 +106,13 @@ pub fn show(ctx: &egui::Context, d: &mut DavPasswordAsk, app: &mut MailApp, t: &
             }
         }
         let said = if remember {
-            tl!("Once the server has taken it, MailCraft keeps it in your system's credential store, as File › Options lets it.")
+            tl!("Once the server has taken it, ThoxMail keeps it in your system's credential store, as File › Options lets it.")
         } else {
-            tl!("MailCraft keeps it in memory until you close the app. It is never written to disk.")
+            tl!("ThoxMail keeps it in memory until you close the app. It is never written to disk.")
         };
         ui.label(egui::RichText::new(said).color(t.text_dim).size(11.0));
         if d.waiting {
-            ui.label(
-                egui::RichText::new(tl!("MailCraft is still removing the old password for this server. Try OK again in a moment.")).color(t.red),
-            );
+            ui.label(egui::RichText::new(tl!("ThoxMail is still removing the old password for this server. Try OK again in a moment.")).color(t.red));
         }
         let ready = d.fields.iter().any(|(_, password, _)| !password.is_empty());
         (ok, cancel) = buttons(ui, tl!("OK"), ready);

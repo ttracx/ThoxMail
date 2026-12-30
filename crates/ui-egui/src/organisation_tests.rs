@@ -9,10 +9,10 @@
 
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
-use mailcraft_model::sync::{EwsAddressList, EwsResolveResult};
-use mailcraft_model::{Id, Mailbox};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::sync::{EwsAddressList, EwsResolveResult};
+use thoxmail_model::{Id, Mailbox};
 
 use crate::{MailApp, Services};
 
@@ -55,8 +55,8 @@ fn poll(app: &mut MailApp) {
 }
 
 fn tagged_external(app: &mut MailApp, account: Id, from: &str) -> bool {
-    let folder = app.session.mailbox.folder_of_kind(account, mailcraft_model::FolderKind::Inbox).unwrap();
-    let m = mailcraft_model::Message { account, folder, from: mailcraft_model::Address::new("Jordan Lee", from), uid: 3, ..Default::default() };
+    let folder = app.session.mailbox.folder_of_kind(account, thoxmail_model::FolderKind::Inbox).unwrap();
+    let m = thoxmail_model::Message { account, folder, from: thoxmail_model::Address::new("Jordan Lee", from), uid: 3, ..Default::default() };
     app.session.sender_warnings(&m, false).iter().any(|w| w.kind() == "external")
 }
 
@@ -130,7 +130,7 @@ type Held = Arc<Mutex<Vec<std::sync::mpsc::Sender<EwsResolveResult>>>>;
 /// [`window`] with a host that writes down what it was asked and answers each download with what
 /// `answer` makes of its number (from 0) and request, or holds it back (`None`).
 fn window_answering(
-    answer: impl Fn(usize, &mailcraft_model::sync::EwsResolveRequest) -> Option<EwsResolveResult> + Send + Sync + 'static,
+    answer: impl Fn(usize, &thoxmail_model::sync::EwsResolveRequest) -> Option<EwsResolveResult> + Send + Sync + 'static,
 ) -> (MailApp, Id, Asked, Held) {
     let (mut app, account, _) = window(None);
     let (asked, held): (Asked, Held) = (Arc::default(), Arc::default());
@@ -200,7 +200,7 @@ fn a_read_again_that_fails_is_said_though_an_earlier_one_was_read() {
 }
 
 /// A failed read's reason, and as many domains as an owner may add, stay within a small window.
-/// (Pictures of both when `MAILCRAFT_SHOTS_DIR` names a folder.)
+/// (Pictures of both when `THOXMAIL_SHOTS_DIR` names a folder.)
 #[test]
 fn a_failed_read_and_many_domains_stay_within_a_small_window() {
     use egui_kittest::kittest::Queryable as _;
@@ -234,7 +234,7 @@ fn a_failed_read_and_many_domains_stay_within_a_small_window() {
         harness.run_steps(6);
         harness.get_by_label("Your organisation").scroll_to_me();
         harness.run_steps(6);
-        if let Ok(dir) = std::env::var("MAILCRAFT_SHOTS_DIR") {
+        if let Ok(dir) = std::env::var("THOXMAIL_SHOTS_DIR") {
             harness.render().unwrap().save(std::path::Path::new(&dir).join(format!("organisation-{name}.png"))).unwrap();
         }
         for label in added.iter().map(String::as_str).chain([why, "lumen.example"]) {
@@ -351,7 +351,7 @@ fn a_read_by_itself_turned_down_keeps_the_password_and_asks_nothing() {
     let (mut app, account, asked, _) = window_answering(|_, request| Some(refused(request.account)));
     poll(&mut app);
     assert_eq!(asked.lock().unwrap().len(), 1);
-    assert_eq!(app.passwords.get(&account).map(mailcraft_model::secret::Secret::as_str), Some("an invented password"));
+    assert_eq!(app.passwords.get(&account).map(thoxmail_model::secret::Secret::as_str), Some("an invented password"));
     assert!(!app.jmap_refused.contains(&account) && !app.ews_refused.contains(&account), "no sign-in asked for");
     assert_eq!(super::organisation_errors(&app), ["Couldn't download the organisation's address book: the server turned the password down"]);
     // (Tried two minutes ago.)
@@ -383,7 +383,7 @@ fn a_read_asked_for_turned_down_forgets_the_password() {
 fn failed(account: Id, kind: usize, own: Option<Vec<&str>>) -> EwsResolveResult {
     let (why, lasting, auth_refused) = match kind {
         0 => ("the server publishes none for this account", true, false),
-        1 => ("it is larger than MailCraft downloads", true, false),
+        1 => ("it is larger than ThoxMail downloads", true, false),
         2 => ("the file the server sent can't be read", true, false),
         3 => ("the server couldn't be reached", false, false),
         _ => ("the server turned the password down", false, true),
@@ -497,7 +497,7 @@ fn read_from_server_waits_for_the_servers_to_be_confirmed() {
     let (mut app, account, asked, _) = window_answering(|_, request| Some(list(request.account, Some(vec!["avery@corvid.example"]))));
     poll(&mut app);
     assert_eq!(said(&app, account), Some(vec!["avery@corvid.example".to_string()]));
-    app.session.path = Some(std::path::PathBuf::from("crafted-organisation.mailcraft"));
+    app.session.path = Some(std::path::PathBuf::from("crafted-organisation.thoxmail"));
     app.judge_mailbox();
     assert!(app.unconfirmed);
     app.run("ui.readOrganisation", json!({})).unwrap();

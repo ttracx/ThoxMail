@@ -5,13 +5,13 @@
 //! when someone joined or left it: through a sent message brought whole, its recipients changed,
 //! moved out of Sent Items and back, deleted, mail sent, a draft in the Outbox, and other folders
 //! the mail went out from. Invented people. With a bench, ignored by `cargo test`
-//! (`cargo test --release -p mailcraft-engine known_chunks_bench -- --ignored --nocapture`):
+//! (`cargo test --release -p thoxmail-engine known_chunks_bench -- --ignored --nocapture`):
 //! measured on 2026-12-19, 212,000 messages, a fifth sent, one sent message changed in each of
 //! 20 chunks: 1.6 ms, against 5.2 ms reading those chunks whole as before (medians of nine).
 
 use std::collections::HashSet;
 
-use mailcraft_model::{Address, Folder, FolderKind, Mailbox, Message};
+use thoxmail_model::{Address, Folder, FolderKind, Mailbox, Message};
 
 use super::*;
 
@@ -148,7 +148,7 @@ fn someone_written_to_from_another_chunk_in_the_same_update_is_no_change() {
 #[test]
 #[ignore]
 fn known_chunks_bench() {
-    let n: usize = std::env::var("MAILCRAFT_KNOWN_BENCH_MESSAGES").ok().and_then(|v| v.parse().ok()).unwrap_or(212_000);
+    let n: usize = std::env::var("THOXMAIL_KNOWN_BENCH_MESSAGES").ok().and_then(|v| v.parse().ok()).unwrap_or(212_000);
     let (mut s, sent, _) = session(n);
     let mut known = Known::default();
     known.update(&s);

@@ -5,15 +5,15 @@
 #![no_main]
 
 libfuzzer_sys::fuzz_target!(|data: &[u8]| {
-    let _ = mailcraft_mime::parse(data);
-    let _ = mailcraft_mime::parse_fetched(data);
-    let _ = mailcraft_mime::protection(data);
-    let _ = mailcraft_mime::signed_parts(data);
-    let _ = mailcraft_mime::signed_text(data);
-    let _ = mailcraft_mime::mbox_messages(data).count();
-    let _ = mailcraft_mime_model::parse_fetched(data);
-    let _ = mailcraft_mime_model::parse_mbox(data);
+    let _ = thoxmail_mime::parse(data);
+    let _ = thoxmail_mime::parse_fetched(data);
+    let _ = thoxmail_mime::protection(data);
+    let _ = thoxmail_mime::signed_parts(data);
+    let _ = thoxmail_mime::signed_text(data);
+    let _ = thoxmail_mime::mbox_messages(data).count();
+    let _ = thoxmail_mime_model::parse_fetched(data);
+    let _ = thoxmail_mime_model::parse_mbox(data);
     let text = String::from_utf8_lossy(data);
-    let _ = mailcraft_mime::parse_mailto(&text);
-    let _ = mailcraft_mime::decode_words(&text);
+    let _ = thoxmail_mime::parse_mailto(&text);
+    let _ = thoxmail_mime::decode_words(&text);
 });

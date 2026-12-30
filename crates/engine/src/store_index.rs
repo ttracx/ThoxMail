@@ -5,7 +5,7 @@
 //! that a save appends what changed instead of writing everything again.
 //!
 //! ```text
-//! header   16 bytes  "MailCraft index\n" (crate::io::INDEX_MAGIC)
+//! header   16 bytes  "ThoxMail index\n" (crate::io::INDEX_MAGIC)
 //!           4 bytes  the format number, little-endian: 5 (or 4, 3)
 //!           4 bytes  0
 //! record    4 bytes  n, the length of the payload, little-endian (at most MAX_RECORD)
@@ -39,20 +39,20 @@
 //! mail again: `crate::store`).
 //!
 //! **An encrypted mailbox's file** (`crate::store::seal`, only where the owner turned that on) is the
-//! same log under another header (`MailCraft sealed`): the records have the same lengths and kinds,
+//! same log under another header (`ThoxMail sealed`): the records have the same lengths and kinds,
 //! with the payload encrypted and the cipher's 16-byte tag in the checksum's place. One kind more,
 //! 5, begins each save appended: its payload is the random salt that save's key is made with. What
 //! is said above of damage and of saves cut short holds as it is.
 //!
-//! A file that begins `MailCraft ` but not as this form does, or has a higher format number, was
-//! written by a newer MailCraft and is said to be.
+//! A file that begins `ThoxMail ` but not as this form does, or has a higher format number, was
+//! written by a newer ThoxMail and is said to be.
 
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::sync::Arc;
 
-use mailcraft_model::Id;
-use mailcraft_model::load_limit::{self, Budget};
+use thoxmail_model::Id;
+use thoxmail_model::load_limit::{self, Budget};
 
 use super::seal::{self, Chain, Segment, Vault};
 
@@ -540,8 +540,8 @@ fn next(r: &mut impl Read, left: u64, opening: &mut Opening<'_>) -> std::io::Res
 /// runs out.
 pub const MAX_RECORDS: usize = 20_000_000;
 
-/// Whether the bytes of a file's beginning say it was written by a MailCraft, in any form that
-/// isn't JSON: this one, or one a newer MailCraft writes, which begins the same way.
+/// Whether the bytes of a file's beginning say it was written by a ThoxMail, in any form that
+/// isn't JSON: this one, or one a newer ThoxMail writes, which begins the same way.
 pub fn is_ours(head: &[u8]) -> bool {
     head.starts_with(crate::io::FAMILY)
 }
@@ -596,7 +596,7 @@ pub fn replay_within(
     if let Some(head) = seal::Header::read(head) {
         let head = head?;
         if head.inner > VERSION {
-            return Err(format!("this mailbox was written by a newer MailCraft (format {})", head.inner));
+            return Err(format!("this mailbox was written by a newer ThoxMail (format {})", head.inner));
         }
         if head.inner < OLDEST {
             return Err("this mailbox file is damaged (its header)".into());
@@ -608,11 +608,11 @@ pub fn replay_within(
     }
     if !head.starts_with(&MAGIC[..]) {
         // Another form of ours (a newer program's) is said to be that, not something else.
-        return Err(if is_ours(head) { "this mailbox was written by a newer MailCraft".into() } else { "this isn't a MailCraft mailbox".into() });
+        return Err(if is_ours(head) { "this mailbox was written by a newer ThoxMail".into() } else { "this isn't a ThoxMail mailbox".into() });
     }
     let version = head.get(16..20).and_then(|b| b.try_into().ok()).map(u32::from_le_bytes);
     if let Some(version) = version.filter(|v| *v > VERSION) {
-        return Err(format!("this mailbox was written by a newer MailCraft (format {version})"));
+        return Err(format!("this mailbox was written by a newer ThoxMail (format {version})"));
     }
     let Some(version) = version.filter(|v| (OLDEST..=VERSION).contains(v)).filter(|_| head.get(20..24) == Some(&[0u8; 4][..])) else {
         return Err("this mailbox file is damaged (its header)".into());

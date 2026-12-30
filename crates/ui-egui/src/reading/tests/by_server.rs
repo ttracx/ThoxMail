@@ -7,8 +7,8 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use mailcraft_model::FolderKind;
-use mailcraft_model::sync::JmapMailResult;
+use thoxmail_model::FolderKind;
+use thoxmail_model::sync::JmapMailResult;
 
 use super::*;
 use crate::jmap_mail::{JmapJob, JmapPictureJob, NoPicture};

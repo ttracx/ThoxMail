@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! MailCraft's data model: everything a mailbox holds, and the primitives that edit it.
+//! ThoxMail's data model: everything a mailbox holds, and the primitives that edit it.
 //!
 //! A [`Mailbox`] owns accounts, folders, messages, contacts, calendars, events, tasks, categories,
 //! rules and signatures. Items are `Arc`-shared, so a clone of the mailbox (an undo snapshot) is
-//! cheap. Nothing here does I/O: file formats live in `mailcraft-mime`, `-ical` and `-vcard`,
-//! servers in `mailcraft-proto`.
+//! cheap. Nothing here does I/O: file formats live in `thoxmail-mime`, `-ical` and `-vcard`,
+//! servers in `thoxmail-proto`.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 mod accounts;
@@ -121,7 +121,6 @@ pub use mailbox::{
     PendingFollowUp, Queued, SENT_COPY_UNWANTED_KEPT, SearchFavorite, Security, Server, ServerFavorites, ServerFolder, Settled, Snooze,
     categories_read_only_text, category_key, held_for_moving_in, lead_rank, leads, sort_as_listed,
 };
-pub use mailcraft_time as time;
 pub use message::{
     Answers, Attachment, Body, ContentRef, FlagStatus, Importance, KeptBody, KeptSignature, Listed, MAX_HIDDEN_TEXT, MAX_ORIGINAL, MAX_ORIGINALS,
     MAX_READ_HEADER, MeetingMail, Message, NOT_DOWNLOADED, NOT_DOWNLOADED_NOTE, ORIGINAL_PATIENCE, ORIGINAL_TRIES, Original, PREVIEW_CHARS,
@@ -143,6 +142,7 @@ pub use senders::{MAX_SENDER_ADDRESSES, SenderAddress, SenderKind, SenderProblem
 pub use sign_in_wait::{MOST_WAIT, SignInWait, wait_after as sign_in_wait_after};
 pub use signature::Signature;
 pub use task::{LocalTasks, MAX_TASK_GONE, SharedTaskList, SharedTaskLists, Task, TaskFields, TaskGone, TaskPatch, TaskRepeat};
+pub use thoxmail_time as time;
 pub use thread_index::{Joined, ThreadIndex, ThreadKey};
 pub use zimbra_server::ZimbraServer;
 
@@ -181,12 +181,12 @@ impl Rgb {
 }
 
 /// A name as it is kept, of a folder, calendar, rule or signature, typed here, read from a file
-/// or listed by a server that knows it by its id: [`mailcraft_names::incoming`] at [`MAX_NAME`]
+/// or listed by a server that knows it by its id: [`thoxmail_names::incoming`] at [`MAX_NAME`]
 /// (one line, without control characters or characters that show nothing, trimmed); `None` when
 /// nothing is left. A category's name keeps its server's spelling instead
 /// ([`remote::category_name`]).
 pub fn clean_name(s: &str) -> Option<String> {
-    mailcraft_names::incoming(s, MAX_NAME)
+    thoxmail_names::incoming(s, MAX_NAME)
 }
 
 /// A name a server gives a folder it knows by its id, as it is kept: [`clean_name`]'s, or
@@ -214,12 +214,12 @@ pub(crate) mod b64 {
     use serde::{Deserialize as _, Deserializer, Serializer};
 
     pub fn serialize<S: Serializer>(v: &Arc<Vec<u8>>, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(&mailcraft_charset::base64::STANDARD.encode(v.as_slice()))
+        s.serialize_str(&thoxmail_charset::base64::STANDARD.encode(v.as_slice()))
     }
 
     pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Arc<Vec<u8>>, D::Error> {
         let text = String::deserialize(d)?;
-        mailcraft_charset::base64::STANDARD.decode(text.trim()).map(Arc::new).map_err(serde::de::Error::custom)
+        thoxmail_charset::base64::STANDARD.decode(text.trim()).map(Arc::new).map_err(serde::de::Error::custom)
     }
 }
 

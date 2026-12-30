@@ -4,9 +4,9 @@
 //! `account.edit` gives it one or takes it away, `account.list` says it, and every other account
 //! goes on following the zone in File › Options, which is this computer's unless another is chosen.
 
-use mailcraft_model::{Account, Id, Mailbox};
-use mailcraft_time::{Date, DateTime, Timestamp, Zone};
 use serde_json::{Value, json};
+use thoxmail_model::{Account, Id, Mailbox};
+use thoxmail_time::{Date, DateTime, Timestamp, Zone};
 
 use crate::Session;
 
@@ -143,14 +143,14 @@ fn a_reply_says_when_the_original_was_sent_by_its_accounts_clock() {
     // 13:00 in UTC: 09:00 in Halifax in winter, 16:00 in Riyadh.
     let id = s
         .mailbox
-        .add_message(mailcraft_model::Message {
+        .add_message(thoxmail_model::Message {
             account,
             folder: inbox,
             message_id: "zone.1@dal.example".into(),
-            from: mailcraft_model::Address::new("Dal", "office@dal.example"),
+            from: thoxmail_model::Address::new("Dal", "office@dal.example"),
             subject: "Rota".into(),
             date: at(2026, 12, 14, 13),
-            body: mailcraft_model::Body { text: "Rota".into(), html: Some("<p>Rota</p>".into()) },
+            body: thoxmail_model::Body { text: "Rota".into(), html: Some("<p>Rota</p>".into()) },
             ..Default::default()
         })
         .unwrap();
@@ -182,14 +182,14 @@ fn a_reply_to_archived_mail_says_the_time_by_the_archives_clock() {
     // 13:00 in UTC: 09:00 in Halifax in winter, 16:00 in Riyadh.
     let id = s
         .mailbox
-        .add_message(mailcraft_model::Message {
+        .add_message(thoxmail_model::Message {
             account: archive,
             folder: old,
             message_id: "old.1@corp.example".into(),
-            from: mailcraft_model::Address::new("Dal", "office@dal.example"),
+            from: thoxmail_model::Address::new("Dal", "office@dal.example"),
             subject: "Rota".into(),
             date: at(2026, 12, 14, 13),
-            body: mailcraft_model::Body { text: "Rota".into(), html: Some("<p>Rota</p>".into()) },
+            body: thoxmail_model::Body { text: "Rota".into(), html: Some("<p>Rota</p>".into()) },
             ..Default::default()
         })
         .unwrap();

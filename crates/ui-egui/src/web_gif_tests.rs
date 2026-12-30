@@ -61,6 +61,6 @@ fn what_was_downloaded_is_a_gif_by_its_own_bytes_or_it_is_not_taken() {
     assert_eq!(taken(address, b"\x89PNG\r\n\x1a\n".to_vec()), None);
     assert_eq!(taken(address, Vec::new()), None);
     let mut big = b"GIF89a".to_vec();
-    big.resize(mailcraft_model::pictures::MAX_PICTURE_BYTES + 1, 0);
+    big.resize(thoxmail_model::pictures::MAX_PICTURE_BYTES + 1, 0);
     assert_eq!(taken(address, big), None);
 }

@@ -5,13 +5,13 @@
 //! A Microsoft account's list is kept in step with its server both ways (#661): what is made,
 //! renamed, recoloured or deleted here is the difference between the list and the server's as
 //! last synced, and goes with the next job ([`super::categories_remote`]). Its colours are the
-//! server's 25 ([`mailcraft_model::outlook_colors`]). A list whose server MailCraft may not change
+//! server's 25 ([`thoxmail_model::outlook_colors`]). A list whose server ThoxMail may not change
 //! is read-only here, and says so.
 
-use mailcraft_model::outlook_colors::{OUTLOOK_COLORS, outlook_preset};
-use mailcraft_model::sync::same_category;
-use mailcraft_model::{GREY_CATEGORY, Id, MAX_MADE_CATEGORIES, Mailbox, Rgb, category_key, remote::category_name};
 use serde_json::{Value, json};
+use thoxmail_model::outlook_colors::{OUTLOOK_COLORS, outlook_preset};
+use thoxmail_model::sync::same_category;
+use thoxmail_model::{GREY_CATEGORY, Id, MAX_MADE_CATEGORIES, Mailbox, Rgb, category_key, remote::category_name};
 
 use super::{bad, done};
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};
@@ -26,13 +26,13 @@ pub fn specs() -> Vec<CommandSpec> {
             r#"{"name": string, "account": number} — a category of a Microsoft account's list that is kept on this computer only ("outlook": false in `category.list`) goes to its server with the next job, in the nearest of the server's colours"#,
         ),
         CommandSpec::new("category.list", "All Categories", "Home › Tags", list).pure().params(
-            r##"{"account"?: number} — answers {"categories": [{"name", "color", "outlook"}], "accounts": the accounts with a list of their own, down the folder pane; for a Microsoft account's list also "readOnly": bool (MailCraft may not change its server's list) and "colors": ["#RRGGBB"] (the colours it takes)}"##,
+            r##"{"account"?: number} — answers {"categories": [{"name", "color", "outlook"}], "accounts": the accounts with a list of their own, down the folder pane; for a Microsoft account's list also "readOnly": bool (ThoxMail may not change its server's list) and "colors": ["#RRGGBB"] (the colours it takes)}"##,
         ),
     ]
 }
 
 /// The account whose list a call is about: `account`, and with none the list that accounts
-/// without their own share (0, as [`mailcraft_model::Mailbox::categories_of`] takes it). Anything
+/// without their own share (0, as [`thoxmail_model::Mailbox::categories_of`] takes it). Anything
 /// but an account's id is refused, and never taken for that shared list.
 pub fn list_account(s: &Session, v: &Value) -> Result<Id, CmdError> {
     match v.get("account") {
@@ -82,7 +82,7 @@ fn spelled_in(mb: &mut Mailbox, account: Id, name: &str, add: bool) -> Result<St
 }
 
 /// The names [`spelled_all`] would put on the list `account`'s items use (worked out on a copy,
-/// as it would do it), when that list is one MailCraft keeps in step with Outlook and may change
+/// as it would do it), when that list is one ThoxMail keeps in step with Outlook and may change
 /// there: what the next job makes in Outlook (#661), for the agent gate. Empty for any other list,
 /// and for a call the command would refuse.
 pub(crate) fn joining(s: &Session, account: Id, given: &[String], had: &[String], had_account: Id) -> Vec<String> {
@@ -145,7 +145,7 @@ fn spelled_all_in(mb: &mut Mailbox, account: Id, given: &[String], had: &[String
         let whole = raw.trim();
         // A name that wasn't cut may be the cut beginning of a long one the item had, as given
         // back; one that was cut is the item's only by its whole spelling.
-        let cut = mailcraft_model::remote::is_category_name_cut(whole);
+        let cut = thoxmail_model::remote::is_category_name_cut(whole);
         let had_as = had_whole.get(&fold(whole)).copied().or_else(|| (!cut).then(|| had_clean.get(&fold(&name)).copied()).flatten());
         let key = had_as.unwrap_or(&name);
         if !keys.insert(fold(key)) {
@@ -189,7 +189,7 @@ fn outlooks_list(s: &Session, account: Id) -> Option<&Vec<String>> {
 
 /// Whether `name` is on Outlook's list of categories, as the server of `account` last gave it.
 pub fn on_outlooks_list(s: &Session, account: Id, name: &str) -> bool {
-    outlooks_list(s, account).is_some_and(|names| names.iter().any(|c| mailcraft_model::sync::same_category(c, name.trim())))
+    outlooks_list(s, account).is_some_and(|names| names.iter().any(|c| thoxmail_model::sync::same_category(c, name.trim())))
 }
 
 /// Whether `name`, on the list `account`'s items use, is a Microsoft account's that is kept in
@@ -219,9 +219,9 @@ fn remove(s: &mut Session, v: &Value) -> CmdResult {
 /// The events that carry a category and that a change of them is told to their server of
 /// ([`tell_events`]), as they are before a change of the list: only they are copied, however
 /// many are kept on this computer alone.
-fn categorized_events(s: &Session) -> Vec<mailcraft_model::Event> {
+fn categorized_events(s: &Session) -> Vec<thoxmail_model::Event> {
     let mb = &s.mailbox;
-    let on_server = |e: &mailcraft_model::Event| !e.categories.is_empty() && e.origin.is_remote() && !e.origin.id.is_empty() && told(s, e);
+    let on_server = |e: &thoxmail_model::Event| !e.categories.is_empty() && e.origin.is_remote() && !e.origin.id.is_empty() && told(s, e);
     mb.events.values().filter(|e| on_server(e)).map(|e| (**e).clone()).collect()
 }
 
@@ -231,7 +231,7 @@ fn categorized_events(s: &Session) -> Vec<mailcraft_model::Event> {
 /// may only read is not: it keeps the old name there. Nor is a shared mailbox's: only a list that
 /// is its own could change its items on its server, and the list the rest share changes them
 /// here only, as before.
-fn tell_events(s: &mut Session, before: &[mailcraft_model::Event]) -> Result<(), CmdError> {
+fn tell_events(s: &mut Session, before: &[thoxmail_model::Event]) -> Result<(), CmdError> {
     let offset_at = super::remote::offset_of(s);
     for e in before {
         if !told(s, e) {
@@ -250,14 +250,14 @@ fn tell_events(s: &mut Session, before: &[mailcraft_model::Event]) -> Result<(),
 /// changed there, and isn't a shared mailbox's. A calendar server's (#209 D6) only while
 /// changes go up ([`Session::sends_calendar_changes`]) and for what may change there from here: a meeting keeps the old
 /// name on the server, as on a calendar this account may only read.
-pub(crate) fn told(s: &Session, e: &mailcraft_model::Event) -> bool {
+pub(crate) fn told(s: &Session, e: &thoxmail_model::Event) -> bool {
     let mb = &s.mailbox;
     let shared = mb.calendar(e.calendar).and_then(|c| mb.account(c.origin.account)).is_some_and(|a| a.is_shared());
     let dav = s.sends_calendar_changes(e.origin.account)
         && super::remote::dav_addable(mb, e.calendar)
         && super::remote::dav_changeable(e, e).is_ok()
         // (Nor for one whose categories may not all be here: it keeps the old name there, too.)
-        && !mailcraft_model::dav_down::categories_cut(e)
+        && !thoxmail_model::dav_down::categories_cut(e)
         && super::remote::dav_shown(s, e).is_ok()
         && !super::dav_sync::untagged(s, e);
     !shared && (super::remote::writable(mb, e.calendar).is_ok() || dav)
@@ -266,11 +266,11 @@ pub(crate) fn told(s: &Session, e: &mailcraft_model::Event) -> bool {
 /// The refusal of a rename or a deletion that changes more events of calendars kept on a server
 /// than can wait to be sent at once (#661): Send/Receive getting the changes waiting now through
 /// would never make room for them all. `None` when it would.
-fn more_than_can_wait(s: &Session, before: &[mailcraft_model::Event]) -> Option<CmdError> {
+fn more_than_can_wait(s: &Session, before: &[thoxmail_model::Event]) -> Option<CmdError> {
     let mb = &s.mailbox;
-    let on_server = |e: &&mailcraft_model::Event| e.origin.is_remote() && !e.origin.id.is_empty() && told(s, e);
+    let on_server = |e: &&thoxmail_model::Event| e.origin.is_remote() && !e.origin.id.is_empty() && told(s, e);
     let changed = before.iter().filter(on_server).filter(|e| mb.event(e.id).is_some_and(|now| now.categories != e.categories)).count();
-    (changed > mailcraft_model::remote::MAX_EVENT_CHANGES)
+    (changed > thoxmail_model::remote::MAX_EVENT_CHANGES)
         .then(|| failed!("This category is on more events of calendars kept on a server than can wait to be sent at once: nothing was changed."))
 }
 

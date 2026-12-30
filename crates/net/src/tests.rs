@@ -6,11 +6,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use mailcraft_model::sync::{
-    Created, Deleted, FlagsPushed, FolderState, Moved, RemoteFlags, RemoteOp, SyncPhase, SyncRequest, SyncResult, SyncStage,
-};
-use mailcraft_model::{Account, AccountKind, Address, FlagStatus, FolderKind, Id, Message, OAuth, OAuthProvider, Security, Server};
-use mailcraft_proto::ProtoError;
+use thoxmail_model::sync::{Created, Deleted, FlagsPushed, FolderState, Moved, RemoteFlags, RemoteOp, SyncPhase, SyncRequest, SyncResult, SyncStage};
+use thoxmail_model::{Account, AccountKind, Address, FlagStatus, FolderKind, Id, Message, OAuth, OAuthProvider, Security, Server};
+use thoxmail_proto::ProtoError;
 
 use crate::fake::{Fake, FakeImap, FakeMailbox, FakeMessage, FakeSmtp, ImapWorld, SmtpWorld};
 use crate::sync::{Host, Limits, MAX_GAPS, came_down, in_gaps, merged_gaps, still_left_out, sync_as, sync_within};
@@ -573,7 +571,7 @@ fn a_temporary_sign_in_failure_is_not_a_refused_password() {
 fn google_xoauth2_reuses_imap_smtp_without_sending_a_password() {
     let (imap, smtp) = token_servers();
     let mut account = oauth_account(Some(&imap), Some(&smtp));
-    account.oauth.as_mut().unwrap().provider = mailcraft_model::OAuthProvider::Google;
+    account.oauth.as_mut().unwrap().provider = thoxmail_model::OAuthProvider::Google;
     assert_eq!(test_account(&account, TOKEN), Ok(()));
     let mut request = request(account.clone(), local_folders());
     request.access_token = TOKEN.into();
@@ -643,7 +641,7 @@ fn oauth_destinations_cannot_cross_providers_or_protocols() {
 fn google_access_tokens_never_go_to_untrusted_imap_or_smtp_servers() {
     let (imap, smtp) = token_servers();
     let mut account = oauth_account(Some(&imap), Some(&smtp));
-    account.oauth.as_mut().unwrap().provider = mailcraft_model::OAuthProvider::Google;
+    account.oauth.as_mut().unwrap().provider = thoxmail_model::OAuthProvider::Google;
     account.incoming.as_mut().unwrap().host = "imap.attacker.example".into();
     let error = test_account(&account, TOKEN).unwrap_err();
     assert!(matches!(error, NetError::Config(_)));
@@ -736,7 +734,7 @@ fn a_refused_token_is_an_error_without_the_token() {
 fn an_oauth_account_without_a_token_is_told_to_sign_in_first() {
     let (imap, smtp) = token_servers();
     let account = oauth_account(Some(&imap), Some(&smtp));
-    let sign_in = NetError::Config(mailcraft_i18n::said!("sign in to {who} first", who = "ada@example.org"));
+    let sign_in = NetError::Config(thoxmail_i18n::said!("sign in to {who} first", who = "ada@example.org"));
     assert_eq!(test_account(&account, ""), Err(sign_in.clone()));
     assert_eq!(test_account(&oauth_account(None, Some(&smtp)), ""), Err(sign_in.clone()));
     assert_eq!(send(&account, "", &hello()), Err(sign_in));
@@ -771,7 +769,7 @@ fn a_server_that_takes_no_tokens_is_not_shown_one() {
     assert_eq!(imap.world().log, ["A0001 AUTHENTICATE XOAUTH2", "A0001 AUTHENTICATE XOAUTH2"]);
 
     let error = send(&oauth_account(None, Some(&smtp)), TOKEN, &hello()).unwrap_err();
-    assert_eq!(error, NetError::Proto(ProtoError::Unsent(mailcraft_i18n::said!("the server offers no way to sign in with an access token"))));
+    assert_eq!(error, NetError::Proto(ProtoError::Unsent(thoxmail_i18n::said!("the server offers no way to sign in with an access token"))));
     // Nor is the mail sent unsigned, or with the token as if it were a password.
     assert_eq!(smtp.world().log, ["EHLO [127.0.0.1]"]);
     // A server that asks for no sign-in at all is no place for an account that needs one.
@@ -834,7 +832,7 @@ fn starttls_is_never_given_up_for_plain_text() {
     strict.incoming.as_mut().unwrap().security = Security::StartTls;
     strict.outgoing.as_mut().unwrap().security = Security::StartTls;
     let error = test_account(&strict, PASSWORD).unwrap_err();
-    assert_eq!(error, NetError::Tls { host: "127.0.0.1".into(), reason: mailcraft_i18n::said!("the server doesn't offer STARTTLS") });
+    assert_eq!(error, NetError::Tls { host: "127.0.0.1".into(), reason: thoxmail_i18n::said!("the server doesn't offer STARTTLS") });
     let mut request = request(strict.clone(), local_folders());
     request.outbox = vec![Message { id: 3, to: vec![Address::new("Bob", "bob@example.org")], ..Default::default() }];
     let result = sync(&request);
@@ -873,13 +871,13 @@ fn the_outbox_is_sent_in_one_session() {
         bcc: to(&["erin@example.org", "BOB@example.org"]),
         subject: "Lunch".into(),
         date: SENT_AT,
-        body: mailcraft_model::Body { text: "See you at noon.\r\n.\r\n.. two dots\r\n".into(), html: None },
+        body: thoxmail_model::Body { text: "See you at noon.\r\n.\r\n.. two dots\r\n".into(), html: None },
         ..Default::default()
     };
     // What the message is on the wire, were its Bcc line left out.
-    let written = mailcraft_mime_model::write(
+    let written = thoxmail_mime_model::write(
         &lunch,
-        &mailcraft_mime_model::WriteOptions { include_bcc: false, offset_minutes: mailcraft_time::local_offset_minutes(SENT_AT) },
+        &thoxmail_mime_model::WriteOptions { include_bcc: false, offset_minutes: thoxmail_time::local_offset_minutes(SENT_AT) },
     );
     request.outbox = vec![
         lunch,
@@ -972,7 +970,7 @@ fn a_recipient_that_is_no_address_holds_the_message_before_anything_goes() {
     blind.bcc.push(Address::new("", "bob"));
     blind.blind_copies = ["carol@example.org", "bob"]
         .iter()
-        .map(|a| mailcraft_model::encrypting::BlindCopy { address: (*a).into(), original: Default::default() })
+        .map(|a| thoxmail_model::encrypting::BlindCopy { address: (*a).into(), original: Default::default() })
         .collect();
     request.outbox = vec![bad(10, "bob@example.org", "me@exämple.org"), bad(11, "bob", ""), blind, hello()];
     let result = sync(&request);
@@ -1325,8 +1323,8 @@ fn a_message_put_there_from_here_is_no_part_of_a_gap() {
 /// by one that is here, so that it isn't asked for again once it leaves the folder here.
 #[test]
 fn a_gap_keeps_only_the_stretches_still_left_out() {
-    let listed = mailcraft_proto::imap::Fetched::default();
-    let present: BTreeMap<u32, &mailcraft_proto::imap::Fetched> = [5, 6, 7, 8, 9, 10, 12, 20].into_iter().map(|uid| (uid, &listed)).collect();
+    let listed = thoxmail_proto::imap::Fetched::default();
+    let present: BTreeMap<u32, &thoxmail_proto::imap::Fetched> = [5, 6, 7, 8, 9, 10, 12, 20].into_iter().map(|uid| (uid, &listed)).collect();
     let here = |uid: u32| [6, 9, 12].contains(&uid);
     assert_eq!(still_left_out(&[], &present, here), None);
     assert_eq!(still_left_out(&[(12, 20), (5, 10)], &present, here), Some(vec![(5, 5), (7, 8), (10, 10), (20, 20)]));
@@ -1338,8 +1336,8 @@ fn a_gap_keeps_only_the_stretches_still_left_out() {
 /// [`MAX_GAPS`], the newest of them, and looking a message up in them is right.
 #[test]
 fn many_stretches_stay_bounded_and_are_looked_up_right() {
-    let listed = mailcraft_proto::imap::Fetched::default();
-    let present: BTreeMap<u32, &mailcraft_proto::imap::Fetched> = (1..=20_000).map(|uid| (uid, &listed)).collect();
+    let listed = thoxmail_proto::imap::Fetched::default();
+    let present: BTreeMap<u32, &thoxmail_proto::imap::Fetched> = (1..=20_000).map(|uid| (uid, &listed)).collect();
     let left = still_left_out(&[(1, 20_000)], &present, |uid| uid % 2 == 0).unwrap_or_default();
     assert_eq!(left.len(), MAX_GAPS);
     assert_eq!(left.first(), Some(&(18_001, 18_001)), "the oldest dropped");
@@ -1360,8 +1358,8 @@ fn many_stretches_stay_bounded_and_are_looked_up_right() {
 /// messages the server lists on either side.
 #[test]
 fn a_message_that_comes_ends_its_stretch() {
-    let listed = mailcraft_proto::imap::Fetched::default();
-    let present: BTreeMap<u32, &mailcraft_proto::imap::Fetched> = [5, 6, 7, 8, 9, 10, 12, 20].into_iter().map(|uid| (uid, &listed)).collect();
+    let listed = thoxmail_proto::imap::Fetched::default();
+    let present: BTreeMap<u32, &thoxmail_proto::imap::Fetched> = [5, 6, 7, 8, 9, 10, 12, 20].into_iter().map(|uid| (uid, &listed)).collect();
     let mut left = Some(vec![(5, 10), (20, 20)]);
     came_down(&mut left, &present, 7);
     assert_eq!(left, Some(vec![(5, 6), (8, 10), (20, 20)]), "from the middle");
@@ -1393,10 +1391,10 @@ fn what_comes_down_leaves_of_the_gaps_is_what_is_still_left_out() {
         }
     }
     let mut rng = Rng(0x2384_2385);
-    let listed = mailcraft_proto::imap::Fetched::default();
+    let listed = thoxmail_proto::imap::Fetched::default();
     for case in 0..2_000 {
         let top = 5 + rng.below(60);
-        let present: BTreeMap<u32, &mailcraft_proto::imap::Fetched> = (1..=top).filter(|_| rng.below(4) != 0).map(|uid| (uid, &listed)).collect();
+        let present: BTreeMap<u32, &thoxmail_proto::imap::Fetched> = (1..=top).filter(|_| rng.below(4) != 0).map(|uid| (uid, &listed)).collect();
         let known: BTreeSet<u32> = present.keys().copied().filter(|_| rng.below(3) == 0).collect();
         let gaps: Vec<(u32, u32)> = (0..rng.below(4)).map(|_| (1 + rng.below(top + 3), 1 + rng.below(top + 3))).collect();
         let mut order: Vec<u32> = present.keys().copied().filter(|uid| !known.contains(uid)).rev().collect();
@@ -1487,8 +1485,8 @@ fn of_a_message_too_large_to_take_the_header_is_kept_with_a_note() {
     assert!(two.body.text.contains("up to 25 MB") && two.body.text.contains("still on the server"), "{}", two.body.text);
     assert!(!two.body.text.contains("The body of Two") && two.body.html.is_none() && two.attachments.is_empty());
     // A program knows it by its header, which says how large the message is.
-    assert_eq!(two.headers.iter().find(|(name, _)| name == "X-MailCraft-Not-Downloaded").map(|(_, size)| size.as_str()), Some("62914560"));
-    assert!(result.folders[0].new[0].headers.iter().all(|(name, _)| name != "X-MailCraft-Not-Downloaded"));
+    assert_eq!(two.headers.iter().find(|(name, _)| name == "X-ThoxMail-Not-Downloaded").map(|(_, size)| size.as_str()), Some("62914560"));
+    assert!(result.folders[0].new[0].headers.iter().all(|(name, _)| name != "X-ThoxMail-Not-Downloaded"));
     // And by its size on the server, kept apart from the header for the list (#300).
     assert_eq!((two.not_downloaded, two.list_size()), (62_914_560, Some(62_914_560)));
     assert_eq!(result.folders[0].new[0].not_downloaded, 0);
@@ -1640,7 +1638,7 @@ fn sent(imap: &FakeImap, text: &str) -> usize {
     imap.world().sent(text)
 }
 
-fn delta<'a>(result: &'a SyncResult, remote: &str) -> &'a mailcraft_model::sync::FolderDelta {
+fn delta<'a>(result: &'a SyncResult, remote: &str) -> &'a thoxmail_model::sync::FolderDelta {
     result.folders.iter().find(|f| f.remote == remote).unwrap()
 }
 
@@ -2483,7 +2481,7 @@ fn a_copy_of_what_was_sent_is_kept_on_the_server() {
         bcc: to(&["erin@example.org"]),
         subject: "Lunch".into(),
         date: SENT_AT,
-        body: mailcraft_model::Body { text: "See you at noon.".into(), html: None },
+        body: thoxmail_model::Body { text: "See you at noon.".into(), html: None },
         ..Default::default()
     };
     let undated =
@@ -2500,8 +2498,8 @@ fn a_copy_of_what_was_sent_is_kept_on_the_server() {
     // Each copy carries the marker it is known by first (#2657); the rest is the message.
     let marked = |copy: &str, id: u64| {
         let marker = result.filing.iter().find(|(m, _)| *m == id).map(|(_, marker)| marker.clone()).unwrap();
-        assert!(marker.starts_with(mailcraft_model::sync::SENT_COPY_MARKER), "{marker}");
-        copy.strip_prefix(&format!("{}: {marker}\r\n", mailcraft_mime::PLACE_HEADER)).unwrap().to_string()
+        assert!(marker.starts_with(thoxmail_model::sync::SENT_COPY_MARKER), "{marker}");
+        copy.strip_prefix(&format!("{}: {marker}\r\n", thoxmail_mime::PLACE_HEADER)).unwrap().to_string()
     };
     let kept = [marked(&kept[0], 501), marked(&kept[1], 503)];
     let went: Vec<String> = smtp.world().delivered.iter().map(|d| d.data.clone()).collect();
@@ -2544,7 +2542,7 @@ fn a_copy_of_what_was_sent_is_kept_on_the_server() {
     );
     let result = sync(&files_it_itself);
     assert_eq!((result.errors.len(), result.sent.as_slice(), result.filed.as_slice(), result.unfiled.len()), (1, &[9][..], &[9][..], 0));
-    assert!(matches!(result.filing.as_slice(), [(9, marker)] if marker.starts_with(mailcraft_model::sync::SENT_COPY_MARKER)));
+    assert!(matches!(result.filing.as_slice(), [(9, marker)] if marker.starts_with(thoxmail_model::sync::SENT_COPY_MARKER)));
     imap.world().password = PASSWORD.into();
 
     // A copy the server won't take is said, waits to go up, and the rest of the run goes on.
@@ -2572,7 +2570,7 @@ fn a_copy_of_what_was_sent_is_kept_on_the_server() {
     let [(9, marker)] = result.filing.as_slice() else { panic!("{:?}", result.filing) };
     assert_eq!(result.placed.iter().map(|p| (p.message, p.uid, p.uid_validity, p.flags.read)).collect::<Vec<_>>(), [(9, 1, 99, true)]);
     let copy = String::from_utf8_lossy(&imap.world().mailbox("Sent Items").messages[0].body).into_owned();
-    assert!(copy.starts_with(&format!("{}: {marker}\r\n", mailcraft_mime::PLACE_HEADER)), "{copy}");
+    assert!(copy.starts_with(&format!("{}: {marker}\r\n", thoxmail_mime::PLACE_HEADER)), "{copy}");
 }
 
 #[test]
@@ -3397,7 +3395,7 @@ fn a_run_that_only_tells_brings_nothing_down() {
 /// nothing in it that names a mailbox; taken in whole, the pieces add up.
 #[test]
 fn a_mail_server_run_carries_its_time_and_commands_by_phase() {
-    use mailcraft_model::sync::SyncPhase;
+    use thoxmail_model::sync::SyncPhase;
     let imap = Fake::imap(imap_world());
     let mut pieces = Vec::new();
     sync_with(&request(account(Some(&imap), None), local_folders()), &AtomicBool::new(false), &mut |piece| pieces.push(piece));
@@ -3420,7 +3418,7 @@ fn a_mail_server_run_carries_its_time_and_commands_by_phase() {
 /// #276: mail sent is a request of the sending phase.
 #[test]
 fn mail_sent_is_counted_in_the_sending_phase() {
-    use mailcraft_model::sync::SyncPhase;
+    use thoxmail_model::sync::SyncPhase;
     let smtp = Fake::smtp(smtp_world());
     let mut asked = request(account(None, Some(&smtp)), Vec::new());
     asked.outbox = vec![hello()];
@@ -3463,9 +3461,9 @@ mod protected_sync;
 /// An Encrypted message as the host hands it to a run: its body, and for each Bcc recipient a
 /// message of their own (#30 part 7), made here from a different body each.
 pub(crate) fn encrypted_for_bcc() -> Message {
-    use mailcraft_model::encrypting::{BlindCopy, EncryptTo, Encryption};
+    use thoxmail_model::encrypting::{BlindCopy, EncryptTo, Encryption};
     let to = |a: &str| vec![Address::new("", a)];
-    let body = |der: &[u8]| mailcraft_model::Original::new(mailcraft_mime::smime_enveloped(der).unwrap()).unwrap();
+    let body = |der: &[u8]| thoxmail_model::Original::new(thoxmail_mime::smime_enveloped(der).unwrap()).unwrap();
     Message {
         id: 601,
         message_id: "rota@example.org".into(),
@@ -3477,7 +3475,7 @@ pub(crate) fn encrypted_for_bcc() -> Message {
         date: SENT_AT,
         encrypt: Some(true),
         encrypt_with: Some(Encryption {
-            format: mailcraft_model::digital_signature::SignatureFormat::Smime,
+            format: thoxmail_model::digital_signature::SignatureFormat::Smime,
             recipients: vec![EncryptTo {
                 address: "bob@example.org".into(),
                 fingerprint: "AB".into(),
@@ -3504,7 +3502,7 @@ fn an_encrypted_message_goes_to_its_bcc_recipients_in_messages_of_their_own() {
     // Theirs first, to them alone, and with the body made for them; the others' last, without them.
     assert_eq!(world.delivered[0].recipients, ["erin@example.org"]);
     assert_eq!(world.delivered[1].recipients, ["bob@example.org", "carol@example.org"]);
-    let encoded = |der: &[u8]| String::from_utf8(mailcraft_mime::smime_enveloped(der).unwrap()).unwrap();
+    let encoded = |der: &[u8]| String::from_utf8(thoxmail_mime::smime_enveloped(der).unwrap()).unwrap();
     let body_of = |data: &str| data.split("\r\n\r\n").nth(1).unwrap_or_default().trim().to_string();
     let (theirs, main) = (body_of(&world.delivered[0].data), body_of(&world.delivered[1].data));
     assert_eq!(theirs, body_of(&encoded(&[0x30, 0x03, 0x02, 0x01, 0xBB])));
@@ -3567,7 +3565,7 @@ fn a_bcc_copy_that_goes_without_a_receipt_is_said_when_the_rest_is_refused() {
 
 #[test]
 fn bcc_copies_that_go_without_a_receipt_are_said_when_the_rest_is_refused() {
-    use mailcraft_model::encrypting::BlindCopy;
+    use thoxmail_model::encrypting::BlindCopy;
     let mut world = smtp_world();
     world.refuse = vec!["bob@example.org".into(), "carol@example.org".into()];
     let smtp = Fake::smtp(world);
@@ -3745,7 +3743,7 @@ fn checking_an_account_uses_the_outgoing_servers_own_password() {
     a.outgoing_own_sign_in = true;
     a.outgoing_username = "relay".into();
     let said = crate::test_account_with(&a, PASSWORD, Some("relay-pass")).unwrap_err().to_string();
-    assert!(said.contains("This account signs in to its outgoing server, but the server offers no sign-in MailCraft supports."), "{said}");
+    assert!(said.contains("This account signs in to its outgoing server, but the server offers no sign-in ThoxMail supports."), "{said}");
     assert!(!said.contains("GNOME"), "{said}");
 }
 

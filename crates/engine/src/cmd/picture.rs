@@ -10,11 +10,11 @@
 
 use std::collections::HashSet;
 
-use mailcraft_model::pictures as model;
-use mailcraft_model::pictures::{HEAVY_BYTES, MAX_PICTURE_BYTES, MAX_SHOWN_WIDTH};
-use mailcraft_model::rich::{Mark, Paragraph, RichText, Run, Style};
-use mailcraft_model::signature::Picture;
 use serde_json::{Value, json};
+use thoxmail_model::pictures as model;
+use thoxmail_model::pictures::{HEAVY_BYTES, MAX_PICTURE_BYTES, MAX_SHOWN_WIDTH};
+use thoxmail_model::rich::{Mark, Paragraph, RichText, Run, Style};
+use thoxmail_model::signature::Picture;
 
 use super::format::position;
 use super::{bad, fail};

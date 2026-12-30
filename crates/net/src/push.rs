@@ -21,20 +21,20 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use mailcraft_mime::PLACE_HEADER;
-use mailcraft_mime_model::WriteOptions;
-use mailcraft_model::sync::{
+use thoxmail_mime::PLACE_HEADER;
+use thoxmail_mime_model::WriteOptions;
+use thoxmail_model::sync::{
     Created, Deleted, FlagsPushed, FolderState, ImapPlace, KeywordsPushed, MAX_PLACES, MAX_TRIES, Moved, Placed, RemoteFlags, RemoteOp, SyncRequest,
     SyncResult, SyncStage, SyncStep,
 };
-use mailcraft_model::{FolderKind, Id, keywords};
-use mailcraft_proto::ProtoError;
-use mailcraft_proto::imap::{Copied, Fetched, Imap, Mailbox, Namespace, Selected, decode_utf7, encode_utf7, searchable, uid_sets};
+use thoxmail_model::{FolderKind, Id, keywords};
+use thoxmail_proto::ProtoError;
+use thoxmail_proto::imap::{Copied, Fetched, Imap, Mailbox, Namespace, Selected, decode_utf7, encode_utf7, searchable, uid_sets};
 
 use crate::sync::{Run, because, label, shown, subject_said};
 use crate::transport::Stream;
 use crate::{NetError, kinds};
-use mailcraft_i18n::{Arg, Text, said};
+use thoxmail_i18n::{Arg, Text, said};
 
 /// Most changes pushed in one run; the rest waits for the next one.
 const MAX_OPS: usize = 10_000;
@@ -1109,7 +1109,7 @@ impl<'a> Push<'a> {
             let ImapPlace { message, to, to_folder, create, marker, tries } = place;
             // The copy of a sent message: wherever the work on it ends early, that counts as one
             // of its few tries ([`Push::ended`], #2657 review).
-            let sent_copy = marked(marker) && marker.starts_with(mailcraft_model::sync::SENT_COPY_MARKER);
+            let sent_copy = marked(marker) && marker.starts_with(thoxmail_model::sync::SENT_COPY_MARKER);
             let destination = match self.destination_of(imap, to, *to_folder, create, result) {
                 Ok(Some(destination)) => destination,
                 // Said already: it waits.
@@ -1122,7 +1122,7 @@ impl<'a> Push<'a> {
             let marker = Some(marker.as_str()).filter(|m| marked(m));
             // What the copy is looked for by: its `Message-ID`, which servers are asked for alike,
             // or else the marker itself.
-            let id = mailcraft_mime::written_message_id(&message.message_id).filter(|id| searchable(id));
+            let id = thoxmail_mime::written_message_id(&message.message_id).filter(|id| searchable(id));
             let key = marker.map(|m| id.map_or((PLACE_HEADER, m.to_string()), |id| ("Message-ID", id)));
             let looked = || {
                 said!(
@@ -1198,8 +1198,8 @@ impl<'a> Push<'a> {
             }
             // A Digitally signed one's copy goes up only as the signed bytes it went as: never
             // without its signature, nor with a file taken off it since (#2657).
-            let signed = marker.is_some_and(|m| m.starts_with(mailcraft_model::sync::SENT_SIGNED_COPY_MARKER));
-            if signed && mailcraft_mime_model::signed_kind(message).is_none() {
+            let signed = marker.is_some_and(|m| m.starts_with(thoxmail_model::sync::SENT_SIGNED_COPY_MARKER));
+            if signed && thoxmail_mime_model::signed_kind(message).is_none() {
                 result.problem(not_again(said!(
                     "Couldn't keep a copy of \"{subject}\" on the server: {error}",
                     subject = subject_said(message),
@@ -1222,23 +1222,23 @@ impl<'a> Push<'a> {
             let date = crate::sync::imap_date_time(received);
             // Without who got a blind copy: the copy is for anyone else who can open the mailbox
             // to see too. The sender's own copy of what they sent says it, as the first try's did (#2657).
-            let options = WriteOptions { include_bcc: sent_copy, offset_minutes: mailcraft_time::local_offset_minutes(message.date) };
+            let options = WriteOptions { include_bcc: sent_copy, offset_minutes: thoxmail_time::local_offset_minutes(message.date) };
             // A protected message with a part sent as `binary` (#30) goes written from its parts:
             // its bytes aren't the lines an APPEND carries (RFC 3501; the BINARY extension's
             // literals, RFC 3516, aren't sent), and a server may refuse or change them. Its
             // Digital signature doesn't check on that copy; the one kept here, and the copy it
             // came from, stay as they came.
             let parts;
-            let message = if !signed && message.original_bytes().is_some_and(mailcraft_mime::has_binary) {
+            let message = if !signed && message.original_bytes().is_some_and(thoxmail_mime::has_binary) {
                 log::info!("message {}: a part of it is binary, so the copy put on the server is written from its parts", message.id);
-                parts = mailcraft_model::Message { original: None, ..message.clone() };
+                parts = thoxmail_model::Message { original: None, ..message.clone() };
                 &parts
             } else {
                 message
             };
-            let written = mailcraft_mime_model::write_placed(message, &options, marker.unwrap_or_default());
+            let written = thoxmail_mime_model::write_placed(message, &options, marker.unwrap_or_default());
             // Written from the bytes it came as (#30): what it was moved out of may go then.
-            let original = mailcraft_mime_model::writes_original(message);
+            let original = thoxmail_mime_model::writes_original(message);
             match imap.append_at(&destination.raw, &flags, date.as_deref(), &written) {
                 Ok(appended) => {
                     let (mut uid_validity, mut uid) = appended.map_or((0, 0), |a| (a.uid_validity, a.uid));
@@ -1502,7 +1502,7 @@ impl<'a> Push<'a> {
                     continue;
                 };
                 // One too long to be asked for is never looked for.
-                let value = |name| mailcraft_mime::field_value(header, name).filter(|value| searchable(value));
+                let value = |name| thoxmail_mime::field_value(header, name).filter(|value| searchable(value));
                 let message_id = value("Message-ID").map(|id| bare_message_id(&id).to_string());
                 told.insert(message.uid, Some(Told { message_id, marker: value(PLACE_HEADER) }));
             }
@@ -1534,10 +1534,10 @@ impl<'a> Push<'a> {
                 Ok(Some(fetched)) => {
                     let header = fetched.body.as_deref().unwrap_or_default();
                     let found = || Some((*uid, crate::sync::remote_flags(&fetched).at(*uid)));
-                    if mailcraft_mime::carries_place(header, marker) {
+                    if thoxmail_mime::carries_place(header, marker) {
                         return Ok(found());
                     }
-                    if by_id.is_none() && same_id.is_some_and(|id| mailcraft_mime::carries_field(header, "Message-ID", id)) {
+                    if by_id.is_none() && same_id.is_some_and(|id| thoxmail_mime::carries_field(header, "Message-ID", id)) {
                         by_id = found();
                     }
                 }
@@ -1812,7 +1812,7 @@ impl<'a> Push<'a> {
         let places = request.places.iter().take(MAX_PLACES).filter(|place| place.to_folder == folder);
         for place in places.take(MAX_LOOKED_AT) {
             let Some(marker) = Some(place.marker.as_str()).filter(|m| marked(m)) else { continue };
-            let id = mailcraft_mime::written_message_id(&place.message.message_id).filter(|id| searchable(id));
+            let id = thoxmail_mime::written_message_id(&place.message.message_id).filter(|id| searchable(id));
             let key = id.map_or((PLACE_HEADER, marker.to_string()), |id| ("Message-ID", id));
             let went = |e| (there.remote.clone(), e);
             // (A refusal says nothing either way.)
@@ -1984,9 +1984,9 @@ fn bare_message_id(id: &str) -> &str {
 }
 
 /// Whether one of `uids`, messages of the open mailbox, has `id` for its Message-ID, read as a
-/// message coming down is ([`mailcraft_mime::parse_fetched`]): `id` as it is kept here (a message
+/// message coming down is ([`thoxmail_mime::parse_fetched`]): `id` as it is kept here (a message
 /// that came down has it as the server does), or without the angle brackets at its ends (a copy
-/// put there from here has it as [`mailcraft_mime::written_message_id`] wrote it). The oldest few
+/// put there from here has it as [`thoxmail_mime::written_message_id`] wrote it). The oldest few
 /// are looked at: a copy a run made there came before anything filed there since. One whose
 /// Message-ID only has `id` in it never has, nor one marked as deleted since it was found. `Err`:
 /// the connection went, and why.
@@ -1995,7 +1995,7 @@ fn with_message_id(imap: &mut Imap<Stream<'_>>, uids: &[u32], id: &str) -> Resul
         match imap.uid_fetch_header(*uid) {
             Ok(Some(fetched)) if has(&fetched.flags, "\\Deleted") => {}
             Ok(Some(fetched)) => {
-                let found = mailcraft_mime::parse_fetched(fetched.body.as_deref().unwrap_or_default()).message_id;
+                let found = thoxmail_mime::parse_fetched(fetched.body.as_deref().unwrap_or_default()).message_id;
                 if found == id || found == bare_message_id(id) {
                     return Ok(true);
                 }

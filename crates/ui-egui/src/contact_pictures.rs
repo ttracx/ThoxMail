@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Contacts' own pictures: the photo a contact's card or file carried
-//! ([`mailcraft_model::ContactPicture`]), in place of their initials, in People (the list and the
+//! ([`thoxmail_model::ContactPicture`]), in place of their initials, in People (the list and the
 //! card), on the contact form, and beside their mail, over the message being read and in the
 //! message list (where that shows pictures, [`crate::sender_images`]).
 //!
@@ -22,18 +22,18 @@
 //! went to as well, and that is its sender's word.
 //!
 //! Only the contacts the owner made or has confirmed are matched to mail: one an agent made, or
-//! gave an address to, until the owner edits it ([`mailcraft_model::Contact::by_agent`]), is
+//! gave an address to, until the owner edits it ([`thoxmail_model::Contact::by_agent`]), is
 //! not, as for downloading a contact's mail's pictures ([`crate::reading::remote::from_contact`]):
 //! a message could talk an agent into giving a stranger's address to a contact with a picture,
 //! and the stranger's own mail passes the check for their own domain. Addresses are compared as
-//! the server's word is, in ASCII lower case only ([`mailcraft_model::auth_results::sender`]), so
+//! the server's word is, in ASCII lower case only ([`thoxmail_model::auth_results::sender`]), so
 //! a lookalike letter can't stand for another. Nothing is fetched for it, so it tells nobody
 //! anything. A sender's picture from the web keeps its own, stricter rules ([`crate::sender_images`]).
 
 use std::collections::HashMap;
 use std::sync::{Arc, Weak};
 
-use mailcraft_model::{Address, Contact, Id, Message};
+use thoxmail_model::{Address, Contact, Id, Message};
 
 use crate::MailApp;
 use crate::reading::images;
@@ -116,11 +116,11 @@ fn update(app: &mut MailApp, ctx: &egui::Context) {
 }
 
 /// An address as the index keeps it: ASCII lower case, as the server's word about a sender is
-/// compared ([`mailcraft_model::auth_results::sender`]: Unicode lower-casing would let a lookalike
+/// compared ([`thoxmail_model::auth_results::sender`]: Unicode lower-casing would let a lookalike
 /// letter, the Kelvin sign, stand for an ASCII one); none for one that is no address, or too long
 /// to be anybody's.
 fn key(email: &str) -> Option<String> {
-    mailcraft_model::auth_results::sender(email).filter(|key| key.len() <= MAX_ADDRESS)
+    thoxmail_model::auth_results::sender(email).filter(|key| key.len() <= MAX_ADDRESS)
 }
 
 /// The picture of the contact `id`, decoded the first time it is shown (one a frame: another
@@ -147,7 +147,7 @@ pub fn of_contact(app: &mut MailApp, ctx: &egui::Context, id: Id) -> Option<egui
     trim(&mut state.looks, frame);
     // Bounded by what decoding takes, not only by the size the header gives (#2996).
     let look = match images::decode_raster_within(&data, MAX_SIDE, SIDE, SIDE) {
-        Some(image) => Look::Ready(ctx.load_texture(format!("mailcraft-contact-picture-{id}"), image, egui::TextureOptions::LINEAR)),
+        Some(image) => Look::Ready(ctx.load_texture(format!("thoxmail-contact-picture-{id}"), image, egui::TextureOptions::LINEAR)),
         None => Look::Broken,
     };
     let texture = match &look {
@@ -206,12 +206,12 @@ pub fn on_mail(app: &mut MailApp, ctx: &egui::Context, m: &Message, who: &Addres
 }
 
 /// Whether the owner sent `m`, so that whom it went to is their word: it is from the owner
-/// ([`mailcraft_engine::cmd::compose::is_from_owner`]), and no server that took it in says its
+/// ([`thoxmail_engine::cmd::compose::is_from_owner`]), and no server that took it in says its
 /// sender failed the checks (a forged `From:` of the owner's own address). The folder isn't
 /// asked: anything can be moved to Sent Items.
 fn sent_by_owner(app: &MailApp, m: &Message) -> bool {
     let receiver = app.session.mailbox.receiver(m.account);
-    mailcraft_engine::cmd::compose::is_from_owner(&app.session, m) && mailcraft_model::auth_results::failed_check(receiver, m).is_none()
+    thoxmail_engine::cmd::compose::is_from_owner(&app.session, m) && thoxmail_model::auth_results::failed_check(receiver, m).is_none()
 }
 
 /// A picture, round, in place of the initials avatar of `radius` at `center`: on the avatars'

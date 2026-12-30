@@ -11,7 +11,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use mailcraft_model::{Event, Id};
+use thoxmail_model::{Event, Id};
 
 use crate::Session;
 

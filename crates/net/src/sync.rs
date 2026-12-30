@@ -17,28 +17,28 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use mailcraft_mime_model::WriteOptions;
-use mailcraft_model::device_limits::DeviceRoom;
-use mailcraft_model::gmail::tidy_labels;
-use mailcraft_model::sync::{
+use thoxmail_mime_model::WriteOptions;
+use thoxmail_model::device_limits::DeviceRoom;
+use thoxmail_model::gmail::tidy_labels;
+use thoxmail_model::sync::{
     FolderDelta, FolderState, GmailLabels, GmailSorted, MAX_GMAIL_MOVES, MAX_TRIES, MessageKeywords, Placed, RemoteFlags, RemoteOp, SENT_COPY_MARKER,
     SENT_SIGNED_COPY_MARKER, SignInNo, SignedFiling, SyncPhase, SyncRequest, SyncResult, SyncStage, SyncStep,
 };
-use mailcraft_model::{Account, Body, FlagStatus, FolderKind, GmailCategory, Id, Message, OAuthProvider, SaslChoice, Security, Server, keywords};
-use mailcraft_proto::ProtoError;
-use mailcraft_proto::imap::{Fetched, FolderStatus, Imap, MAX_STATUS_BATCH, Mailbox, uid_sets};
-use mailcraft_time::{Date, DateTime, Timestamp};
+use thoxmail_model::{Account, Body, FlagStatus, FolderKind, GmailCategory, Id, Message, OAuthProvider, SaslChoice, Security, Server, keywords};
+use thoxmail_proto::ProtoError;
+use thoxmail_proto::imap::{Fetched, FolderStatus, Imap, MAX_STATUS_BATCH, Mailbox, uid_sets};
+use thoxmail_time::{Date, DateTime, Timestamp};
 
 use crate::kinds::Others;
 use crate::push::push;
 use crate::send::{dated, deliver_all, open_smtp_configured, relay_hint};
 use crate::transport::{self, Patience, Service, Stream};
 use crate::{NetError, blank_all, kinds, not_signed_in, scrub};
-use mailcraft_i18n::{Arg, Text, said};
+use thoxmail_i18n::{Arg, Text, said};
 
 /// Most mailboxes read in one run (#991): as many as a listing of a Microsoft account's folders
 /// holds.
-const MAX_FOLDERS: usize = mailcraft_model::sync::MAX_LISTED_FOLDERS;
+const MAX_FOLDERS: usize = thoxmail_model::sync::MAX_LISTED_FOLDERS;
 /// Most folders made above one of others' folders to hold it ([`hold`]).
 const MAX_HOLDER_LEVELS: usize = 16;
 /// Most message bytes downloaded in one run whose answer is kept whole ([`sync`]); the rest
@@ -49,14 +49,14 @@ const MAX_RUN_MESSAGES: usize = 100_000;
 /// The largest message that is downloaded whole. Of a larger one only the header is, and a note
 /// takes the place of its text ([`too_large`]). The model knows it too: a message larger on the
 /// server is never thinned to its preview, since it could not be downloaded again (#653).
-pub(crate) const MAX_MESSAGE: u64 = mailcraft_model::MAX_IMAP_MESSAGE;
+pub(crate) const MAX_MESSAGE: u64 = thoxmail_model::MAX_IMAP_MESSAGE;
 /// Most messages of a Gmail account's Inbox whose Gmail category is read in one run, the newest
 /// (#911); older ones keep what they had. Those of all of them are read once an hour
 /// ([`FolderState::gmail_sorted`]), and in between those of new mail and of the newest
 /// [`MAX_GMAIL_FOUND`]: each set of so many takes four searches, a second or so each (#3404).
 const MAX_GMAIL_SORTED: usize = 200_000;
 /// Most messages of a Gmail account's Inbox looked through by one of Gmail's searches.
-const MAX_GMAIL_FOUND: usize = mailcraft_proto::imap::MAX_GMAIL_FOUND;
+const MAX_GMAIL_FOUND: usize = thoxmail_proto::imap::MAX_GMAIL_FOUND;
 /// Most messages of one mailbox downloaded again in one run (#650).
 const MAX_AGAIN: usize = 100;
 /// How many times a run replaces a broken connection to carry on with the next message (#1581).
@@ -70,8 +70,8 @@ const BATCH_BYTES: usize = 4 * 1024 * 1024;
 const BATCH_WAIT: Duration = Duration::from_secs(1);
 /// The header a message kept without its text has, for a program to know it by: its size on
 /// the server, in bytes.
-const NOT_DOWNLOADED: &str = mailcraft_model::NOT_DOWNLOADED;
-const NOT_DOWNLOADED_NOTE: &str = mailcraft_model::NOT_DOWNLOADED_NOTE;
+const NOT_DOWNLOADED: &str = thoxmail_model::NOT_DOWNLOADED;
+const NOT_DOWNLOADED_NOTE: &str = thoxmail_model::NOT_DOWNLOADED_NOTE;
 
 /// How far one run goes, and how its answer is cut into pieces.
 #[derive(Clone, Debug)]
@@ -180,7 +180,7 @@ pub(crate) fn sync_within(request: &SyncRequest, limits: Limits) -> SyncResult {
 pub(crate) fn sync_as(request: &SyncRequest, limits: Limits, host: Host, cancel: &AtomicBool, emit: &mut dyn FnMut(SyncResult)) {
     if request.account.goa.is_some() {
         let mut result = blank(request);
-        result.problem(said!("This account is managed by GNOME Online Accounts. Use a GOA-capable MailCraft desktop on Linux."));
+        result.problem(said!("This account is managed by GNOME Online Accounts. Use a GOA-capable ThoxMail desktop on Linux."));
         emit(result);
         return;
     }
@@ -266,7 +266,7 @@ const LEAST_ROOM: u64 = 100;
 impl Run<'_> {
     /// `message` came: what it weighs is taken off the device's room.
     fn weigh(&mut self, message: &Message) -> u64 {
-        let weight = mailcraft_model::device_limits::weight(message);
+        let weight = thoxmail_model::device_limits::weight(message);
         if let Some(room) = &mut self.room {
             (room.free, room.most) = (room.free.saturating_sub(weight), room.most.saturating_sub(weight));
         }
@@ -545,8 +545,8 @@ fn send_outbox(run: &mut Run, host: Host) -> Vec<Message> {
         // Dated once, so that the copy kept on the server says what the one that went says.
         let message = dated(message);
         // To be Digitally signed and not (the host couldn't): held, never sent unsigned (#30).
-        if mailcraft_mime_model::signature_missing(&message) {
-            run.out.unsigned.push(mailcraft_model::signing::Unsigned {
+        if thoxmail_mime_model::signature_missing(&message) {
+            run.out.unsigned.push(thoxmail_model::signing::Unsigned {
                 message: message.id,
                 why: "the signature wasn't made".into(),
                 encrypting: false,
@@ -554,8 +554,8 @@ fn send_outbox(run: &mut Run, host: Host) -> Vec<Message> {
             continue;
         }
         // To be Encrypted and not: held, never sent in the clear (#30 part 7).
-        if mailcraft_mime_model::encryption_missing(&message) {
-            run.out.unsigned.push(mailcraft_model::signing::Unsigned { message: message.id, why: "it wasn't encrypted".into(), encrypting: true });
+        if thoxmail_mime_model::encryption_missing(&message) {
+            run.out.unsigned.push(thoxmail_model::signing::Unsigned { message: message.id, why: "it wasn't encrypted".into(), encrypting: true });
             continue;
         }
         run.asked = run.asked.saturating_add(1);
@@ -583,7 +583,7 @@ fn send_outbox(run: &mut Run, host: Host) -> Vec<Message> {
                 // A Digitally signed one's signature is only in the bytes this run was handed: its
                 // copy waits with them, and never goes up written afresh without it (#2657).
                 // (Signed and Encrypted, it went as its sealed bytes, kept by the mailbox.)
-                let signed = (message.sign_with.is_some() && message.encrypt_with.is_none()) || mailcraft_mime_model::signed_kind(&message).is_some();
+                let signed = (message.sign_with.is_some() && message.encrypt_with.is_none()) || thoxmail_mime_model::signed_kind(&message).is_some();
                 let marker = puts_copy.then(|| sent_copy_marker(signed)).flatten();
                 if let Some(marker) = marker {
                     run.out.filing.push((message.id, marker.clone()));
@@ -685,7 +685,7 @@ impl Host {
         let Some(server) = &account.incoming else { return Host::default() };
         let host = server.host.trim().trim_end_matches('.').to_ascii_lowercase();
         let microsoft = is_microsoft_host(&host);
-        let gmail = mailcraft_model::is_gmail_host(&host);
+        let gmail = thoxmail_model::is_gmail_host(&host);
         Host { files_sent: microsoft || gmail, microsoft, gmail }
     }
 }
@@ -734,7 +734,7 @@ fn own_provider_destination(account: &Account, host: &str) -> Result<(), NetErro
     // (Microsoft's mail hosts in every one of its clouds, office365.us and .cn among them, #1844
     // review.)
     // (The same check refuses such an account's settings in `account.edit`.)
-    if mailcraft_model::is_microsoft_or_google_host(&host) {
+    if thoxmail_model::is_microsoft_or_google_host(&host) {
         return Err(NetError::Config(said!("a sign-in with your identity provider is never sent to Microsoft's or Google's mail servers")));
     }
     if crate::transport::is_loopback(&host) && !microsoft_loopback_allowed() {
@@ -774,8 +774,8 @@ fn file_sent(
     };
     for (at, message) in sent.iter().enumerate() {
         // The sender's own copy says who got a blind copy.
-        let options = WriteOptions { include_bcc: true, offset_minutes: mailcraft_time::local_offset_minutes(message.date) };
-        let written = mailcraft_mime_model::write_placed(message, &options, &message.placed);
+        let options = WriteOptions { include_bcc: true, offset_minutes: thoxmail_time::local_offset_minutes(message.date) };
+        let written = thoxmail_mime_model::write_placed(message, &options, &message.placed);
         match imap.append_at(&mailbox.raw, &["\\Seen"], None, &written) {
             Ok(appended) => {
                 if !message.placed.is_empty() {
@@ -783,7 +783,7 @@ fn file_sent(
                     let flags = RemoteFlags { read: true, uid, ..Default::default() };
                     let to_folder = sent_items.unwrap_or_default();
                     // Whether it went up as the bytes it went as (a signed or encrypted one, #30).
-                    let original = mailcraft_mime_model::writes_original(message);
+                    let original = thoxmail_mime_model::writes_original(message);
                     result.placed.push(Placed { message: message.id, to_folder, uid, uid_validity, flags, original });
                 }
             }
@@ -1095,13 +1095,13 @@ fn planned<'a>(mailboxes: &'a [Mailbox], tied: &[(&str, FolderKind)], microsoft:
 /// when it named no personal one (no NAMESPACE), when some of its answer was left out, or when
 /// one has a prefix that isn't plain ASCII (modified UTF-7 would spell it otherwise than the
 /// folder names it is matched against).
-fn namespaces_said(namespaces: &mailcraft_proto::imap::Namespaces) -> Option<mailcraft_model::sync::ServerNamespaces> {
+fn namespaces_said(namespaces: &thoxmail_proto::imap::Namespaces) -> Option<thoxmail_model::sync::ServerNamespaces> {
     let all = || namespaces.personal.iter().chain(&namespaces.other_users).chain(&namespaces.shared);
     if namespaces.incomplete || namespaces.personal.is_empty() || !all().all(|ns| ns.prefix.is_ascii() && !ns.prefix.contains('&')) {
         return None;
     }
-    let said = |ns: &mailcraft_proto::imap::Namespace| mailcraft_model::sync::NamespacePrefix { prefix: ns.prefix.clone(), delimiter: ns.delimiter };
-    Some(mailcraft_model::sync::ServerNamespaces {
+    let said = |ns: &thoxmail_proto::imap::Namespace| thoxmail_model::sync::NamespacePrefix { prefix: ns.prefix.clone(), delimiter: ns.delimiter };
+    Some(thoxmail_model::sync::ServerNamespaces {
         personal: namespaces.personal.iter().map(said).collect(),
         others: namespaces.other_users.iter().chain(&namespaces.shared).map(said).collect(),
     })
@@ -1118,7 +1118,7 @@ fn namespaces_said(namespaces: &mailcraft_proto::imap::Namespaces) -> Option<mai
 /// opened or isn't listed at all. The missing levels go before their children as folders that
 /// only hold other folders. These folders use the server's exact parent path, spaces and all:
 /// `shared/u/Team /x` lies in `shared/u/Team ` even when `shared/u/Team` is also listed.
-fn listed(plan: &[(&Mailbox, FolderKind)], others: &Others, gmail: bool) -> Vec<mailcraft_model::sync::ListedFolder> {
+fn listed(plan: &[(&Mailbox, FolderKind)], others: &Others, gmail: bool) -> Vec<thoxmail_model::sync::ListedFolder> {
     let read = plan.get(..plan.len().min(MAX_FOLDERS)).unwrap_or_default();
     // Where each name first comes, trimmed and as the server spells it, and where the first
     // Inbox under any spelling does.
@@ -1187,7 +1187,7 @@ fn listed(plan: &[(&Mailbox, FolderKind)], others: &Others, gmail: bool) -> Vec<
             };
         }
         let name = part_shown(leaf, name);
-        out.push(mailcraft_model::sync::ListedFolder { remote, kind: *kind, parent, name: name.to_string(), holds_only: false, theirs });
+        out.push(thoxmail_model::sync::ListedFolder { remote, kind: *kind, parent, name: name.to_string(), holds_only: false, theirs });
     }
     out
 }
@@ -1209,7 +1209,7 @@ fn hold(
     read: &[(&Mailbox, FolderKind)],
     by_path: &HashMap<&str, usize>,
     holders: &mut HashSet<String>,
-    out: &mut Vec<mailcraft_model::sync::ListedFolder>,
+    out: &mut Vec<thoxmail_model::sync::ListedFolder>,
 ) -> bool {
     let mut above = Vec::new();
     let mut at = path;
@@ -1237,7 +1237,7 @@ fn hold(
     let mut parent = top;
     for (path, leaf) in above.into_iter().rev() {
         holders.insert(path.to_string());
-        out.push(mailcraft_model::sync::ListedFolder {
+        out.push(thoxmail_model::sync::ListedFolder {
             remote: path.to_string(),
             kind: FolderKind::Custom,
             parent: std::mem::replace(&mut parent, path.to_string()),
@@ -1266,7 +1266,7 @@ fn part_shown<'a>(leaf: &'a str, path: &'a str) -> &'a str {
 fn exchange<'a>(run: &mut Run<'a>, sent: &[Message], host: Host) -> Option<Imap<Stream<'a>>> {
     let request = run.request;
     request.account.incoming.as_ref()?;
-    // A copy MailCraft owes is filed even if the run was called off after sending.
+    // A copy ThoxMail owes is filed even if the run was called off after sending.
     let owed: Vec<Id> = if host.files_sent || request.account.skip_sent_append { Vec::new() } else { sent.iter().map(|m| m.id).collect() };
     // The copies that, if this run can't put them there, aren't kept there: those with a marker
     // wait to go up with the next run (#2657).
@@ -1777,7 +1777,7 @@ pub(crate) fn came_down(left: &mut Option<Vec<(u32, u32)>>, present: &BTreeMap<u
 /// had its turn, so that one stale id costs a few requests and the rest still go this run, all of
 /// it at most `MAX_GMAIL_REQUESTS`. A message refused on its own goes back as refused
 /// ([`SyncResult::gmail_refused`]): the engine asks again at the next run, and after
-/// [`mailcraft_model::gmail::MAX_GMAIL_REFUSALS`] refusals gives the move up. Moves left
+/// [`thoxmail_model::gmail::MAX_GMAIL_REFUSALS`] refusals gives the move up. Moves left
 /// when the requests run out go back as unsent ([`SyncResult::gmail_unsent`]) and wait for the
 /// next run. A lasting 403 (the API not enabled, a permission missing) goes back as refused
 /// for every move left, and is said. A token Gmail doesn't take, Gmail busy or out of reach stop
@@ -1853,7 +1853,7 @@ fn gmail_moves(run: &mut Run, host: Host) {
 /// Where to split a batch sorted by Gmail's id in two: the middle, moved to the nearest place
 /// where the id changes, so that the moves of one message stay together. A batch with two ids
 /// or more always has one.
-fn split_point(batch: &[&mailcraft_model::sync::GmailMove]) -> usize {
+fn split_point(batch: &[&thoxmail_model::sync::GmailMove]) -> usize {
     let changes = |at: usize| at > 0 && at < batch.len() && batch.get(at - 1).map(|m| m.id) != batch.get(at).map(|m| m.id);
     let mid = batch.len() / 2;
     (0..batch.len()).flat_map(|d| [mid.saturating_add(d), mid.saturating_sub(d)]).find(|at| changes(*at)).unwrap_or(mid)
@@ -1953,14 +1953,14 @@ pub(crate) fn remote_flags(message: &Fetched) -> RemoteFlags {
 /// The message a server handed over, with what the server knows about it.
 fn message_from(fetched: Fetched) -> Message {
     let flags = remote_flags(&fetched);
-    let mut message = mailcraft_mime_model::parse_fetched_unmarked(fetched.body.as_deref().unwrap_or_default());
+    let mut message = thoxmail_mime_model::parse_fetched_unmarked(fetched.body.as_deref().unwrap_or_default());
     message.uid = fetched.uid;
     message.read = flags.read;
     message.flag = if flags.flagged { FlagStatus::Flagged } else { FlagStatus::None };
     message.answered = flags.answered;
     message.draft = flags.draft;
     // The pictures its body draws, now that it is known whether it is a draft (left as it is).
-    mailcraft_mime_model::mark_drawn(&mut message);
+    thoxmail_mime_model::mark_drawn(&mut message);
     message.forwarded |= has(&fetched.flags, "$Forwarded");
     (message.keywords.words, message.keywords.cut) = (keywords::known(&fetched.flags), fetched.flags_unsaid || keywords::is_cut(&fetched.flags));
     message.received = fetched.internal_date.as_deref().and_then(internal_date).unwrap_or(message.date);
@@ -1980,7 +1980,7 @@ fn too_large(header: Fetched, size: u64, largest: u64) -> Message {
     message.original = None;
     message.body = Body {
         text: format!(
-            "{NOT_DOWNLOADED_NOTE} it is {} on the server, and MailCraft takes messages of up to {}.\n\n\
+            "{NOT_DOWNLOADED_NOTE} it is {} on the server, and ThoxMail takes messages of up to {}.\n\n\
              What is here comes from its header alone: who sent it, when, and what it is about. The message itself, \
              with anything attached to it, is still on the server. Read it there with another mail program or on the web.\n",
             megabytes(size),
@@ -2586,7 +2586,7 @@ impl FolderSync<'_> {
         // What the server said of it is kept with a reading that came to the end, if the folder
         // was the one that was asked about.
         delta.status =
-            self.status.filter(|status| delta.complete && status.uid_validity == selected.uid_validity).map(|status| mailcraft_model::ImapStatus {
+            self.status.filter(|status| delta.complete && status.uid_validity == selected.uid_validity).map(|status| thoxmail_model::ImapStatus {
                 messages: status.messages,
                 uid_next: status.uid_next,
                 unseen: status.unseen,
@@ -2977,7 +2977,7 @@ pub(crate) fn imap_date_time(ts: Timestamp) -> Option<String> {
         return None;
     }
     let t = DateTime::from_timestamp(ts, 0);
-    let month = mailcraft_time::month_name(t.date.month).get(..3)?;
+    let month = thoxmail_time::month_name(t.date.month).get(..3)?;
     (1..=9999)
         .contains(&t.date.year)
         .then(|| format!("{:02}-{month}-{:04} {:02}:{:02}:{:02} +0000", t.date.day, t.date.year, t.hour, t.minute, t.second))
@@ -2991,7 +2991,7 @@ pub(crate) fn internal_date(text: &str) -> Option<Timestamp> {
         return None;
     }
     let mut date = date.split('-');
-    let (day, month, year) = (date.next()?.parse::<u8>().ok()?, mailcraft_time::parse_month(date.next()?)?, date.next()?.parse::<i32>().ok()?);
+    let (day, month, year) = (date.next()?.parse::<u8>().ok()?, thoxmail_time::parse_month(date.next()?)?, date.next()?.parse::<i32>().ok()?);
     let mut time = time.split(':');
     let (hour, minute, second) = (time.next()?.parse::<u8>().ok()?, time.next()?.parse::<u8>().ok()?, time.next()?.parse::<u8>().ok()?);
     if date.next().is_some() || time.next().is_some() {
@@ -3081,7 +3081,7 @@ mod tests {
         assert_eq!(internal_date(" 1-Jan-1970 00:00:00 +0000"), Some(0));
         assert_eq!(internal_date("01-jan-1970 05:30:00 +0530"), Some(0));
         assert_eq!(internal_date("31-Dec-2016 23:59:60 +0000"), internal_date("31-Dec-2016 23:59:59 +0000"));
-        assert_eq!(internal_date("11-Oct-2026 09:30:00 +0200"), mailcraft_time::parse_rfc5322("Sun, 11 Oct 2026 09:30:00 +0200").map(|(ts, _)| ts));
+        assert_eq!(internal_date("11-Oct-2026 09:30:00 +0200"), thoxmail_time::parse_rfc5322("Sun, 11 Oct 2026 09:30:00 +0200").map(|(ts, _)| ts));
     }
 
     #[test]
@@ -3113,7 +3113,7 @@ mod tests {
     #[test]
     fn what_a_servers_name_says_of_it() {
         let named = |host: &str| {
-            let incoming = Some(mailcraft_model::Server { host: host.into(), port: 993, security: Security::Tls });
+            let incoming = Some(thoxmail_model::Server { host: host.into(), port: 993, security: Security::Tls });
             Host::of(&Account { incoming, ..Default::default() })
         };
         // Microsoft's and Google's keep what is sent through them; Microsoft's are Exchange.
@@ -3272,7 +3272,7 @@ mod tests {
     fn of_a_message_too_large_the_header_is_kept_and_a_note_says_so() {
         let header = b"From: Bob <bob@example.org>\r\nTo: ada@example.org\r\nSubject: =?utf-8?q?Gro=C3=9Fe_Datei?=\r\nDate: Tue, 01 Jul 2003 10:52:37 +0200\r\n\
             Message-ID: <big@example.org>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"b\"\r\n\
-            X-MailCraft-Not-Downloaded: 1\r\nX-Other: kept\r\n\r\n";
+            X-ThoxMail-Not-Downloaded: 1\r\nX-Other: kept\r\n\r\n";
         let fetched = Fetched {
             flags_unsaid: false,
             uid: 7,
@@ -3289,7 +3289,7 @@ mod tests {
         );
         assert_eq!((m.read, m.flag, m.date, m.received), (true, FlagStatus::Flagged, 1_057_049_557, 1_057_053_157));
         assert!(
-            m.body.text.starts_with("This message is too large to download: it is 61 MB on the server, and MailCraft takes messages of up to 25 MB.")
+            m.body.text.starts_with("This message is too large to download: it is 61 MB on the server, and ThoxMail takes messages of up to 25 MB.")
         );
         assert!(m.body.html.is_none() && m.attachments.is_empty());
         // Its mark says how large it is, once: a sender can't plant another.
@@ -3343,7 +3343,7 @@ mod tests {
             let text = format!(
                 "{:02}-{}-{:04} {:02}:{:02}:{:02} {}{:02}{:02}",
                 t.date.day,
-                mailcraft_time::month_short(t.date.month),
+                thoxmail_time::month_short(t.date.month),
                 t.date.year,
                 t.hour,
                 t.minute,

@@ -6,8 +6,8 @@
 use std::sync::Arc;
 
 use egui::PointerButton;
-use mailcraft_model::{Attachment, ContentRef};
 use serde_json::json;
+use thoxmail_model::{Attachment, ContentRef};
 
 use super::attachment_pictures::{BOX, MAX_BROUGHT_IN, MAX_PREVIEWS, Thumbs, as_pictures, chosen, fit, may_be_picture, to_bring_in};
 use super::images::MAX_PICTURE_BYTES;
@@ -359,7 +359,7 @@ fn window_in_junk(in_subfolder: bool) -> Window {
         Attachment::new("notes.pdf", "application/pdf", b"%PDF".to_vec()),
     ];
     let account = app.session.mailbox.message(ID).unwrap().account;
-    let junk = app.session.mailbox.folder_of_kind(account, mailcraft_model::FolderKind::Junk).unwrap();
+    let junk = app.session.mailbox.folder_of_kind(account, thoxmail_model::FolderKind::Junk).unwrap();
     let folder = if in_subfolder { app.session.mailbox.add_folder(account, Some(junk), "Held").unwrap() } else { junk };
     app.execute("mail.move", json!({"id": ID, "folder": folder})).unwrap();
     app.execute("folder.select", json!({"id": folder})).unwrap();

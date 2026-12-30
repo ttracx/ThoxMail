@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Gmail's inbox categories read with Gmail's own search (#911), against the fake server.
 
-use mailcraft_model::GmailCategory;
-use mailcraft_model::sync::{GmailMove, GmailSorted, MAX_GMAIL_MOVES};
+use thoxmail_model::GmailCategory;
+use thoxmail_model::sync::{GmailMove, GmailSorted, MAX_GMAIL_MOVES};
 
 use super::*;
 use crate::fake::GMAIL_IDS;

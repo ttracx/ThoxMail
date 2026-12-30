@@ -3,11 +3,11 @@
 //! Invitations to a JMAP account whose calendars are read (#1072): answered by mail, the meeting
 //! shown from its calendar left as the server has it, and the answer given here the one said.
 
-use mailcraft_model::remote::{EventsDownload, RemoteEvent};
-use mailcraft_model::sync::JmapMailResult;
-use mailcraft_model::{Id, Response};
-use mailcraft_time::DateTime;
 use serde_json::{Value, json};
+use thoxmail_model::remote::{EventsDownload, RemoteEvent};
+use thoxmail_model::sync::JmapMailResult;
+use thoxmail_model::{Id, Response};
+use thoxmail_time::DateTime;
 
 use super::tests::{clock, mail, now, outbox, run, serve, theirs};
 use crate::Session;
@@ -15,23 +15,23 @@ use crate::cmd::remote;
 
 /// A JMAP account, `ada@example.org`, whose one calendar was read (#1072).
 fn jmap_with_calendar(s: &mut Session) -> Id {
-    let server = mailcraft_model::JmapServer { session: "https://jmap.example/.well-known/jmap".into(), bearer: true };
-    let jmap = mailcraft_model::Account {
+    let server = thoxmail_model::JmapServer { session: "https://jmap.example/.well-known/jmap".into(), bearer: true };
+    let jmap = thoxmail_model::Account {
         name: "Ada".into(),
         email: "ada@example.org".into(),
-        kind: mailcraft_model::AccountKind::Jmap,
+        kind: thoxmail_model::AccountKind::Jmap,
         jmap: Some(server),
         ..Default::default()
     };
     let account = s.mailbox.add_account(jmap);
-    let list = mailcraft_model::remote::CalendarsDownload {
+    let list = thoxmail_model::remote::CalendarsDownload {
         account,
         email: "ada@example.org".into(),
         complete: true,
-        calendars: vec![mailcraft_model::remote::RemoteCalendar {
+        calendars: vec![thoxmail_model::remote::RemoteCalendar {
             id: "K1".into(),
             name: "Work".into(),
-            rights: mailcraft_model::Rights::Read,
+            rights: thoxmail_model::Rights::Read,
             main: true,
             ..Default::default()
         }],

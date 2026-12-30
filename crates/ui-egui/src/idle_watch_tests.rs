@@ -8,10 +8,10 @@ use std::sync::atomic::Ordering;
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
-use mailcraft_model::Id;
-use mailcraft_model::sync::{IdleEnd, IdleNote, JmapMailRequest, SyncRequest};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::Id;
+use thoxmail_model::sync::{IdleEnd, IdleNote, JmapMailRequest, SyncRequest};
 
 use super::*;
 use crate::{IdleWatch, Services};
@@ -262,7 +262,7 @@ fn an_exchange_account_with_a_password_in_memory_is_listened_for_through_its_ser
     app.idle_tick();
     let asked = host.lock().unwrap().asked.clone();
     assert_eq!(asked.len(), 1, "one watch for one account");
-    assert_eq!((asked[0].account.id, asked[0].account.kind, asked[0].secret()), (ews, mailcraft_model::AccountKind::Exchange, "hunter2"));
+    assert_eq!((asked[0].account.id, asked[0].account.kind, asked[0].secret()), (ews, thoxmail_model::AccountKind::Exchange, "hunter2"));
     assert!(app.idle.watching(ews));
 }
 
@@ -684,7 +684,7 @@ fn r2_the_watch_minds_the_wait_after_an_unclear_sign_in() {
         // (What the round does of it: the clock's own round asks this before it starts an account.)
         if app.can_sync_quietly(account) {
             tried.push(minute);
-            let no = mailcraft_model::sync::SignInNo { said: "LOGIN failed.".into(), ask: true };
+            let no = thoxmail_model::sync::SignInNo { said: "LOGIN failed.".into(), ask: true };
             app.session.note_sign_in_no(account, false, &no);
         }
     }
@@ -693,7 +693,7 @@ fn r2_the_watch_minds_the_wait_after_an_unclear_sign_in() {
     app.session.end_sign_in_wait(account, false);
     app.idle_tick();
     assert!(app.idle.watching(account), "let in, it is watched again");
-    app.session.note_sign_in_no(account, false, &mailcraft_model::sync::SignInNo { said: "LOGIN failed.".into(), ask: true });
+    app.session.note_sign_in_no(account, false, &thoxmail_model::sync::SignInNo { said: "LOGIN failed.".into(), ask: true });
     app.idle_tick();
     assert!(!app.idle.watching(account));
     // (The first at once: a no to the watch says nothing of a run.)

@@ -23,10 +23,10 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
-use mailcraft_model::messages::Chunk;
-use mailcraft_model::sync::{CategoriesUp, FlagUp, GraphMessage, MessageChange, MessageChangeDone, MessageOutcome, ServerMessage, same_category};
-use mailcraft_model::{AccountKind, FlagStatus, Folder, FolderKind, Id, Mailbox, Message, Queued};
-use mailcraft_time::{DateTime, Timestamp};
+use thoxmail_model::messages::Chunk;
+use thoxmail_model::sync::{CategoriesUp, FlagUp, GraphMessage, MessageChange, MessageChangeDone, MessageOutcome, ServerMessage, same_category};
+use thoxmail_model::{AccountKind, FlagStatus, Folder, FolderKind, Id, Mailbox, Message, Queued};
+use thoxmail_time::{DateTime, Timestamp};
 
 use crate::Session;
 
@@ -283,7 +283,7 @@ pub(super) fn made_on_server(mb: &Mailbox, f: &Folder) -> bool {
 fn made_on_server_if(mb: &Mailbox, f: &Folder, holds: &dyn Fn(Id) -> bool) -> bool {
     f.kind == FolderKind::Archive
         && !f.awaiting_listing
-        && mb.account(f.account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Exchange)
+        && mb.account(f.account).is_some_and(|a| a.kind == thoxmail_model::AccountKind::Exchange)
         && mb.folder_of_kind(f.account, FolderKind::Inbox).and_then(|i| mb.folder(i)).is_some_and(|i| i.server.is_some())
         && holds(f.id)
 }

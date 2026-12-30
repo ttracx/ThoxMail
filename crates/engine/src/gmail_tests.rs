@@ -3,9 +3,9 @@
 //! Gmail's inbox categories (#911): what a synchronisation brings, the five views of the Inbox,
 //! the search, what agents see and the alerts.
 
-use mailcraft_model::sync::{FolderDelta, GmailSorted, SyncResult};
-use mailcraft_model::{Address, FolderKind, GmailCategory, Id, Message};
 use serde_json::json;
+use thoxmail_model::sync::{FolderDelta, GmailSorted, SyncResult};
+use thoxmail_model::{Address, FolderKind, GmailCategory, Id, Message};
 
 use crate::Session;
 use crate::arrivals::{arrivals, mark};

@@ -4,8 +4,8 @@
 //! it again (#2001).
 
 use egui::{Event, PointerButton};
-use mailcraft_model::{FlagStatus, Id};
 use serde_json::json;
+use thoxmail_model::{FlagStatus, Id};
 
 use crate::people_view::testing;
 

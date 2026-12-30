@@ -3,8 +3,8 @@
 //! Pop Out (#286): `compose.popOut` names the message being written that the window moves into a
 //! window of its own, and changes nothing of it or of the mailbox.
 
-use mailcraft_time::{Date, DateTime};
 use serde_json::{Value, json};
+use thoxmail_time::{Date, DateTime};
 
 use crate::{Session, sample};
 

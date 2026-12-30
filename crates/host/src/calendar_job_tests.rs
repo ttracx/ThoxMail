@@ -5,12 +5,12 @@
 
 use std::sync::mpsc::{Receiver, channel};
 
-use mailcraft_engine::Session;
-use mailcraft_engine::sync_driver::{Busy, CalendarFacts, CalendarPlan};
-use mailcraft_model::remote::{EventsDownload, RemoteEvent};
-use mailcraft_model::sync::Tokens;
-use mailcraft_model::{Id, OAuth};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_engine::sync_driver::{Busy, CalendarFacts, CalendarPlan};
+use thoxmail_model::remote::{EventsDownload, RemoteEvent};
+use thoxmail_model::sync::Tokens;
+use thoxmail_model::{Id, OAuth};
 
 use crate::calendar_job::{CalendarAnswer, CalendarAuth, CalendarJobs, CalendarPolled, calendar_request, take_answer};
 use crate::graph::{GraphRequest, GraphResult};
@@ -19,7 +19,7 @@ use crate::graph::{GraphRequest, GraphResult};
 const NOW: i64 = 1_791_993_600;
 
 fn session() -> (Session, Id) {
-    let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0);
+    let mut s = Session::at(thoxmail_model::Mailbox::with_local_account("", ""), NOW, 0);
     let added = s.run("account.add", &json!({"email": "ada@example.org", "kind": "microsoft"})).unwrap();
     (s, added["id"].as_u64().unwrap())
 }
@@ -61,7 +61,7 @@ fn a_look_at_other_days_takes_no_contacts_along() {
     let full = plan(&mut s, a);
     let around = s.calendar_stretch(a, full.window, false).unwrap();
     s.run("people.new", &json!({"first": "Nadia", "email": "nadia@example.org", "account": a})).unwrap();
-    assert!(!mailcraft_engine::cmd::contacts_remote::contact_upload(&s, a).unwrap().ops.is_empty(), "a change waits");
+    assert!(!thoxmail_engine::cmd::contacts_remote::contact_upload(&s, a).unwrap().ops.is_empty(), "a change waits");
     assert!(calendar_request(&s, &full, auth()).unwrap().contacts.is_some_and(|c| !c.upload.ops.is_empty()));
     assert!(calendar_request(&s, &around, auth()).unwrap().contacts.is_none());
 }
@@ -210,7 +210,7 @@ fn a_shared_mailboxs_calendar_is_judged_by_the_sign_in_it_is_opened_through() {
 fn a_contact_change_rides_the_job_and_the_folders_are_read_after_it() {
     let (mut s, a) = session();
     assert!(s.mailbox.account(a).unwrap().keeps_contacts());
-    let main = mailcraft_model::remote::ContactsDownload { account: a, email: "ada@example.org".into(), complete: true, ..Default::default() };
+    let main = thoxmail_model::remote::ContactsDownload { account: a, email: "ada@example.org".into(), complete: true, ..Default::default() };
     s.run("sync.applyContacts", &json!({"download": main})).unwrap();
     s.run("people.new", &json!({"first": "Dee", "email": "dee@example.org"})).unwrap();
     assert_eq!(s.mailbox.contact_changes.len(), 1);

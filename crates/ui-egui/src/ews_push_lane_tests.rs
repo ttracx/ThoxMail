@@ -8,11 +8,11 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, mpsc};
 
-use mailcraft_engine::Session;
-use mailcraft_engine::cmd::ews_mail::apply_ews_mail;
-use mailcraft_model::sync::{EwsFolderDeltas, EwsMailResult, EwsMessagePage, GraphFolder, GraphMessage, ServerMessage};
-use mailcraft_model::{Address, FolderKind};
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_engine::cmd::ews_mail::apply_ews_mail;
+use thoxmail_model::sync::{EwsFolderDeltas, EwsMailResult, EwsMessagePage, GraphFolder, GraphMessage, ServerMessage};
+use thoxmail_model::{Address, FolderKind};
 
 use crate::{MailApp, Services};
 
@@ -126,7 +126,7 @@ fn app_asked() -> (MailApp, Asked) {
     let asked: Asked = Default::default();
     let seen = asked.clone();
     a.services.ews = Some(Box::new(move |job| {
-        let light = matches!(job.request.scope, mailcraft_model::sync::EwsScope::Light { .. });
+        let light = matches!(job.request.scope, thoxmail_model::sync::EwsScope::Light { .. });
         seen.lock().unwrap().push((job.request.push_only, light, job.request.directory.is_some()));
         mpsc::channel().1
     }));
@@ -351,7 +351,7 @@ impl crate::SecretStore for Store {
     fn get(&self, key: &str) -> Option<String> {
         self.0.lock().unwrap().get(key).cloned()
     }
-    fn set(&self, key: &str, secret: &str) -> Result<(), mailcraft_host::SecretError> {
+    fn set(&self, key: &str, secret: &str) -> Result<(), thoxmail_host::SecretError> {
         self.0.lock().unwrap().insert(key.to_string(), secret.to_string());
         Ok(())
     }
@@ -493,8 +493,8 @@ fn a_folder_on_screen_waits_for_a_run_that_only_goes_up_and_is_read_after() {
 /// days it read count as read (#2418).
 #[test]
 fn a_run_beside_the_first_keeps_the_calendar_read_away() {
-    use mailcraft_model::remote::{CalendarsDownload, EventsDownload, RemoteCalendar};
-    use mailcraft_model::sync::EwsDirectoryResult;
+    use thoxmail_model::remote::{CalendarsDownload, EventsDownload, RemoteCalendar};
+    use thoxmail_model::sync::EwsDirectoryResult;
     let (mut a, _, pipes) = app();
     let asked: Arc<Mutex<Vec<u64>>> = Default::default();
     let seen = asked.clone();
@@ -502,7 +502,7 @@ fn a_run_beside_the_first_keeps_the_calendar_read_away() {
         seen.lock().unwrap().push(job.request.account);
         mpsc::channel().1
     }));
-    a.session.view.module = mailcraft_engine::Module::Calendar;
+    a.session.view.module = thoxmail_engine::Module::Calendar;
     let first = account(&mut a, "ada@example.org", "M1");
     let second = account(&mut a, "bo@example.org", "M2");
     let third = account(&mut a, "cy@example.org", "M3");
@@ -688,15 +688,15 @@ fn the_automatic_round_reads_whole_after_a_marked_run_that_didnt_start() {
 #[derive(Clone, Default)]
 struct FailingSaver(Arc<Mutex<Vec<(std::path::PathBuf, u64)>>>);
 
-impl mailcraft_engine::io::BackgroundSave for FailingSaver {
+impl thoxmail_engine::io::BackgroundSave for FailingSaver {
     fn follow(&self, _: &std::path::Path) {}
-    fn submit(&self, path: &std::path::Path, _: &mailcraft_model::Mailbox, rev: u64) {
+    fn submit(&self, path: &std::path::Path, _: &thoxmail_model::Mailbox, rev: u64) {
         self.0.lock().unwrap().push((path.to_path_buf(), rev));
     }
-    fn reports(&self) -> Vec<mailcraft_engine::io::SaveReport> {
+    fn reports(&self) -> Vec<thoxmail_engine::io::SaveReport> {
         std::mem::take(&mut *self.0.lock().unwrap())
             .into_iter()
-            .map(|(path, rev)| mailcraft_engine::io::SaveReport { path, rev, result: Err("the disk is full".into()) })
+            .map(|(path, rev)| thoxmail_engine::io::SaveReport { path, rev, result: Err("the disk is full".into()) })
             .collect()
     }
     fn flush(&self) {}
@@ -711,10 +711,10 @@ fn a_mark_stays_when_its_run_waits_for_a_save_that_fails() {
     let (mut a, asked) = app_asked();
     let ews = account(&mut a, "noor@example.org", "M1");
     a.services.saver = Some(Box::new(FailingSaver::default()));
-    a.session.path = Some(std::path::PathBuf::from("kept.mailcraft"));
+    a.session.path = Some(std::path::PathBuf::from("kept.thoxmail"));
     a.autosave = true;
     let outbox = a.session.mailbox.folder_of_kind(ews, FolderKind::Outbox).expect("an Outbox");
-    let note = mailcraft_model::Message {
+    let note = thoxmail_model::Message {
         account: ews,
         folder: outbox,
         subject: "Agenda".into(),
@@ -761,7 +761,7 @@ fn a_mark_stays_when_its_run_waits_for_a_save_that_fails() {
 /// never goes, the marks it took are kept all the same (#3027 review).
 #[test]
 fn a_mark_stays_when_a_whole_run_for_a_change_waits_for_a_save_that_fails() {
-    use mailcraft_model::contact_sync::{ContactChange, ContactChangeKind, ContactFolder};
+    use thoxmail_model::contact_sync::{ContactChange, ContactChangeKind, ContactFolder};
     let (mut a, asked) = app_asked();
     let ews = account(&mut a, "noor@example.org", "M1");
     let folder = a.session.mailbox.add_contact_folder(ContactFolder::main(ews)).unwrap();
@@ -773,10 +773,10 @@ fn a_mark_stays_when_a_whole_run_for_a_change_waits_for_a_save_that_fails() {
         ..Default::default()
     });
     a.services.saver = Some(Box::new(FailingSaver::default()));
-    a.session.path = Some(std::path::PathBuf::from("kept.mailcraft"));
+    a.session.path = Some(std::path::PathBuf::from("kept.thoxmail"));
     a.autosave = true;
     let outbox = a.session.mailbox.folder_of_kind(ews, FolderKind::Outbox).expect("an Outbox");
-    let note = mailcraft_model::Message {
+    let note = thoxmail_model::Message {
         account: ews,
         folder: outbox,
         subject: "Agenda".into(),
@@ -818,7 +818,7 @@ fn a_mark_stays_when_a_whole_run_for_a_change_waits_for_a_save_that_fails() {
 /// every folder, as it did before such runs were made lighter (#3027 review).
 #[test]
 fn a_change_to_the_contacts_has_a_marked_run_read_whole() {
-    use mailcraft_model::contact_sync::{ContactChange, ContactChangeKind, ContactFolder};
+    use thoxmail_model::contact_sync::{ContactChange, ContactChangeKind, ContactFolder};
     let (mut a, asked) = app_asked();
     let ews = account(&mut a, "noor@example.org", "M1");
     let folder = a.session.mailbox.add_contact_folder(ContactFolder::main(ews)).unwrap();

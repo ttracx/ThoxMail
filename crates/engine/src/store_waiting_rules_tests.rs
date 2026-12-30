@@ -7,8 +7,8 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use mailcraft_model::sync::{FolderDelta, SyncResult};
-use mailcraft_model::{Address, FolderKind, HeaderBlock, HeaderLine};
+use thoxmail_model::sync::{FolderDelta, SyncResult};
+use thoxmail_model::{Address, FolderKind, HeaderBlock, HeaderLine};
 
 use super::*;
 
@@ -389,7 +389,7 @@ fn a_missing_calendar_part_holds_only_rules_that_may_turn_on_it() {
     let (m, folder) = without_its_files("ics-may-gone", Lost::Gone, &may, |m| {
         m.attachments.push(Attachment::new("invite.ics", "text/calendar", calendar("REQUEST", 4 << 10)));
     });
-    assert_eq!((folder.as_str(), m.flag, m.rules_waiting), ("Deleted Items", mailcraft_model::FlagStatus::None, None));
+    assert_eq!((folder.as_str(), m.flag, m.rules_waiting), ("Deleted Items", thoxmail_model::FlagStatus::None, None));
     assert!(held("ics-before", &[rule(vec![meeting.clone()], vec![], "flag", true), bin(true)]));
     // What a rule before it changes may let one take it after all.
     let mark = json!({"name": "Mark", "conditions": [from("zoe")], "actions": [{"type": "flag"}]});
@@ -421,7 +421,7 @@ fn a_calendar_part_gone_for_good_leaves_only_the_rules_that_read_it_undecided() 
                 let (m, folder) = without_its_files(&format!("{lost:?}-{part}-{order}"), lost, &rules, change);
                 let runs = runs && lost == Lost::Gone;
                 assert_eq!((m.rules_waiting.is_none(), folder == "Deleted Items"), (runs, runs), "{part} {order} {lost:?}");
-                assert_eq!(m.flag, mailcraft_model::FlagStatus::None, "{part} {order} {lost:?}");
+                assert_eq!(m.flag, thoxmail_model::FlagStatus::None, "{part} {order} {lost:?}");
             }
         }
         let mut spared = bin.clone();

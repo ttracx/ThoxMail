@@ -5,16 +5,16 @@
 //! what a longer window covers again, in the background, newest first. The engine says what to
 //! fetch ([`imap_fetch_request`], `sync.imapFetchRequest`) and takes in what came
 //! ([`apply_imap_fetch`], `sync.applyImapFetch`); the host does the talking in between
-//! (`mailcraft_net::fetch_imap_in`), with the password or the token the account's Send/Receive goes
+//! (`thoxmail_net::fetch_imap_in`), with the password or the token the account's Send/Receive goes
 //! with. A message is named by its mailbox, that mailbox's `UIDVALIDITY` and its UID there
 //! ([`ImapFetchKey`]), so a copy Gmail keeps under another label is another message.
 
 use std::collections::{HashMap, HashSet};
 
-use mailcraft_model::sync::{GraphFetchResult, ImapFetchKey, ImapFetchRequest};
-use mailcraft_model::{AccountKind, Id, Mailbox, OfflineWindow};
-use mailcraft_time::Timestamp;
 use serde_json::{Value, json};
+use thoxmail_model::sync::{GraphFetchResult, ImapFetchKey, ImapFetchRequest};
+use thoxmail_model::{AccountKind, Id, Mailbox, OfflineWindow};
+use thoxmail_time::Timestamp;
 
 use super::graph_down::FullCounts;
 use super::{bad, fail};
@@ -188,7 +188,7 @@ fn plain_id(id: &str) -> String {
 fn raw_message_id(mime: &[u8]) -> Option<String> {
     let blank = |pattern: &[u8]| mime.windows(pattern.len()).position(|w| w == pattern);
     let end = blank(b"\r\n\r\n").into_iter().chain(blank(b"\n\n")).min().unwrap_or(mime.len());
-    let id = plain_id(&mailcraft_mime::parse(mime.get(..end).unwrap_or_default()).message_id);
+    let id = plain_id(&thoxmail_mime::parse(mime.get(..end).unwrap_or_default()).message_id);
     Some(id).filter(|id| !id.is_empty())
 }
 

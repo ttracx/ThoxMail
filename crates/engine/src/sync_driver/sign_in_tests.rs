@@ -3,9 +3,9 @@
 //! A server's no to a password that it doesn't call wrong (#2804): how long what starts by itself
 //! waits, what ends the wait, and that it is kept with the mailbox.
 
-use mailcraft_model::sync::{GraphFetchResult, SignInNo, SyncResult};
-use mailcraft_model::{Address, FolderKind, Id, Message};
 use serde_json::json;
+use thoxmail_model::sync::{GraphFetchResult, SignInNo, SyncResult};
+use thoxmail_model::{Address, FolderKind, Id, Message};
 
 use crate::Session;
 use crate::cmd::account::{SyncTotals, apply_sync_part};
@@ -19,7 +19,7 @@ fn no(ask: bool) -> SignInNo {
 }
 
 fn rig() -> (Session, Id) {
-    let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0);
+    let mut s = Session::at(thoxmail_model::Mailbox::with_local_account("", ""), NOW, 0);
     let added = s.run(
         "account.add",
         &json!({"email": "ada@mail.example", "incoming": {"host": "imap.mail.example", "port": 993}, "outgoing": {"host": "smtp.mail.example", "port": 465}}),
@@ -421,7 +421,7 @@ fn what_a_file_says_a_server_said_is_cleaned() {
     let mut wait = account["signInWaits"][0].clone();
     wait["said"] = json!(format!("a\u{202e}b\u{7}\nc{}", "x".repeat(5000)));
     account["signInWaits"] = json!([wait, wait, wait, "?", wait]);
-    let read: mailcraft_model::Mailbox = serde_json::from_value(file).unwrap();
+    let read: thoxmail_model::Mailbox = serde_json::from_value(file).unwrap();
     let waits = &read.account(a).unwrap().sign_in_waits;
     assert_eq!((waits.len(), &waits[0].said), (2, &noted));
 }
@@ -441,7 +441,7 @@ fn r3_an_account_that_no_longer_has_a_password_waits_for_nothing() {
 /// Third review: an undo of a change to a folder leaves what the server has of it as it is known now.
 #[test]
 fn r3_an_undo_of_a_folder_s_change_keeps_what_is_known_of_the_server() {
-    use mailcraft_model::sync::FolderDelta;
+    use thoxmail_model::sync::FolderDelta;
     let (mut s, a) = rig();
     let run = |s: &mut Session, not_here: (u32, u32), uid: u32| {
         let new = vec![Message { uid, message_id: format!("<{uid}@x>"), ..Default::default() }];

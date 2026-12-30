@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use mailcraft_model::{Account, AccountKind, Server};
+use thoxmail_model::{Account, AccountKind, Server};
 
 use crate::{SecretError, legacy_secret_key, microsoft_secret_key, secret_key};
 
@@ -18,7 +18,7 @@ fn zimbra_account() -> Account {
     Account {
         kind: AccountKind::Zimbra,
         email: "ada@example.org".into(),
-        zimbra: Some(mailcraft_model::ZimbraServer { url: "https://mail.example.org".into(), username: "ada".into(), ..Default::default() }),
+        zimbra: Some(thoxmail_model::ZimbraServer { url: "https://mail.example.org".into(), username: "ada".into(), ..Default::default() }),
         ..Default::default()
     }
 }
@@ -97,13 +97,13 @@ fn microsoft_account_from_a_file(provider: &str, revoke: &str) -> Account {
             }
         }]
     });
-    let mailbox: mailcraft_model::Mailbox = serde_json::from_value(file).unwrap();
+    let mailbox: thoxmail_model::Mailbox = serde_json::from_value(file).unwrap();
     mailbox.accounts[0].clone()
 }
 
 #[test]
 fn a_microsoft_account_with_an_own_provider_never_finds_the_microsoft_sign_in() {
-    use mailcraft_model::{OAuth, OAuthProvider};
+    use thoxmail_model::{OAuth, OAuthProvider};
     let owner = Account { kind: AccountKind::Microsoft, email: "Ada@Example.org".into(), ..Default::default() };
     let microsoft = secret_key("refresh", &owner);
     assert_eq!(microsoft, "refresh:ada@example.org|graph");
@@ -143,7 +143,7 @@ fn a_microsoft_account_with_an_own_provider_never_finds_the_microsoft_sign_in() 
 /// name holds the revocation address too.
 #[test]
 fn no_kind_of_account_with_an_own_provider_finds_the_microsoft_sign_in() {
-    use mailcraft_model::{OAuth, OAuthProvider};
+    use thoxmail_model::{OAuth, OAuthProvider};
     let microsoft = microsoft_secret_key("refresh", "ada@example.org");
     for kind in [
         AccountKind::Local,
@@ -177,7 +177,7 @@ fn an_account_that_names_servers_is_named_by_them() {
 }
 
 fn dav_account() -> Account {
-    use mailcraft_model::{DavCollectionState, DavServer};
+    use thoxmail_model::{DavCollectionState, DavServer};
     Account {
         email: " Ada@Lumen.Example ".to_string(),
         dav: Some(DavServer {
@@ -204,7 +204,7 @@ fn a_dav_password_is_named_by_its_origin_user_and_pin() {
     // The same origin by another spelling is the same key; another origin, user or pin is not.
     assert_eq!(dav_secret_key(&a, "HTTPS://Dav.Lumen.Example:443/x"), Some(key.clone()));
     assert_ne!(dav_secret_key(&a, "https://dav.lumen.example:444/"), Some(key.clone()));
-    let named = |f: &dyn Fn(&mut mailcraft_model::DavServer)| {
+    let named = |f: &dyn Fn(&mut thoxmail_model::DavServer)| {
         let mut b = a.clone();
         f(b.dav.as_mut().unwrap());
         dav_secret_key(&b, "https://dav.lumen.example/")
@@ -240,11 +240,11 @@ fn a_dav_user_name_keeps_its_case_in_the_key_and_the_host_and_origin_do_not() {
 
 #[test]
 fn an_own_identity_providers_sign_in_is_bound_to_the_provider_and_the_client() {
-    use mailcraft_model::{OAuth, OAuthProvider};
+    use thoxmail_model::{OAuth, OAuthProvider};
     let server = |host: &str| Some(Server { host: host.to_string(), port: 993, ..Default::default() });
     let oauth = OAuth {
         provider: OAuthProvider::Custom,
-        client_id: "mailcraft".into(),
+        client_id: "thoxmail".into(),
         issuer: "https://id.example.org/realms/mail".into(),
         authorize: "https://id.example.org/auth".into(),
         token: "https://id.example.org/token".into(),

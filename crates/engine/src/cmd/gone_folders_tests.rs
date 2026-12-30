@@ -6,9 +6,9 @@
 //! one holding mail only this computer has is kept on this computer; anything still owed to the
 //! server keeps it all as it is.
 
-use mailcraft_model::sync::{ListedFolder, MovingOut, RemoteFlags, RemoteOp, SyncResult};
-use mailcraft_model::{Attachment, FlagStatus, FolderKind, FollowUp, Id, Importance, Mailbox, Message, Pending, Queued, Snooze, Task};
 use serde_json::{Value, json};
+use thoxmail_model::sync::{ListedFolder, MovingOut, RemoteFlags, RemoteOp, SyncResult};
+use thoxmail_model::{Attachment, FlagStatus, FolderKind, FollowUp, Id, Importance, Mailbox, Message, Pending, Queued, Snooze, Task};
 
 use crate::Session;
 
@@ -93,7 +93,7 @@ impl Rig {
     }
 
     fn kept_here(&self) -> bool {
-        let Some(local) = self.s.mailbox.accounts.iter().find(|a| a.kind == mailcraft_model::AccountKind::Local).map(|a| a.id) else {
+        let Some(local) = self.s.mailbox.accounts.iter().find(|a| a.kind == thoxmail_model::AccountKind::Local).map(|a| a.id) else {
             return false;
         };
         self.s.mailbox.folder(self.old).is_some_and(|f| f.account == local && f.remote.is_empty() && !f.unlisted)
@@ -332,7 +332,7 @@ fn a_listing_cut_short_counts_for_nothing() {
 
 #[test]
 fn a_folder_marked_unlisted_by_an_older_version_goes_when_the_servers_namespaces_say_its_the_accounts() {
-    use mailcraft_model::sync::{NamespacePrefix, ServerNamespaces};
+    use thoxmail_model::sync::{NamespacePrefix, ServerNamespaces};
     let ns = |prefix: &str| NamespacePrefix { prefix: prefix.into(), delimiter: Some('/') };
     let gmail = ServerNamespaces { personal: vec![ns("")], others: vec![] };
     let dovecot = ServerNamespaces { personal: vec![ns("")], others: vec![ns("shared/")] };
@@ -595,7 +595,7 @@ fn a_snoozed_message_has_no_copy_to_go_to() {
     r.s.mailbox.message_mut(m).unwrap().snooze = Some(Snooze { until: NOW + 3600, ..Default::default() });
     let f = r.s.mailbox.folder_mut(r.old).unwrap();
     (f.unlisted, f.unlisted_runs) = (true, 2);
-    let (said, changed) = super::gone_folders::settle(&mut r.s.mailbox, r.account, mailcraft_i18n::Lang::English);
+    let (said, changed) = super::gone_folders::settle(&mut r.s.mailbox, r.account, thoxmail_i18n::Lang::English);
     assert!(changed.is_some() && r.kept_here(), "{said:?}");
     assert!(r.s.mailbox.message(m).is_some());
 }
@@ -728,7 +728,7 @@ fn a_folder_read_whole_before_and_not_to_its_end_in_this_run_settles_nothing() {
         for _ in 0..3 {
             r.listing_with(&[], true, |result| {
                 if how == "incomplete" {
-                    result.folders.push(mailcraft_model::sync::FolderDelta {
+                    result.folders.push(thoxmail_model::sync::FolderDelta {
                         id: Some(new),
                         remote: "New".into(),
                         complete: false,
@@ -758,7 +758,7 @@ fn mail_in_a_gone_folder_is_its_whatever_account_it_says() {
 fn a_tree_too_deep_to_go_under_kept_from_stays_as_it_is() {
     let mut r = rig();
     let mut at = r.old;
-    for n in 1..mailcraft_model::MAX_FOLDER_DEPTH {
+    for n in 1..thoxmail_model::MAX_FOLDER_DEPTH {
         let id = r.s.mailbox.add_folder(r.account, Some(at), &format!("L{n}")).unwrap();
         let f = r.s.mailbox.folder_mut(id).unwrap();
         (f.remote, f.whole, f.theirs) = (format!("Old/L{n}"), Some(true), Some(false));
@@ -771,7 +771,7 @@ fn a_tree_too_deep_to_go_under_kept_from_stays_as_it_is() {
     // One level less fits.
     let mut r = rig();
     let mut at = r.old;
-    for n in 2..mailcraft_model::MAX_FOLDER_DEPTH {
+    for n in 2..thoxmail_model::MAX_FOLDER_DEPTH {
         let id = r.s.mailbox.add_folder(r.account, Some(at), &format!("L{n}")).unwrap();
         let f = r.s.mailbox.folder_mut(id).unwrap();
         (f.remote, f.whole, f.theirs) = (format!("Old/L{n}"), Some(true), Some(false));
@@ -790,11 +790,11 @@ fn a_reply_not_sent_yet_answers_the_copy() {
     let copy = r.server_mail(r.new, 5, "a");
     let also_copy = r.server_mail(r.new, 6, "b");
     let drafts = r.s.mailbox.folder_of_kind(r.account, FolderKind::Drafts).unwrap();
-    let answers = mailcraft_model::Answers {
+    let answers = thoxmail_model::Answers {
         message: old_mail,
         message_id: "<a@example.org>".into(),
         forward: true,
-        also: vec![mailcraft_model::Answers { message: also, message_id: "<b@example.org>".into(), forward: true, also: vec![] }],
+        also: vec![thoxmail_model::Answers { message: also, message_id: "<b@example.org>".into(), forward: true, also: vec![] }],
     };
     let draft = r.s.mailbox.add_message(Message { account: r.account, folder: drafts, answers: Some(answers), ..Default::default() }).unwrap();
     r.gone_twice();
@@ -808,7 +808,7 @@ fn what_a_tree_left_as_it_is_would_have_given_a_copy_goes_nowhere() {
     let mut r = rig();
     // `Old` is too deep to keep, and stays; what it would have given the copy stays with it.
     let mut at = r.old;
-    for n in 1..mailcraft_model::MAX_FOLDER_DEPTH {
+    for n in 1..thoxmail_model::MAX_FOLDER_DEPTH {
         let id = r.s.mailbox.add_folder(r.account, Some(at), &format!("L{n}")).unwrap();
         let f = r.s.mailbox.folder_mut(id).unwrap();
         (f.remote, f.whole, f.theirs) = (format!("Old/L{n}"), Some(true), Some(false));
@@ -833,7 +833,7 @@ fn what_a_tree_left_as_it_is_would_have_given_a_copy_goes_nowhere() {
 fn a_gmail_category_changed_here_and_not_sent_has_no_copy() {
     let mut r = rig();
     let m = r.server_mail(r.old, 1, "a");
-    r.s.mailbox.message_mut(m).unwrap().gmail_category = Some(mailcraft_model::GmailCategory::ALL[1]);
+    r.s.mailbox.message_mut(m).unwrap().gmail_category = Some(thoxmail_model::GmailCategory::ALL[1]);
     r.server_mail(r.new, 5, "a");
     r.gone_twice();
     assert!(r.kept_here() && r.s.mailbox.message(m).is_some());
@@ -859,7 +859,7 @@ fn a_reading_that_wasnt_taken_in_settles_nothing() {
     r.server_mail(r.new, 5, "a");
     r.listing(&[], true);
     let (account, new) = (r.account, r.new);
-    let delta = |id: Id, complete: bool| mailcraft_model::sync::FolderDelta { id: Some(id), remote: "New".into(), complete, ..Default::default() };
+    let delta = |id: Id, complete: bool| thoxmail_model::sync::FolderDelta { id: Some(id), remote: "New".into(), complete, ..Default::default() };
     // `New` read in part, then to its end against a folder that is gone by now: not taken in.
     let kinds = [("INBOX", FolderKind::Inbox), ("New", FolderKind::Custom), ("Trash", FolderKind::Deleted), ("Spam", FolderKind::Junk)];
     let listed = kinds.iter().map(|(n, kind)| ListedFolder { remote: (*n).into(), name: (*n).into(), kind: *kind, ..Default::default() }).collect();
@@ -949,7 +949,7 @@ fn a_copy_that_only_starts_the_same_is_none() {
 #[test]
 fn a_part_kept_outside_memory_is_the_same_only_with_its_size_and_hash() {
     use super::gone_folders::Part;
-    use mailcraft_model::ContentRef;
+    use thoxmail_model::ContentRef;
     let bytes: &[u8] = b"Minutes of the meeting";
     let k = ContentRef { sha256: crate::words::sha256(bytes), len: 22 };
     assert!(Part::Here(bytes).same(Part::Kept(k)) && Part::Kept(k).same(Part::Here(bytes)));

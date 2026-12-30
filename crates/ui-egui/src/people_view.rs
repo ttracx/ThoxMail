@@ -8,12 +8,12 @@
 use std::sync::Arc;
 
 use egui::{Align2, Color32, FontId, Rect, RichText, Sense, Stroke, Ui, pos2, vec2};
-use mailcraft_engine::PeopleSort;
-use mailcraft_engine::cmd::people;
-use mailcraft_model::contact_sync::{ContactField, LocalOnly};
-use mailcraft_model::{AccountChoice, Address, Contact, Id, Mailbox};
-use mailcraft_time::Date;
 use serde_json::json;
+use thoxmail_engine::PeopleSort;
+use thoxmail_engine::cmd::people;
+use thoxmail_model::contact_sync::{ContactField, LocalOnly};
+use thoxmail_model::{AccountChoice, Address, Contact, Id, Mailbox};
+use thoxmail_time::Date;
 
 use crate::theme::{Tokens, paint_clipped, regular, semibold};
 use crate::{MailApp, icons, widgets};
@@ -75,7 +75,7 @@ pub(crate) fn pick(app: &mut MailApp, id: Id) {
         if let Some(last) = app.people_picked.last().copied() {
             let _ = app.execute("people.select", json!({"id": last}));
         }
-    } else if app.people_picked.len() < mailcraft_engine::cmd::people_merge::MAX_MERGE {
+    } else if app.people_picked.len() < thoxmail_engine::cmd::people_merge::MAX_MERGE {
         app.people_picked.push(id);
         let _ = app.execute("people.select", json!({"id": id}));
     }
@@ -196,8 +196,8 @@ impl<G: Copy + PartialEq> Layout<G> {
     }
 }
 
-/// Items arranged by categories, as Outlook lists them ([`mailcraft_engine::list::items_by_category`]).
-pub(crate) use mailcraft_engine::list::items_by_category as by_category;
+/// Items arranged by categories, as Outlook lists them ([`thoxmail_engine::list::items_by_category`]).
+pub(crate) use thoxmail_engine::list::items_by_category as by_category;
 
 /// How many items a list shows: one listed under several categories counts once.
 pub(crate) fn listed<G>(layout: &Layout<G>) -> usize {
@@ -361,7 +361,7 @@ pub(crate) fn shown_total(app: &MailApp, ctx: &egui::Context) -> usize {
 /// characters or characters that show nothing, spaces run together, at most `max` characters,
 /// the last an ellipsis where it was cut. Whatever a file holds, a line costs no more than `max`
 /// characters to lay out.
-pub(crate) use mailcraft_names::shown as one_line;
+pub(crate) use thoxmail_names::shown as one_line;
 
 /// `s` cut to `max` characters, with an ellipsis when something was cut.
 pub(crate) fn clip_chars(s: &str, max: usize) -> String {
@@ -385,7 +385,7 @@ fn row_name(c: &Contact, sort: PeopleSort) -> String {
     // (As [`Contact::file_as`], with the middle name, which takes no part in the order. Each part as
     // it is shown: one that shows nothing is as good as not there.)
     let last = one_line(&c.last, 200);
-    let given = one_line(&mailcraft_model::full_name(&c.first, &c.middle, ""), 200);
+    let given = one_line(&thoxmail_model::full_name(&c.first, &c.middle, ""), 200);
     match (last.is_empty(), given.is_empty()) {
         (true, _) => shown_name(c),
         (false, true) => last,
@@ -468,12 +468,12 @@ fn web_target(raw: &str) -> Option<String> {
     let web = url.split_once("://").is_some_and(|(scheme, rest)| {
         (scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https")) && rest.starts_with(|c: char| c.is_alphanumeric() || c == '[')
     });
-    (web && mailcraft_html::is_safe_url(&url)).then_some(url)
+    (web && thoxmail_html::is_safe_url(&url)).then_some(url)
 }
 
 /// `March 14, 1988`; the ISO form for a date whose month is out of range.
 fn birthday_text(day: Date) -> String {
-    if mailcraft_time::month_name(day.month).is_empty() { day.iso() } else { crate::dates::long_without_weekday(day) }
+    if thoxmail_time::month_name(day.month).is_empty() { day.iso() } else { crate::dates::long_without_weekday(day) }
 }
 
 /// The next time the birthday comes round (today counts) and the age reached then. `None` when
@@ -481,7 +481,7 @@ fn birthday_text(day: Date) -> String {
 fn next_birthday(birthday: Date, today: Date) -> Option<(Date, i32)> {
     for year in [today.year, today.year.saturating_add(1)] {
         // Someone born on February 29th has the 28th in other years.
-        let day = birthday.day.min(mailcraft_time::days_in_month(year, birthday.month));
+        let day = birthday.day.min(thoxmail_time::days_in_month(year, birthday.month));
         let Some(next) = Date::new(year, birthday.month, day) else { continue };
         if next >= today {
             let age = year.saturating_sub(birthday.year);
@@ -742,7 +742,7 @@ fn contact_row(app: &mut MailApp, ui: &mut Ui, id: Id, copy: u16, rect: Rect, la
                     &carried,
                     "people.categorize",
                     |app, name| {
-                        app.session.mailbox.contact(id).is_some_and(|c| c.categories.iter().any(|x| mailcraft_model::sync::same_category(x, name)))
+                        app.session.mailbox.contact(id).is_some_and(|c| c.categories.iter().any(|x| thoxmail_model::sync::same_category(x, name)))
                     },
                     None,
                 );
@@ -775,7 +775,7 @@ fn card(app: &mut MailApp, ui: &mut Ui, total: usize) {
     // One scroll state for the card, at the top again for another contact: not one in egui's
     // memory for every contact ever shown.
     let mut area = egui::ScrollArea::vertical().auto_shrink([false, false]).id_salt("contact_card");
-    let shown = crate::module_window::id("mailcraft-contact-card-shown");
+    let shown = crate::module_window::id("thoxmail-contact-card-shown");
     if ui.ctx().data(|d| d.get_temp::<Id>(shown)) != Some(c.id) {
         ui.ctx().data_mut(|d| d.insert_temp(shown, c.id));
         area = area.vertical_scroll_offset(0.0);
@@ -938,7 +938,7 @@ pub(crate) fn call_target(number: &str) -> Option<String> {
         })
         && !two_numbers(number);
     // (Counted as it is called: without the (0) of `+44 (0)20…`.)
-    if plain && one { mailcraft_model::signature::tel(number).filter(|link| digits(link) <= 15) } else { None }
+    if plain && one { thoxmail_model::signature::tel(number).filter(|link| digits(link) <= 15) } else { None }
 }
 
 /// Whether white space in `number` has seven digits or more on both sides, so that each could be a
@@ -1023,8 +1023,8 @@ fn kept_in(app: &MailApp, c: &Contact) -> Option<String> {
 /// an account's own, "Contacts (Sales team)" for a shared mailbox's, "Ada's shared contacts" for
 /// one a person shared; On this computer for 0, or a folder no account keeps.
 pub(crate) fn folder_name(mailbox: &Mailbox, folder: Id) -> String {
-    use mailcraft_model::contact_sync::FolderOwner;
-    let Some(f) = mailcraft_engine::cmd::contacts_remote::home(mailbox, folder) else {
+    use thoxmail_model::contact_sync::FolderOwner;
+    let Some(f) = thoxmail_engine::cmd::contacts_remote::home(mailbox, folder) else {
         return tl!("On this computer").to_string();
     };
     let whose = match &f.owner {
@@ -1041,8 +1041,8 @@ pub(crate) fn folder_name(mailbox: &Mailbox, folder: Id) -> String {
 /// [`folder_name`] says it, but an account's own folders without the account, which the
 /// heading above them already names.
 pub(crate) fn folder_name_in_account(mailbox: &Mailbox, folder: Id) -> String {
-    use mailcraft_model::contact_sync::FolderOwner;
-    match mailcraft_engine::cmd::contacts_remote::home(mailbox, folder) {
+    use thoxmail_model::contact_sync::FolderOwner;
+    match thoxmail_engine::cmd::contacts_remote::home(mailbox, folder) {
         Some(f) if matches!(f.owner, FolderOwner::Own) => match one_line(&f.name, 80) {
             name if name.is_empty() || name == "Contacts" => tl!("Contacts").to_string(),
             name => name,
@@ -1067,7 +1067,7 @@ fn who(mailbox: &Mailbox, address: &str) -> String {
 /// Whether the contact is in a folder its account may only read (`contacts_remote::changeable`):
 /// the card says so beside whose it is, before Edit or Delete is tried.
 fn read_only_here(app: &MailApp, c: &Contact) -> bool {
-    mailcraft_engine::cmd::contacts_remote::read_only(&app.session.mailbox, c)
+    thoxmail_engine::cmd::contacts_remote::read_only(&app.session.mailbox, c)
 }
 
 /// Kept in: the contact's contacts folder, whether it can only be read, and whether a change to
@@ -1118,7 +1118,7 @@ fn card_kept_in(app: &MailApp, ui: &mut Ui, c: &Contact) {
 /// What the contact's server has no place for (#1917): nothing On this computer, nor for a
 /// server that keeps every entry.
 fn local_only(app: &MailApp, c: &Contact) -> LocalOnly {
-    mailcraft_model::contact_sync::local_only(&app.session.mailbox, c)
+    thoxmail_model::contact_sync::local_only(&app.session.mailbox, c)
 }
 
 /// An entry's label and tooltip, marked when the server has no place for it: the label says it
@@ -1311,8 +1311,8 @@ fn card_recent(app: &mut MailApp, ui: &mut Ui, c: &Contact) {
 pub(crate) mod testing {
     use egui::{Event, Key, Modifiers, PointerButton, Pos2};
     use egui_kittest::Harness;
-    use mailcraft_engine::Session;
     use serde_json::json;
+    use thoxmail_engine::Session;
 
     use crate::testing::TestWindow;
     use crate::{MailApp, Services};
@@ -1321,17 +1321,17 @@ pub(crate) mod testing {
 
     /// Wednesday 2026-10-14 16:00 UTC.
     pub fn now() -> i64 {
-        mailcraft_time::DateTime::new(mailcraft_time::Date::new(2026, 10, 14).unwrap(), 16, 0, 0).unwrap().to_timestamp(0)
+        thoxmail_time::DateTime::new(thoxmail_time::Date::new(2026, 10, 14).unwrap(), 16, 0, 0).unwrap().to_timestamp(0)
     }
 
     /// The window on the sample mailbox as of [`now`], with `module` (`view.people`,
     /// `view.tasks`) in front.
     pub fn window(module: &str) -> Harness<'static, MailApp> {
-        window_on(mailcraft_engine::sample::mailbox(now(), 0), module)
+        window_on(thoxmail_engine::sample::mailbox(now(), 0), module)
     }
 
     /// The window on `mailbox`. Frames are 1/60 s apart, so a double click is one.
-    pub fn window_on(mailbox: mailcraft_model::Mailbox, module: &str) -> Harness<'static, MailApp> {
+    pub fn window_on(mailbox: thoxmail_model::Mailbox, module: &str) -> Harness<'static, MailApp> {
         let mut window = TestWindow::new(1280.0, 800.0).frame_time(1.0 / 60.0).open(Session::at(mailbox, now(), 0), Services::default(), |app| {
             app.execute(module, json!({})).unwrap();
         });

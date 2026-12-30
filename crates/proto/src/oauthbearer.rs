@@ -12,8 +12,8 @@
 //! short, with no control characters, and none of them ever shown as it came.
 
 use crate::ProtoError;
-use mailcraft_charset::base64::STANDARD;
-use mailcraft_i18n::said;
+use thoxmail_charset::base64::STANDARD;
+use thoxmail_i18n::said;
 
 /// Longest user name and token together.
 const MAX_PAYLOAD: usize = 32 * 1024;
@@ -129,8 +129,8 @@ pub(crate) fn refusal(failure: Option<&SaslFailure>, otherwise: ProtoError) -> P
 }
 
 /// Why a sign-in failed when the mail server says the token doesn't cover mail.
-pub(crate) fn scope_missing_said() -> mailcraft_i18n::Text {
-    said!("the mail server says the sign-in doesn't allow MailCraft to use the mail: sign in again, and allow all it asks for")
+pub(crate) fn scope_missing_said() -> thoxmail_i18n::Text {
+    said!("the mail server says the sign-in doesn't allow ThoxMail to use the mail: sign in again, and allow all it asks for")
 }
 
 #[cfg(test)]

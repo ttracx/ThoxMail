@@ -30,11 +30,11 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use mailcraft_engine::Module;
-use mailcraft_engine::cmd::ews_directory::{Part, apply_ews_directory, ews_directory_request};
-use mailcraft_model::sync::{EwsDirectoryRequest, EwsDirectoryResult};
-use mailcraft_model::{AccountKind, Id};
-use mailcraft_time::Timestamp;
+use thoxmail_engine::Module;
+use thoxmail_engine::cmd::ews_directory::{Part, apply_ews_directory, ews_directory_request};
+use thoxmail_model::sync::{EwsDirectoryRequest, EwsDirectoryResult};
+use thoxmail_model::{AccountKind, Id};
+use thoxmail_time::Timestamp;
 
 use crate::{MailApp, MailRun};
 
@@ -53,7 +53,7 @@ pub struct EwsCalendarJob {
     /// The calendars alone (`Part::Calendar`): nothing in it goes up.
     pub request: EwsDirectoryRequest,
     /// As for a run ([`crate::ews_mail::EwsJob::secret`]). Never logged.
-    pub secret: mailcraft_model::secret::Secret,
+    pub secret: thoxmail_model::secret::Secret,
     /// Set when the job is called off: it stops before its next request.
     pub cancel: Arc<AtomicBool>,
 }
@@ -67,7 +67,7 @@ struct Job {
     cancel: Arc<AtomicBool>,
     rx: Receiver<EwsDirectoryResult>,
     /// The password the read went with (memory only): a refusal forgets this one, not one typed since.
-    secret: mailcraft_model::secret::Secret,
+    secret: thoxmail_model::secret::Secret,
     /// Who the account signed in as when it started ([`MailApp::signer`]).
     signer: Option<String>,
 }
@@ -148,7 +148,7 @@ impl MailApp {
             let Some(run) = self.services.ews_calendar.as_ref() else { return false };
             let cancel = Arc::new(AtomicBool::new(false));
             let stretch = (request.from, request.to);
-            let secret: mailcraft_model::secret::Secret = secret.into();
+            let secret: thoxmail_model::secret::Secret = secret.into();
             let signer = self.signer(self.ews_credential_account(account));
             let rx = run(EwsCalendarJob { request, secret: secret.clone(), cancel: cancel.clone() });
             self.ews_calendar.job = Some(Job { account, opening: self.session.openings(), stretch, cancel, rx, secret, signer });
@@ -231,7 +231,7 @@ impl MailApp {
         // even a sign-in it turned down (#962 review). It counts as a read that failed, so that
         // it isn't asked again on every tick.
         let changed = result.auth_refused && job.signer != self.signer(self.ews_credential_account(job.account));
-        if changed || !mailcraft_engine::cmd::ews_directory::read_as_now(&self.session.mailbox, job.account, &result) {
+        if changed || !thoxmail_engine::cmd::ews_directory::read_as_now(&self.session.mailbox, job.account, &result) {
             self.ews_calendar_failed(job.account, now);
             return;
         }

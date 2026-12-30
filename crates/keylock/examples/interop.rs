@@ -15,9 +15,9 @@
 
 use std::path::Path;
 
-use mailcraft_keylock::public_lock::{self, PublicKind};
-use mailcraft_keylock::{check_message_headers, check_secret_key, decrypt, encrypt, make_key};
 use rand::SeedableRng;
+use thoxmail_keylock::public_lock::{self, PublicKind};
+use thoxmail_keylock::{check_message_headers, check_secret_key, decrypt, encrypt, make_key};
 
 const CREATED: u32 = 1_796_083_200;
 

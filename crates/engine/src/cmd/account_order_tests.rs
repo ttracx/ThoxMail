@@ -3,9 +3,9 @@
 //! #702: `account.move` puts an account in another place of the folder pane, as the drag does,
 //! and every list of the accounts follows; the default account doesn't move with it.
 
-use mailcraft_model::remote::{CalendarsDownload, RemoteCalendar};
-use mailcraft_model::{CalendarOwner, Id, Rights};
 use serde_json::{Value, json};
+use thoxmail_model::remote::{CalendarsDownload, RemoteCalendar};
+use thoxmail_model::{CalendarOwner, Id, Rights};
 
 use crate::Session;
 use crate::agent::{self, Access};

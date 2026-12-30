@@ -2,7 +2,7 @@
 
 > **Last reviewed:** 2026-11-13 · **Last updated:** 2026-11-13 · **Change:** major
 
-The words for MailCraft's Google Play listing: the data-safety answers, each with its reason, and
+The words for ThoxMail's Google Play listing: the data-safety answers, each with its reason, and
 the short and full descriptions. Every sentence says only what the app does as built on the open mobile pull requests, which are
 not on `main` yet (the
 privacy side is [`PRIVACY.md`](../PRIVACY.md), [The phone apps](../PRIVACY.md#the-phone-apps)).
@@ -21,7 +21,7 @@ same pull request.
 | Can the owner ask for data to be deleted? | Yes for data on the device; no for a sent report | Mail, settings and sign-ins are kept only on the phone, and uninstalling the app removes them. A report already sent is kept as an issue, and the privacy statement names no way to ask for it to be deleted yet: the owner decides whether to add one (an issue or contact link) before the form is filled in. |
 | Is the data processed ephemerally? | No | Play asks this of collected data, which is the problem report: it is kept as an issue, not discarded. The mailbox stays on the device and is not collected. |
 | Does the app follow the families policy or target children? | No | It is a mail program for adults. |
-| Account creation | None | There is no MailCraft account. Sign-in to a Microsoft account is on Microsoft's own page. For any other mail account (IMAP) the owner types the password in the app: it goes only to that account's own mail servers, over TLS, and is kept only in the phone's secure key store. |
+| Account creation | None | There is no ThoxMail account. Sign-in to a Microsoft account is on Microsoft's own page. For any other mail account (IMAP) the owner types the password in the app: it goes only to that account's own mail servers, over TLS, and is kept only in the phone's secure key store. |
 | Privacy policy link | `PRIVACY.md` in the project's repository | The address to give is decided by the owner. |
 
 Not claimed: that nothing is collected at all. The problem report is collected, so the form says
@@ -33,11 +33,11 @@ Mail for Microsoft and IMAP accounts. Microsoft calendar and tasks. No tracking.
 
 ## Full description
 
-MailCraft is mail, calendar, people and tasks for your Microsoft accounts, and mail for any
+ThoxMail is mail, calendar, people and tasks for your Microsoft accounts, and mail for any
 provider that offers IMAP, on your phone and tablet, free and open source.
 
-For a Microsoft account you sign in on Microsoft's own page, and MailCraft never sees your
-password. For any other mail account you type your address, MailCraft finds its servers, and your
+For a Microsoft account you sign in on Microsoft's own page, and ThoxMail never sees your
+password. For any other mail account you type your address, ThoxMail finds its servers, and your
 password goes to those servers and nowhere else. Add several accounts and read the mail of shared
 mailboxes you have been given access to.
 
@@ -62,8 +62,8 @@ are shown and can be changed on the phone.
 **Made to read.** Messages are drawn from their text and layout at your phone's width, in light
 and dark, with large text and a screen reader in mind.
 
-MailCraft is open source under the MIT or Apache 2.0 licence, written in Rust from public
-specifications. The source and the privacy statement are at github.com/UCSLabs/mailcraft.
+ThoxMail is open source under the MIT or Apache 2.0 licence, written in Rust from public
+specifications. The source and the privacy statement are at github.com/ttracx/ThoxMail.
 
 ## To check before the first release
 
@@ -75,7 +75,7 @@ specifications. The source and the privacy statement are at github.com/UCSLabs/m
 - Check the merged manifest's permissions against the privacy statement's list: the release is
   planned to add notifications, exact alarms and what WorkManager brings.
 - The privacy policy address is the owner's choice (the repository's `PRIVACY.md`, or a page on
-  `mailcraft.work`).
+  `thox.ai`).
 
 ## Revision history
 

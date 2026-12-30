@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Which messages of an account's Drafts are drafts though their server doesn't say so (#3246).
 
-use mailcraft_model::headers::HeaderBlock;
-use mailcraft_model::sync::{FolderDelta, GraphFetchResult, GraphFetched, ImapFetchKey, RemoteFlags, SyncResult};
-use mailcraft_model::{Address, Attachment, ContentRef, FolderKind, Id, Message, Original};
 use serde_json::json;
+use thoxmail_model::headers::HeaderBlock;
+use thoxmail_model::sync::{FolderDelta, GraphFetchResult, GraphFetched, ImapFetchKey, RemoteFlags, SyncResult};
+use thoxmail_model::{Address, Attachment, ContentRef, FolderKind, Id, Message, Original};
 
 use crate::Session;
 use crate::cmd::account::{apply_sync, unpushed};

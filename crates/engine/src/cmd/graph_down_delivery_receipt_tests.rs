@@ -3,8 +3,8 @@
 //! A Microsoft draft brought down keeps the delivery receipt the server has for it. Mail that
 //! comes in never takes one, and a change still waiting to go up stays.
 
-use mailcraft_model::sync::ServerMessage;
-use mailcraft_model::{AccountKind, Folder, FolderKind, Mailbox, Message, ServerFolder};
+use thoxmail_model::sync::ServerMessage;
+use thoxmail_model::{AccountKind, Folder, FolderKind, Mailbox, Message, ServerFolder};
 
 use super::*;
 
@@ -72,7 +72,7 @@ fn a_draft_already_here_takes_the_servers_flag_unless_a_change_is_waiting() {
     take_page(&mut mb, &mut ServerIndex::default(), account, &page(Some(true), None), &mut Down::default());
     assert!(mb.message(id).unwrap().delivery_receipt);
     // A change waiting to go up stays, whatever the server still says.
-    mb.message_mut(id).unwrap().server_draft = Some(mailcraft_model::sync::ServerDraft { pending: true, ..Default::default() });
+    mb.message_mut(id).unwrap().server_draft = Some(thoxmail_model::sync::ServerDraft { pending: true, ..Default::default() });
     take_page(&mut mb, &mut ServerIndex::default(), account, &page(Some(true), Some(false)), &mut Down::default());
     assert!(mb.message(id).unwrap().delivery_receipt);
 }

@@ -3,8 +3,8 @@
 //! Items an earlier version read with a `\r` at the end of their lines are put right when the
 //! mailbox is opened, and nothing goes to a server for it (#3439).
 
-use mailcraft_model::{DavAsk, DavCalendar, DavChange, DavDownload, DavListing, DavRead, DavReadState, Id};
 use serde_json::{Value, json};
+use thoxmail_model::{DavAsk, DavCalendar, DavChange, DavDownload, DavListing, DavRead, DavReadState, Id};
 
 use crate::Session;
 use crate::cmd::file::after_opening;
@@ -28,13 +28,13 @@ impl Drop for Desk {
 
 /// A mailbox in a file with one contact and one event of a server, as an earlier version read them.
 fn desk(name: &str) -> Desk {
-    let dir = std::env::temp_dir().join(format!("mailcraft-line-marks-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("thoxmail-line-marks-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let mut s = Session::empty();
     s.switch_dav(Some("1"));
     s.clock.offset = Some(0);
-    s.path = Some(dir.join("box.mailcraft"));
+    s.path = Some(dir.join("box.thoxmail"));
     let account = json!({"email": "ada@example.org", "incoming": {"host": "imap.example.org"}, "outgoing": {"host": "smtp.example.org"}});
     let id = s.run("account.add", &account).unwrap()["id"].as_u64().unwrap();
     let homes = json!({"id": id, "contactHomes": ["https://dav.example.org/card/ada/"], "calendarHomes": ["https://dav.example.org/cal/ada/"]});
@@ -140,7 +140,7 @@ fn a_change_not_sent_yet_stays_the_change_it_was() {
     let base = note.base.as_deref().unwrap();
     let here = d.s.mailbox.contact(c).unwrap();
     assert_eq!((here.company.as_str(), &here.notes, base.title.as_str()), ("Lund & Co", &base.notes, "Head of stores"));
-    assert_eq!(mailcraft_model::contact_sync::ContactField::changed(base, here), note.fields);
+    assert_eq!(thoxmail_model::contact_sync::ContactField::changed(base, here), note.fields);
     let sent = d.ask(true).writes[0].raw.clone();
     assert!(sent.contains("ORG:Lund & Co") && CARD.lines().all(|l| sent.contains(l)), "{sent}");
     let base = d.s.mailbox.event_changes[0].base.clone().unwrap();
@@ -195,9 +195,9 @@ fn a_card_sent_before_is_still_known_when_it_arrived() {
     d.s.mailbox.contact_mut(c).unwrap().notes = "Rings twice\\r\nBack door\\r".into();
     // The city of the address that has marks, whose street goes as it is, and one beside it.
     d.s.mailbox.contact_mut(c).unwrap().addresses[0].city = "Lakeside".into();
-    let more = mailcraft_model::PostalAddress { label: "home".into(), city: "Riverton".into(), ..Default::default() };
+    let more = thoxmail_model::PostalAddress { label: "home".into(), city: "Riverton".into(), ..Default::default() };
     d.s.mailbox.contact_mut(c).unwrap().addresses.push(more);
-    d.s.mailbox.contact_changes[0].fields.insert(mailcraft_model::contact_sync::ContactField::Addresses);
+    d.s.mailbox.contact_changes[0].fields.insert(thoxmail_model::contact_sync::ContactField::Addresses);
     assert_eq!(d.ask(true).writes.len(), 1);
     // As an earlier version sent it and read it back: only the lines that changed were written.
     let note = "NOTE:Rings twice\\\\r\\nBack door\\\\r\r\nADR;TYPE=HOME:;;;Riverton;;;\r\nEND:VCARD\r\n";

@@ -8,5 +8,5 @@ const NAMES: [&str; 8] = ["a.docx", "a.docm", "a.xlsx", "a.xlsm", "a.pptx", "a.p
 libfuzzer_sys::fuzz_target!(|data: &[u8]| {
     let Some((&pick, bytes)) = data.split_first() else { return };
     let name = NAMES.get(usize::from(pick) % NAMES.len()).copied().unwrap_or("");
-    let _ = mailcraft_engine::attext::text(name, "", bytes);
+    let _ = thoxmail_engine::attext::text(name, "", bytes);
 });

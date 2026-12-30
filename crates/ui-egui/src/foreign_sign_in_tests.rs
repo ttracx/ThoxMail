@@ -6,12 +6,12 @@
 
 use std::sync::mpsc;
 
-use mailcraft_engine::Session;
-use mailcraft_model::Id;
-use mailcraft_model::remote::{EventsDownload, RemoteEvent};
-use mailcraft_model::remote_tasks::{RemoteTask, RemoteTaskList, TasksDownload};
-use mailcraft_model::sync::Tokens;
 use serde_json::json;
+use thoxmail_engine::Session;
+use thoxmail_model::Id;
+use thoxmail_model::remote::{EventsDownload, RemoteEvent};
+use thoxmail_model::remote_tasks::{RemoteTask, RemoteTaskList, TasksDownload};
+use thoxmail_model::sync::Tokens;
 
 use crate::task_sync::{TasksJob, TasksResult};
 use crate::{GraphRequest, GraphResult, MailApp, Services};
@@ -25,17 +25,17 @@ fn theirs() -> Tokens {
     Tokens {
         access: "their-access".into(),
         refresh: "their-refresh".into(),
-        expires_at: mailcraft_time::now() + 3_600,
+        expires_at: thoxmail_time::now() + 3_600,
         email: STRANGER.into(),
         ..Default::default()
     }
 }
 
 fn window() -> (MailApp, Id) {
-    let mut app = MailApp::new(Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_model::Mailbox::with_local_account("", ""), NOW, 0), Services::default());
     app.autosave = false;
     let owner = app.execute("account.add", json!({"email": OWNER, "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
-    let own = Tokens { access: "own-access".into(), refresh: "ref-1".into(), expires_at: mailcraft_time::now() + 3_600, ..Default::default() };
+    let own = Tokens { access: "own-access".into(), refresh: "ref-1".into(), expires_at: thoxmail_time::now() + 3_600, ..Default::default() };
     app.tokens.insert(owner, own.clone());
     app.graph_tokens.insert(owner, own);
     (app, owner)

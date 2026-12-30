@@ -12,10 +12,10 @@
 //! (`EwsDirectoryResult::check`), and every download is merged through
 //! [`super::remote::take_in_events`], which tidies each item first.
 
-use mailcraft_model::contact_sync::{ContactFolder, ContactResult, FolderOwner};
-use mailcraft_model::sync::{EwsDirectoryRequest, EwsDirectoryResult, EwsFolderState};
-use mailcraft_model::{Account, AccountKind, EwsServer, Id, Mailbox};
 use serde_json::{Value, json};
+use thoxmail_model::contact_sync::{ContactFolder, ContactResult, FolderOwner};
+use thoxmail_model::sync::{EwsDirectoryRequest, EwsDirectoryResult, EwsFolderState};
+use thoxmail_model::{Account, AccountKind, EwsServer, Id, Mailbox};
 
 use super::{bad, fail};
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};
@@ -85,8 +85,8 @@ pub fn read_as_now(mb: &Mailbox, account: Id, result: &EwsDirectoryResult) -> bo
 /// The days on screen and [`MARGIN_DAYS`] either side, as instants.
 fn on_screen(s: &Session) -> (i64, i64) {
     let (first, last) = super::view::calendar_range(s);
-    let instant = |day: mailcraft_time::Date| {
-        let midnight = mailcraft_time::DateTime::at_midnight(day);
+    let instant = |day: thoxmail_time::Date| {
+        let midnight = thoxmail_time::DateTime::at_midnight(day);
         midnight.to_timestamp(s.offset_at(midnight.to_timestamp(0)))
     };
     (instant(first.add_days(-MARGIN_DAYS)), instant(last.add_days(MARGIN_DAYS + 1)))
@@ -118,7 +118,7 @@ pub(crate) struct BooksRead {
     /// brought, and may not sweep it away (CodeRabbit on #3093).
     said: std::collections::HashMap<(FolderOwner, String), u64>,
     /// Of the list of them, and that list.
-    pub(super) listed: (u64, Vec<mailcraft_model::sync::JmapContactPlace>),
+    pub(super) listed: (u64, Vec<thoxmail_model::sync::JmapContactPlace>),
 }
 
 impl BooksRead {
@@ -145,7 +145,7 @@ impl BooksRead {
 
     /// The list a request brought, with the books a later one read, which it may not know yet;
     /// `None` when a later one brought a list.
-    fn take_list(&mut self, turn: u64, listed: &[mailcraft_model::sync::JmapContactPlace]) -> Option<Vec<mailcraft_model::sync::JmapContactPlace>> {
+    fn take_list(&mut self, turn: u64, listed: &[thoxmail_model::sync::JmapContactPlace]) -> Option<Vec<thoxmail_model::sync::JmapContactPlace>> {
         if self.listed.0 > turn {
             return None;
         }
@@ -210,7 +210,7 @@ pub fn ews_directory_request(
         // lean: a category renamed here is not carried to the events of an Exchange server that
         // aren't kept here (#851 is Graph's); they keep the old name there. Upgrade: FindItem by
         // category and UpdateItem each, as Graph's sweep does.
-        mailcraft_model::remote::EventsUpload { rename: None, ..upload }
+        thoxmail_model::remote::EventsUpload { rename: None, ..upload }
     });
     // The series expected in the stretch, by calendar: one the read doesn't bring is asked about.
     let series = s
@@ -218,12 +218,12 @@ pub fn ews_directory_request(
         .calendars
         .iter()
         .filter(|calendar| calendar.origin.account == account && !super::remote::from_dav(&s.mailbox, calendar))
-        .map(|calendar| mailcraft_model::remote::CalendarAsk {
+        .map(|calendar| thoxmail_model::remote::CalendarAsk {
             calendar: calendar.origin.id.clone(),
             series: super::remote::expected_series(s, account, &calendar.origin.id, from, to),
         })
         .filter(|ask| !ask.series.is_empty())
-        .take(mailcraft_model::remote::MAX_REMOTE_CALENDARS)
+        .take(thoxmail_model::remote::MAX_REMOTE_CALENDARS)
         .collect();
     // The address books ride the same run: they are read whole, and what waits in the queue of
     // contact changes goes first (the days on screen read calendars alone).
@@ -239,7 +239,7 @@ pub fn ews_directory_request(
             // (Only the account's own books: another owner's main folder is named by the empty id
             // too, and the run reads a book by that name (#3093 review).)
             .filter(|f| f.account == account && f.owner.is_own())
-            .map(|f| mailcraft_model::sync::BookHeld {
+            .map(|f| thoxmail_model::sync::BookHeld {
                 book: f.remote.clone(),
                 cursor: f.confirm_cursor,
                 ids: {
@@ -258,7 +258,7 @@ pub fn ews_directory_request(
                     // Delete; a body says it stands and holds the read not whole.)
                     for note in s.mailbox.contact_changes.iter().filter(|n| {
                         n.account == account
-                            && n.kind == mailcraft_model::contact_sync::ContactChangeKind::Delete
+                            && n.kind == thoxmail_model::contact_sync::ContactChangeKind::Delete
                             && n.folder == f.id
                             && !n.remote.is_empty()
                     }) {
@@ -314,11 +314,11 @@ pub fn ews_directory_request(
                 !s.mailbox
                     .contact_changes
                     .iter()
-                    .any(|c| c.folder == f.id && c.kind == mailcraft_model::contact_sync::ContactChangeKind::Create && (c.unconfirmed != 0 || c.sent))
+                    .any(|c| c.folder == f.id && c.kind == thoxmail_model::contact_sync::ContactChangeKind::Create && (c.unconfirmed != 0 || c.sent))
                     // (Nor one with a contact the server said it made and no list has shown, #2747.)
                     && !s.mailbox.contacts.values().any(|c| c.folder == f.id && c.unlisted != 0)
             })
-            .take(mailcraft_model::contact_sync::MAX_CONTACT_FOLDERS)
+            .take(thoxmail_model::contact_sync::MAX_CONTACT_FOLDERS)
             .map(|f| EwsFolderState { folder: f.remote.clone(), state: f.delta.clone() })
             .collect(),
         // Those left out are read; where they are at now is still asked from where they were.
@@ -331,7 +331,7 @@ pub fn ews_directory_request(
                     .map(|f| EwsFolderState { folder: f.remote.clone(), state: f.delta.clone() }),
             )
             .filter(|place| !place.state.is_empty())
-            .take(mailcraft_model::contact_sync::MAX_CONTACT_FOLDERS)
+            .take(thoxmail_model::contact_sync::MAX_CONTACT_FOLDERS)
             .collect(),
     })
 }
@@ -366,8 +366,8 @@ fn keep_places(s: &mut Session, result: &EwsDirectoryResult) {
         *places = Places { email, ..Default::default() };
     }
     for (kept, now, most) in [
-        (&mut places.calendars, &result.calendar_places, mailcraft_model::remote::MAX_REMOTE_CALENDARS),
-        (&mut places.contacts, &result.contact_places, mailcraft_model::contact_sync::MAX_CONTACT_FOLDERS),
+        (&mut places.calendars, &result.calendar_places, thoxmail_model::remote::MAX_REMOTE_CALENDARS),
+        (&mut places.contacts, &result.contact_places, thoxmail_model::contact_sync::MAX_CONTACT_FOLDERS),
     ] {
         kept.retain(|place| !now.iter().any(|new| new.folder == place.folder));
         kept.extend(now.iter().take(most.saturating_sub(kept.len())).cloned());
@@ -386,7 +386,7 @@ fn version(s: &Session) -> (u64, u64) {
 /// account's calendar is that account's change. A meeting being forwarded is taken in as ever.)
 fn own_change_waits(mb: &Mailbox, account: Id) -> bool {
     mb.event_changes.iter().any(|change| {
-        (change.account == account && change.kind != mailcraft_model::remote::EventChangeKind::Forward)
+        (change.account == account && change.kind != thoxmail_model::remote::EventChangeKind::Forward)
             || (!change.replaces.is_empty() && change.base.as_deref().is_some_and(|base| base.origin.account == account))
     })
 }
@@ -409,8 +409,8 @@ fn keep_calendar_states(s: &mut Session, result: &EwsDirectoryResult, taken: boo
         said || !result.events.iter().any(|download| download.calendar == kept.calendar && download.complete && !download.unchanged)
     });
     let states = if taken { result.calendar_states.as_slice() } else { &[] };
-    for state in states.iter().take(mailcraft_model::remote::MAX_REMOTE_CALENDARS) {
-        let room = entry.2.len() < mailcraft_model::remote::MAX_REMOTE_CALENDARS;
+    for state in states.iter().take(thoxmail_model::remote::MAX_REMOTE_CALENDARS) {
+        let room = entry.2.len() < thoxmail_model::remote::MAX_REMOTE_CALENDARS;
         match entry.2.iter_mut().find(|kept| kept.calendar == state.calendar) {
             // (Within the one kept, and not the same stretch: a read of the days on screen.)
             Some(kept) if state.from >= kept.from && state.to <= kept.to && (state.from, state.to) != (kept.from, kept.to) => {}
@@ -448,14 +448,14 @@ fn apply(s: &mut Session, v: &Value) -> CmdResult {
 
 /// Whether `download` is a contacts folder found unchanged: a list that isn't whole and keeps a
 /// position (a run keeps one with a whole list only).
-fn found_unchanged(download: &mailcraft_model::remote::ContactsDownload) -> bool {
+fn found_unchanged(download: &thoxmail_model::remote::ContactsDownload) -> bool {
     !download.complete && !download.delta.is_empty()
 }
 
 /// Take in what a directory run brought: what the server said of the changes, then the calendars,
 /// the events and the address books. Answers counts and the lines worth showing.
 pub fn apply_ews_directory(s: &mut Session, result: &EwsDirectoryResult) -> CmdResult {
-    result.check().map_err(|why| failed!("the result {why}", why = mailcraft_i18n::Arg::words(why)))?;
+    result.check().map_err(|why| failed!("the result {why}", why = thoxmail_i18n::Arg::words(why)))?;
     let (a, _, _) = ews_account(&s.mailbox, result.account)?;
     let other = |account: Id, email: &str| account != result.account || (!email.is_empty() && !a.email.trim().eq_ignore_ascii_case(email.trim()));
     // Every part is for this account, and the whole for the server it has now: a read of the
@@ -480,7 +480,7 @@ pub fn apply_ews_directory(s: &mut Session, result: &EwsDirectoryResult) -> CmdR
     // by another read: the run stood on where the calendar was read up to when it was asked for,
     // which an undo may have taken the events of before that read (#3027 review).
     let now = version(s);
-    let kept_states: &[mailcraft_model::sync::EwsCalendarState] =
+    let kept_states: &[thoxmail_model::sync::EwsCalendarState] =
         s.ews_calendar_states.get(&account).filter(|(at, email, _)| *at == now && *email == a.email).map_or(&[], |(_, _, states)| states.as_slice());
     let kept_calendars: Vec<String> = kept_states
         .iter()
@@ -571,8 +571,8 @@ pub fn apply_ews_directory(s: &mut Session, result: &EwsDirectoryResult) -> CmdR
     // after the changes it sent, so the whole-list word of its own reads is held to what stood
     // before this answer began to be taken in, not to what its own notes add.)
     let said_before = taken.said.clone();
-    let past = |download: &mailcraft_model::remote::ContactsDownload| turn != 0 && taken.is_past(&book_of(download), turn);
-    let books: Vec<&mailcraft_model::remote::ContactsDownload> = result.contacts.iter().filter(|download| !past(download)).collect();
+    let past = |download: &thoxmail_model::remote::ContactsDownload| turn != 0 && taken.is_past(&book_of(download), turn);
+    let books: Vec<&thoxmail_model::remote::ContactsDownload> = result.contacts.iter().filter(|download| !past(download)).collect();
     refused = refused.saturating_add(result.contacts.len().saturating_sub(books.len()));
     // (A contact this run made may be here twice, brought by the later read as well: only a
     // whole read puts that right, so the folders aren't found unchanged until one has.)
@@ -585,7 +585,7 @@ pub fn apply_ews_directory(s: &mut Session, result: &EwsDirectoryResult) -> CmdR
     // take the contact made there away again, or bring back the one deleted.)
     let sent = result.contacts_uploaded.iter().filter(|_| contacts_sent && turn != 0).flat_map(|uploaded| &uploaded.outcomes);
     for outcome in sent.filter(|outcome| matches!(outcome.result, ContactResult::Done | ContactResult::Gone)) {
-        taken.note((outcome.op.owner.clone(), mailcraft_model::remote::clean_key(&outcome.op.folder)), turn, applied_after);
+        taken.note((outcome.op.owner.clone(), thoxmail_model::remote::clean_key(&outcome.op.folder)), turn, applied_after);
     }
     for download in books.iter().copied() {
         // So with a folder found unchanged that isn't at the position the run asked from any
@@ -594,9 +594,9 @@ pub fn apply_ews_directory(s: &mut Session, result: &EwsDirectoryResult) -> CmdR
         // position, and no later run would read what it lacks (#3027 review).
         let remote = download.folder.as_ref().map_or("", |book| book.id.as_str());
         let asked_from = result.contacts_unchanged_since.iter().find(|since| since.folder == remote).map(|since| since.state.as_str());
-        let kept = |f: &mailcraft_model::contact_sync::ContactFolder| {
+        let kept = |f: &thoxmail_model::contact_sync::ContactFolder| {
             f.account == account
-                && f.owner == mailcraft_model::contact_sync::FolderOwner::Own
+                && f.owner == thoxmail_model::contact_sync::FolderOwner::Own
                 && f.remote == remote
                 && !f.delta.is_empty()
                 && asked_from == Some(f.delta.as_str())
@@ -624,7 +624,7 @@ pub fn apply_ews_directory(s: &mut Session, result: &EwsDirectoryResult) -> CmdR
         } else {
             None
         };
-        let download: &mailcraft_model::remote::ContactsDownload = withheld.as_ref().unwrap_or(download);
+        let download: &thoxmail_model::remote::ContactsDownload = withheld.as_ref().unwrap_or(download);
         // (This book's confirmation cursor steps with this read alone — by what the read actually
         // put to the server one at a time: the by-id window's head stands where this book's
         // confirmations stopped working, so the days on screen and the other accounts' runs can't
@@ -712,8 +712,8 @@ pub fn apply_ews_directory(s: &mut Session, result: &EwsDirectoryResult) -> CmdR
 }
 
 /// Which book a list of contacts is of: whose, and its id (empty: the main one's).
-fn book_of(download: &mailcraft_model::remote::ContactsDownload) -> (FolderOwner, String) {
-    download.folder.as_ref().map(|f| (f.owner.clone(), mailcraft_model::remote::clean_key(&f.id))).unwrap_or_default()
+fn book_of(download: &thoxmail_model::remote::ContactsDownload) -> (FolderOwner, String) {
+    download.folder.as_ref().map(|f| (f.owner.clone(), thoxmail_model::remote::clean_key(&f.id))).unwrap_or_default()
 }
 
 #[cfg(test)]

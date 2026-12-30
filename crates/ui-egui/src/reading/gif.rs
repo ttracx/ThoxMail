@@ -110,7 +110,7 @@ impl Player {
         // (`Pictures::forget_unheld`).
         let bytes = data.as_ref().clone();
         let play = move || while round(&bytes, size, &mut |frame| sender.send(frame).is_ok()) {};
-        std::thread::Builder::new().name("mailcraft-gif".into()).spawn(play).ok()?;
+        std::thread::Builder::new().name("thoxmail-gif".into()).spawn(play).ok()?;
         Some(Player { frames, shown: None, until: now, seen: now, began: now, bytes: bytes_shown })
     }
 
@@ -122,7 +122,7 @@ impl Player {
                 Ok((image, delay)) => {
                     match &mut self.shown {
                         Some(texture) => texture.set(image, egui::TextureOptions::LINEAR),
-                        None => self.shown = Some(ctx.load_texture("mailcraft-gif", image, egui::TextureOptions::LINEAR)),
+                        None => self.shown = Some(ctx.load_texture("thoxmail-gif", image, egui::TextureOptions::LINEAR)),
                     }
                     // (On the beat of the last frame, unless that has long gone by.)
                     self.until = if now - self.until < delay { self.until + delay } else { now + delay };

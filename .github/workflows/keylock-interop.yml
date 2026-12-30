@@ -43,9 +43,9 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: false
       - name: keylock makes a key, a message and a lock
-        run: cargo run --locked -p mailcraft-keylock --example interop -- make "$RUNNER_TEMP/interop"
+        run: cargo run --locked -p thoxmail-keylock --example interop -- make "$RUNNER_TEMP/interop"
       - name: Sequoia reads them and writes a message back
         working-directory: interop/sequoia
         run: cargo run --locked -- "$RUNNER_TEMP/interop"
       - name: keylock checks and decrypts Sequoia's message
-        run: cargo run --locked -p mailcraft-keylock --example interop -- check "$RUNNER_TEMP/interop"
+        run: cargo run --locked -p thoxmail-keylock --example interop -- check "$RUNNER_TEMP/interop"

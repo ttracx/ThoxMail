@@ -39,7 +39,7 @@ fn a_spreadsheets_table_is_told_by_its_marks() {
     }
 }
 
-/// A word processor's table, a web page's, one MailCraft wrote, and what only speaks of a
+/// A word processor's table, a web page's, one ThoxMail wrote, and what only speaks of a
 /// spreadsheet, or does so past the first cell.
 #[test]
 fn no_other_table_is_a_spreadsheets() {
@@ -50,7 +50,7 @@ fn no_other_table_is_a_spreadsheets() {
         format!(
             "<meta name=\"generator\" content=\"LibreOffice 7.6.0.3 (Linux)\"/><style>\n  @page {{ size: 21cm 29.7cm }}\n  td p {{ }}</style>{table}"
         ),
-        table.replace("<table>", "<table data-mailcraft-grid=\"1\" border=\"1\">"),
+        table.replace("<table>", "<table data-thoxmail-grid=\"1\" border=\"1\">"),
         format!("<p>&lt;meta name=ProgId content=Excel.Sheet&gt;</p>{table}"),
         format!("<!-- <meta name=ProgId content=Excel.Sheet> -->{table}"),
         "<table><tr><td>a</td><td sdval=\"1\">1</td></tr></table>".to_string(),

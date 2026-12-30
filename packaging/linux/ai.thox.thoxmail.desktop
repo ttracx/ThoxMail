@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=ThoxMail
+GenericName=Mail Client
+Comment=Read and write mail, keep a calendar, contacts and tasks
+Exec=thoxmail %U
+TryExec=thoxmail
+Icon=ai.thox.thoxmail
+Terminal=false
+StartupNotify=true
+StartupWMClass=ai.thox.thoxmail
+Categories=Office;Email;Calendar;ContactManagement;
+Keywords=mail;email;e-mail;inbox;calendar;contacts;tasks;imap;smtp;
+MimeType=message/rfc822;application/mbox;text/calendar;text/vcard;x-scheme-handler/mailto;x-scheme-handler/webcal;x-scheme-handler/webcals;

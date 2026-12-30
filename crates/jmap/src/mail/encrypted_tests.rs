@@ -7,10 +7,10 @@
 use std::collections::BTreeSet;
 use std::sync::atomic::AtomicBool;
 
-use mailcraft_model::sync::{GraphFetchResult, JmapChange, JmapFetchRequest, JmapOutcome, SendOutcome, SendUp};
-use mailcraft_model::{Address, Body, Listed, Message, SealedListing};
 use proptest::prelude::*;
 use serde_json::json;
+use thoxmail_model::sync::{GraphFetchResult, JmapChange, JmapFetchRequest, JmapOutcome, SendOutcome, SendUp};
+use thoxmail_model::{Address, Body, Listed, Message, SealedListing};
 
 use super::*;
 use crate::connection::tests::any_json;
@@ -175,7 +175,7 @@ fn a_message_is_listed_by_the_fields_the_server_keeps_readable() {
     assert_eq!((encrypted.sent, encrypted.received, encrypted.server.read), (plain.sent, plain.received, Some(true)));
     assert_eq!((&encrypted.server.thread, encrypted.server.size), (&plain.server.thread, plain.server.size));
     // Nothing is guessed of the rest: no preview, no word on attachments, and its Cc (a rule that reads the Cc can't
-    // tell: `mailcraft_model::Message::sealed_listing`). Its To and its subject are whole.
+    // tell: `thoxmail_model::Message::sealed_listing`). Its To and its subject are whole.
     assert_eq!((encrypted.preview.as_str(), encrypted.has_attachments, encrypted.cc.len(), encrypted.cut), ("", None, 0, false));
     assert_eq!((plain.has_attachments, plain.cc.len(), plain.cut), (Some(false), 1, false));
 }

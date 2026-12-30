@@ -3,7 +3,7 @@
 //! `cargo xtask spdx [--fix]`: every Rust and Kotlin (`.kt`, `.kts`) source file and every
 //! script (`.sh`, `.py`, `.ps1`) starts with its copyright and licence (REUSE-style SPDX lines; in
 //! a script after its `#!` line), so a file copied out of the repository still says whose it is and
-//! under what terms (Kotlin only under `apps/mailcraft-android`). `--fix` adds the lines to the
+//! under what terms (Kotlin only under `apps/thoxmail-android`). `--fix` adds the lines to the
 //! files that lack them.
 
 use std::path::Path;

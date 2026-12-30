@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
-use mailcraft_model::sync::{CategoriesUp, GraphMailRequest, GraphMailResult, MessageChange, MessageOutcome};
+use thoxmail_model::sync::{CategoriesUp, GraphMailRequest, GraphMailResult, MessageChange, MessageOutcome};
 
 use crate::graph::mail::whole_run;
 use crate::graph::pace::{Gate, Retry};

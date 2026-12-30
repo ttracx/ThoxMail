@@ -188,7 +188,7 @@ fn runs_on(c: char) -> bool {
 /// a variation selector, or another that Unicode has programs ignore.
 fn invisible(c: char) -> bool {
     is_format(c)
-        || mailcraft_names::is_ignorable(c)
+        || thoxmail_names::is_ignorable(c)
         || (c.is_control() && !c.is_whitespace())
         || matches!(c, '\u{180b}'..='\u{180f}' | '\u{fe00}'..='\u{fe0f}' | '\u{e0100}'..='\u{e01ef}')
 }

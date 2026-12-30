@@ -9,9 +9,9 @@
 //! as alone ([`Message::original_wanted`]): nothing else of it changes. A message a part was
 //! removed from here ([`Message::parts_removed`]) is never checked again.
 
-use mailcraft_model::sync::DraftState;
-use mailcraft_model::{AccountKind, ContentRef, Id, Mailbox, Message, ORIGINAL_TRIES, Pending};
 use serde_json::{Value, json};
+use thoxmail_model::sync::DraftState;
+use thoxmail_model::{AccountKind, ContentRef, Id, Mailbox, Message, ORIGINAL_TRIES, Pending};
 
 use super::{fail, needs_message};
 use crate::{CmdResult, Session, p};
@@ -154,7 +154,7 @@ pub(crate) fn wants_words(m: &Message) -> bool {
 pub(crate) fn take_words(m: &mut Message, read: Message) {
     #[cfg(not(target_arch = "wasm32"))]
     for a in m.attachments.iter_mut().filter(|a| !a.is_loaded()) {
-        let same = |there: &&mailcraft_model::Attachment| {
+        let same = |there: &&thoxmail_model::Attachment| {
             a.kept.is_some_and(|r| r.len == there.data.len() as u64 && r.sha256 == crate::store::Digest::of(&there.data).bytes())
         };
         if let Some(there) = read.attachments.iter().find(same) {

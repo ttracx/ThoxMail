@@ -5,9 +5,9 @@
 
 use std::sync::atomic::AtomicBool;
 
-use mailcraft_i18n::Lang;
-use mailcraft_model::sync::{ImapFetchKey, ImapFetchRequest};
-use mailcraft_model::{Account, AccountKind, Security, Server};
+use thoxmail_i18n::Lang;
+use thoxmail_model::sync::{ImapFetchKey, ImapFetchRequest};
+use thoxmail_model::{Account, AccountKind, Security, Server};
 
 use super::{fetch_imap, fetch_imap_in};
 use crate::fake::{Fake, FakeImap, FakeMailbox, FakeMessage, ImapWorld};
@@ -55,7 +55,7 @@ fn key(remote: &str, uid_validity: u32, uid: u32) -> String {
     ImapFetchKey { remote: remote.into(), uid_validity, uid }.write()
 }
 
-fn fetch(imap: &FakeImap, ids: Vec<String>) -> mailcraft_model::sync::GraphFetchResult {
+fn fetch(imap: &FakeImap, ids: Vec<String>) -> thoxmail_model::sync::GraphFetchResult {
     fetch_imap(&ImapFetchRequest { account: account(imap), ids, background: false, ..Default::default() }, PASSWORD, &AtomicBool::new(false))
 }
 

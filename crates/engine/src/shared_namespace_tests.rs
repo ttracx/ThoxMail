@@ -3,10 +3,10 @@
 //! Other users' shared IMAP folders that an earlier version kept side by side at the top of the
 //! account (`INBOX (2)`, `Archiv (2)`) go to their place in the server's tree at the next run:
 //! moved, given back the server's name, never made twice.
-use mailcraft_model::sync::{FolderDelta, ListedFolder, SyncResult};
-use mailcraft_model::{Address, FolderKind, Id, Message};
-use mailcraft_time::{Date, DateTime};
 use serde_json::json;
+use thoxmail_model::sync::{FolderDelta, ListedFolder, SyncResult};
+use thoxmail_model::{Address, FolderKind, Id, Message};
+use thoxmail_time::{Date, DateTime};
 
 use crate::*;
 
@@ -426,7 +426,7 @@ fn a_folder_that_only_holds_others_takes_no_mail_and_no_new_folder() {
         ];
         for (n, said) in refused.into_iter().enumerate() {
             let said = said.expect_err("refused").to_string();
-            assert!(said.contains(mailcraft_model::HOLDS_ONLY), "{n}: {said}");
+            assert!(said.contains(thoxmail_model::HOLDS_ONLY), "{n}: {said}");
         }
         assert_eq!(s.mailbox.message(mail).map(|m| m.folder), Some(inbox), "the message is where it was");
         assert_eq!(s.mailbox.folders, folders_before, "no folder made or moved");
@@ -456,7 +456,7 @@ fn a_wide_legacy_gmail_label_tree_moves_under_its_grouping_folder() {
     let a = added["id"].as_u64().unwrap();
     let remote = "Home/Finances";
     let old = [listed(remote, FolderKind::Custom, "", "Finances")];
-    let children = (0..mailcraft_model::MAX_FOLDER_DEPTH + 4).map(|n| {
+    let children = (0..thoxmail_model::MAX_FOLDER_DEPTH + 4).map(|n| {
         let name = format!("Year {n}");
         listed(&format!("{remote}/{name}"), FolderKind::Custom, remote, &name)
     });
@@ -465,7 +465,7 @@ fn a_wide_legacy_gmail_label_tree_moves_under_its_grouping_folder() {
     let id = s.mailbox.folders.iter().find(|f| f.account == a && f.remote == remote).unwrap().id;
     let before = s.mailbox.subtree(id);
     assert!(s.mailbox.folder(id).unwrap().parent.is_none());
-    assert!(before.len() > mailcraft_model::MAX_FOLDER_DEPTH);
+    assert!(before.len() > thoxmail_model::MAX_FOLDER_DEPTH);
 
     listing[0].parent = "Home".into();
     listing.push(holder("Home", "", "Home"));
@@ -477,7 +477,7 @@ fn a_wide_legacy_gmail_label_tree_moves_under_its_grouping_folder() {
     assert!(home.holds_only && !home.unlisted);
 
     let mut deepest = None;
-    for level in 1..mailcraft_model::MAX_FOLDER_DEPTH {
+    for level in 1..thoxmail_model::MAX_FOLDER_DEPTH {
         deepest = Some(s.mailbox.add_folder(a, deepest, &format!("Level {level}")).unwrap());
     }
     assert!(s.mailbox.move_folder(id, deepest).unwrap_err().to_string().contains("nested too deeply"));

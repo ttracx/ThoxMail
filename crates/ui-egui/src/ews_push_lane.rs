@@ -23,11 +23,11 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use mailcraft_engine::cmd::ews_mail::apply_ews_mail;
-use mailcraft_engine::sync_driver::Waiting;
-use mailcraft_model::sync::{EwsMailRequest, EwsMailResult, SyncPhase};
-use mailcraft_model::{AccountKind, Id};
 use serde_json::json;
+use thoxmail_engine::cmd::ews_mail::apply_ews_mail;
+use thoxmail_engine::sync_driver::Waiting;
+use thoxmail_model::sync::{EwsMailRequest, EwsMailResult, SyncPhase};
+use thoxmail_model::{AccountKind, Id};
 
 use crate::ews_mail::EwsJob;
 use crate::{MailApp, MailRun, now_ms};
@@ -51,7 +51,7 @@ enum ExtraStart {
 /// A run of an Exchange server account beside the Send/Receive that is under way.
 pub(crate) struct ExtraRun {
     pub(crate) account: Id,
-    /// The mailbox opening it was started under ([`mailcraft_engine::Session::openings`]).
+    /// The mailbox opening it was started under ([`thoxmail_engine::Session::openings`]).
     opening: u64,
     pub(crate) pieces: Receiver<EwsMailResult>,
     cancel: Arc<AtomicBool>,
@@ -67,7 +67,7 @@ pub(crate) struct ExtraRun {
     stopped: bool,
     /// The password it went with, worth remembering once the server takes it (as the first run's
     /// is), and the one a refusal is of.
-    sent: Option<mailcraft_model::secret::Secret>,
+    sent: Option<thoxmail_model::secret::Secret>,
     /// That password was handed to the system to remember: once a run.
     kept: bool,
     /// Who its account signed in as when it started ([`MailApp::signer`]): a refusal counts at its
@@ -170,7 +170,7 @@ impl MailApp {
             && full < MOST_FULL
             && self.session.driver.round.inbox_queue.is_empty()
             && let Some(&(account, quiet)) = self.session.driver.round.queue.front()
-            && !(gate_shut && mailcraft_engine::cmd::graph_send::waiting(&self.session, account) > 0)
+            && !(gate_shut && thoxmail_engine::cmd::graph_send::waiting(&self.session, account) > 0)
             && self.session.mailbox.account(account).is_some_and(|a| a.kind == AccountKind::Exchange)
             && !self.calendar_job_for(account)
             && !self.ews_extra_for(account)
@@ -421,7 +421,7 @@ impl MailApp {
         // (A piece for the address or server the account had before says nothing of its sign-in,
         // as for the first run's, #1556.)
         let ours = self.ews_extra[at].signer == self.signer(self.ews_credential_account(account))
-            && mailcraft_engine::cmd::ews_mail::run_is_for(&self.session.mailbox, account, &piece.email, &piece.url, &piece.username);
+            && thoxmail_engine::cmd::ews_mail::run_is_for(&self.session.mailbox, account, &piece.email, &piece.url, &piece.username);
         self.ews_extra[at].refused |= ours && piece.auth_refused;
         self.ews_extra[at].trouble |= !piece.errors.is_empty() || piece.auth_refused || !piece.blocked.is_empty() || !piece.untrusted.is_empty();
         self.ews_extra[at].halted |= piece.stopped;

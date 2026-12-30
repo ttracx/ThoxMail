@@ -4,8 +4,8 @@
 //! File › Options has a name for a screen reader.
 
 use egui_kittest::kittest::{NodeT, Queryable};
-use mailcraft_engine::Session;
 use serde_json::json;
+use thoxmail_engine::Session;
 
 use super::*;
 use crate::Services;
@@ -16,7 +16,7 @@ const NOW: i64 = 1_791_993_600;
 type Window = egui_kittest::Harness<'static, MailApp>;
 
 fn window(edit: impl FnOnce(&mut MailApp)) -> Window {
-    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut app = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     // A scroll bar with a place of its own: the list's rows are as narrow as they get.
@@ -63,7 +63,7 @@ fn a_narrow_single_line_keeps_the_sender_and_shortens_the_date() {
             let m = app.session.mailbox.message_mut(id).unwrap();
             m.from.name = "Bartholomew Featherstonehaugh".into();
             (m.importance, m.answered) = (Importance::High, true);
-            m.attachments.push(mailcraft_model::Attachment::new("a.pdf", "application/pdf", vec![1]));
+            m.attachments.push(thoxmail_model::Attachment::new("a.pdf", "application/pdf", vec![1]));
             marked.push(id);
         }
         app.execute("view.oneLine", json!({"value": true})).unwrap();

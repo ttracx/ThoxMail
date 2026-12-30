@@ -3,9 +3,9 @@
 //! File › Info › Automatic Replies for an Exchange server account (#2110): the same commands as
 //! for a Microsoft account, the request its host reads them with, and what is refused.
 
-use mailcraft_model::Id;
-use mailcraft_model::auto_replies::{AutoReplies, AutoReplyStatus};
 use serde_json::{Value, json};
+use thoxmail_model::Id;
+use thoxmail_model::auto_replies::{AutoReplies, AutoReplyStatus};
 
 use super::auto_replies::{ARCHIVE, NOT_READ, NOT_SUPPORTED, REPLY_TOO_LONG, ews_request, is_ews, reply_accounts};
 use crate::Session;
@@ -119,13 +119,13 @@ fn a_reply_too_long_for_the_server_is_refused_never_cut() {
     run(&mut s, "sync.applyAutomaticReplies", json!({"account": account, "setting": from_server()}));
     // Short enough to type, too long once written as HTML (a link is written twice, escaped).
     let typed = vec![format!("https://example.org/?{}a", "&".repeat(1_900)); 7].join(" ");
-    assert!(typed.chars().count() <= mailcraft_model::auto_replies::MAX_REPLY_TEXT);
+    assert!(typed.chars().count() <= thoxmail_model::auto_replies::MAX_REPLY_TEXT);
     let refused = s.run("account.setAutomaticReplies", &json!({"account": account, "status": "alwaysEnabled", "internal": typed}));
     assert_eq!(refused.unwrap_err().to_string(), REPLY_TOO_LONG);
     // One that fits goes whole: its HTML ends as it was written, never inside a tag.
     let said = run(&mut s, "account.setAutomaticReplies", json!({"account": account, "status": "alwaysEnabled", "internal": "x".repeat(16_000)}));
     let html = said["change"]["internalReplyMessage"].as_str().unwrap();
-    assert!(html.ends_with("</p>\n") && html.len() <= mailcraft_model::auto_replies::MAX_REPLY_HTML, "{}", html.len());
+    assert!(html.ends_with("</p>\n") && html.len() <= thoxmail_model::auto_replies::MAX_REPLY_HTML, "{}", html.len());
 }
 
 #[test]

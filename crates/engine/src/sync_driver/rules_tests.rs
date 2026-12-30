@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use mailcraft_i18n::Lang;
-use mailcraft_model::Id;
-use mailcraft_model::remote_rules::RulesDownload;
 use serde_json::json;
+use thoxmail_i18n::Lang;
+use thoxmail_model::Id;
+use thoxmail_model::remote_rules::RulesDownload;
 
 use super::rules::*;
 use super::{Busy, Permission, fingerprint};

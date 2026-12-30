@@ -12,13 +12,13 @@ use std::collections::BTreeSet;
 use std::sync::Once;
 use std::sync::atomic::AtomicBool;
 
-use mailcraft_model::contact_sync::{ContactChangeKind, ContactField, ContactOp, ContactResult, ContactsUpload};
-use mailcraft_model::remote::{EventChangeKind, EventFields, EventOp, EventResult, EventTime, EventsUpload, RemoteContact};
-use mailcraft_model::sync::{
+use thoxmail_model::contact_sync::{ContactChangeKind, ContactField, ContactOp, ContactResult, ContactsUpload};
+use thoxmail_model::remote::{EventChangeKind, EventFields, EventOp, EventResult, EventTime, EventsUpload, RemoteContact};
+use thoxmail_model::sync::{
     ChangeOutcome, DraftUp, EwsDirectoryRequest, EwsDirectoryResult, EwsMailRequest, EwsMailResult, FolderChange, MessageChange, MessageOutcome,
     SendOutcome, SendUp,
 };
-use mailcraft_model::{Address, Message, Response};
+use thoxmail_model::{Address, Message, Response};
 
 use crate::error::UNLOGGED_CODE;
 use crate::standin::{AUTHORIZATION, StandIn, block_on};
@@ -166,7 +166,7 @@ fn event_op(kind: EventChangeKind) -> EventOp {
     }
 }
 
-fn events_refused(kind: EventChangeKind, operation: &'static str, code: &'static str) -> mailcraft_model::remote::EventOutcome {
+fn events_refused(kind: EventChangeKind, operation: &'static str, code: &'static str) -> thoxmail_model::remote::EventOutcome {
     let standin = StandIn::new();
     let refusing = Refusing { inner: &standin, operation, code };
     let request = EwsDirectoryRequest {
@@ -405,7 +405,7 @@ fn a_send_turned_away_with_a_code_of_no_words_here_names_the_code() {
 fn a_send_turned_away_with_a_code_that_has_words_here_says_them() {
     keep_log();
     let outcome = send_answered("ErrorSendAsDenied");
-    assert_eq!(outcome, SendOutcome::Held { lost: false, why: mailcraft_model::sync::SEND_AS_DENIED.to_owned() });
+    assert_eq!(outcome, SendOutcome::Held { lost: false, why: thoxmail_model::sync::SEND_AS_DENIED.to_owned() });
     assert_not_logged("ErrorSendAsDenied");
 }
 

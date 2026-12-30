@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! `mailbox_encryption.rs` in the browser, which has no mailbox file to encrypt and nowhere to
 //! keep a key: nothing is offered, and an encrypted file says what it is when it is opened
-//! (`mailcraft_engine::io`).
+//! (`thoxmail_engine::io`).
 
 use egui::Ui;
 use serde_json::Value;

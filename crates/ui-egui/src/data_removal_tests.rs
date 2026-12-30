@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Remove MailCraft's data from this computer (#177): what the window does, with a fake host and
+//! Remove ThoxMail's data from this computer (#177): what the window does, with a fake host and
 //! a fake credential store.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::Session;
+use thoxmail_engine::Session;
 
 use super::*;
 use crate::{SecretStore, Services, UiState};
@@ -22,7 +22,7 @@ impl SecretStore for Store {
     fn get(&self, key: &str) -> Option<String> {
         self.0.lock().unwrap().get(key).cloned()
     }
-    fn set(&self, key: &str, secret: &str) -> Result<(), mailcraft_host::SecretError> {
+    fn set(&self, key: &str, secret: &str) -> Result<(), thoxmail_host::SecretError> {
         self.0.lock().unwrap().insert(key.to_string(), secret.to_string());
         Ok(())
     }
@@ -56,7 +56,7 @@ pub(super) fn finish(a: &mut MailApp) {
 }
 
 pub(super) fn app(host: &Host, store: &Store) -> MailApp {
-    let mut a = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut a = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     a.autosave = false;
     a.services.data_wipe = Some(Box::new(host.clone()));
     a.services.secrets = Some(std::sync::Arc::new(store.clone()));
@@ -91,7 +91,7 @@ fn by_hand_it_asks_first_and_a_script_is_never_asked() {
 
 #[test]
 fn waiting_mail_rules_stop_after_data_removal() {
-    use mailcraft_model::{FlagStatus, Mailbox, Message, RuleWaiting, RulesWaiting};
+    use thoxmail_model::{FlagStatus, Mailbox, Message, RuleWaiting, RulesWaiting};
 
     let mut a = app(&Host::default(), &Store::default());
     let inbox = a.session.mailbox.inbox().unwrap();
@@ -125,7 +125,7 @@ fn waiting_mail_rules_stop_after_data_removal() {
 
 #[test]
 fn an_agent_may_never_run_it_and_nothing_is_offered_without_a_host() {
-    assert_eq!(mailcraft_engine::agent::access("ui.removeAllData"), Some(mailcraft_engine::agent::Access::Never));
+    assert_eq!(thoxmail_engine::agent::access("ui.removeAllData"), Some(thoxmail_engine::agent::Access::Never));
     let (host, store) = (Host::default(), Store::default());
     let mut a = app(&host, &store);
     a.services.data_wipe = None;
@@ -148,7 +148,7 @@ fn the_remembered_sign_ins_of_every_account_go_and_nothing_is_remembered_again()
     a.passwords.insert(7, "in memory".into());
     a.outgoing_passwords.insert(7, "in memory".into());
     a.older_passwords.insert((7, false), crate::OlderPassword { key: Default::default(), password: "in memory".into(), waits: Vec::new() });
-    a.fetching.with.insert(mailcraft_engine::sync_driver::SignInFor::Owner, "in memory".into());
+    a.fetching.with.insert(thoxmail_engine::sync_driver::SignInFor::Owner, "in memory".into());
     a.ui.remember_sign_in = true;
 
     a.execute("ui.removeAllData", json!({})).unwrap();
@@ -169,9 +169,9 @@ fn the_remembered_sign_ins_of_every_account_go_and_nothing_is_remembered_again()
 fn the_host_is_told_which_mailbox_was_open_and_the_window_quits_when_nothing_is_left_to_read() {
     let (host, store) = (Host::default(), Store::default());
     let mut a = app(&host, &store);
-    a.session.path = Some(PathBuf::from("/somewhere/mailbox.mailcraft"));
+    a.session.path = Some(PathBuf::from("/somewhere/mailbox.thoxmail"));
     a.execute("ui.removeAllData", json!({})).unwrap();
-    assert_eq!(host.asked.lock().unwrap().as_slice(), [Some(PathBuf::from("/somewhere/mailbox.mailcraft"))]);
+    assert_eq!(host.asked.lock().unwrap().as_slice(), [Some(PathBuf::from("/somewhere/mailbox.thoxmail"))]);
     assert!(a.dialog.is_none());
     a.data_removal_tick();
     assert!(a.quit_requested);
@@ -185,8 +185,8 @@ fn what_could_not_be_removed_is_reported_and_the_window_waits_for_it_to_be_read(
     let (host, store) = (Host::default(), Store::default());
     *host.answer.lock().unwrap() = WipeReport {
         removed: 3,
-        failed: vec![("/home/ada/.config/mailcraft/logs/mailcraft.log".into(), Why::Io("permission denied".into()))],
-        left: vec![("/usb/mail.mailcraft".into(), Why::KeptByOwner)],
+        failed: vec![("/home/ada/.config/thoxmail/logs/thoxmail.log".into(), Why::Io("permission denied".into()))],
+        left: vec![("/usb/mail.thoxmail".into(), Why::KeptByOwner)],
     };
     let mut a = app(&host, &store);
     let said = a.execute("ui.removeAllData", json!({})).unwrap();
@@ -195,7 +195,7 @@ fn what_could_not_be_removed_is_reported_and_the_window_waits_for_it_to_be_read(
     let Some(Dialog::Report { name, lines, .. }) = &a.dialog else { panic!("no report") };
     assert_eq!(*name, "dataRemoval");
     let text = lines.join("\n");
-    assert!(text.contains("mailcraft.log") && text.contains("permission denied") && text.contains("/usb/mail.mailcraft"), "{text}");
+    assert!(text.contains("thoxmail.log") && text.contains("permission denied") && text.contains("/usb/mail.thoxmail"), "{text}");
     a.data_removal_tick();
     assert!(!a.quit_requested, "quit before the report was read");
     a.dialog = None;
@@ -210,8 +210,8 @@ impl SecretStore for Locked {
     fn get(&self, _: &str) -> Option<String> {
         None
     }
-    fn set(&self, _: &str, _: &str) -> Result<(), mailcraft_host::SecretError> {
-        Err(mailcraft_host::SecretError::Other("locked"))
+    fn set(&self, _: &str, _: &str) -> Result<(), thoxmail_host::SecretError> {
+        Err(thoxmail_host::SecretError::Other("locked"))
     }
     fn delete(&self, _: &str) {}
     fn take_trouble(&self) -> Option<crate::StoreTrouble> {
@@ -247,7 +247,7 @@ fn removing_an_account_forgets_its_sign_in_and_cannot_be_undone_into_its_mail() 
 fn removing_the_only_account_forgets_its_sign_in_and_leaves_an_empty_mailbox() {
     let (host, store) = (Host::default(), Store::default());
     let mut a = app(&host, &store);
-    a.session = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0);
+    a.session = Session::at(thoxmail_model::Mailbox::with_local_account("", ""), NOW, 0);
     let id =
         a.execute("account.add", json!({"email": "avery@mail.example", "incoming": {"host": "imap.mail.example"}})).unwrap()["id"].as_u64().unwrap();
     store.set("password:avery@mail.example", "pw").unwrap();
@@ -265,13 +265,13 @@ fn removing_the_only_account_forgets_its_sign_in_and_leaves_an_empty_mailbox() {
 /// A saver that is never idle: a save that is still running when the wait is over.
 pub(super) struct Busy;
 
-impl mailcraft_engine::io::BackgroundSave for Busy {
+impl thoxmail_engine::io::BackgroundSave for Busy {
     fn follow(&self, _: &Path) {}
-    fn submit(&self, _: &Path, _: &mailcraft_model::Mailbox, _: u64) {}
-    fn reports(&self) -> Vec<mailcraft_engine::io::SaveReport> {
+    fn submit(&self, _: &Path, _: &thoxmail_model::Mailbox, _: u64) {}
+    fn reports(&self) -> Vec<thoxmail_engine::io::SaveReport> {
         Vec::new()
     }
-    fn progress(&self) -> Option<mailcraft_engine::io::SaveProgress> {
+    fn progress(&self) -> Option<thoxmail_engine::io::SaveProgress> {
         Some(Default::default())
     }
     fn flush(&self) {}
@@ -282,7 +282,7 @@ fn a_save_still_running_refuses_the_removal_and_touches_nothing() {
     let (host, store) = (Host::default(), Store::default());
     let mut a = app(&host, &store);
     a.services.saver = Some(Box::new(Busy));
-    a.session.path = Some(PathBuf::from("/somewhere/mailbox.mailcraft"));
+    a.session.path = Some(PathBuf::from("/somewhere/mailbox.thoxmail"));
     store.set("password:avery@lumen.example", "pw").unwrap();
     let refused = a.execute("ui.removeAllData", json!({}));
     assert!(refused.is_err(), "{refused:?}");
@@ -309,7 +309,7 @@ fn sign_ins_go_after_the_files_and_not_before() {
         fn get(&self, _: &str) -> Option<String> {
             None
         }
-        fn set(&self, _: &str, _: &str) -> Result<(), mailcraft_host::SecretError> {
+        fn set(&self, _: &str, _: &str) -> Result<(), thoxmail_host::SecretError> {
             Ok(())
         }
         fn delete(&self, _: &str) {
@@ -331,7 +331,7 @@ fn sign_ins_go_after_the_files_and_not_before() {
 fn the_last_line_says_what_became_of_it() {
     let gone = lines(&WipeReport { removed: 2, left: vec![("/usb/m".into(), Why::KeptByOwner)], ..Default::default() }, false);
     assert!(gone.last().unwrap().contains("Everything else is gone"), "{gone:?}");
-    let link = lines(&WipeReport { failed: vec![("/home/ada/.config/mailcraft".into(), Why::IsLink)], ..Default::default() }, false);
+    let link = lines(&WipeReport { failed: vec![("/home/ada/.config/thoxmail".into(), Why::IsLink)], ..Default::default() }, false);
     let last = link.last().unwrap();
     assert!(last.contains("still there") && !last.contains("is gone"), "{last}");
 }
@@ -372,7 +372,7 @@ fn what_was_remembered_for_a_mailbox_that_is_no_longer_open_goes_too() {
     a.remember("refresh", a.account_at("avery@mail.example").map_or(0, |x| x.id), "invented-refresh-token");
     assert_eq!(store.0.lock().unwrap().len(), 1);
     // Another mailbox takes its place; the entry is still in the store.
-    a.session.replace_mailbox(mailcraft_model::Mailbox::with_local_account("", ""), None);
+    a.session.replace_mailbox(thoxmail_model::Mailbox::with_local_account("", ""), None);
     // The settings file names the entry and holds nothing secret.
     let saved = serde_json::to_string(&a.ui).unwrap();
     assert!(saved.contains("avery@mail.example") && !saved.contains("invented-refresh-token"));
@@ -388,7 +388,7 @@ fn turning_remembering_off_forgets_the_entries_of_other_mailboxes_too() {
     a.ui.remember_sign_in = true;
     a.execute("account.add", json!({"email": "avery@mail.example", "incoming": {"host": "imap.mail.example"}})).unwrap();
     a.remember("password", a.account_at("avery@mail.example").map_or(0, |x| x.id), "invented");
-    a.session.replace_mailbox(mailcraft_model::Mailbox::with_local_account("", ""), None);
+    a.session.replace_mailbox(thoxmail_model::Mailbox::with_local_account("", ""), None);
     a.execute("ui.rememberSignIn", json!({"value": false})).unwrap();
     assert!(store.0.lock().unwrap().is_empty());
     assert!(a.ui.remembered_keys.is_empty());
@@ -401,7 +401,7 @@ impl SecretStore for Stuck {
     fn get(&self, key: &str) -> Option<String> {
         self.0.get(key)
     }
-    fn set(&self, key: &str, secret: &str) -> Result<(), mailcraft_host::SecretError> {
+    fn set(&self, key: &str, secret: &str) -> Result<(), thoxmail_host::SecretError> {
         self.0.set(key, secret)
     }
     fn delete(&self, _: &str) {}
@@ -442,7 +442,7 @@ fn removing_an_account_takes_its_entry_names_off_the_settings() {
     assert_eq!(store.0.lock().unwrap().len(), 1);
 }
 
-/// A name whose entry the store couldn't remove stays, for Remove MailCraft's data to try again.
+/// A name whose entry the store couldn't remove stays, for Remove ThoxMail's data to try again.
 #[test]
 fn a_name_whose_entry_stays_stays_too() {
     let (host, store) = (Host::default(), Store::default());
@@ -481,7 +481,7 @@ fn a_store_that_cannot_be_used_keeps_every_name() {
     assert!(said.contains("may still be in the system's credential store"), "{said}");
 }
 
-/// Open MailCraft's data folder (#460): a host that opens nothing and notes which folder it was
+/// Open ThoxMail's data folder (#460): a host that opens nothing and notes which folder it was
 /// asked to show, and fails when told to.
 fn folder_host(path: impl Into<PathBuf>, fails: bool) -> (DataFolder, Arc<Mutex<Vec<PathBuf>>>) {
     let asked: Arc<Mutex<Vec<PathBuf>>> = Default::default();
@@ -503,7 +503,7 @@ fn at(parts: &str) -> PathBuf {
 fn the_data_folder_the_host_resolved_is_the_one_it_is_asked_to_show() {
     let (host, store) = (Host::default(), Store::default());
     let mut a = app(&host, &store);
-    let (folder, asked) = folder_host(at("home/ada/.config/mailcraft"), false);
+    let (folder, asked) = folder_host(at("home/ada/.config/thoxmail"), false);
     a.services.data_folder = Some(folder);
     assert!(a.enabled("ui.openDataFolder"));
     // No mailbox file (the sample): the settings folder.
@@ -513,30 +513,30 @@ fn the_data_folder_the_host_resolved_is_the_one_it_is_asked_to_show() {
     assert!(a.dialog.is_none());
     // A param naming another folder is not looked at.
     a.execute("ui.openDataFolder", json!({"path": "/etc"})).unwrap();
-    assert_eq!(asked.lock().unwrap().as_slice(), [at("home/ada/.config/mailcraft"), at("home/ada/.config/mailcraft")]);
+    assert_eq!(asked.lock().unwrap().as_slice(), [at("home/ada/.config/thoxmail"), at("home/ada/.config/thoxmail")]);
     // Nothing of the data was touched.
     assert!(host.asked.lock().unwrap().is_empty() && !a.data_removed);
 }
 
 #[test]
 fn the_data_folder_is_refused_without_a_host_for_an_agent_and_once_the_data_is_gone() {
-    assert_eq!(mailcraft_engine::agent::access("ui.openDataFolder"), Some(mailcraft_engine::agent::Access::Never));
+    assert_eq!(thoxmail_engine::agent::access("ui.openDataFolder"), Some(thoxmail_engine::agent::Access::Never));
     let (host, store) = (Host::default(), Store::default());
     // The browser and a run that keeps nothing: no folder, so nothing is offered.
     let mut a = app(&host, &store);
     assert!(!a.enabled("ui.openDataFolder"));
     assert!(a.execute("ui.openDataFolder", json!({})).is_err());
     // A folder that isn't a whole path is never handed to the opener.
-    let (folder, asked) = folder_host("relative/mailcraft", false);
+    let (folder, asked) = folder_host("relative/thoxmail", false);
     a.services.data_folder = Some(folder);
     assert!(a.execute("ui.openDataFolder", json!({})).is_err());
     assert!(asked.lock().unwrap().is_empty());
     // What the host couldn't do is said.
-    let (folder, _) = folder_host(at("home/ada/.config/mailcraft"), true);
+    let (folder, _) = folder_host(at("home/ada/.config/thoxmail"), true);
     a.services.data_folder = Some(folder);
     assert_eq!(a.execute("ui.openDataFolder", json!({})).unwrap_err(), FolderTrouble::NoFileManager.text());
     // Once the data is removed there is no folder to show.
-    let (folder, asked) = folder_host(at("home/ada/.config/mailcraft"), false);
+    let (folder, asked) = folder_host(at("home/ada/.config/thoxmail"), false);
     a.services.data_folder = Some(folder);
     a.execute("ui.removeAllData", json!({})).unwrap();
     assert!(!a.enabled("ui.openDataFolder"));
@@ -548,29 +548,29 @@ fn the_data_folder_is_refused_without_a_host_for_an_agent_and_once_the_data_is_g
 fn a_mailbox_kept_outside_the_settings_folder_has_its_own_folder_shown() {
     let (host, store) = (Host::default(), Store::default());
     let mut a = app(&host, &store);
-    let (folder, asked) = folder_host(at("home/ada/.config/mailcraft"), false);
+    let (folder, asked) = folder_host(at("home/ada/.config/thoxmail"), false);
     a.services.data_folder = Some(folder);
-    // `mailcraft --mailbox ~/Documents/work.mailcraft`: that mailbox's folder, and the button says so.
-    a.session.path = Some(at("home/ada/Documents/work.mailcraft"));
+    // `thoxmail --mailbox ~/Documents/work.thoxmail`: that mailbox's folder, and the button says so.
+    a.session.path = Some(at("home/ada/Documents/work.thoxmail"));
     assert_eq!(a.data_folder_shown(false), Some(Shown::Mailbox(at("home/ada/Documents"))));
     assert_eq!(a.execute("ui.openDataFolder", json!({})).unwrap()["opened"], "mailbox");
     assert_eq!(asked.lock().unwrap().last(), Some(&at("home/ada/Documents")));
     // A mailbox in the settings folder (the usual one): the settings folder itself.
-    a.session.path = Some(at("home/ada/.config/mailcraft/mailbox.mailcraft"));
-    assert_eq!(a.data_folder_shown(false), Some(Shown::Settings(at("home/ada/.config/mailcraft"))));
+    a.session.path = Some(at("home/ada/.config/thoxmail/mailbox.thoxmail"));
+    assert_eq!(a.data_folder_shown(false), Some(Shown::Settings(at("home/ada/.config/thoxmail"))));
     assert_eq!(a.execute("ui.openDataFolder", json!({})).unwrap()["opened"], "settings");
-    assert_eq!(asked.lock().unwrap().last(), Some(&at("home/ada/.config/mailcraft")));
+    assert_eq!(asked.lock().unwrap().last(), Some(&at("home/ada/.config/thoxmail")));
     // A mailbox in a folder whose name only begins like the settings folder's is elsewhere.
-    a.session.path = Some(at("home/ada/.config/mailcraft-old/mailbox.mailcraft"));
-    assert_eq!(a.data_folder_shown(false), Some(Shown::Mailbox(at("home/ada/.config/mailcraft-old"))));
-    // `mailcraft --mailbox work.mailcraft` (or `sub/x.mailcraft`): relative to where MailCraft
+    a.session.path = Some(at("home/ada/.config/thoxmail-old/mailbox.thoxmail"));
+    assert_eq!(a.data_folder_shown(false), Some(Shown::Mailbox(at("home/ada/.config/thoxmail-old"))));
+    // `thoxmail --mailbox work.thoxmail` (or `sub/x.thoxmail`): relative to where ThoxMail
     // was started, so that folder, made whole.
     let here = std::env::current_dir().unwrap();
-    a.session.path = Some(PathBuf::from("work.mailcraft"));
+    a.session.path = Some(PathBuf::from("work.thoxmail"));
     assert_eq!(a.data_folder_shown(false), Some(Shown::Mailbox(here.clone())));
     assert_eq!(a.execute("ui.openDataFolder", json!({})).unwrap()["opened"], "mailbox");
     assert_eq!(asked.lock().unwrap().last(), Some(&here));
-    a.session.path = Some(PathBuf::from("sub/x.mailcraft"));
+    a.session.path = Some(PathBuf::from("sub/x.thoxmail"));
     assert_eq!(a.data_folder_shown(false), Some(Shown::Mailbox(here.join("sub"))));
 }
 
@@ -605,17 +605,17 @@ fn a_mailbox_really_in_the_settings_folder_is_shown_as_the_settings_folder() {
 fn the_folder_shown_follows_the_mailbox_opened_since_start() {
     let (host, store) = (Host::default(), Store::default());
     let mut a = app(&host, &store);
-    let (folder, asked) = folder_host(at("home/ada/.config/mailcraft"), false);
+    let (folder, asked) = folder_host(at("home/ada/.config/thoxmail"), false);
     a.services.data_folder = Some(folder);
-    a.session.path = Some(at("home/ada/.config/mailcraft/mailbox.mailcraft"));
+    a.session.path = Some(at("home/ada/.config/thoxmail/mailbox.thoxmail"));
     a.execute("ui.openDataFolder", json!({})).unwrap();
     // File › Open of another mailbox changes where the open mailbox is: decided at the click.
-    a.session.path = Some(at("media/usb/archive/2019.mailcraft"));
+    a.session.path = Some(at("media/usb/archive/2019.thoxmail"));
     a.execute("ui.openDataFolder", json!({})).unwrap();
     // And back to one in the settings folder.
-    a.session.path = Some(at("home/ada/.config/mailcraft/mailbox.mailcraft"));
+    a.session.path = Some(at("home/ada/.config/thoxmail/mailbox.thoxmail"));
     a.execute("ui.openDataFolder", json!({})).unwrap();
-    assert_eq!(asked.lock().unwrap().as_slice(), [at("home/ada/.config/mailcraft"), at("media/usb/archive"), at("home/ada/.config/mailcraft")]);
+    assert_eq!(asked.lock().unwrap().as_slice(), [at("home/ada/.config/thoxmail"), at("media/usb/archive"), at("home/ada/.config/thoxmail")]);
 }
 
 #[test]
@@ -630,21 +630,21 @@ fn the_addresses_of_subscribed_calendars_in_memory_go_too() {
     assert!(a.subscribed.addresses_are_empty());
 }
 
-/// The browser's own words (G3): the question names the browser, and the report says that MailCraft
+/// The browser's own words (G3): the question names the browser, and the report says that ThoxMail
 /// starts again, for a page can't quit.
 #[test]
 fn in_a_browser_it_says_so() {
     let asked = super::question(true).text;
     assert!(asked.contains("in this browser") && !asked.contains("credential store"), "{asked}");
     assert!(super::question(false).text.contains("on this computer"));
-    let report = WipeReport { failed: vec![("mailcraft.ui.v1".into(), Why::Io("refused".into()))], ..WipeReport::default() };
+    let report = WipeReport { failed: vec![("thoxmail.ui.v1".into(), Why::Io("refused".into()))], ..WipeReport::default() };
     assert!(super::lines(&report, true).last().unwrap().contains("starts again"));
     assert!(super::lines(&report, false).last().unwrap().contains("quits"));
 }
 
 #[test]
 fn the_key_of_an_encrypted_mailbox_goes_only_with_the_mailbox() {
-    use mailcraft_engine::store::{self, convert, seal};
+    use thoxmail_engine::store::{self, convert, seal};
     /// Removes the mailbox file, or leaves it (one the owner keeps elsewhere).
     struct Removes(bool);
     impl DataWipe for Removes {
@@ -656,14 +656,14 @@ fn the_key_of_an_encrypted_mailbox_goes_only_with_the_mailbox() {
         }
     }
     for (removes, by_hand) in [(true, true), (true, false), (false, true), (false, false)] {
-        let dir = std::env::temp_dir().join(format!("mailcraft-ui-removal-key-{}-{removes}-{by_hand}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("thoxmail-ui-removal-key-{}-{removes}-{by_hand}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let file = dir.join("mailbox.mailcraft");
-        store::save(&file, &mailcraft_model::Mailbox::with_local_account("", "")).unwrap();
+        let file = dir.join("mailbox.thoxmail");
+        store::save(&file, &thoxmail_model::Mailbox::with_local_account("", "")).unwrap();
         let (id, key) = (seal::MailboxId::random().unwrap(), seal::MailboxKey::random().unwrap());
         convert::encrypt(&file, id, &key, &Default::default(), &Default::default()).unwrap();
-        let entry = mailcraft_host::mailbox_keys::entry(&id);
+        let entry = thoxmail_host::mailbox_keys::entry(&id);
         let store = Store::default();
         store.set(&entry, &key.recovery()).unwrap();
         let mut a = app(&Host::default(), &store);
@@ -724,7 +724,7 @@ fn entries_only_sealed_settings_name_go_too_or_the_owner_is_told() {
             a.execute("ui.removeAllData", json!({})).unwrap();
         }
         let left = store.0.lock().unwrap().len();
-        let told = matches!(&a.dialog, Some(Dialog::Report { lines, .. }) if lines.iter().any(|l| l.contains("look for entries named MailCraft")));
+        let told = matches!(&a.dialog, Some(Dialog::Report { lines, .. }) if lines.iter().any(|l| l.contains("look for entries named ThoxMail")));
         assert_eq!((left, told), if key_there { (0, false) } else { (2, true) }, "{by_hand} {key_there}");
     }
 }
@@ -733,16 +733,16 @@ fn entries_only_sealed_settings_name_go_too_or_the_owner_is_told() {
 /// while encrypted copies are beside a mailbox that stays.
 #[test]
 fn the_key_of_before_encryption_was_turned_off_goes_or_is_told() {
-    use mailcraft_engine::store::{self, convert, seal};
-    let dir = std::env::temp_dir().join(format!("mailcraft-removal-keys-{}", std::process::id()));
+    use thoxmail_engine::store::{self, convert, seal};
+    let dir = std::env::temp_dir().join(format!("thoxmail-removal-keys-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("mailbox.mailcraft");
-    store::save(&file, &mailcraft_model::Mailbox::with_local_account("Avery Quinn", "avery@example.org")).unwrap();
+    let file = dir.join("mailbox.thoxmail");
+    store::save(&file, &thoxmail_model::Mailbox::with_local_account("Avery Quinn", "avery@example.org")).unwrap();
     let id = seal::MailboxId::random().unwrap();
     convert::encrypt(&file, id, &seal::MailboxKey::random().unwrap(), &Default::default(), &Default::default()).unwrap();
     convert::decrypt(&file, &Default::default(), &Default::default()).unwrap();
-    let entry = mailcraft_host::mailbox_keys::entry(&id);
+    let entry = thoxmail_host::mailbox_keys::entry(&id);
     let store = Store::default();
     let remove = || {
         store.set(&entry, "key").unwrap();
@@ -750,16 +750,16 @@ fn the_key_of_before_encryption_was_turned_off_goes_or_is_told() {
         forget_in_store(Some(&store), Vec::new(), Vec::new(), &[], sorted).kept.into_iter().map(|(key, _)| key).collect::<Vec<_>>()
     };
     assert!(remove().is_empty() && store.get(&entry).is_none());
-    let copies = dir.join("mailbox.mailcraft.sealed");
+    let copies = dir.join("mailbox.thoxmail.sealed");
     std::fs::create_dir_all(&copies).unwrap();
     assert_eq!(remove(), std::slice::from_ref(&entry));
     assert!(store.get(&entry).is_some());
     // Moved aside, or an encrypted copy of it alone.
-    std::fs::rename(&copies, dir.join("mailbox.mailcraft.sealed.aside-17")).unwrap();
+    std::fs::rename(&copies, dir.join("mailbox.thoxmail.sealed.aside-17")).unwrap();
     assert_eq!(remove(), std::slice::from_ref(&entry));
-    std::fs::remove_dir(dir.join("mailbox.mailcraft.sealed.aside-17")).unwrap();
+    std::fs::remove_dir(dir.join("mailbox.thoxmail.sealed.aside-17")).unwrap();
     assert!(remove().is_empty());
-    let backup = dir.join("mailbox (backup 2026-10-16).mailcraft");
+    let backup = dir.join("mailbox (backup 2026-10-16).thoxmail");
     std::fs::write(&backup, [&seal::MAGIC[..], &[0; 40]].concat()).unwrap();
     assert_eq!(remove(), std::slice::from_ref(&entry));
     assert!(store.get(&entry).is_some());
@@ -771,16 +771,16 @@ fn the_key_of_before_encryption_was_turned_off_goes_or_is_told() {
 #[cfg(unix)]
 #[test]
 fn the_key_of_a_mailbox_whose_link_alone_went_stays() {
-    use mailcraft_engine::store::{self, convert, seal};
-    let dir = std::env::temp_dir().join(format!("mailcraft-removal-link-{}", std::process::id()));
+    use thoxmail_engine::store::{self, convert, seal};
+    let dir = std::env::temp_dir().join(format!("thoxmail-removal-link-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let (file, link) = (dir.join("post.mailcraft"), dir.join("mailbox.mailcraft"));
-    store::save(&file, &mailcraft_model::Mailbox::with_local_account("", "")).unwrap();
+    let (file, link) = (dir.join("post.thoxmail"), dir.join("mailbox.thoxmail"));
+    store::save(&file, &thoxmail_model::Mailbox::with_local_account("", "")).unwrap();
     std::os::unix::fs::symlink(&file, &link).unwrap();
     let id = seal::MailboxId::random().unwrap();
     convert::encrypt(&link, id, &seal::MailboxKey::random().unwrap(), &Default::default(), &Default::default()).unwrap();
-    let entry = mailcraft_host::mailbox_keys::entry(&id);
+    let entry = thoxmail_host::mailbox_keys::entry(&id);
     let store = Store::default();
     store.set(&entry, "key").unwrap();
     let keys = sealed_keys(Some(&link));
@@ -822,12 +822,12 @@ fn a_name_the_settings_noted_is_told_when_the_store_says_nothing() {
         fn get(&self, key: &str) -> Option<String> {
             self.0.get(key).filter(|_| key == crate::private_settings::STORE_KEY)
         }
-        fn set(&self, _: &str, _: &str) -> Result<(), mailcraft_host::SecretError> {
-            Err(mailcraft_host::SecretError::Refused)
+        fn set(&self, _: &str, _: &str) -> Result<(), thoxmail_host::SecretError> {
+            Err(thoxmail_host::SecretError::Refused)
         }
         fn delete(&self, _: &str) {}
-        fn remove_found(&self, _: &str) -> Result<bool, mailcraft_host::SecretError> {
-            Err(mailcraft_host::SecretError::Refused)
+        fn remove_found(&self, _: &str) -> Result<bool, thoxmail_host::SecretError> {
+            Err(thoxmail_host::SecretError::Refused)
         }
         fn take_trouble(&self) -> Option<crate::StoreTrouble> {
             Some(crate::StoreTrouble::Locked)

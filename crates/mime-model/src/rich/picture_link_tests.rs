@@ -3,8 +3,8 @@
 //! A link on a picture goes out with it: around its `<img>` in the text, and around a signature's
 //! picture beside or above the words. A draft of this program's reads it back onto the picture.
 
-use mailcraft_model::rich::{Format, ListKind, Paragraph, RichText, Run, Style};
-use mailcraft_model::signature::{Layout, Picture, Signature};
+use thoxmail_model::rich::{Format, ListKind, Paragraph, RichText, Run, Style};
+use thoxmail_model::signature::{Layout, Picture, Signature};
 
 use super::{Img, from_html_with_pictures, signature_html, to_html, to_html_with};
 
@@ -18,7 +18,7 @@ fn linked(url: &str) -> Style {
 }
 
 fn logo() -> Img {
-    Img { content_id: "pic-1@mailcraft.invalid".into(), width: Some(96), alt: "Lumen Studio logo".into() }
+    Img { content_id: "pic-1@thoxmail.invalid".into(), width: Some(96), alt: "Lumen Studio logo".into() }
 }
 
 /// `See `, picture 1 in `style`, ` here`.
@@ -51,7 +51,7 @@ fn a_linked_picture_in_the_text_goes_out_inside_its_link() {
     assert_eq!(
         html,
         format!(
-            "<div>See <a href=\"{STUDIO_HTML}\"><img src=\"cid:pic-1@mailcraft.invalid\" width=\"96\" alt=\"Lumen Studio logo\" style=\"border:0\"></a> here</div>\r\n"
+            "<div>See <a href=\"{STUDIO_HTML}\"><img src=\"cid:pic-1@thoxmail.invalid\" width=\"96\" alt=\"Lumen Studio logo\" style=\"border:0\"></a> here</div>\r\n"
         )
     );
 }
@@ -68,8 +68,8 @@ fn a_picture_link_is_written_only_for_a_picture_written_and_an_address_the_model
 
 #[test]
 fn a_linked_logo_beside_or_above_the_signature_goes_out_inside_its_link() {
-    let cid = |p: &Picture| format!("sig-{}@mailcraft.invalid", p.id);
-    let img = "<img src=\"cid:sig-1@mailcraft.invalid\" alt=\"Lumen Studio logo\" style=\"border:0\">";
+    let cid = |p: &Picture| format!("sig-{}@thoxmail.invalid", p.id);
+    let img = "<img src=\"cid:sig-1@thoxmail.invalid\" alt=\"Lumen Studio logo\" style=\"border:0\">";
     let left = signature_html(&linked_logo_signature(Layout::PictureLeft), &cid);
     assert!(
         left.starts_with(&format!(
@@ -94,7 +94,7 @@ fn a_linked_logo_beside_or_above_the_signature_goes_out_inside_its_link() {
 fn a_draft_reads_the_link_back_onto_its_picture() {
     let text = text_with_picture(linked(STUDIO));
     let html = to_html_with(&text, &|id| (id == 1).then(logo));
-    let back = from_html_with_pictures(&html, &mut |img| (img.cid == "pic-1@mailcraft.invalid").then_some(1));
+    let back = from_html_with_pictures(&html, &mut |img| (img.cid == "pic-1@thoxmail.invalid").then_some(1));
     let picture = back.paragraphs().iter().flat_map(|p| &p.runs).find(|r| r.picture == Some(1)).expect("the picture comes back");
     assert_eq!(picture.style.link.as_deref(), Some(STUDIO), "{html}");
     // And the words beside it come back without it.

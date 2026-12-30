@@ -4,8 +4,8 @@
 
 use std::sync::Arc;
 
-use mailcraft_time::Date;
 use serde::{Deserialize, Serialize};
+use thoxmail_time::Date;
 
 use crate::{Address, Id, Origin};
 
@@ -34,7 +34,7 @@ pub struct PostalAddress {
     pub country: String,
     /// Which of its server's addresses this is: the key a JMAP card keeps it under, as read
     /// (#3036). Empty for one made here or read from any other server. A change sent up edits
-    /// that entry, whatever its text became, so what MailCraft doesn't show of it (an apartment,
+    /// that entry, whatever its text became, so what ThoxMail doesn't show of it (an apartment,
     /// coordinates) stays with it and goes to no other. Not shown, and not written to a vCard.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub key: String,
@@ -169,12 +169,12 @@ mod key_bytes {
     use serde::{Deserialize as _, Deserializer, Serializer};
 
     pub fn serialize<S: Serializer>(v: &[u8], s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(&mailcraft_charset::base64::STANDARD.encode(v))
+        s.serialize_str(&thoxmail_charset::base64::STANDARD.encode(v))
     }
 
     pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<u8>, D::Error> {
         let text = String::deserialize(d)?;
-        mailcraft_charset::base64::STANDARD.decode(text.trim()).map_err(serde::de::Error::custom)
+        thoxmail_charset::base64::STANDARD.decode(text.trim()).map_err(serde::de::Error::custom)
     }
 }
 
@@ -231,7 +231,7 @@ fn read_picture<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Contact
     Ok(match Option::<Raw>::deserialize(d)? {
         // (Base64 of more than the cap is never decoded.)
         Some(Raw::Picture { data }) if data.len() <= ContactPicture::MAX_BYTES.saturating_mul(4) / 3 + 8 => {
-            mailcraft_charset::base64::STANDARD.decode(data.trim()).ok().and_then(ContactPicture::new)
+            thoxmail_charset::base64::STANDARD.decode(data.trim()).ok().and_then(ContactPicture::new)
         }
         _ => None,
     })
@@ -310,10 +310,10 @@ pub struct Contact {
     /// has shown it yet; 0 once one has, and for any other. One that a later whole list doesn't
     /// have was not deleted there: it is kept here ([`crate::remote::ContactsDownload::read_at`]).
     #[serde(skip_serializing_if = "is_no_time")]
-    pub unlisted: mailcraft_time::Timestamp,
+    pub unlisted: thoxmail_time::Timestamp,
 }
 
-fn is_no_time(at: &mailcraft_time::Timestamp) -> bool {
+fn is_no_time(at: &thoxmail_time::Timestamp) -> bool {
     *at == 0
 }
 
@@ -345,7 +345,7 @@ impl Contact {
         self.emails.first().map(|e| e.value.clone()).unwrap_or_default()
     }
 
-    /// [`Contact::name`] as a name is shown (#454): each step through [`mailcraft_names::shown`]
+    /// [`Contact::name`] as a name is shown (#454): each step through [`thoxmail_names::shown`]
     /// at most `max` characters, so that one that shows nothing gives way to the next. Empty when
     /// none shows anything.
     pub fn shown_name(&self, max: usize) -> String {
@@ -355,7 +355,7 @@ impl Contact {
         let email = self.emails.first().map_or("", |e| e.value.as_str());
         [self.display_name.as_str(), full.as_str(), self.company.as_str(), email]
             .into_iter()
-            .map(|text| mailcraft_names::shown(text, max))
+            .map(|text| thoxmail_names::shown(text, max))
             .find(|text| !text.is_empty())
             .unwrap_or_default()
     }

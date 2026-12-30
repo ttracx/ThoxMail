@@ -3,8 +3,8 @@
 //! Contacts down from a contacts server (#209 D8): what is asked, what is taken in, and what is
 //! never believed.
 
-use mailcraft_model::{DavCalendar, DavChange, DavDownload, DavListing, DavRead, DavReadState, Id};
 use serde_json::{Value, json};
+use thoxmail_model::{DavCalendar, DavChange, DavDownload, DavListing, DavRead, DavReadState, Id};
 
 use crate::Session;
 
@@ -27,11 +27,11 @@ fn session() -> (Session, Id) {
 
 /// A session whose mailbox is in a file, so that the cards are kept beside it.
 fn kept_session(name: &str) -> (Session, Id, std::path::PathBuf) {
-    let dir = std::env::temp_dir().join(format!("mailcraft-dav-contacts-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("thoxmail-dav-contacts-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let (mut s, id) = session();
-    s.path = Some(dir.join("box.mailcraft"));
+    s.path = Some(dir.join("box.thoxmail"));
     (s, id, dir)
 }
 
@@ -144,7 +144,7 @@ fn a_contact_goes_only_on_the_servers_word_or_a_whole_listing() {
     }
     // A listing too long to be one, a read that failed and a card that can't be read say nothing.
     let mut long = read(vec![], true, false, "");
-    long.members = Some((0..=mailcraft_model::dav_down::MAX_RESOURCES).map(|n| href(&n.to_string())).collect());
+    long.members = Some((0..=thoxmail_model::dav_down::MAX_RESOURCES).map(|n| href(&n.to_string())).collect());
     let failed = DavRead { href: BOOK.into(), state: DavReadState::Skipped, members: Some(vec![]), ..Default::default() };
     let broken = read(vec![change("a.vcf", "\"9\"", "<html>busy</html>"), change("b.vcf", "\"9\"", "BEGIN:VCARD\r\nFN:Cut")], true, true, "t");
     for one in [long, failed, broken] {
@@ -220,7 +220,7 @@ fn turning_the_server_off_takes_what_it_gave_and_nothing_else() {
 #[test]
 fn an_account_whose_own_server_keeps_its_contacts_is_not_asked() {
     let (mut s, id) = session();
-    s.mailbox.account_mut(id).unwrap().kind = mailcraft_model::AccountKind::Exchange;
+    s.mailbox.account_mut(id).unwrap().kind = thoxmail_model::AccountKind::Exchange;
     assert!(s.run("sync.davRequest", &json!({"contacts": true})).is_err());
 }
 
@@ -229,14 +229,14 @@ fn too_much_text_is_left_out_said_and_asked_for_again() {
     let (mut s, id) = session();
     // (Each card's text is capped too, so it takes many.)
     let note = "n".repeat(99_000);
-    let many = mailcraft_model::dav_down::MAX_ACCOUNT_TEXT / 99_000 + 5;
+    let many = thoxmail_model::dav_down::MAX_ACCOUNT_TEXT / 99_000 + 5;
     let changes: Vec<DavChange> = (0..many)
         .map(|n| change(&format!("{n}.vcf"), "\"1\"", &format!("BEGIN:VCARD\r\nVERSION:3.0\r\nFN:P{n}\r\nNOTE:{note}{note}\r\nEND:VCARD\r\n")))
         .collect();
     let said = apply(&mut s, id, Some(listing_of(&[BOOK], true)), vec![read(changes, true, true, "tok-1")]);
     assert_eq!(said["problem"], "full");
     let text: usize = s.mailbox.contacts.values().map(|c| c.notes.len()).sum();
-    assert!(text <= mailcraft_model::dav_down::MAX_ACCOUNT_TEXT && s.mailbox.contacts.len() < many);
+    assert!(text <= thoxmail_model::dav_down::MAX_ACCOUNT_TEXT && s.mailbox.contacts.len() < many);
     assert_eq!(token(&s, id), "", "what found no room is asked for again");
 }
 
@@ -244,7 +244,7 @@ fn too_much_text_is_left_out_said_and_asked_for_again() {
 fn the_card_is_kept_as_it_came_with_its_etag_and_read_again_when_it_is_missing() {
     let (mut s, id, dir) = kept_session("kept");
     first(&mut s, id);
-    let cards = dir.join("box.mailcraft.dav").join(id.to_string()).join("cards");
+    let cards = dir.join("box.thoxmail.dav").join(id.to_string()).join("cards");
     crate::dav_raw::settle();
     let file = cards.join(crate::dav_raw::name_of(&href("a.vcf")));
     assert_eq!(std::fs::read_to_string(&file).unwrap(), format!("\"1\"\n{}", card("a", "Ada")));
@@ -296,7 +296,7 @@ fn a_run_that_stopped_at_its_limits_goes_on_at_the_next_turn() {
     ask(&mut s, json!({}));
     let mut brought =
         download(&s, id, Some(listing_of(&[BOOK, &second], true)), vec![read(vec![change("a.vcf", "\"1\"", &card("a", "Ada"))], true, true, "t")]);
-    brought.problem = mailcraft_model::DavProblem::Limits;
+    brought.problem = thoxmail_model::DavProblem::Limits;
     s.run("sync.applyDav", &json!({"result": brought})).unwrap();
     let firsts: Vec<Value> = (0..2)
         .map(|_| {
@@ -318,7 +318,7 @@ fn a_read_that_got_part_of_the_way_goes_on_though_it_brought_nothing() {
         first(&mut s, id);
         assert!(ask(&mut s, json!({})).is_object());
         let mut brought = download(&s, id, None, vec![read(vec![], false, false, token)]);
-        brought.problem = mailcraft_model::DavProblem::Limits;
+        brought.problem = thoxmail_model::DavProblem::Limits;
         s.run("sync.applyDav", &json!({"result": brought})).unwrap();
         assert_eq!(super::dav_contacts_tests::token(&s, id), token);
         let next = ask(&mut s, json!({}));
@@ -365,7 +365,7 @@ fn a_card_that_always_fails_does_not_have_the_book_read_every_minute() {
     ] {
         ask(&mut s, json!({"account": id}));
         let mut brought = download(&s, id, None, vec![read(changes, false, false, "tok-1")]);
-        brought.problem = mailcraft_model::DavProblem::ServerErrors;
+        brought.problem = thoxmail_model::DavProblem::ServerErrors;
         s.run("sync.applyDav", &json!({"result": brought})).unwrap();
         assert_eq!(ask(&mut s, json!({})).is_object(), goes_on);
     }
@@ -406,11 +406,11 @@ fn another_address_that_signs_in_is_not_undone() {
 #[test]
 fn an_undo_at_the_cap_drops_no_address_books_read() {
     let (mut s, id) = session();
-    let most = mailcraft_model::DavServer::MAX_COLLECTIONS;
-    let state = |href: String, contacts: bool| mailcraft_model::DavCollectionState { href, contacts, sync_token: "t".into(), ..Default::default() };
+    let most = thoxmail_model::DavServer::MAX_COLLECTIONS;
+    let state = |href: String, contacts: bool| thoxmail_model::DavCollectionState { href, contacts, sync_token: "t".into(), ..Default::default() };
     let books = |n: usize| (0..n).map(|n| state(format!("{HOME}{n}/"), true)).collect::<Vec<_>>();
     let calendar = |name: &str| state(format!("https://dav.example.org/cal/ada/{name}/"), false);
-    let set = |s: &mut Session, list: Vec<mailcraft_model::DavCollectionState>| {
+    let set = |s: &mut Session, list: Vec<thoxmail_model::DavCollectionState>| {
         s.mailbox.account_mut(id).unwrap().dav.as_mut().unwrap().collections = list;
     };
     let mut then = vec![calendar("gone"), calendar("work")];
@@ -432,7 +432,7 @@ fn forgetting_only_the_marks_is_a_change_to_save() {
     s.dirty = false;
     s.run("sync.forgetRemote", &json!({"account": id})).unwrap();
     assert!(!s.dirty, "there was nothing");
-    let state = mailcraft_model::DavCollectionState { href: BOOK.into(), contacts: true, ..Default::default() };
+    let state = thoxmail_model::DavCollectionState { href: BOOK.into(), contacts: true, ..Default::default() };
     s.mailbox.account_mut(id).unwrap().dav.as_mut().unwrap().collections.push(state);
     s.run("sync.forgetRemote", &json!({"account": id})).unwrap();
     assert!(s.dirty);

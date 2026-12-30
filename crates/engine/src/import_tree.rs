@@ -12,8 +12,8 @@
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
-use mailcraft_model::{FolderKind, Id, Mailbox, Message};
 use serde_json::{Value, json};
+use thoxmail_model::{FolderKind, Id, Mailbox, Message};
 
 use crate::cmd::imported_dupes::Twins;
 use crate::cmd::{base64_decode, fail};
@@ -240,7 +240,7 @@ pub fn tidy_name(raw: &str) -> String {
     let s: String = raw.chars().map(|c| if c.is_control() || matches!(c, '/' | '\\') { ' ' } else { c }).take(MAX_FOLDER_NAME).collect();
     // (Dots are looked at once it is cleaned: a character that shows nothing between two goes
     // with the cleaning, #454.)
-    match mailcraft_model::clean_name(&s) {
+    match thoxmail_model::clean_name(&s) {
         Some(name) if !name.chars().all(|c| c == '.') => name,
         _ => "Folder".to_string(),
     }
@@ -502,7 +502,7 @@ struct FileRead {
 /// The messages of `input`, one at a time, up to `limit`: parsed, and, with `spill`, their content
 /// put on disk as they come, so that what is held is a message and the headers of the rest.
 fn stream(input: impl std::io::BufRead, limit: usize, spill: &mut Spill, progress: &Progress) -> Result<FileRead, CmdError> {
-    use mailcraft_mime_model::{MboxItem, MboxReader};
+    use thoxmail_mime_model::{MboxItem, MboxReader};
     let mut out = FileRead::default();
     let mut batch = Batch::default();
     let cap = usize::try_from(crate::io::MAX_FILE).unwrap_or(usize::MAX);

@@ -6,11 +6,11 @@
 //! Message-ID, in whichever pieces of a download or runs they come, the change is dropped and
 //! the owner told, never made on another message. Every message here is invented.
 
-use mailcraft_engine::Session;
-use mailcraft_engine::cmd::account::{apply_sync, sync_request};
-use mailcraft_model::sync::{FolderDelta, RemoteOp, SyncResult};
-use mailcraft_model::{Address, Body, FolderKind, Id, Importance, Message, Pending};
 use serde_json::{Value, json};
+use thoxmail_engine::Session;
+use thoxmail_engine::cmd::account::{apply_sync, sync_request};
+use thoxmail_model::sync::{FolderDelta, RemoteOp, SyncResult};
+use thoxmail_model::{Address, Body, FolderKind, Id, Importance, Message, Pending};
 
 #[derive(Clone, Copy, Debug)]
 enum Change {

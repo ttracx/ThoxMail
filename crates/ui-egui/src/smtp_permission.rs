@@ -8,8 +8,8 @@
 //! Send/Receive runs and the mail goes. A question that went away unanswered is not put again by
 //! itself in this session: the status line says the mail waits, and File › Info has Ask again.
 
-use mailcraft_model::Id;
 use serde_json::json;
+use thoxmail_model::Id;
 
 use crate::MailApp;
 use crate::server_sync::Perm;
@@ -35,7 +35,7 @@ impl MailApp {
     /// Whether `account` is a personal Microsoft account kept in step through Graph: the one page
     /// for its older sign-in asks to send over SMTP too.
     pub(crate) fn smtp_on_page(&self, account: Id) -> bool {
-        self.session.mailbox.account(account).is_some_and(mailcraft_engine::cmd::graph_send::sends_by_smtp)
+        self.session.mailbox.account(account).is_some_and(thoxmail_engine::cmd::graph_send::sends_by_smtp)
     }
 
     /// The owner answered the one page for `account`: when it gave sending over SMTP (`given`), the
@@ -48,7 +48,7 @@ impl MailApp {
         if !given {
             // (Not put again by itself at every Send/Receive: File › Info has Ask again.)
             self.sync_declined.insert(account);
-            return Some(tl!("Microsoft didn't allow MailCraft to send this account's mail: it waits in the Outbox").to_string());
+            return Some(tl!("Microsoft didn't allow ThoxMail to send this account's mail: it waits in the Outbox").to_string());
         }
         self.smtp_send_waits.remove(&account);
         if self.sync_rx.is_some() || self.graph_rx.is_some() {

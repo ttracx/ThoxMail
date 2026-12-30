@@ -7,7 +7,7 @@
 
 /// The package without its XML comments, which talk about what is not there.
 fn wxs() -> String {
-    let mut text = include_str!("../../packaging/windows/mailcraft.wxs").to_string();
+    let mut text = include_str!("../../packaging/windows/thoxmail.wxs").to_string();
     while let Some(start) = text.find("<!--") {
         let end = text[start..].find("-->").map_or(text.len(), |n| start + n + 3);
         text.replace_range(start..end, "");
@@ -39,14 +39,14 @@ fn the_start_menu_shortcut_is_the_program_itself_and_keeps_its_app_id() {
     let at = wxs.find("<Shortcut ").unwrap();
     let shortcut = tag(&wxs, at);
     assert!(shortcut.contains(r#"Advertise="no""#), "{shortcut}");
-    assert!(shortcut.contains(r#"Target="[#MailcraftExe]""#), "{shortcut}");
+    assert!(shortcut.contains(r#"Target="[#ThoxmailExe]""#), "{shortcut}");
     assert!(shortcut.contains(r#"Directory="ProgramMenuFolder""#), "{shortcut}");
     // An icon from the package is kept under the product code's folder as well; the program's own is used.
     assert!(!shortcut.contains("Icon"), "{shortcut}");
-    // Notifications are known by this AppUserModelID (apps/mailcraft/src/alerts.rs).
+    // Notifications are known by this AppUserModelID (apps/thoxmail/src/alerts.rs).
     let end = wxs[at..].find("</Shortcut>").unwrap() + at;
     let inside = &wxs[at..end];
-    assert!(inside.contains(r#"Key="System.AppUserModel.ID" Value="MailCraft.MailCraft""#), "{inside}");
+    assert!(inside.contains(r#"Key="System.AppUserModel.ID" Value="ThoxMail.ThoxMail""#), "{inside}");
     // Its component has a per-user registry value as its key path, as a shortcut that is not
     // advertised needs (ICE43), and nothing else in it that is per machine (ICE57).
     let start = wxs[..at].rfind("<Component ").unwrap();

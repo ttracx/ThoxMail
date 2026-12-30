@@ -1,18 +1,18 @@
 [package]
-name = "mailcraft-vcard"
+name = "thoxmail-vcard"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "MailCraft vCard (2.1, 3.0, 4.0) reader and writer"
+description = "ThoxMail vCard (2.1, 3.0, 4.0) reader and writer"
 
 [lints]
 workspace = true
 
 [dependencies]
-mailcraft-time = { workspace = true }
-mailcraft-model = { workspace = true }
-mailcraft-charset = { workspace = true }
-mailcraft-names = { workspace = true }
+thoxmail-time = { workspace = true }
+thoxmail-model = { workspace = true }
+thoxmail-charset = { workspace = true }
+thoxmail-names = { workspace = true }
 
 [dev-dependencies]
 proptest = { workspace = true }

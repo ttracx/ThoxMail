@@ -4,12 +4,12 @@
 //!
 //! As for IMAP, Microsoft Graph, JMAP and Exchange Web Services, the engine never talks to a
 //! server: [`zimbra_mail_request`] (`sync.zimbraRequest`) says what a run should do, a host that can
-//! reach the server does it (`mailcraft_zimbra::sync_mail`, on a background thread), and
+//! reach the server does it (`thoxmail_zimbra::sync_mail`, on a background thread), and
 //! [`apply_zimbra_mail`] (`sync.applyZimbra`) takes in what it brought back, piece by piece. The
 //! same goes for messages fetched whole: [`zimbra_fetch_request`] (`sync.zimbraFetchRequest`) and
 //! [`apply_zimbra_fetch`] (`sync.applyZimbraFetch`). All four are the host's side of a
 //! synchronisation, never an agent's, and refuse while the feature's switch is off
-//! ([`Session::zimbra`], set by the host from `MAILCRAFT_ZIMBRA=1`, never by a command's params).
+//! ([`Session::zimbra`], set by the host from `THOXMAIL_ZIMBRA=1`, never by a command's params).
 //!
 //! **Mail down.** A run reads the server's folders (a complete listing) and the mailbox's changes
 //! since the token it went on from; with no token, every folder from its start. A piece is taken
@@ -24,12 +24,12 @@
 //! what is held against a cut run is held per account.
 //!
 //! **What comes back is hostile** (a host may hand over anything): the model holds a piece to
-//! sizes ([`mailcraft_model::sync::ZimbraMailResult::check`]), then [`super::zimbra_down::bounded`]
+//! sizes ([`thoxmail_model::sync::ZimbraMailResult::check`]), then [`super::zimbra_down::bounded`]
 //! cuts its text to what is shown and passes over what has an id that is no id.
 
-use mailcraft_model::sync::{GraphFetchResult, ZimbraFetchRequest, ZimbraMailRequest, ZimbraMailResult, ZimbraResume};
-use mailcraft_model::{Account, AccountKind, FolderKind, Id, Mailbox, ZimbraServer};
 use serde_json::{Value, json};
+use thoxmail_model::sync::{GraphFetchResult, ZimbraFetchRequest, ZimbraMailRequest, ZimbraMailResult, ZimbraResume};
+use thoxmail_model::{Account, AccountKind, FolderKind, Id, Mailbox, ZimbraServer};
 
 use super::graph_down::{self, Down};
 use super::graph_mail::{self, Taken};
@@ -37,7 +37,7 @@ use super::{bad, fail, zimbra_down};
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};
 
 /// What a build says while Zimbra accounts are off ([`Session::zimbra`]).
-pub const SWITCHED_OFF: &str = "Zimbra accounts are being tested: start MailCraft with MAILCRAFT_ZIMBRA=1 to try them";
+pub const SWITCHED_OFF: &str = "Zimbra accounts are being tested: start ThoxMail with THOXMAIL_ZIMBRA=1 to try them";
 
 /// What a build says of a Zimbra account's Send/Receive where it can't run.
 pub const NOT_BUILT: &str = "Zimbra accounts are sent and received through Zimbra's web service, not as an IMAP account is";
@@ -55,18 +55,18 @@ pub fn specs() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("sync.zimbraRequest", "Send/Receive with Zimbra", "Send / Receive", request)
             .pure()
-            .params(r#"{"account"?: number, "background"?: bool} — for a Zimbra account: answers what a host should read there (its folders, and its changes since the token it goes on from). Only while Zimbra accounts are being tested (MAILCRAFT_ZIMBRA=1)"#)
+            .params(r#"{"account"?: number, "background"?: bool} — for a Zimbra account: answers what a host should read there (its folders, and its changes since the token it goes on from). Only while Zimbra accounts are being tested (THOXMAIL_ZIMBRA=1)"#)
             .when(available),
         CommandSpec::new("sync.applyZimbra", "Apply Send/Receive with Zimbra", "Send / Receive", apply)
             .pure()
-            .params(r#"{"result": ZimbraMailResult} — takes in what a host read from a Zimbra account. Only while Zimbra accounts are being tested (MAILCRAFT_ZIMBRA=1)"#),
+            .params(r#"{"result": ZimbraMailResult} — takes in what a host read from a Zimbra account. Only while Zimbra accounts are being tested (THOXMAIL_ZIMBRA=1)"#),
         CommandSpec::new("sync.zimbraFetchRequest", "Download Zimbra Messages in Full", "Send / Receive", fetch_request)
             .pure()
-            .params(r#"{"account"?: number, "message"?: number (one message, at once), "most"?: number (default 10)} — answers which messages of a Zimbra account a host should fetch whole. Only while Zimbra accounts are being tested (MAILCRAFT_ZIMBRA=1)"#)
+            .params(r#"{"account"?: number, "message"?: number (one message, at once), "most"?: number (default 10)} — answers which messages of a Zimbra account a host should fetch whole. Only while Zimbra accounts are being tested (THOXMAIL_ZIMBRA=1)"#)
             .when(available),
         CommandSpec::new("sync.applyZimbraFetch", "Apply Downloaded Zimbra Messages", "Send / Receive", apply_fetch)
             .pure()
-            .params(r#"{"result": GraphFetchResult} — takes in messages a host fetched whole from a Zimbra account. Only while Zimbra accounts are being tested (MAILCRAFT_ZIMBRA=1)"#),
+            .params(r#"{"result": GraphFetchResult} — takes in messages a host fetched whole from a Zimbra account. Only while Zimbra accounts are being tested (THOXMAIL_ZIMBRA=1)"#),
     ]
 }
 
@@ -107,10 +107,10 @@ pub fn zimbra_mail_request(s: &Session, account: Id) -> Result<ZimbraMailRequest
     let resume = server
         .resume
         .iter()
-        .filter(|e| mailcraft_model::sync::zimbra_id_ok(&e.folder))
+        .filter(|e| thoxmail_model::sync::zimbra_id_ok(&e.folder))
         // (No more of them than a listing holds folders: the list comes from the mailbox's file.)
-        .take(mailcraft_model::sync::MAX_LISTED_FOLDERS)
-        .map(|e| match e.cursor.is_empty() || mailcraft_model::sync::zimbra_id_ok(&e.cursor) {
+        .take(thoxmail_model::sync::MAX_LISTED_FOLDERS)
+        .map(|e| match e.cursor.is_empty() || thoxmail_model::sync::zimbra_id_ok(&e.cursor) {
             true => e.clone(),
             // Left out, the folder's unread tail would never be read: it is read again whole.
             false => ZimbraResume { folder: e.folder.clone(), ..ZimbraResume::default() },
@@ -154,13 +154,13 @@ pub fn zimbra_fetch_request(s: &Session, account: Id, message: Option<Id>, most:
                 .ok_or_else(|| failed!("no message with id {id} in {name}", id, name = a.shown_name(120)))?;
             m.server
                 .as_ref()
-                .filter(|server| graph_down::still_to_fetch(&s.mailbox, m) && mailcraft_model::sync::zimbra_id_ok(&server.id))
+                .filter(|server| graph_down::still_to_fetch(&s.mailbox, m) && thoxmail_model::sync::zimbra_id_ok(&server.id))
                 .map(|server| vec![server.id.clone()])
                 .unwrap_or_default()
         }
         None => graph_down::fetch_queue_passing_over(&s.mailbox, account, most.clamp(1, 100), s.now(), &s.graph_unfetchable, None)
             .into_iter()
-            .filter(|id| mailcraft_model::sync::zimbra_id_ok(id))
+            .filter(|id| thoxmail_model::sync::zimbra_id_ok(id))
             .collect(),
     };
     Ok(ZimbraFetchRequest {
@@ -249,7 +249,7 @@ pub fn apply_zimbra_mail(s: &mut Session, result: ZimbraMailResult) -> CmdResult
 }
 
 fn take_in(s: &mut Session, result: ZimbraMailResult) -> CmdResult {
-    result.check().map_err(|why| failed!("the result {why}", why = mailcraft_i18n::Arg::words(why)))?;
+    result.check().map_err(|why| failed!("the result {why}", why = thoxmail_i18n::Arg::words(why)))?;
     // Every result names its server (#2428): one that names none can't be told from one for another host.
     if result.url.trim().is_empty() {
         return Err(fail("the result names no Zimbra server"));
@@ -342,7 +342,7 @@ fn take_in(s: &mut Session, result: ZimbraMailResult) -> CmdResult {
     let lang = s.interface_language;
     let mut errors = result.errors.clone();
     if result.auth_refused {
-        errors.insert(0, mailcraft_i18n::fmt(lang.t("The server turned down the sign-in for {name}: sign in again"), &[("name", &name)]));
+        errors.insert(0, thoxmail_i18n::fmt(lang.t("The server turned down the sign-in for {name}: sign in again"), &[("name", &name)]));
     }
     let summary = match errors.first() {
         Some(first) => first.clone(),

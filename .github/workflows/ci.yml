@@ -195,10 +195,10 @@ jobs:
         shell: pwsh
         run: |
           $overrides = @'
-          [profile.test.package.mailcraft-engine]
+          [profile.test.package.thoxmail-engine]
           opt-level = 0
 
-          [profile.test.package.mailcraft-ui-egui]
+          [profile.test.package.thoxmail-ui-egui]
           opt-level = 0
           '@
           Add-Content -Path .cargo/config.toml -Value ("`n" + $overrides)
@@ -224,13 +224,13 @@ jobs:
           XTASK_TEST_PART: ${{ matrix.part }}
 
       # Through nextest over the whole workspace, as the step above built the tests: `cargo test -p
-      # mailcraft` alone leaves out the features other members' tests turn on (test-support,
+      # thoxmail` alone leaves out the features other members' tests turn on (test-support,
       # stand-in, test-writer), and built two dozen crates again (5 minutes). One at a time: the
       # two tests share the one bus. Only when the whole suite runs (main, the merge queue,
       # `full-ci`) or the app's own files changed.
       - name: Test GNOME account linking on an isolated session bus
-        if: runner.os == 'Linux' && (needs.changes.outputs.tested != 'true' || steps.cache.outputs.cache-hit != 'true') && (needs.changes.outputs.filter == '' || contains(needs.changes.outputs.filter, 'rdeps(=mailcraft)'))
-        run: dbus-run-session -- env MAILCRAFT_TEST_PRIVATE_BUS=1 cargo nextest run --locked --workspace --no-fail-fast --run-ignored only --no-tests=fail -E 'binary_id(mailcraft::bin/mailcraft) & test(/private_bus_/)' --test-threads=1
+        if: runner.os == 'Linux' && (needs.changes.outputs.tested != 'true' || steps.cache.outputs.cache-hit != 'true') && (needs.changes.outputs.filter == '' || contains(needs.changes.outputs.filter, 'rdeps(=thoxmail)'))
+        run: dbus-run-session -- env THOXMAIL_TEST_PRIVATE_BUS=1 cargo nextest run --locked --workspace --no-fail-fast --run-ignored only --no-tests=fail -E 'binary_id(thoxmail::bin/thoxmail) & test(/private_bus_/)' --test-threads=1
 
   # cargo-deny (deny.toml): RustSec advisories, licences, duplicate crates, sources. Its own job,
   # since it needs no build; `ci` skips the step it would otherwise run.
@@ -247,7 +247,7 @@ jobs:
           tool: cargo-deny@0.20.2
       - run: cargo run --locked --package xtask -- deny
 
-  # The phone binding (`mailcraft-mobile`) must keep building for Android: a check, no tests, with
+  # The phone binding (`thoxmail-mobile`) must keep building for Android: a check, no tests, with
   # the NDK the runner image provides. When a package it is built from changes (the engine, the
   # network crate, the model…), or the Android app, or the run covers everything (`changes`).
   android:
@@ -275,9 +275,9 @@ jobs:
           export CC_aarch64_linux_android="$bin/aarch64-linux-android29-clang"
           export AR_aarch64_linux_android="$bin/llvm-ar"
           export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$bin/aarch64-linux-android29-clang"
-          cargo check --locked --target aarch64-linux-android -p mailcraft-mobile
+          cargo check --locked --target aarch64-linux-android -p thoxmail-mobile
 
-  # The Android app (`apps/mailcraft-android`): `cargo xtask mobile` builds the Rust library for
+  # The Android app (`apps/thoxmail-android`): `cargo xtask mobile` builds the Rust library for
   # Android with cargo-ndk, generates the Kotlin bindings, builds the debug and release apps, runs
   # Android Lint and detekt as errors and the unit tests, checks the licences of what ships and that
   # no Play Services or Firebase is in the tree. Only when the app, the binding or the host crate
@@ -309,7 +309,7 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('apps/mailcraft-android/**/*.gradle.kts', 'apps/mailcraft-android/gradle/libs.versions.toml', 'apps/mailcraft-android/gradle/wrapper/gradle-wrapper.properties', 'apps/mailcraft-android/gradle.properties') }}
+          key: gradle-${{ runner.os }}-${{ hashFiles('apps/thoxmail-android/**/*.gradle.kts', 'apps/thoxmail-android/gradle/libs.versions.toml', 'apps/thoxmail-android/gradle/wrapper/gradle-wrapper.properties', 'apps/thoxmail-android/gradle.properties') }}
           restore-keys: gradle-${{ runner.os }}-
       - name: Android SDK pieces the app is built with
         run: |

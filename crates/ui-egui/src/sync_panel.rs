@@ -6,7 +6,7 @@
 //! done came to, and the problems of each under its row. It opens only when the owner asks
 //! (the Send/Receive text in the status bar, Send / Receive › Show Progress,
 //! `ui.dialog {"name": "syncProgress"}`), and never by itself. It isn't modal: Escape or a click
-//! anywhere else closes it. What it shows is the engine's ([`mailcraft_engine::cmd::sync_progress`])
+//! anywhere else closes it. What it shows is the engine's ([`thoxmail_engine::cmd::sync_progress`])
 //! with the problems the window keeps ([`MailApp::sync_problem_lines`]).
 //!
 //! A waiting account has Skip (`ui.skipSync`), which leaves it out of the run; under each
@@ -20,10 +20,10 @@
 //! Problems may name a message by its subject; messages being sent are only counted.
 
 use egui::{Align2, Rect, RichText, Sense, Ui, pos2, vec2};
-use mailcraft_engine::cmd::sync_progress::{AccountRun, FullMessages, RunState};
-use mailcraft_model::Id;
-use mailcraft_model::sync::SyncPhase;
 use serde_json::json;
+use thoxmail_engine::cmd::sync_progress::{AccountRun, FullMessages, RunState};
+use thoxmail_model::Id;
+use thoxmail_model::sync::SyncPhase;
 
 use crate::MailApp;
 use crate::chrome::{held_outbox_counts, held_outbox_label};
@@ -187,10 +187,10 @@ pub(crate) fn timings_report(app: &MailApp) -> String {
         let Some(account) = mb.account(run.account) else { continue };
         any = true;
         let kind = match account.kind {
-            mailcraft_model::AccountKind::Microsoft => "Microsoft Graph",
-            mailcraft_model::AccountKind::Imap => "mail server",
-            mailcraft_model::AccountKind::Jmap => "JMAP",
-            mailcraft_model::AccountKind::Exchange => "Exchange Web Services",
+            thoxmail_model::AccountKind::Microsoft => "Microsoft Graph",
+            thoxmail_model::AccountKind::Imap => "mail server",
+            thoxmail_model::AccountKind::Jmap => "JMAP",
+            thoxmail_model::AccountKind::Exchange => "Exchange Web Services",
             _ => "other",
         };
         let t = &run.timings;

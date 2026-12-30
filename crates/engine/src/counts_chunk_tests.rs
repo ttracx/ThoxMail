@@ -6,7 +6,7 @@
 //! bench, ignored by `cargo test`:
 //!
 //! ```text
-//! cargo test --release -p mailcraft-engine counts_chunk_bench -- --ignored --nocapture
+//! cargo test --release -p thoxmail-engine counts_chunk_bench -- --ignored --nocapture
 //! ```
 //!
 //! Measured on 2026-12-19 (32 threads, release build): 212,000 messages in 300 folders, counted
@@ -16,8 +16,8 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use mailcraft_model::{Folder, FolderKind, Mailbox, Message};
 use serde_json::json;
+use thoxmail_model::{Folder, FolderKind, Mailbox, Message};
 
 use crate::Session;
 use crate::counts::FolderCounts;
@@ -110,11 +110,11 @@ fn counts_unchanged_are_the_same_counts() {
 #[test]
 #[ignore]
 fn counts_chunk_bench() {
-    let n: usize = std::env::var("MAILCRAFT_COUNTS_BENCH_MESSAGES").ok().and_then(|v| v.parse().ok()).unwrap_or(212_000);
+    let n: usize = std::env::var("THOXMAIL_COUNTS_BENCH_MESSAGES").ok().and_then(|v| v.parse().ok()).unwrap_or(212_000);
     let (mb, _) = mailbox(n, 300);
     let mut s = Session::at(mb, NOW, 0);
     let ids: Vec<u64> = s.mailbox.messages.values().map(|m| m.id).collect();
-    assert!(!ids.is_empty(), "MAILCRAFT_COUNTS_BENCH_MESSAGES gives no messages");
+    assert!(!ids.is_empty(), "THOXMAIL_COUNTS_BENCH_MESSAGES gives no messages");
     let (mut afresh, mut carried) = (Vec::new(), Vec::new());
     for i in 0..9 {
         let start = Instant::now();

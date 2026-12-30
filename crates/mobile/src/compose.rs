@@ -9,11 +9,11 @@
 //! a path: bytes come from the app (the document picker), with a size cap, and a name from outside is
 //! made safe by the engine before it is written anywhere.
 
-use mailcraft_engine::opening;
-use mailcraft_engine::{BodyFormat, Compose, ComposeMode, Session};
-use mailcraft_model::rich::{ListKind, numbers};
-use mailcraft_model::{Address, format_list};
 use serde_json::{Value, json};
+use thoxmail_engine::opening;
+use thoxmail_engine::{BodyFormat, Compose, ComposeMode, Session};
+use thoxmail_model::rich::{ListKind, numbers};
+use thoxmail_model::{Address, format_list};
 
 use crate::message::sniff;
 use crate::records::{AddressRecord, PictureBytes};
@@ -655,19 +655,19 @@ impl Core {
             if bytes.len() > MAX_COMPOSE_FILE {
                 return Err(failed(s, "that file is too large to attach on a phone"));
             }
-            let kept: usize = find(s, id)?.attachments.iter().map(mailcraft_model::Attachment::size).sum();
+            let kept: usize = find(s, id)?.attachments.iter().map(thoxmail_model::Attachment::size).sum();
             if kept.saturating_add(bytes.len()) > MAX_COMPOSE_FILES {
                 return Err(failed(s, "the files on this message are as large together as they can be"));
             }
             let safe = opening::file_name(&text::clip(&name, 1_024));
             let mime = match sniff(&bytes) {
                 Some(picture) => picture,
-                None => match mailcraft_mime::media_type_for(&safe) {
+                None => match thoxmail_mime::media_type_for(&safe) {
                     claimed if claimed.starts_with("image/") => "application/octet-stream",
                     other => other,
                 },
             };
-            run(s, id, "compose.attach", json!({"name": safe, "data": mailcraft_engine::cmd::base64_encode(&bytes), "mime": mime}))?;
+            run(s, id, "compose.attach", json!({"name": safe, "data": thoxmail_engine::cmd::base64_encode(&bytes), "mime": mime}))?;
             view_of(s, id)
         })
         .await
@@ -701,7 +701,7 @@ impl Core {
                 s,
                 id,
                 "insert.picture",
-                json!({"data": mailcraft_engine::cmd::base64_encode(&bytes), "file": file, "alt": text::clip(&alt, MAX_ALT), "at": at}),
+                json!({"data": thoxmail_engine::cmd::base64_encode(&bytes), "file": file, "alt": text::clip(&alt, MAX_ALT), "at": at}),
             )?;
             view_of(s, id)
         })
@@ -740,7 +740,7 @@ impl Core {
     pub async fn compose_accounts(&self) -> Result<Vec<FromChoice>, CoreError> {
         self.call(|s| {
             Ok(text::first(
-                s.mailbox.accounts.iter().filter(|a| a.kind == mailcraft_model::AccountKind::Local || a.kind.sends_mail()),
+                s.mailbox.accounts.iter().filter(|a| a.kind == thoxmail_model::AccountKind::Local || a.kind.sends_mail()),
                 MAX_PEOPLE_IN_ITEM,
                 |a| FromChoice {
                     account: a.id,

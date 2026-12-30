@@ -5,8 +5,8 @@
 use std::io::{Read, Write};
 use std::net::TcpStream;
 
-use mailcraft_charset::base64::STANDARD;
 use serde_json::{Value, json};
+use thoxmail_charset::base64::STANDARD;
 
 use crate::graph::standin::{StandIn, TOKEN};
 

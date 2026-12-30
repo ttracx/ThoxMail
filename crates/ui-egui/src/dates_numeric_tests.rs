@@ -4,12 +4,12 @@
 //! how the window writes one, `YYYY-MM-DD` understood in every order, and what is neither refused.
 
 use egui_kittest::kittest::Queryable as _;
-use mailcraft_time::Date;
 use serde_json::json;
+use thoxmail_time::Date;
 
 use crate::dates::{numeric_hint_of, parse_numeric_with};
 
-const PROBE_DAY: mailcraft_i18n::date::Day = mailcraft_i18n::date::Day { year: 2026, month: 12, day: 30, weekday: 3 };
+const PROBE_DAY: thoxmail_i18n::date::Day = thoxmail_i18n::date::Day { year: 2026, month: 12, day: 30, weekday: 3 };
 use crate::people_view::testing::{self, Window};
 
 const US: &str = "11/23/2027";
@@ -113,8 +113,8 @@ fn a_hungarian_date_reads_back_in_its_own_order_whole() {
     // Hungarian writes `2026. 12. 30.`, 13 characters. The field used to take 12 and cut a day
     // typed over a selection short (#2517, review); it takes what is typed, and the parser
     // refuses what is too long.
-    let hungarian = mailcraft_i18n::Lang::from_code("hu").unwrap();
-    let probe = mailcraft_i18n::date::numeric(&mailcraft_i18n::date::Dated::new(hungarian, None), PROBE_DAY);
+    let hungarian = thoxmail_i18n::Lang::from_code("hu").unwrap();
+    let probe = thoxmail_i18n::date::numeric(&thoxmail_i18n::date::Dated::new(hungarian, None), PROBE_DAY);
     assert_eq!(probe, "2026. 12. 30.");
     assert_eq!(parse_numeric_with(&probe, &probe), day(2026, 12, 30));
     assert_eq!(parse_numeric_with(&probe, "2026. 12. 30. 1"), None);
@@ -147,7 +147,7 @@ fn a_hungarian_day_typed_over_a_selection_is_kept_whole() {
     let mut h = testing::window("view.people");
     let _ = h.state_mut().execute("ui.dismissReminder", json!({"all": true}));
     h.state_mut().ui.language = "hu".into();
-    let id = mailcraft_engine::cmd::people::sorted(&h.state().session, "")[0];
+    let id = thoxmail_engine::cmd::people::sorted(&h.state().session, "")[0];
     h.state_mut().session.mailbox.contact_mut(id).unwrap().birthday = Date::new(2026, 12, 30);
     h.state_mut().execute("ui.dialog", json!({"name": "editContact", "id": id})).unwrap();
     h.run_steps(3);

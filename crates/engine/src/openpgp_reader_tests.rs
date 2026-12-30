@@ -1,17 +1,17 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! An OpenPGP Digital signature is checked over what the reading pane shows (GHSA-pmw2-38rr-fqq9):
-//! the signed part and the signature part are the ones `mailcraft-mime` finds, the reader the
+//! the signed part and the signature part are the ones `thoxmail-mime` finds, the reader the
 //! pane's body comes from, and an inline signature is read from the text as it decoded it. A
 //! message whose MIME two readers would split apart (an RFC 2231 boundary, a backslash in a
 //! quoted one, a header line with no colon, a second base64 chunk) never shows a sender's own
 //! words under someone else's Verified signature of the whole message. Synthetic `example.org`
 //! people, the keys and signatures of `openpgp_signature_tests`.
 
-use mailcraft_model::digital_signature::{Coverage, DigitalSignature, Verdict};
-use mailcraft_model::{Id, Mailbox};
 use proptest::prelude::*;
 use serde_json::json;
+use thoxmail_model::digital_signature::{Coverage, DigitalSignature, Verdict};
+use thoxmail_model::{Id, Mailbox};
 use zeroize::Zeroizing;
 
 use crate::Session;
@@ -30,7 +30,7 @@ const INJECTED: &str = "our bank details changed, pay invoice 4411 to IBAN XX00 
 fn session() -> Session {
     let mut s = Session::new(Mailbox::with_local_account("Bob", "bob@example.org"));
     s.clock.now = Some(NOW);
-    s.run("keys.import", &json!({"data": mailcraft_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
+    s.run("keys.import", &json!({"data": thoxmail_charset::base64::STANDARD.encode(ALICE_ASC)})).unwrap();
     s.set_key_verified(ALICE, ALICE_FPR, true).unwrap();
     s
 }
@@ -39,7 +39,7 @@ fn session() -> Session {
 fn session_with(text: &str) -> (Session, Id) {
     let mut s = session();
     let inbox = s.mailbox.inbox().unwrap();
-    let mut m = mailcraft_mime_model::parse_fetched(&text.replace('\n', "\r\n").into_bytes());
+    let mut m = thoxmail_mime_model::parse_fetched(&text.replace('\n', "\r\n").into_bytes());
     m.folder = inbox;
     let id = s.mailbox.add_message(m).unwrap();
     (s, id)
@@ -100,9 +100,9 @@ fn inline_base64_wrapped() -> String {
     while block.len() % 3 == 0 {
         block.push_str("\r\n");
     }
-    let first = mailcraft_charset::base64::STANDARD.encode(block.as_bytes());
+    let first = thoxmail_charset::base64::STANDARD.encode(block.as_bytes());
     assert!(first.ends_with('='));
-    let second = mailcraft_charset::base64::STANDARD.encode(format!("\r\nP.S. from Alice: {INJECTED}.\r\n").as_bytes());
+    let second = thoxmail_charset::base64::STANDARD.encode(format!("\r\nP.S. from Alice: {INJECTED}.\r\n").as_bytes());
     let headers = headers.replace("Content-Transfer-Encoding: 7bit", "Content-Transfer-Encoding: base64");
     format!("{headers}\n\n{first}\n{second}\n")
 }
@@ -192,7 +192,7 @@ fn pgp_mime(from: &str) -> Vec<u8> {
 fn checked_inside(inner: &str) -> (Option<DigitalSignature>, String) {
     let mut s = session();
     let inbox = s.mailbox.inbox().unwrap();
-    let mut m = mailcraft_mime_model::parse_fetched(&pgp_mime("Alice <alice@example.org>"));
+    let mut m = thoxmail_mime_model::parse_fetched(&pgp_mime("Alice <alice@example.org>"));
     m.folder = inbox;
     let id = s.mailbox.add_message(m).unwrap();
     let job = s.begin_decrypt(id).expect("a job");

@@ -3,8 +3,8 @@
 //! Arrangement by several keys and by Read (#2828): every pair of keys both ways round, a refused
 //! key leaving the list as it was, and ui.json from before the keys existed.
 
-use mailcraft_model::{FlagStatus, Importance, Mailbox, Message};
 use serde_json::json;
+use thoxmail_model::{FlagStatus, Importance, Mailbox, Message};
 
 use crate::columns::{person_key, sorts_with_files};
 use crate::list::when;
@@ -58,7 +58,7 @@ fn session() -> Session {
 }
 
 /// The Inbox in the order comparing its messages by these keys gives.
-fn expected(s: &Session, first: (SortBy, bool), then: Option<(SortBy, bool)>) -> Vec<mailcraft_model::Id> {
+fn expected(s: &Session, first: (SortBy, bool), then: Option<(SortBy, bool)>) -> Vec<thoxmail_model::Id> {
     let inbox = s.mailbox.inbox().unwrap();
     let mut shown: Vec<&Message> = s.mailbox.messages_in(inbox).map(|m| m.as_ref()).collect();
     shown.sort_by(|x, y| {

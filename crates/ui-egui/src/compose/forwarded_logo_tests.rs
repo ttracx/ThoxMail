@@ -4,10 +4,10 @@
 
 use super::Shown;
 use crate::{MailApp, Services};
-use mailcraft_engine::{Session, sample};
-use mailcraft_model::{Address, Attachment, Body, Message};
 use serde_json::json;
 use std::io::Cursor;
+use thoxmail_engine::{Session, sample};
+use thoxmail_model::{Address, Attachment, Body, Message};
 
 #[test]
 fn a_forwarded_cid_logo_does_not_get_an_ordinary_attachment_chip() {
@@ -44,8 +44,8 @@ fn a_forwarded_cid_logo_does_not_get_an_ordinary_attachment_chip() {
     assert_eq!(quote.pictures.iter().map(|a| a.name.as_str()).collect::<Vec<_>>(), ["logo.png"]);
     app.execute("compose.set", json!({"to": "recipient@example.org"})).unwrap();
     let sent = app.execute("compose.send", json!({})).unwrap()["id"].as_u64().unwrap();
-    let wire = mailcraft_mime_model::write(app.session.mailbox.message(sent).unwrap(), &mailcraft_mime_model::WriteOptions::default());
-    let parsed = mailcraft_mime_model::parse(&wire);
+    let wire = thoxmail_mime_model::write(app.session.mailbox.message(sent).unwrap(), &thoxmail_mime_model::WriteOptions::default());
+    let parsed = thoxmail_mime_model::parse(&wire);
     assert_eq!(parsed.attachments.iter().map(|a| a.name.as_str()).collect::<Vec<_>>(), ["logo.png"]);
     assert!(parsed.body.html.as_deref().unwrap().contains("cid:logo@source.example"));
 }

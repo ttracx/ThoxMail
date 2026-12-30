@@ -3,10 +3,10 @@
 //! An agent's Delete or Move through the window takes the messages it names (#620), and the owner
 //! is asked only about messages that are there (#503).
 
-use mailcraft_engine::Session;
-use mailcraft_engine::agent::Class;
-use mailcraft_model::FolderKind;
 use serde_json::{Value, json};
+use thoxmail_engine::Session;
+use thoxmail_engine::agent::Class;
+use thoxmail_model::FolderKind;
 
 use crate::agent_gate::answer;
 use crate::control::{ControlRequest, Outcome};
@@ -15,7 +15,7 @@ use crate::{MailApp, Services};
 const NOW: i64 = 1_791_993_600;
 
 fn app() -> MailApp {
-    let mut a = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    let mut a = MailApp::new(Session::at(thoxmail_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
     a.autosave = false;
     a
 }

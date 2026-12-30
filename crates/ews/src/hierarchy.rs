@@ -10,9 +10,9 @@
 //! tasks, notes: its `FolderClass` is not `IPF.Note`) is skipped and counted: it is not this
 //! slice's, and the count is told once per run (E7), never its name.
 
-use mailcraft_model::FolderKind;
-use mailcraft_model::listed_folder_name;
-use mailcraft_model::sync::GraphFolder;
+use thoxmail_model::FolderKind;
+use thoxmail_model::listed_folder_name;
+use thoxmail_model::sync::GraphFolder;
 
 use crate::error::Error;
 use crate::folder::{FolderId, Store, valid_id};

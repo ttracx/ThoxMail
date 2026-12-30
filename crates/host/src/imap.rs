@@ -6,24 +6,24 @@
 //! desktop's window and a host with no window ([`crate::sync::SendReceive`]) read the same way.
 //!
 //! An account signs in with a password or with an access token of its provider's
-//! ([`mailcraft_model::Account::oauth`]): [`Credential`] is either. What the engine asks and takes
+//! ([`thoxmail_model::Account::oauth`]): [`Credential`] is either. What the engine asks and takes
 //! in (`sync_request`, `apply_sync_parts`) is the same for both.
 
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::SyncSender;
 
-use mailcraft_engine::cmd::account::SyncTotals;
-use mailcraft_model::Id;
-use mailcraft_model::secret::Secret;
-use mailcraft_model::sync::{SyncRequest, SyncResult};
+use thoxmail_engine::cmd::account::SyncTotals;
+use thoxmail_model::Id;
+use thoxmail_model::secret::Secret;
+use thoxmail_model::sync::{SyncRequest, SyncResult};
 
 use crate::fetch::{Access, Renewal};
 
 /// What an account signs in to its mail servers with. Never in `Debug` output.
 pub enum Credential {
     /// Its password, and the outgoing server's own where the account has one
-    /// ([`mailcraft_model::Account::outgoing_own_sign_in`]).
+    /// ([`thoxmail_model::Account::outgoing_own_sign_in`]).
     Password { incoming: Secret, outgoing: Option<Secret> },
     /// The provider's access token: one that is still good, or one to be renewed on the job's
     /// thread from the account's refresh token.
@@ -99,7 +99,7 @@ impl Verdict {
 /// somebody else's ends the run before anything goes.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn run(job: ImapJob) -> ImapAnswer {
-    run_renewing(job, &mailcraft_net::oauth::refresh)
+    run_renewing(job, &thoxmail_net::oauth::refresh)
 }
 
 /// [`run`], with how a token is renewed as `renew` (the tests' own, which asks nobody).
@@ -119,7 +119,7 @@ pub fn run_renewing(job: ImapJob, renew: crate::fetch::Renew) -> ImapAnswer {
             }
             Signed::Token(token) => request.access_token = token,
         }
-        mailcraft_net::sync_with_password_retry(&request, &cancel, &mut |piece| {
+        thoxmail_net::sync_with_password_retry(&request, &cancel, &mut |piece| {
             // Nobody is listening any more (the mailbox closed): stop.
             if pieces.send(piece).is_err() {
                 cancel.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -152,7 +152,7 @@ impl Signed {
 /// renewal brought is handed back all the same, for the host to refuse).
 #[cfg(not(target_arch = "wasm32"))]
 pub fn with_credential<T>(
-    signer: &mailcraft_model::Account,
+    signer: &thoxmail_model::Account,
     credential: Credential,
     renew: crate::fetch::Renew,
     work: impl FnOnce(Signed) -> T,

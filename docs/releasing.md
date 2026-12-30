@@ -1,21 +1,21 @@
-# Releasing MailCraft
+# Releasing ThoxMail
 
-> **Last reviewed:** 2026-10-18 · **Last updated:** 2026-12-23 · **Change:** minor · **Status:** releases v0.1.0 to v0.19.0 were built and published by `release.yml` and `package.yml` on GitHub's runners, for every platform in the table below; v0.5.0 is the first with MailCraft's own release signature (`SHA256SUMS.txt.sig`, verified by the in-use key), and the Windows files are signed by UCS Care Group Limited since v0.17.0; the macOS ones aren't signed with an Apple certificate yet (gap #18).
+> **Last reviewed:** 2026-10-18 · **Last updated:** 2026-12-23 · **Change:** minor · **Status:** releases v0.1.0 to v0.19.0 were built and published by `release.yml` and `package.yml` on GitHub's runners, for every platform in the table below; v0.5.0 is the first with ThoxMail's own release signature (`SHA256SUMS.txt.sig`, verified by the in-use key), and the Windows files are signed by UCS Care Group Limited since v0.17.0; the macOS ones aren't signed with an Apple certificate yet (gap #18).
 
-This file is MailCraft's release recipe. The scripts in `packaging/` are WordCraft's with MailCraft's
+This file is ThoxMail's release recipe. The scripts in `packaging/` are WordCraft's with ThoxMail's
 names, and differ from them only where the program does (what it opens, its description, its
 permissions, its own installer identity), so a release has exactly the files a Craft app's has,
 under the same names.
 
-MailCraft lives outside the storytold organisation, so it cannot use the organisation's shared
+ThoxMail lives outside the storytold organisation, so it cannot use the organisation's shared
 release workflow (that one needs the organisation's runners and its `release` environment).
-`.github/workflows/release.yml` and `package.yml` are MailCraft's own and run on GitHub's
+`.github/workflows/release.yml` and `package.yml` are ThoxMail's own and run on GitHub's
 standard runners in any public repository, a fork included. If the repository moves into the
 organisation, call `storytold/craft-common-actions/.github/workflows/release.yml` instead, as
 WordCraft does.
 
 1. Release notes: `packaging/release-notes.md` is the release's text on GitHub and on the
-   website's changelog, which shows it as written. It opens with **MailCraft <version> in short**:
+   website's changelog, which shows it as written. It opens with **ThoxMail <version> in short**:
    a headline list of six to ten lines, a few words each, of what a tester would notice (the main
    new features, then safety and sturdiness in a line each, then a line pointing to the fixes), each with
    its issue linked where there is one. **What's new** then says what each feature does. Under
@@ -61,7 +61,7 @@ WordCraft does.
    made at publication.
 2. Bump the version in a pull request of its own: `cargo xtask version set 0.2.0` (the one source
    of truth is `[workspace.package] version`; the app shows it in `--version` and About, with the
-   commit from `MAILCRAFT_BUILD_SHA`) and `Cargo.lock`, nothing else, so it says nothing about the
+   commit from `THOXMAIL_BUILD_SHA`) and `Cargo.lock`, nothing else, so it says nothing about the
    release but its number (a minor version for new features, a patch for fixes alone). It merges
    through the queue like any other.
 3. Start the release run on `main`:
@@ -81,13 +81,13 @@ WordCraft does.
 
 | Platform | Artifacts | Signing |
 |---|---|---|
-| macOS | universal `MailCraft.app` in a `.dmg`, universal CLI zip | Developer ID + notarization (`APPLE_*` secrets) |
+| macOS | universal `ThoxMail.app` in a `.dmg`, universal CLI zip | Developer ID + notarization (`APPLE_*` secrets) |
 | Windows | x64, x86 and arm64 `.msi` + portable `.zip` | Azure Artifact Signing (`AZURE_*` secrets, OIDC sign-in) or a certificate (`WINDOWS_CERTIFICATE*`) |
 | Linux | x86_64 and aarch64 `.AppImage` (+ `.zsync` for AppImageUpdate), `.flatpak` bundle, `.deb`, `.rpm`, `.tar.gz` | checksums |
 | FreeBSD | x86_64 `.tar.gz` (built in a FreeBSD VM; tried on every release run, on a test build only when asked for; when the VM build fails, the release goes out without it and the run shows a warning) | checksums |
-| Web | `mailcraft-web-<version>.tar.gz` (static site: `index.html`, wasm, glue, `manifest.json`) | checksums; the manifest's SHA-256 is in the release notes |
+| Web | `thoxmail-web-<version>.tar.gz` (static site: `index.html`, wasm, glue, `manifest.json`) | checksums; the manifest's SHA-256 is in the release notes |
 
-4. The run makes ONE **draft** GitHub release, `MailCraft v<version>`, at the commit it built,
+4. The run makes ONE **draft** GitHub release, `ThoxMail v<version>`, at the commit it built,
    with every file and a `SHA256SUMS.txt` (`sha256sum` format). The draft has **no tag**: GitHub
    makes the tag `v<version>` when the draft is published. Its notes are
    `packaging/release-notes.md` with every fragment of that commit joined in, so they start
@@ -97,10 +97,10 @@ WordCraft does.
    draft**. The new draft starts with the earlier draft's **notes**, which may have been edited:
    when they differ from the new commit's, the run says so in a warning, and any new lines
    (`cargo xtask release-notes` at that commit) go in by hand. It is named apart from the
-   earlier one, `MailCraft v<version> (new draft, run <n> at <commit>)`, and the run's summary
+   earlier one, `ThoxMail v<version> (new draft, run <n> at <commit>)`, and the run's summary
    names the earlier draft's id: compare the two drafts' notes (an edit made to the earlier one
    while the run uploaded is only there), bring any edit across, delete the earlier draft by
-   hand, and rename the new one `MailCraft v<version>` before publishing. With two drafts of the
+   hand, and rename the new one `ThoxMail v<version>` before publishing. With two drafts of the
    version left, the next run stops until one is deleted. The workflow works on its own draft by
    its id alone and never changes a published release: when the version is already published,
    or is published while the run uploads, the run deletes its own draft (only while it is still
@@ -140,7 +140,7 @@ WordCraft does.
    released commit set aside while it runs. The tagged commit's own notes file is therefore the
    previous release's; the binaries are what was tagged.
 7. Announce it to the testers: a comment on [#11](https://github.com/UCSLabs/mailcraft/issues/11)
-   headed `## MailCraft v<version> is out`, with the download link and the release's headlines
+   headed `## ThoxMail v<version> is out`, with the download link and the release's headlines
    (the tester welcome promises it): the notes' **in short** list. Add anyone who signed up since to #11's Testers table.
 
 A run of `release.yml` builds only on `main`, and only a commit `ci-ok` passed on: the first job
@@ -191,8 +191,8 @@ fails when a job with a signing secret, an Azure sign-in, a keychain import or t
 environment runs cargo, rustup or a built program. Its one exception is the Google Play
 uploader (below): built in a job without secrets and handed on by digest, it may run in a job
 whose only secret is the Play key, and nothing else built may run there. Release builds use no build cache
-(`Swatinem/rust-cache` is for CI only). The Google desktop client (`MAILCRAFT_GOOGLE_CLIENT_ID`,
-`MAILCRAFT_GOOGLE_CLIENT_SECRET`) is read by the build jobs, which name no environment, so it is
+(`Swatinem/rust-cache` is for CI only). The Google desktop client (`THOXMAIL_GOOGLE_CLIENT_ID`,
+`THOXMAIL_GOOGLE_CLIENT_SECRET`) is read by the build jobs, which name no environment, so it is
 a secret of the repository, not of the `release` environment.
 
 Signing secrets (`APPLE_*`, `WINDOWS_CERTIFICATE*` and `AZURE_*`) are secrets of the `release`
@@ -240,14 +240,14 @@ order. The order keeps a required reviewer on the `release` environment at every
    the `v*` tag rule. Until this step a release run is refused by the environment, so no release
    is made between steps 4 and 5.
 6. Read it all back:
-   - `gh api repos/UCSLabs/mailcraft/environments/release`: `required_reviewers` lists the three,
+   - `gh api repos/ttracx/ThoxMail/environments/release`: `required_reviewers` lists the three,
      `prevent_self_review` is `false`, `can_admins_bypass` is `false`;
-   - `gh api repos/UCSLabs/mailcraft/environments/release/deployment-branch-policies`: one policy,
+   - `gh api repos/ttracx/ThoxMail/environments/release/deployment-branch-policies`: one policy,
      `main`, type `branch`;
-   - `gh api repos/UCSLabs/mailcraft/rulesets --jq '.[] | select(.name == "Release tags") | .id'`,
-     then `gh api repos/UCSLabs/mailcraft/rulesets/<id> --jq .bypass_actors`: the admin role (5)
+   - `gh api repos/ttracx/ThoxMail/rulesets --jq '.[] | select(.name == "Release tags") | .id'`,
+     then `gh api repos/ttracx/ThoxMail/rulesets/<id> --jq .bypass_actors`: the admin role (5)
      alone;
-   - `gh api repos/UCSLabs/mailcraft/immutable-releases`: `enabled` is `true`.
+   - `gh api repos/ttracx/ThoxMail/immutable-releases`: `enabled` is `true`.
 7. A test build, then the first release run: each signing job waits for a reviewer; a maintainer
    who isn't an admin cannot publish the draft; publishing starts no workflow.
 
@@ -259,7 +259,7 @@ match, in the same sitting. The Azure federated credential keeps its subject
 
 Desktop Google sign-in (#232) uses IMAP/SMTP XOAUTH2; it does not ship browser Gmail (#233).
 The [account guide](google-accounts.md) is the user-facing reference. Before advertising Google
-sign-in for general use, the maintainer should (done for MailCraft's registration in December
+sign-in for general use, the maintainer should (done for ThoxMail's registration in December
 2026: verified by Google after a CASA assessment at AL1; repeat the checks for each
 re-verification and the yearly CASA revalidation):
 
@@ -271,7 +271,7 @@ re-verification and the yearly CASA revalidation):
    or mismatched registration must explain why Google sign-in is unavailable and retain
    app-password setup.
 2. Confirm the requested scopes (`https://mail.google.com/ openid email`), audience, support and
-   privacy information. MailCraft holds itself to every applicable CASA requirement
+   privacy information. ThoxMail holds itself to every applicable CASA requirement
    ([`casa-requirements.md`](casa-requirements.md), which says which are open) whether or not
    Google asks for an assessment: it is the project's own minimum and the evidence for one. Complete the applicable [restricted-scope verification][google-verification]
    before unrestricted public rollout; review Google's assessment requirements for the actual
@@ -303,9 +303,9 @@ interoperability limits remain in [gaps](gaps.md) and [Google acceptance scope](
 
 ## The release signature (`SHA256SUMS.txt.sig`)
 
-Besides the operating systems' signatures, every release is signed by MailCraft itself: the job
+Besides the operating systems' signatures, every release is signed by ThoxMail itself: the job
 that makes the draft signs `SHA256SUMS.txt` with an ed25519 key and puts the signature beside it
-as `SHA256SUMS.txt.sig` (64 bytes in base64, one line). A copy of MailCraft that updates itself
+as `SHA256SUMS.txt.sig` (64 bytes in base64, one line). A copy of ThoxMail that updates itself
 takes a downloaded file only when that signature verifies by one of the two public keys it carries
 (`RELEASE_KEYS` in `crates/net/src/update.rs`: the key in use and a spare), the file's SHA-256 is
 the one the signed list gives for its name, and its version is newer than the running one. Until
@@ -313,12 +313,12 @@ the program carries real keys, it downloads nothing.
 
 Such a file is installed when the owner presses Restart to update or quits: on Windows by Windows
 Installer (`msiexec /i <file> /passive /norestart`, from a copy of the program in the data folder
-once MailCraft has gone), on macOS by attaching the disk image read-only and swapping the app (it
+once ThoxMail has gone), on macOS by attaching the disk image read-only and swapping the app (it
 must pass `codesign --verify` when the running app is signed), and for an AppImage by renaming the
 new file over the old. Windows Installer and `hdiutil` are given a copy of the file in a folder
 made for it alone, checked against the signed list's SHA-256 as it is opened, never the download
 itself. So a release's packages must keep their names
-(`mailcraft-<version>-<os>-<arch>.<ext>`), the `.dmg` must hold the app at its top, and the `.msi`
+(`thoxmail-<version>-<os>-<arch>.<ext>`), the `.dmg` must hold the app at its top, and the `.msi`
 must keep its `UpgradeCode` and `AllowDowngrades` (going back installs the older `.msi` over the
 newer), and it must install over an existing install into that install's folder (read from the
 per-machine `App Paths` value, which only an administrator can change; an `INSTALLFOLDER` on the
@@ -331,19 +331,19 @@ ad hoc and not notarized (the project has no Apple Team ID yet), and an app swap
 the program, in a folder it may not fully control, is what macOS's checks then judge; one update
 that went wrong (0.8.1) left an app that wouldn't start. The code that installs from the disk
 image is still built and tested, and comes back on with one switch, `MAC_SELF_INSTALL` in
-`apps/mailcraft/src/install.rs`, once releases are signed with a Developer ID and notarized and
+`apps/thoxmail/src/install.rs`, once releases are signed with a Developer ID and notarized and
 `mac_swap` requires the project's Team ID of the new app. On every system, a copy whose folder
 (the one holding the app or the AppImage) it can't write to is told of new versions and installs
 nothing; the `.msi`, installed by Windows Installer, isn't affected.
 
 - **Making the keys (once):** `cargo xtask release-key new <folder>` writes two private keys,
-  `mailcraft-release-key-in-use.pkcs8.b64` and `mailcraft-release-key-spare.pkcs8.b64` (base64
+  `thoxmail-release-key-in-use.pkcs8.b64` and `thoxmail-release-key-spare.pkcs8.b64` (base64
   PKCS#8, readable by their owner only), and prints the two public keys. It never writes over
   keys that are there. Keep both private keys offline, in two places; the spare is never used
   until the key in use is lost or stolen.
-- **The secret:** the key in use goes into the `release` environment as `MAILCRAFT_RELEASE_KEY`
+- **The secret:** the key in use goes into the `release` environment as `THOXMAIL_RELEASE_KEY`
   (Settings › Environments › release › Environment secrets, or
-  `gh secret set MAILCRAFT_RELEASE_KEY --env release < mailcraft-release-key-in-use.pkcs8.b64`),
+  `gh secret set THOXMAIL_RELEASE_KEY --env release < thoxmail-release-key-in-use.pkcs8.b64`),
   and nowhere else. The public keys go into `RELEASE_KEYS`; they are not secret.
 - **Signing:** `packaging/sign-sums.sh <folder>` signs `<folder>/SHA256SUMS.txt` with the key
   from the environment, using OpenSSL 3 (`openssl pkeyutl -sign -rawin`, the same signature
@@ -355,14 +355,14 @@ nothing; the `.msi`, installed by Windows Installer, isn't affected.
   script's signature is byte for byte the one `cargo xtask release-key sign` makes with it (that
   job holds no secret, so it may build). The key is never printed or written to a file; the step names the public key
   it signed with. Without the secret (a fork, a dry run) it says "unsigned" and the run goes on:
-  such a release has no `.sig`, and no copy of MailCraft installs it by itself.
+  such a release has no `.sig`, and no copy of ThoxMail installs it by itself.
 - **Checking by hand:** the signature is a plain ed25519 signature over the bytes of
   `SHA256SUMS.txt`; any ed25519 tool verifies it with the public key from `RELEASE_KEYS`.
 - **A lost or stolen key:** there is no way to take a key back from copies already out. Every
   copy shipped trusts both keys in its `RELEASE_KEYS` for good, and asks nobody whether one of
   them has been withdrawn, so whoever holds a leaked key can sign a release those copies will
   install, for as long as they run. When the key in use leaks (or may have):
-  1. Take `MAILCRAFT_RELEASE_KEY` out of the `release` environment at once, and put the spare in
+  1. Take `THOXMAIL_RELEASE_KEY` out of the `release` environment at once, and put the spare in
      its place; the leaked key never signs again.
   2. Make a new spare (`cargo xtask release-key new <another folder>`; keep its private half
      offline as before), and set `RELEASE_KEYS` to the old spare and the new one, dropping the
@@ -382,7 +382,7 @@ nothing; the `.msi`, installed by Windows Installer, isn't affected.
 
 Every file of a release also gets a build provenance attestation (`actions/attest-build-provenance`):
 a signed statement, kept by GitHub outside the release, of the workflow run and commit that made
-it. Check a download with `gh attestation verify <file> -R UCSLabs/mailcraft`.
+it. Check a download with `gh attestation verify <file> -R ttracx/ThoxMail`.
 
 What the build fetches is pinned: every action by full commit SHA (Dependabot moves them, a week
 after their release), the shared workflows of `storytold/craft-common-actions` by full commit SHA
@@ -408,9 +408,9 @@ rehearses the GPG signing with another (`packaging/ci/rehearse-gpg.sh`). A test 
 emulator run happens on test builds, not on release runs.
 
 
-Each release also carries `mailcraft-<version>.intoto.jsonl`: the build provenance GitHub attests
+Each release also carries `thoxmail-<version>.intoto.jsonl`: the build provenance GitHub attests
 (which workflow run, at which commit, made each file), as a file, so it can be checked without
-GitHub's command line (`gh attestation verify <file> -R UCSLabs/mailcraft` does the same
+GitHub's command line (`gh attestation verify <file> -R ttracx/ThoxMail` does the same
 online).
 ## The GPG key
 
@@ -422,7 +422,7 @@ its own files with a throwaway key (`packaging/ci/rehearse-gpg.sh <folder>`, whi
 with `gpg` and `ar`): each signature must verify, and one by another key must not.
 
 - **Making the key (once, by the owner, offline):** an ed25519 signing key of the project's own, with
-  no passphrase and an expiry date: `gpg --quick-generate-key "MailCraft releases" ed25519 sign 2y`.
+  no passphrase and an expiry date: `gpg --quick-generate-key "ThoxMail releases" ed25519 sign 2y`.
 - **Why ed25519, which a quantum computer would break:** what checks these signatures can check nothing
   stronger yet. RFC 9980 gives OpenPGP post-quantum signatures (ML-DSA, SLH-DSA), but GnuPG, up to
   2.5.25 (December 2026), neither makes nor checks them, and `gpg` is what people check
@@ -432,7 +432,7 @@ with `gpg` and `ar`): each signature must verify, and one by another key must no
   the new key is one of those (ML-DSA-87 with Ed448, or SLH-DSA-SHAKE-256s, as mailbox keys have).
 - **The public key** goes into the repository as `packaging/release-gpg.asc`
   (`gpg --armor --export <fingerprint>`), and its fingerprint on the website.
-- **The secret** goes into the `release` environment as `MAILCRAFT_GPG_KEY`
+- **The secret** goes into the `release` environment as `THOXMAIL_GPG_KEY`
   (`gpg --armor --export-secret-keys <fingerprint>`), and nowhere else. The script holds it in a folder
   of its own, removed when it ends.
 - **Checking by hand:** `gpg --import packaging/release-gpg.asc`, then
@@ -458,7 +458,7 @@ The same release run builds the Android app (`.github/workflows/android.yml`, ca
    and 99 for the release, so `1.2.3-rc.1` < `1.2.3-rc.2` < `1.2.3` each have their own code and
    Play takes them in turn; minor and patch stay under 100, major under 2100, and a version
    without a code, another kind of prerelease among them, stops the build), and the files are
-   handed on by digest. The release build passes `-Pmailcraft.release=true`, so the screenshot-test
+   handed on by digest. The release build passes `-Pthoxmail.release=true`, so the screenshot-test
    plugin (Paparazzi, tests only) is neither resolved nor applied. Gradle resolves its plugins in
    a `help` run first, retried up to three times, and runs with `--info`: a failure prints the
    log's tail and keeps the whole log as the artifact `gradle-info-log` for a day.
@@ -470,7 +470,7 @@ The same release run builds the Android app (`.github/workflows/android.yml`, ca
    environment by the tools and are never on a command line or in a log. No Gradle, cargo or built
    program runs in this job, so the signing configuration is not in the Gradle build at all
    (`cargo xtask workflows` checks the shape).
-3. **Release.** The signed APK is `mailcraft-<version>-android.apk` in the GitHub release, in
+3. **Release.** The signed APK is `thoxmail-<version>-android.apk` in the GitHub release, in
    `SHA256SUMS.txt` and the provenance like every other file. `release.yml`'s `publish` takes it
    only when the Android run succeeded: an Android failure never blocks the desktop release.
 4. **Google Play.** The signed AAB goes to the **internal** testing track as a draft with our own
@@ -515,35 +515,35 @@ desktop's (or everyone's) and is joined as written. An unknown marker fails `car
 
 The launcher installs a Craft app from its GitHub releases, finding the right file by name
 (`<app>-<version>-<os>-<arch>.<ext>`) and checking it against `SHA256SUMS.txt`. What it needs of
-MailCraft, and where each part stands:
+ThoxMail, and where each part stands:
 
 | Needs | State |
 |---|---|
 | One release per version with Craft file names and `SHA256SUMS.txt` | The workflow above produces it; twenty-five have been published, v0.1.0 to v0.16.0 |
-| An icon in the Craft style: an engraved animal in black ink and cream on one flat app colour, in the rounded tile (`rx` 112 of 512, the figure clipped 6 units in) | MailCraft's icon is its own instead (an envelope that is also a calendar page, on a blue tile): `cargo xtask icon` builds every size from `assets/app-icon/source/mailcraft.svg`. The launcher takes its 128 px PNG as it is |
+| An icon in the Craft style: an engraved animal in black ink and cream on one flat app colour, in the rounded tile (`rx` 112 of 512, the figure clipped 6 units in) | ThoxMail's icon is its own instead (an envelope that is also a calendar page, on a blue tile): `cargo xtask icon` builds every size from `assets/app-icon/source/thoxmail.svg`. The launcher takes its 128 px PNG as it is |
 | A row in the launcher's catalog (`crates/core/src/catalog.rs` in `storytold/craft-launcher`): id, name, tagline, what it is like, colours, `owner/repo`; for an app outside the organisation also its own reverse-DNS id and publisher (the "community apps" group) | A pull request on that repository, after the first release; the 128 px icon goes with it |
 
 ## What the installers do
 
 - **Windows (`.msi`, WiX 5):** per-machine install into Program Files, a Start Menu shortcut, an
-  App Paths entry, and the registrations that let the owner choose MailCraft in Settings › Default
+  App Paths entry, and the registrations that let the owner choose ThoxMail in Settings › Default
   apps for `mailto:` links and `.eml`, `.ics` and `.vcf` files ("Open with" for `.mbox`). It never
-  takes a type over from another program; only MailCraft's own `.mailcraft` opens with it by
-  default. `mailcraft.exe` is a Windows program with no console window; `mailcraft-cli.exe` is the
+  takes a type over from another program; only ThoxMail's own `.thoxmail` opens with it by
+  default. `thoxmail.exe` is a Windows program with no console window; `thoxmail-cli.exe` is the
   console program. The portable `.zip` holds the same two files and registers nothing.
-- **Linux (`.deb`, `.rpm`, `.AppImage`, `.tar.gz`):** `/usr/bin/mailcraft` and `mailcraft-cli`, a
-  desktop entry that offers MailCraft for `mailto:` links, messages, calendar files and contact
+- **Linux (`.deb`, `.rpm`, `.AppImage`, `.tar.gz`):** `/usr/bin/thoxmail` and `thoxmail-cli`, a
+  desktop entry that offers ThoxMail for `mailto:` links, messages, calendar files and contact
   cards, AppStream metadata and the icons. The binaries need glibc 2.35 or later.
 - **macOS (the app in a disk image):** `Info.plist` declares messages, calendar files and contact
-  cards, each as an alternative (`LSHandlerRank` Alternate), so MailCraft is offered in Open With
+  cards, each as an alternative (`LSHandlerRank` Alternate), so ThoxMail is offered in Open With
   and never takes a type over. There is no `mailto:` declaration yet: a link would arrive as an
   Apple event the app can't receive (#505).
 - **One window per mailbox:** started a second time (the shortcut again, a link, a file from the
-  file manager), MailCraft hands what it was started with to the window already open, which comes
-  to the front, and exits (`apps/mailcraft/src/single_instance.rs`), so two windows never save
-  over each other. No installer makes MailCraft the default for anything but its own
-  `.mailcraft`: the owner chooses it in the system's settings.
-- **Product identity:** the MSI's UpgradeCode and component GUIDs are MailCraft's own. Never copy
+  file manager), ThoxMail hands what it was started with to the window already open, which comes
+  to the front, and exits (`apps/thoxmail/src/single_instance.rs`), so two windows never save
+  over each other. No installer makes ThoxMail the default for anything but its own
+  `.thoxmail`: the owner chooses it in the system's settings.
+- **Product identity:** the MSI's UpgradeCode and component GUIDs are ThoxMail's own. Never copy
   them from or into a sibling Craft app (Windows would treat the two as one product).
 
 ## Building the packages on your own machine
@@ -571,7 +571,7 @@ Both write to `dist/release/`. Also: `packaging/macos/package.sh --arch universa
 
 ## The Rust toolchain
 
-Every workflow that builds MailCraft (CI, the packages, the release, FreeBSD) uses one pinned Rust
+Every workflow that builds ThoxMail (CI, the packages, the release, FreeBSD) uses one pinned Rust
 version, **1.98.1**, not whatever `stable` is that day, so a release built again from its tag uses
 the same compiler, with `Cargo.lock` pinning the crates and the actions pinned by commit. Fuzzing
 alone uses nightly, as cargo-fuzz needs, and a dated one (`NIGHTLY` at the top of
@@ -627,7 +627,7 @@ a final newline (`files` first, then `version`):
   "files": {
     "NOTICE": "<sha256>",
     "index.html": "<sha256>",
-    "mailcraft-web-<hash>_bg.wasm": "<sha256>"
+    "thoxmail-web-<hash>_bg.wasm": "<sha256>"
   },
   "version": "0.18.0"
 }
@@ -638,8 +638,8 @@ folder (`/`-separated), sorted by path, each with its lowercase hex SHA-256. The
 with `Web build manifest SHA-256:` and the SHA-256 of `manifest.json` itself. To check a release:
 check out its tag, run `bash packaging/web/package.sh` on Linux with the tools above (the Rust
 version of `.github/workflows/reproducible.yml`), and compare the SHA-256 of the new
-`dist/release/mailcraft-web-<version>.tar.gz` with `SHA256SUMS.txt`, or only the manifest's
-(`sha256sum mailcraft-web-<version>/manifest.json`) with the notes. A host that serves the files
+`dist/release/thoxmail-web-<version>.tar.gz` with `SHA256SUMS.txt`, or only the manifest's
+(`sha256sum thoxmail-web-<version>/manifest.json`) with the notes. A host that serves the files
 makes `manifest.json` again if it changed or added a file (`cargo xtask web-manifest`), checks the
 folder against it (`--check`), and signs it last with its own key (for example
 `minisign -S -m manifest.json`, giving `manifest.json.minisig`). The signature is no listed file:
@@ -649,7 +649,7 @@ it is kept out of the folder whenever the manifest is made or checked.
 
 Checked on 2026-10-12, on a Windows 11 machine and an Ubuntu 22.04 WSL distribution:
 
-- `package.ps1 -Arch x64` builds `mailcraft-<version>-windows-x64.msi` and the portable zip; the
+- `package.ps1 -Arch x64` builds `thoxmail-<version>-windows-x64.msi` and the portable zip; the
   MSI was read back (identity, files, shortcut, registrations) and unpacked; the program in it is
   a GUI program and the CLI answers `--version`.
 - `package.sh` builds the AppImage (with `.zsync`), `.deb`, `.rpm` and `.tar.gz`; the `.deb` was
@@ -682,7 +682,7 @@ The Flatpak is also granted `org.kde.StatusNotifierWatcher` (and nothing wider) 
 | 2026-12-22 | The published files are checked by the Release artifact checks workflow; the wording on CASA no longer says every requirement is met; which files are signed |
 | 2026-12-22 | The GPG key: why it is ed25519, and when to look again |
 | 2026-12-22 | The dry run rehearses the GPG signing with a throwaway key |
-| 2026-12-19 | #984: Google desktop OAuth release readiness done for MailCraft's registration; repeat for re-verification and yearly CASA revalidation |
+| 2026-12-19 | #984: Google desktop OAuth release readiness done for ThoxMail's registration; repeat for re-verification and yearly CASA revalidation |
 | 2026-12-19 | patch: macOS declares `mailto:` (`CFBundleURLTypes`) and hands such a link to the program (#514) |
 | 2026-12-15 | minor: before every release a maintainer reads the CASA requirements against the release commit; Google readiness meets them whether or not Google asks for an assessment |
 | 2026-12-14 | patch: the status line names v0.18.0 and the Windows signature |
@@ -708,25 +708,25 @@ The Flatpak is also granted `org.kde.StatusNotifierWatcher` (and nothing wider) 
 | 2026-11-03 | #232: reconcile Google desktop setup, explicit conversion, credential boundaries and verified acceptance scope with current main; retain public release requirements |
 | 2026-11-02 | The merge commit of an up-to-date pull request is tagged at once, on its pull request's `ci-ok`, without waiting for CI on `main` |
 | 2026-11-01 | The dead link to the shared release playbook is gone: this file is the recipe |
-| 2026-10-31 | The launcher's icon row: MailCraft's own icon, rendered from `assets/app-icon/source/mailcraft.svg` |
+| 2026-10-31 | The launcher's icon row: ThoxMail's own icon, rendered from `assets/app-icon/source/thoxmail.svg` |
 | 2026-10-26 | #497: macOS copies don't install updates by themselves until the builds are signed with a Developer ID and notarized (`MAC_SELF_INSTALL`); a copy that can't write to its own folder is told of new versions only |
 | 2026-10-26 | #505: the macOS bundle's file types, one per kind and never the default; the hand-over brings the window to the front |
 | 2026-10-26 | #464: Fixes and What's new lines are fragments, `packaging/release-notes.d/{fixes,new}/<issue>.md`, joined into the notes by `cargo xtask release-notes --write` before tagging, so pull requests don't conflict over the notes; `cargo xtask ci` checks they join |
-| 2026-10-24 | Release notes open with **MailCraft <version> in short**, a headline list, before What's new and Fixes; the announcement in #11 uses it |
+| 2026-10-24 | Release notes open with **ThoxMail <version> in short**, a headline list, before What's new and Fixes; the announcement in #11 uses it |
 | 2026-10-23 | A tag builds and signs only from `main` with a passing `ci-ok`; compile and sign in separate steps; WiX checked by hash; no build cache in release builds; `--locked` everywhere; a daily cargo-deny run and Dependabot for crates |
 | 2026-10-21 | Step 6: each release announced to the testers in #11, and new sign-ups added to its table |
 | 2026-10-21 | Release notes: a Fixes section, each fix's issue linked in full for the website's changelog; checked against what merged since the last tag |
-| 2026-10-20 | Build provenance attached to each release as `mailcraft-<version>.intoto.jsonl` |
+| 2026-10-20 | Build provenance attached to each release as `thoxmail-<version>.intoto.jsonl` |
 | 2026-10-20 | Reproducible builds: the Linux app and CLI built twice in different folders and compared, weekly |
 | 2026-10-20 | One pinned Rust version, 1.98.1, for CI, the packages and the release |
-| 2026-10-19 | v0.5.0, the first release signed with MailCraft's own release key |
+| 2026-10-19 | v0.5.0, the first release signed with ThoxMail's own release key |
 | 2026-10-19 | A leaked release key: copies already out trust both keys for good; moving to the spare, a release that drops the leaked key, owners told to update by hand and check what they download |
 | 2026-10-18 | How a copy that updates itself installs a release (Windows Installer, the disk image, the AppImage), what the packages must keep for it, and `DISABLEAUTOMATICUPDATES=1` |
-| 2026-10-18 | MailCraft's own release signature: `SHA256SUMS.txt.sig` made in the `release` environment with `MAILCRAFT_RELEASE_KEY`, `cargo xtask release-key new` and `sign`, `packaging/sign-sums.sh`; the dry run's checksums |
+| 2026-10-18 | ThoxMail's own release signature: `SHA256SUMS.txt.sig` made in the `release` environment with `THOXMAIL_RELEASE_KEY`, `cargo xtask release-key new` and `sign`, `packaging/sign-sums.sh`; the dry run's checksums |
 | 2026-10-16 | Status as it is: v0.1.0 to v0.4.1 published by `release.yml` and `package.yml`, unsigned; riscv64 and the Flathub manifest out of the table (neither is built); what the runners check on every release |
 | 2026-10-16 | Signing secrets in the protected `release` environment, used only for a pushed version tag; dry runs unsigned with no secrets; the workflow makes a draft that a maintainer publishes |
 | 2026-10-16 | Pinned build tools (version and sha256) and build provenance for every release file |
 | 2026-10-15 | Linux packages: the Secret Service for remembered sign-ins (the Flatpak may talk to `org.freedesktop.secrets`; the .deb and .rpm suggest a keyring); what is still to be checked |
 | 2026-10-12 | First local builds of the Windows and Linux packages; installer identity, file types and `mailto:`, one window per mailbox, X11 dependency; what is and is not checked |
-| 2026-10-12 | A release workflow of MailCraft's own (tag-triggered, standard runners), FreeBSD script, release notes; what ArtCraft Launcher needs |
+| 2026-10-12 | A release workflow of ThoxMail's own (tag-triggered, standard runners), FreeBSD script, release notes; what ArtCraft Launcher needs |
 | 2026-10-11 | First version |

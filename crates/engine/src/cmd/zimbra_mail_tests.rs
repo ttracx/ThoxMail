@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! A Zimbra account (Z3), as the engine works out what a host should read and takes in what it
-//! brings back, with results made by hand. (Against `mailcraft-zimbra`'s stand-in: the desktop
+//! brings back, with results made by hand. (Against `thoxmail-zimbra`'s stand-in: the desktop
 //! app's runner.)
 
-use mailcraft_model::sync::{FolderListing, GraphFetched, GraphFolder, GraphMessage, ServerMessage, ZimbraMessagePage, ZimbraResume};
-use mailcraft_model::{Address, FlagStatus};
 use serde_json::json;
+use thoxmail_model::sync::{FolderListing, GraphFetched, GraphFolder, GraphMessage, ServerMessage, ZimbraMessagePage, ZimbraResume};
+use thoxmail_model::{Address, FlagStatus};
 
 use super::*;
 
@@ -480,7 +480,7 @@ fn a_folder_read_again_from_its_start_misses_nothing_when_nothing_else_changed()
 #[test]
 fn the_request_goes_on_from_no_more_folders_than_a_listing_holds() {
     let (mut s, id) = session();
-    let most = mailcraft_model::sync::MAX_LISTED_FOLDERS;
+    let most = thoxmail_model::sync::MAX_LISTED_FOLDERS;
     s.mailbox.account_mut(id).unwrap().zimbra.as_mut().unwrap().resume =
         (0..most + 50).map(|i| ZimbraResume { folder: format!("{}", i + 10), ..Default::default() }).collect();
     let request = s.run("sync.zimbraRequest", &json!({"account": id})).unwrap();
@@ -580,7 +580,7 @@ fn a_fresh_page_for_a_folder_the_saved_list_cannot_hold_takes_nothing_and_cuts_t
     first_read(&mut s, account);
     // As many live folders as the saved list holds (two listing pieces, each under the
     // per-piece cap; the Inbox itself is not one of them).
-    let most = mailcraft_model::sync::MAX_LISTED_FOLDERS;
+    let most = thoxmail_model::sync::MAX_LISTED_FOLDERS;
     for half in 0..2 {
         let mut listed = result(account, "4711");
         let mut folders = FolderListing { complete: true, ..Default::default() };

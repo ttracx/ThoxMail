@@ -8,7 +8,7 @@
 
 use std::sync::Arc;
 
-use mailcraft_html::{Align, Block, BlockKind, Cell, Length, Line, LineStyle, Marker, Rgb, Span, Table, VAlign};
+use thoxmail_html::{Align, Block, BlockKind, Cell, Length, Line, LineStyle, Marker, Rgb, Span, Table, VAlign};
 
 use crate::font::{FaceSet, Style};
 use crate::picture::Pictures;
@@ -313,7 +313,7 @@ struct Para {
     width: f32,
     align: Align,
     /// Line height as a factor of the size, or points.
-    line_height: Option<mailcraft_html::LineHeight>,
+    line_height: Option<thoxmail_html::LineHeight>,
     pre: bool,
     color: Rgb,
     /// Room on the left, before the text: a list's, a quote's.
@@ -534,11 +534,8 @@ fn each_atom(faces: &mut FaceSet, spans: &[Span], para: &Para, each: impl FnMut(
         let (asc, desc) = faces.extent(style);
         let color = span.color.unwrap_or(if span.link.is_some() { LINK } else { para.color });
         // One address for every run of the span, however many there are.
-        let link: Option<Arc<str>> = span
-            .link
-            .as_deref()
-            .filter(|u| mailcraft_html::is_safe_url(u) && !u.trim_start().to_ascii_lowercase().starts_with("cid:"))
-            .map(Arc::from);
+        let link: Option<Arc<str>> =
+            span.link.as_deref().filter(|u| thoxmail_html::is_safe_url(u) && !u.trim_start().to_ascii_lowercase().starts_with("cid:")).map(Arc::from);
         let make_run = |face: usize, fake_bold: bool| Run {
             face,
             size,
@@ -1041,7 +1038,7 @@ fn pictures_row(ctx: &mut Ctx, row: &[&Block], width: f32, out: &mut Vec<Slab>) 
             continue;
         }
         let mut ops = vec![Op::Image { index, x: pl, y: pt, w, h }];
-        if let Some(url) = link.as_deref().filter(|u| mailcraft_html::is_safe_url(u)) {
+        if let Some(url) = link.as_deref().filter(|u| thoxmail_html::is_safe_url(u)) {
             ops.push(Op::Link { x: pl, y: pt, w, h, url: Arc::from(url) });
         }
         placed.push(Ok((w + pl + pr, h + pt + pb, ops)));

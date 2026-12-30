@@ -5,7 +5,7 @@
 //! its base64 is decoded up to a limit, and a cleartext-signed text is given back as the bytes
 //! that were signed. Linear in the input; nothing here fails on any bytes.
 
-use mailcraft_charset::base64::STANDARD;
+use thoxmail_charset::base64::STANDARD;
 
 use crate::mime;
 

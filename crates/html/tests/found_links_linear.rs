@@ -5,7 +5,7 @@
 
 use std::time::{Duration, Instant};
 
-use mailcraft_html::{MAX_FOUND_LINKS, link_addresses, parse};
+use thoxmail_html::{MAX_FOUND_LINKS, link_addresses, parse};
 
 /// `unit` over and over in one paragraph, as much as is read of a message.
 fn message(unit: &str) -> String {

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! MailCraft's post-quantum mailbox keys (#2336): one OpenPGP key profile, messages to it, the
+//! ThoxMail's post-quantum mailbox keys (#2336): one OpenPGP key profile, messages to it, the
 //! two Key Lock formats and the recovery verifier. No I/O and no clock of its own (the caller hands
 //! in the time and the random numbers), so it builds for the browser too.
 //!

@@ -1,10 +1,10 @@
 # The Android app end to end on an emulator (MB3.15): sign in, Send/Receive, read a message,
 # answer it, and a calendar reminder, against the Graph stand-in on the runner
 # (`crates/net/examples/standin.rs --e2e`), which the emulator reaches through `adb reverse`.
-# Nothing reaches Microsoft or any real account: the app is built with `-Pmailcraft.e2e=true`,
+# Nothing reaches Microsoft or any real account: the app is built with `-Pthoxmail.e2e=true`,
 # whose Rust library sends the sign-in's token endpoint and Graph to the stand-in and names the
 # sign-in page at an address that is never found, and the instrumented test plays that page
-# (apps/mailcraft-android/app/src/androidTest; docs/android.md › End to end).
+# (apps/thoxmail-android/app/src/androidTest; docs/android.md › End to end).
 #
 # Slow (an emulator boots and the app is built), so never on a pull request: every week, by hand
 # (Actions › Android end to end › Run workflow, on any branch), and from release.yml for every
@@ -55,7 +55,7 @@ jobs:
       - name: cargo-ndk
         run: cargo install cargo-ndk --locked --version 4.1.2
       - name: The Graph stand-in
-        run: cargo build --locked -p mailcraft-net --features stand-in --example standin
+        run: cargo build --locked -p thoxmail-net --features stand-in --example standin
       # The runner's KVM, for the user the emulator runs as.
       - name: KVM
         run: |
@@ -86,10 +86,10 @@ jobs:
             "$ANDROID_HOME/platform-tools/adb" reverse "tcp:$port" "tcp:$port"
           done
       - name: The end-to-end test
-        working-directory: apps/mailcraft-android
+        working-directory: apps/thoxmail-android
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
-          ./gradlew --no-daemon -Pmailcraft.e2e=true connectedDebugAndroidTest
+          ./gradlew --no-daemon -Pthoxmail.e2e=true connectedDebugAndroidTest
       - name: What the emulator said
         if: failure()
         run: |
@@ -99,8 +99,8 @@ jobs:
         with:
           name: android-e2e
           path: |
-            apps/mailcraft-android/app/build/reports/androidTests/
-            apps/mailcraft-android/app/build/outputs/androidTest-results/
+            apps/thoxmail-android/app/build/reports/androidTests/
+            apps/thoxmail-android/app/build/outputs/androidTest-results/
             ${{ runner.temp }}/emulator.log
             ${{ runner.temp }}/standin.log
             ${{ runner.temp }}/logcat.txt

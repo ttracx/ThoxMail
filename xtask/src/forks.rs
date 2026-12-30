@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! The crates MailCraft takes from forks of its own are checked for advisories too.
+//! The crates ThoxMail takes from forks of its own are checked for advisories too.
 //!
 //! cargo-deny compares an advisory only with crates that come from crates.io, so one that comes
 //! from a git repository is passed over without a word. `xtask/forks` names the same crates at the

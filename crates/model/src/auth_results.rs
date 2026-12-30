@@ -12,7 +12,7 @@
 //! internet ([`exchange_online_results`]). A server may write more than one, and one below the
 //! topmost is read only where no sender can have put it: with the topmost's id above that same
 //! hop ([`above_intake_with_id_of`]), or in the whole block a provider writes ([`own_block`]).
-//! MailCraft makes no checks of its own (no DNS, no DKIM, no SPF): a server that says nothing
+//! ThoxMail makes no checks of its own (no DNS, no DKIM, no SPF): a server that says nothing
 //! says nothing. Nor does anything count as a pass in a message some of whose header lines were
 //! left out as it was read ([`Message::headers_cut`]): which of the rest the server wrote, and
 //! whether a line left out said the sender failed, can't be told.
@@ -43,14 +43,14 @@ const MAX_DELIVERY_HOPS: usize = 8;
 /// The header Exchange writes on every message it delivers, saying whether the sender signed in
 /// inside the organisation (`Internal`) or came from outside (`Anonymous`).
 pub const AUTH_AS: &str = "X-MS-Exchange-Organization-AuthAs";
-/// Most [`AUTH_AS`] headers a message keeps (`mailcraft_mime` keeps them apart from its cap on
+/// Most [`AUTH_AS`] headers a message keeps (`thoxmail_mime` keeps them apart from its cap on
 /// headers, so that a message padded with others can't push Exchange's own out): one with this
 /// many may have had more.
 pub const MAX_AUTH_AS: usize = 16;
 /// Forget `m`'s [`AUTH_AS`] stamps and its `Authentication-Results` (and
-/// `ARC-Authentication-Results`) as it goes onto another account's server by MailCraft's own
+/// `ARC-Authentication-Results`) as it goes onto another account's server by ThoxMail's own
 /// hand: they are the word of the server it came from, or a sender's own where no server removed
-/// them, and no receiving server stamps a copy MailCraft puts there itself, so the copy would be
+/// them, and no receiving server stamps a copy ThoxMail puts there itself, so the copy would be
 /// vouched for by them ([`internal`], [`vouched`]).
 pub fn forget_stamps(m: &mut Message) {
     m.remove_header(AUTH_AS);
@@ -65,7 +65,7 @@ const EXCHANGE_ONLINE_ID: &str = "mx.microsoft.com";
 /// The names, under this, of the hosts at which Exchange Online takes mail in from the internet.
 const EXCHANGE_ONLINE_EDGE: &str = ".mail.protection.outlook.com";
 /// The header Exchange writes on every message it delivers, saying whether it came in from
-/// outside (`Incoming`) or was sent inside the organisation (`Originating`). `mailcraft_mime`
+/// outside (`Incoming`) or was sent inside the organisation (`Originating`). `thoxmail_mime`
 /// keeps it apart from its cap on headers, as it does [`AUTH_AS`], at most [`MAX_AUTH_AS`] of them.
 pub const DIRECTIONALITY: &str = "X-MS-Exchange-Organization-MessageDirectionality";
 

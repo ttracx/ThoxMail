@@ -11,10 +11,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use egui::{Align2, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
-use mailcraft_engine::{CalView, Filter, Module, Pane, PeopleSort, SortBy, TaskFilter, TaskSort};
-use mailcraft_model::rich::Align;
-use mailcraft_model::{Account, Folder, FolderKind, Id, Importance};
 use serde_json::{Value, json};
+use thoxmail_engine::{CalView, Filter, Module, Pane, PeopleSort, SortBy, TaskFilter, TaskSort};
+use thoxmail_model::rich::Align;
+use thoxmail_model::{Account, Folder, FolderKind, Id, Importance};
 
 use crate::theme::{Tokens, medium, paint_clipped, regular, semibold};
 use crate::widgets::{self, CONTENT_H, LABEL_H, bg, big_frame, command_tooltip, control_shortcut_text, group, mi, mi_check, small_frame, stack};
@@ -53,7 +53,7 @@ const MODE_W: f32 = 24.0;
 /// A note after the buttons is drawn when this much room is left for it.
 const NOTE_MIN: f32 = 180.0;
 
-/// The sizes of the ribbon: MailCraft's own, or closer together where the look is dense
+/// The sizes of the ribbon: ThoxMail's own, or closer together where the look is dense
 /// ([`Tokens::dense`], Classic Light, #1203). The row is fitted to the window the same way at
 /// either size ([`plan`]): a narrower button only leaves more of the row in view.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -569,7 +569,7 @@ fn no() -> Value {
     json!({})
 }
 
-fn attachments(id: mailcraft_model::Id, index: usize) -> Tab {
+fn attachments(id: thoxmail_model::Id, index: usize) -> Tab {
     let file = json!({"id": id, "index": index});
     Tab::of(vec![
         g(
@@ -749,11 +749,11 @@ fn home_calendar(app: &MailApp) -> Tab {
             ];
             // Another time can be proposed for a meeting that an account's server keeps, when
             // its organizer takes proposals (never from a calendar that can only be read here).
-            let kept = mailcraft_engine::cmd::remote::keeper(&app.session.mailbox, &event.origin).is_some();
+            let kept = thoxmail_engine::cmd::remote::keeper(&app.session.mailbox, &event.origin).is_some();
             if kept
                 && event.origin.guest
                 && event.response_options.allow_proposals
-                && mailcraft_engine::cmd::calendar::may_alter(&app.session, event).is_ok()
+                && thoxmail_engine::cmd::calendar::may_alter(&app.session, event).is_ok()
             {
                 answers.push(Item::small("proposeTime", "Propose New Time", "Propose New Time", "calendar.propose", no()).at(4, 5));
             }
@@ -796,7 +796,7 @@ fn home_people(app: &MailApp) -> Tab {
         ],
     );
     // An organisation's address list, beside the contacts (#1262): where there is one.
-    let find = (!mailcraft_engine::cmd::people::address_lists(&app.session.mailbox).is_empty())
+    let find = (!thoxmail_engine::cmd::people::address_lists(&app.session.mailbox).is_empty())
         .then(|| g("Find", vec![Item::big("people", "Address\nBook", "people.addressBook", no()).at(5, 4)]));
     // In the address list, what acts on a contact has nothing to act on: its card has its own.
     if app.address_book_shown().is_some() {
@@ -911,7 +911,7 @@ pub(crate) struct Look {
     /// The size all of it has: `Some(None)` the message's own.
     pub size: Option<Option<u8>>,
     /// The font and the colour all of it has, the same way.
-    pub font: Option<Option<mailcraft_model::rich::Font>>,
+    pub font: Option<Option<thoxmail_model::rich::Font>>,
     pub color: Option<Option<String>>,
     pub highlight: Option<Option<String>>,
     pub bullets: bool,
@@ -922,17 +922,17 @@ pub(crate) struct Look {
     pub plain: bool,
 }
 
-/// How the selection of the text being edited looks ([`mailcraft_engine::Session::doc`]).
+/// How the selection of the text being edited looks ([`thoxmail_engine::Session::doc`]).
 pub(crate) fn look_now(app: &MailApp) -> Look {
     app.session.doc().map(|(body, plain)| look(body, plain)).unwrap_or_default()
 }
 
-pub(crate) fn look(body: &mailcraft_model::RichBody, plain: bool) -> Look {
-    use mailcraft_model::rich::ListKind;
+pub(crate) fn look(body: &thoxmail_model::RichBody, plain: bool) -> Look {
+    use thoxmail_model::rich::ListKind;
     let sel = body.selection();
     let text = body.text();
     let (from, to) = (sel.start(), sel.end());
-    let all = |f: &dyn Fn(&mailcraft_model::rich::Style) -> bool| {
+    let all = |f: &dyn Fn(&thoxmail_model::rich::Style) -> bool| {
         if sel.is_empty() { f(&body.typing_style()) } else { text.all(from, to, f).unwrap_or(false) }
     };
     let first = if sel.is_empty() { body.typing_style() } else { text.style_at(from + 1) };
@@ -1338,7 +1338,7 @@ fn send_receive(app: &MailApp) -> Tab {
 
 fn folder(app: &MailApp) -> Tab {
     // (As the folder pane lists it: by Outlook's own list where an account has one.)
-    let favorite = mailcraft_engine::cmd::folder::favorites(&app.session).contains(&app.session.view.folder);
+    let favorite = thoxmail_engine::cmd::folder::favorites(&app.session).contains(&app.session.view.folder);
     Tab::of(vec![
         g("New", vec![Item::big("folderNew", "New\nFolder", "folder.new", no()).at(0, 1)]),
         g(
@@ -1393,7 +1393,7 @@ fn view(app: &MailApp) -> Tab {
         // where people look); what a row of its hours stands for; and whether the calendars that
         // are shown lie over one another or stand side by side.
         let scale = Item::big_menu("timeScale", "clock", "Time\nScale", "Time Scale", Menu::TimeScale).at(2, 3);
-        let over = mailcraft_engine::cmd::calendar_settings::overlaid(&app.session);
+        let over = thoxmail_engine::cmd::calendar_settings::overlaid(&app.session);
         let overlay = Item::big("copy", "Overlay", "view.overlay", no()).checked(over).at(2, 3);
         let beside = Item::big("readingPane", "Side-by-\nSide", "view.sideBySide", no()).at(2, 3);
         tab.groups.retain(|group| !["Current View", "Messages", "Arrangement", "Search"].contains(&group.title));
@@ -1417,11 +1417,11 @@ fn view_of_any(app: &MailApp) -> Tab {
         Item::big_menu("navigationBar", "navigationBar", "Navigation\nBar", "Navigation Bar", Menu::NavigationBar).at(0, 3),
     ];
     // Gmail's categories as folders or as tabs (#911): only with a Gmail account that shows them.
-    if mailcraft_engine::gmail::offered(&app.session).is_none() {
+    if thoxmail_engine::gmail::offered(&app.session).is_none() {
         layout.push(Item::big_menu("gmailCategories", "inbox", "Gmail\nCategories", "Gmail Categories", Menu::GmailCategories).at(0, 3));
     }
     // All Accounts (#625) at the top of the folder pane, with two mailboxes at least.
-    if mailcraft_engine::unified::offered(&app.session.mailbox) {
+    if thoxmail_engine::unified::offered(&app.session.mailbox) {
         layout.push(Item::big("inbox", "All\nAccounts", "ui.showAllAccounts", no()).checked(app.ui.show_all_accounts).at(0, 3));
     }
     layout.push(Item::big_menu("ribbonLayout", "ribbon", "Ribbon\nLayout", "Ribbon Layout", Menu::RibbonLayout).at(3, 4));
@@ -1471,13 +1471,13 @@ fn help() -> Tab {
                 Item::big("notes", "Feedback", "help.feedback", no()).at(0, 4),
                 Item::big("favorite", "What's\nNew", "help.whatsNew", no()).at(0, 3),
                 Item::big("search", "Search\nCommands", "ui.dialog", json!({"name": "commands"})).key("help.commands").at(0, 1),
-                Item::big("about", "About\nMailCraft", "ui.dialog", json!({"name": "about"})).key("help.about").at(0, 2),
+                Item::big("about", "About\nThoxMail", "ui.dialog", json!({"name": "about"})).key("help.about").at(0, 2),
                 Item::big("copy", "Copy\nDiagnostics", "ui.copyDiagnostics", no()).at(0, 3),
                 Item::big("report", "Report a\nProblem", "ui.reportProblem", no()).at(0, 4),
             ],
         )],
         note: tl!(
-            "MailCraft is open source (MIT or Apache-2.0). Every button here runs a command that scripts and agents can run too: see Search Commands."
+            "ThoxMail is open source (MIT or Apache-2.0). Every button here runs a command that scripts and agents can run too: see Search Commands."
         ),
         note_width: 420.0,
     }
@@ -1529,7 +1529,7 @@ impl FolderRow {
         if words.len() < 2 {
             return false;
         }
-        let have = mailcraft_model::words::words(&format!("{} {}", self.path, self.account));
+        let have = thoxmail_model::words::words(&format!("{} {}", self.path, self.account));
         words.iter().all(|q| have.iter().any(|h| h.starts_with(q.as_str())))
     }
 }
@@ -1538,8 +1538,8 @@ impl FolderRow {
 /// whose words each start with a word of it, as indexes into `list`. Nothing typed (or nothing but marks) is all of them.
 fn folder_matches(list: &[FolderRow], query: &str) -> Vec<usize> {
     let query: String = query.chars().take(FOLDER_SEARCH_MAX).collect();
-    let wanted = mailcraft_model::words::fold(&query);
-    let words = mailcraft_model::words::words(&query);
+    let wanted = thoxmail_model::words::fold(&query);
+    let words = thoxmail_model::words::words(&query);
     list.iter().enumerate().filter(|(_, row)| wanted.is_empty() || row.matches(&wanted, &words)).map(|(i, _)| i).collect()
 }
 
@@ -1553,14 +1553,14 @@ pub(crate) enum FolderScope {
     /// message right-clicked may not be the focused one, and a search of every
     /// mailbox keeps another account's folder in view. An online archive's are its owner's
     /// (#2276), as the rule is theirs, and the archive's folders are read anew each time
-    /// MailCraft starts, so a rule would lose one.
+    /// ThoxMail starts, so a rule would lose one.
     RulesOwner(Option<Id>),
     /// Every account's folders, for Move to Folder: mail reaches another account's server too
     /// (#451). Not an online archive's, unless every message selected may go there (#1834
-    /// review: [`mailcraft_model::Mailbox::moves_into`]).
+    /// review: [`thoxmail_model::Mailbox::moves_into`]).
     EveryAccount,
     /// Every account's folders, for Copy to Folder: those that every message selected may be
-    /// copied into ([`mailcraft_model::Mailbox::copies_into`]): not an online archive's from
+    /// copied into ([`thoxmail_model::Mailbox::copies_into`]): not an online archive's from
     /// elsewhere, nor another account's for mail in one.
     CopyTargets,
 }
@@ -1598,7 +1598,7 @@ fn walk_folders(
         let name = crate::nav::folder_name(f).to_string();
         let path = if above.is_empty() { name.clone() } else { format!("{above}/{name}") };
         // (A search finds a folder by its place, by the mailbox it is in, or by its address.)
-        let fold = mailcraft_model::words::fold(&format!("{path} - {label} - {email}"));
+        let fold = thoxmail_model::words::fold(&format!("{path} - {label} - {email}"));
         out.push(FolderRow { id: f.id, name, path: path.clone(), depth, fold, account: account_name.clone(), heading: None });
         walk_folders(under, account, Some(f.id), &path, depth + 1, out);
     }
@@ -1628,7 +1628,7 @@ fn folder_rows_for(app: &MailApp, scope: FolderScope, message: Option<Id>) -> (V
             let mut all = mb.pane_order();
             // (Only where the mail selected may go, by the rule a move or a copy is refused by,
             // so the menu offers nothing that is then refused, #1834 review.)
-            let selected: Vec<&mailcraft_model::Message> = if let Some(id) = message {
+            let selected: Vec<&thoxmail_model::Message> = if let Some(id) = message {
                 mb.message(id).into_iter().collect()
             } else {
                 app.session.sel.messages.iter().filter_map(|id| mb.message(*id)).collect()
@@ -1648,7 +1648,7 @@ fn folder_rows_for(app: &MailApp, scope: FolderScope, message: Option<Id>) -> (V
 /// The folders of `accounts`, in that order, each account's as a tree: as [`folder_rows`] lists
 /// them, for a list of accounts of its own (the accounts a rule's move may go to, #566). `bool`
 /// is whether more than one mailbox is listed.
-pub(crate) fn account_folder_rows(mb: &mailcraft_model::Mailbox, mut accounts: Vec<&Account>) -> (Vec<FolderRow>, bool) {
+pub(crate) fn account_folder_rows(mb: &thoxmail_model::Mailbox, mut accounts: Vec<&Account>) -> (Vec<FolderRow>, bool) {
     let many = accounts.len() > 1;
     // (Each account's folders under their parent, sorted as `Mailbox::children` sorts them.)
     let rank = |f: &Folder| FolderKind::STANDARD.iter().position(|k| *k == f.kind).unwrap_or(usize::MAX);
@@ -1738,7 +1738,7 @@ fn folder_menu_scope(ui: &mut Ui, app: &mut MailApp, scope: FolderScope, message
     if fresh {
         edit.request_focus();
     }
-    let searching = !mailcraft_model::words::fold(&st.text).is_empty();
+    let searching = !thoxmail_model::words::fold(&st.text).is_empty();
     let shown = folder_matches(list, &st.text);
     let source = folder_menu_source(app, scope, message);
     let choosable: Vec<usize> = shown.iter().copied().filter(|i| list.get(*i).is_some_and(|row| Some(row.id) != source)).collect();
@@ -1853,13 +1853,13 @@ const MAX_OFF_LIST: usize = 32;
 /// The rows of [`category_menu`]: the categories of `accounts`, then the names of `carried` that
 /// none of them lists (at most [`MAX_OFF_LIST`]), each once as the lists compare names (any
 /// alphabet's capitals, #790), in grey unless a list gives it a colour.
-pub(crate) fn category_rows(mailbox: &mailcraft_model::Mailbox, accounts: &[Id], carried: &[String]) -> Vec<mailcraft_model::Category> {
+pub(crate) fn category_rows(mailbox: &thoxmail_model::Mailbox, accounts: &[Id], carried: &[String]) -> Vec<thoxmail_model::Category> {
     let mut cats = mailbox.categories_for(accounts);
     let listed = cats.len();
     for name in carried {
-        if cats.len() < listed + MAX_OFF_LIST && !cats.iter().any(|c| mailcraft_model::sync::same_category(&c.name, name)) {
-            let color = accounts.iter().find_map(|a| mailbox.category_of(*a, name)).map_or(mailcraft_model::GREY_CATEGORY, |c| c.color);
-            cats.push(mailcraft_model::Category { name: name.clone(), color });
+        if cats.len() < listed + MAX_OFF_LIST && !cats.iter().any(|c| thoxmail_model::sync::same_category(&c.name, name)) {
+            let color = accounts.iter().find_map(|a| mailbox.category_of(*a, name)).map_or(thoxmail_model::GREY_CATEGORY, |c| c.color);
+            cats.push(thoxmail_model::Category { name: name.clone(), color });
         }
     }
     cats
@@ -2072,7 +2072,7 @@ pub(crate) fn menu_contents(ui: &mut Ui, app: &mut MailApp, menu: Menu) {
                     ui,
                     app,
                     &label,
-                    plan == Some(mailcraft_engine::cmd::followup::FollowUpPlan::Days(d)),
+                    plan == Some(thoxmail_engine::cmd::followup::FollowUpPlan::Days(d)),
                     "compose.followUp",
                     json!({"days": d}),
                 );
@@ -2093,7 +2093,7 @@ pub(crate) fn menu_contents(ui: &mut Ui, app: &mut MailApp, menu: Menu) {
         }
         Menu::ShowAs => {
             let shown = app.session.sel.event.and_then(|id| app.session.mailbox.event(id)).map(|e| e.show_as);
-            for s in mailcraft_model::ShowAs::ALL {
+            for s in thoxmail_model::ShowAs::ALL {
                 mi_check(ui, app, s.label(), shown == Some(s), "calendar.showAs", json!({"value": s.code()}));
             }
         }
@@ -2109,7 +2109,7 @@ pub(crate) fn menu_contents(ui: &mut Ui, app: &mut MailApp, menu: Menu) {
             let id = app.session.sel.event;
             let has = |app: &MailApp, name: &str| {
                 id.and_then(|id| app.session.mailbox.event(id))
-                    .is_some_and(|e| e.categories.iter().any(|c| mailcraft_model::sync::same_category(c, name)))
+                    .is_some_and(|e| e.categories.iter().any(|c| thoxmail_model::sync::same_category(c, name)))
             };
             let event = id.and_then(|id| app.session.mailbox.event(id));
             let account = event.map(|e| app.session.mailbox.event_account(e));
@@ -2120,7 +2120,7 @@ pub(crate) fn menu_contents(ui: &mut Ui, app: &mut MailApp, menu: Menu) {
             let id = app.session.sel.contact;
             let has = |app: &MailApp, name: &str| {
                 id.and_then(|id| app.session.mailbox.contact(id))
-                    .is_some_and(|c| c.categories.iter().any(|x| mailcraft_model::sync::same_category(x, name)))
+                    .is_some_and(|c| c.categories.iter().any(|x| thoxmail_model::sync::same_category(x, name)))
             };
             let contact = id.and_then(|id| app.session.mailbox.contact(id));
             let (account, carried) = (contact.map(|c| c.origin.account), contact.map(|c| c.categories.clone()).unwrap_or_default());
@@ -2130,7 +2130,7 @@ pub(crate) fn menu_contents(ui: &mut Ui, app: &mut MailApp, menu: Menu) {
             let id = app.session.sel.task;
             let has = |app: &MailApp, name: &str| {
                 id.and_then(|id| app.session.mailbox.task(id))
-                    .is_some_and(|x| x.categories.iter().any(|c| mailcraft_model::sync::same_category(c, name)))
+                    .is_some_and(|x| x.categories.iter().any(|c| thoxmail_model::sync::same_category(c, name)))
             };
             let task = id.and_then(|id| app.session.mailbox.task(id));
             let (account, carried) = (task.map(|t| t.origin.account), task.map(|t| t.categories.clone()).unwrap_or_default());
@@ -2275,14 +2275,14 @@ const MOST_FONTS: usize = 400;
 /// Where the font menu's field keeps what has been typed in it: the same place every time the
 /// menu is opened, so the menu can be opened again with the search still in it.
 pub(crate) fn font_search_key() -> egui::Id {
-    egui::Id::unique("mailcraft-font-search")
+    egui::Id::unique("thoxmail-font-search")
 }
 
-/// The fonts a message may be written in (`format.font`): the six MailCraft has fallbacks for,
+/// The fonts a message may be written in (`format.font`): the six ThoxMail has fallbacks for,
 /// and after them every family installed on this computer, with a field to find one among them
 /// (#1493). The same menu serves the composer and File › Signatures.
 pub(crate) fn font_menu(ui: &mut Ui, app: &mut MailApp) {
-    use mailcraft_model::rich::Built;
+    use thoxmail_model::rich::Built;
     let now = look_now(app).font;
     let chosen = now.clone().flatten().map(|f| f.key().to_string());
     mi_check(ui, app, "Default", now == Some(None), "format.font", json!({"value": null}));
@@ -2378,10 +2378,10 @@ pub(crate) fn color_menu(ui: &mut Ui, app: &mut MailApp) {
         }
     });
     ui.horizontal(|ui| {
-        let key = egui::Id::unique("mailcraft-custom-color");
+        let key = egui::Id::unique("thoxmail-custom-color");
         let mut typed: String = ui.data(|d| d.get_temp(key)).unwrap_or_else(|| now.clone().flatten().unwrap_or_default());
         crate::text_menu::field(ui.add(egui::TextEdit::singleline(&mut typed).hint_text("#rrggbb").desired_width(90.0).char_limit(7)));
-        let valid = mailcraft_model::rich::safe_color(&typed);
+        let valid = thoxmail_model::rich::safe_color(&typed);
         if ui.add_enabled(enabled && valid.is_some(), egui::Button::new(tl!("Apply"))).clicked()
             && let Some(hex) = valid
         {
@@ -3037,7 +3037,7 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
     band(app, ui, &tab, egui::Id::unique("ribbon"));
 }
 
-pub(crate) fn show_attachment_window(app: &mut MailApp, ui: &mut Ui, window: u64, message: mailcraft_model::Id) -> bool {
+pub(crate) fn show_attachment_window(app: &mut MailApp, ui: &mut Ui, window: u64, message: thoxmail_model::Id) -> bool {
     let Some(index) = crate::attachment_preview::target(app, window, message) else { return false };
     if strip(app, ui, &["Message", "Attachments"], "Attachments", egui::Id::unique(("attachment-tabs", window)))
         .is_some_and(|(tab, _)| tab == "Message")

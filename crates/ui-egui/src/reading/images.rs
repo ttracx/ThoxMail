@@ -20,7 +20,7 @@ use std::sync::{Arc, Mutex};
 use super::{gif, svg};
 
 /// Largest attached picture that is looked at, in bytes.
-pub const MAX_PICTURE_BYTES: usize = mailcraft_model::shown::MAX_PICTURE_BYTES;
+pub const MAX_PICTURE_BYTES: usize = thoxmail_model::shown::MAX_PICTURE_BYTES;
 
 /// Longest side of a picture that is decoded, in pixels.
 pub const MAX_PICTURE_SIDE: u32 = 16_384;
@@ -58,7 +58,7 @@ const WIDTH_STEP: u32 = 64;
 const WIDER_SECONDS: f64 = 0.2;
 
 /// Most different pictures of one message that are shown; the rest are placeholders.
-pub const MAX_PICTURES_PER_MESSAGE: usize = mailcraft_html::MAX_PICTURES;
+pub const MAX_PICTURES_PER_MESSAGE: usize = thoxmail_html::MAX_PICTURES;
 
 /// Most pictures from the web that are kept, and the most their bytes (as they came) may take.
 /// The least recently shown go first. Nothing of them is written to disk from here (the host
@@ -80,9 +80,9 @@ pub fn is_remote(src: &str) -> bool {
     ["http://", "https://"].iter().any(|scheme| src.get(..scheme.len()).is_some_and(|start| start.eq_ignore_ascii_case(scheme)))
 }
 
-/// The attachment a `cid:` address refers to ([`mailcraft_model::shown::part`]).
-pub fn attachment<'a>(message: &'a mailcraft_model::Message, src: &str) -> Option<&'a mailcraft_model::Attachment> {
-    mailcraft_model::shown::part(message, src)
+/// The attachment a `cid:` address refers to ([`thoxmail_model::shown::part`]).
+pub fn attachment<'a>(message: &'a thoxmail_model::Message, src: &str) -> Option<&'a thoxmail_model::Attachment> {
+    thoxmail_model::shown::part(message, src)
 }
 
 /// The kinds of picture shown, by what their bytes are: in a message (and in a signature), and
@@ -418,7 +418,7 @@ const DRAWING_PATIENCE: f64 = 10.0;
 impl Pictures {
     /// The window's pictures.
     pub fn of(ctx: &egui::Context) -> Arc<Mutex<Pictures>> {
-        ctx.data_mut(|d| d.get_temp_mut_or_default::<Arc<Mutex<Pictures>>>(egui::Id::unique("mailcraft-inline-pictures")).clone())
+        ctx.data_mut(|d| d.get_temp_mut_or_default::<Arc<Mutex<Pictures>>>(egui::Id::unique("thoxmail-inline-pictures")).clone())
     }
 
     fn entry(&mut self, data: &Arc<Vec<u8>>, frame: u64) -> Option<&mut Entry> {
@@ -702,7 +702,7 @@ impl Pictures {
         let Some(entry) = self.entries.get_mut(index) else { return Picture::Failed };
         let picture = match decode(&entry.data, max_side, wanted) {
             Some(image) => {
-                let texture = ctx.load_texture("mailcraft-inline-picture", image, egui::TextureOptions::LINEAR);
+                let texture = ctx.load_texture("thoxmail-inline-picture", image, egui::TextureOptions::LINEAR);
                 entry.texture = Some(texture.clone());
                 Picture::Ready(texture)
             }
@@ -743,7 +743,7 @@ impl Pictures {
         let Some(entry) = self.entries.get_mut(index) else { return Picture::Failed };
         let (sender, answer) = std::sync::mpsc::channel();
         let (bytes, repaint) = (entry.data.clone(), ctx.clone());
-        let drawn = std::thread::Builder::new().name("mailcraft-svg".into()).stack_size(8 * 1024 * 1024).spawn(move || {
+        let drawn = std::thread::Builder::new().name("thoxmail-svg".into()).stack_size(8 * 1024 * 1024).spawn(move || {
             // The window may be gone, and nobody waiting: nothing to do about it.
             let _ = sender.send(Done::Drawn(svg::decode(&bytes, max_side, wanted)));
             repaint.request_repaint();
@@ -781,7 +781,7 @@ impl Pictures {
         let Some(entry) = self.entries.iter_mut().find(|e| e.unread) else { return };
         let (sender, answer) = std::sync::mpsc::channel();
         let (bytes, repaint) = (entry.data.clone(), ctx.clone());
-        let read = std::thread::Builder::new().name("mailcraft-svg".into()).stack_size(8 * 1024 * 1024).spawn(move || {
+        let read = std::thread::Builder::new().name("thoxmail-svg".into()).stack_size(8 * 1024 * 1024).spawn(move || {
             // The window may be gone, and nobody waiting: nothing to do about it.
             let _ = sender.send(Done::Read(svg::probe(&bytes)));
             repaint.request_repaint();
@@ -838,7 +838,7 @@ impl Pictures {
             // What there was room for when it was begun may have been taken since (by a GIF that
             // plays, or another picture): then it is let go, and drawn again once there is room.
             Some(Done::Drawn(Some(image))) if others.saturating_add(image.size.iter().product::<usize>().saturating_mul(4)) > CACHE_BYTES => {}
-            Some(Done::Drawn(Some(image))) => entry.texture = Some(ctx.load_texture("mailcraft-inline-picture", image, egui::TextureOptions::LINEAR)),
+            Some(Done::Drawn(Some(image))) => entry.texture = Some(ctx.load_texture("thoxmail-inline-picture", image, egui::TextureOptions::LINEAR)),
             // It can't be drawn, or its thread took too long or is gone (a drawing not read by
             // then is not shown either).
             Some(Done::Drawn(None)) | None => {
@@ -998,7 +998,7 @@ impl Pictures {
 mod tests {
     use super::*;
     use crate::reading::tests::{gif, jpeg, png, webp};
-    use mailcraft_model::{Attachment, Message};
+    use thoxmail_model::{Attachment, Message};
 
     #[test]
     fn pictures_are_found_by_their_content_id() {
@@ -1009,7 +1009,7 @@ mod tests {
         };
         // (The pane finds them as the phone and the attachment list do: `part_for`.)
         fn attachment<'a>(m: &'a Message, src: &str) -> Option<&'a Attachment> {
-            mailcraft_model::shown::part_for(&m.attachments, src).map(|(_, a)| a)
+            thoxmail_model::shown::part_for(&m.attachments, src).map(|(_, a)| a)
         }
         let found = |src: &str| attachment(&m, src).map(|a| a.content_id.as_str());
         assert_eq!(found("cid:logo@example.org"), Some("logo@example.org"));

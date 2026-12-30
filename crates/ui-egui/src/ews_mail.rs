@@ -36,10 +36,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::TryRecvError;
 use std::sync::{Arc, Mutex};
 
-use mailcraft_engine::cmd::ews_mail::apply_ews_mail;
-use mailcraft_model::Id;
-use mailcraft_model::sync::{EwsFetchRequest, EwsMailRequest, EwsMailResult, EwsScope, SyncPhase};
 use serde_json::{Value, json};
+use thoxmail_engine::cmd::ews_mail::apply_ews_mail;
+use thoxmail_model::Id;
+use thoxmail_model::sync::{EwsFetchRequest, EwsMailRequest, EwsMailResult, EwsScope, SyncPhase};
 
 use crate::graph_fetch::SignedInWith;
 use crate::{MailApp, MailRun, dialogs};
@@ -49,12 +49,12 @@ pub struct EwsJob {
     pub request: EwsMailRequest,
     /// The account's password, with the request's user name (or the account's address) the
     /// credential of a Basic sign-in over TLS. Never logged.
-    pub secret: mailcraft_model::secret::Secret,
+    pub secret: thoxmail_model::secret::Secret,
     /// Set when the owner stops the run (Cancel): it stops before its next request.
     pub cancel: Arc<AtomicBool>,
     /// The server id of the mail folder on screen now (empty for none), kept up to date by the
     /// window while the run is under way: a run of every folder reads it next
-    /// ([`mailcraft_ews::sync_mail_following`]). Never logged.
+    /// ([`thoxmail_ews::sync_mail_following`]). Never logged.
     pub on_screen: Arc<Mutex<String>>,
 }
 
@@ -88,7 +88,7 @@ pub(crate) fn says_what_went_up(piece: &EwsMailResult) -> bool {
 pub struct EwsFetchJob {
     pub request: EwsFetchRequest,
     /// As for a run ([`EwsJob::secret`]).
-    pub secret: mailcraft_model::secret::Secret,
+    pub secret: thoxmail_model::secret::Secret,
     pub cancel: Arc<AtomicBool>,
 }
 
@@ -96,14 +96,14 @@ pub struct EwsFetchJob {
 /// (each piece has the lists made again, ~14 ms on a big mailbox): the first piece of a frame is
 /// always taken so the work goes on, the next ones only while the time lasts.
 pub(crate) struct EwsFrame {
-    started: mailcraft_time::Stopwatch,
+    started: thoxmail_time::Stopwatch,
     limit: std::time::Duration,
     taken: bool,
 }
 
 impl EwsFrame {
     pub(crate) fn new(limit: std::time::Duration) -> Self {
-        Self { started: mailcraft_time::Stopwatch::start(), limit, taken: false }
+        Self { started: thoxmail_time::Stopwatch::start(), limit, taken: false }
     }
 
     pub(crate) fn may_take(&self) -> bool {
@@ -136,7 +136,7 @@ impl MailApp {
     /// forgotten after: turning remembering off, say.)
     pub(crate) fn ews_turned_down(&self, account: Id) -> bool {
         self.ews_refused.contains(&account)
-            && self.session.mailbox.account(account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Exchange)
+            && self.session.mailbox.account(account).is_some_and(|a| a.kind == thoxmail_model::AccountKind::Exchange)
             && self.ews_secret(account).is_none()
     }
 
@@ -200,7 +200,7 @@ impl MailApp {
     /// each archive, so that coming back to one reads it again. Nothing is read when no folder of
     /// an archive is on screen.
     pub(crate) fn archive_tick(&mut self) {
-        if self.archive_reads.is_empty() && !self.session.mailbox.accounts.iter().any(mailcraft_model::Account::is_archive) {
+        if self.archive_reads.is_empty() && !self.session.mailbox.accounts.iter().any(thoxmail_model::Account::is_archive) {
             return;
         }
         let on_screen = self.archive_folder_on_screen().map(|(_, account)| account);
@@ -210,7 +210,7 @@ impl MailApp {
             }
         }
         let Some(account) = on_screen else { return };
-        if self.offline() || !self.session.mailbox.account(account).is_some_and(mailcraft_model::Account::is_archive) {
+        if self.offline() || !self.session.mailbox.account(account).is_some_and(thoxmail_model::Account::is_archive) {
             return;
         }
         self.read_archive(account);
@@ -220,7 +220,7 @@ impl MailApp {
     /// the folder pane may be hidden). Another module, or File, shows no folder, so leaving an
     /// archive's folder that way is noted and nothing of it is read meanwhile.
     pub(crate) fn archive_folder_on_screen(&self) -> Option<(Id, Id)> {
-        if self.session.view.module != mailcraft_engine::Module::Mail || self.ui.backstage {
+        if self.session.view.module != thoxmail_engine::Module::Mail || self.ui.backstage {
             return None;
         }
         self.session.mailbox.folder(self.session.view.folder).map(|f| (f.id, f.account))
@@ -346,7 +346,7 @@ impl MailApp {
         let look = p.get("light").and_then(Value::as_bool).unwrap_or(false);
         // A run nobody asked for that was started only to tell the server what changed here reads
         // nothing, and one its server's news of new mail started reads the Inbox and the folder on
-        // screen ([`mailcraft_engine::sync_driver::RoundDriver::light_next`]): not every folder, the
+        // screen ([`thoxmail_engine::sync_driver::RoundDriver::light_next`]): not every folder, the
         // calendar and the contacts again for each message moved or arriving (#2594). (Each mark
         // is taken once the run has started, so that it is not left for a run the owner asks
         // for, nor lost with a run that doesn't start. With both, the news wins: a run called off
@@ -355,7 +355,7 @@ impl MailApp {
         // neither: the run reads every folder, as before, #3027 review.)
         let marked = |marks: &std::collections::HashSet<Id>| quiet && !inbox_pass && marks.contains(&account);
         let (light_marked, push_marked) = (marked(&self.session.driver.round.light_next), marked(&self.session.driver.round.push_only_next));
-        let changes_due = (light_marked || push_marked) && mailcraft_engine::cmd::ews_directory::directory_changes_due(&self.session, account);
+        let changes_due = (light_marked || push_marked) && thoxmail_engine::cmd::ews_directory::directory_changes_due(&self.session, account);
         let light_next = light_marked && !changes_due;
         let push_only = push_marked && !look && !light_next && !changes_due;
         let light = look || light_next;
@@ -580,7 +580,7 @@ impl MailApp {
             // (A piece of a run for the address or server the account had before, edited while the
             // run was under way, says nothing of its sign-in: the engine doesn't take it in either.)
             let ours = self.runs_sign_in(self.ews_credential_account(account))
-                && mailcraft_engine::cmd::ews_mail::run_is_for(&self.session.mailbox, account, &piece.email, &piece.url, &piece.username);
+                && thoxmail_engine::cmd::ews_mail::run_is_for(&self.session.mailbox, account, &piece.email, &piece.url, &piece.username);
             self.sync_refused |= ours && piece.auth_refused;
             // New mail may be waiting to be fetched whole: the background looks again.
             if !piece.pages.is_empty() {
@@ -741,7 +741,7 @@ impl MailApp {
         &mut self,
         account: Id,
         piece: EwsMailResult,
-        apply: impl FnOnce(&mut mailcraft_engine::Session, EwsMailResult) -> R,
+        apply: impl FnOnce(&mut thoxmail_engine::Session, EwsMailResult) -> R,
     ) -> (R, usize) {
         let now = self.session.now();
         let before = says_what_went_up(&piece).then(|| self.waiting_to_go_at(account, now));
@@ -788,7 +788,7 @@ impl MailApp {
     /// (a change the server refused, say): for an online archive, whether it is read
     /// again by itself (#1818). One that failed waits for the owner to ask.
     pub(crate) fn archive_run_ended(&mut self, account: Id, read: bool, said: &[String]) {
-        if !self.session.mailbox.account(account).is_some_and(mailcraft_model::Account::is_archive) {
+        if !self.session.mailbox.account(account).is_some_and(thoxmail_model::Account::is_archive) {
             return;
         }
         if read {

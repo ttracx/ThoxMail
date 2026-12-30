@@ -36,7 +36,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use mailcraft_model::sync::{MAX_SHOWN_FOLDERS, MAX_SHOWN_MESSAGES, Shown};
+use thoxmail_model::sync::{MAX_SHOWN_FOLDERS, MAX_SHOWN_MESSAGES, Shown};
 
 use crate::error::ResponseCode;
 use crate::folder::{FolderPlaces, MAX_FOLDERS};

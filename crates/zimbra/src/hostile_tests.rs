@@ -120,8 +120,8 @@ fn oversized_message_text_does_not_wedge_a_sync_page() {
             let response = answer(200, &json!({"Body": {"SearchResponse": {"m": [message]}}}));
             let page = items::answer(&response).unwrap();
             assert_eq!(page.messages.len(), 1);
-            let result = mailcraft_model::sync::ZimbraMailResult {
-                pages: vec![mailcraft_model::sync::ZimbraMessagePage {
+            let result = thoxmail_model::sync::ZimbraMailResult {
+                pages: vec![thoxmail_model::sync::ZimbraMessagePage {
                     folder: "2".into(),
                     messages: page.messages,
                     last: true,

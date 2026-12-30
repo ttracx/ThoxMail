@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Switching a Microsoft account kept in step by IMAP over to Microsoft Graph (R3.7), as the
 //! engine does it. (From end to end, against the fake IMAP server and the Graph stand-in:
-//! `apps/mailcraft-cli/tests/graph_switch.rs`.)
+//! `apps/thoxmail-cli/tests/graph_switch.rs`.)
 
-use mailcraft_model::sync::{FolderListing, GraphFolder, GraphMailResult, RemoteFlags};
-use mailcraft_model::{FlagStatus, Pending, Server};
 use serde_json::json;
+use thoxmail_model::sync::{FolderListing, GraphFolder, GraphMailResult, RemoteFlags};
+use thoxmail_model::{FlagStatus, Pending, Server};
 
 use super::*;
 use crate::cmd::graph_mail::{apply_graph_mail, graph_mail_request};
@@ -15,7 +15,7 @@ const OWNER: &str = "owner@contoso.example";
 
 /// A directory of the test's own, made empty.
 fn scratch(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("mailcraft-r37-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("thoxmail-r37-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -63,7 +63,7 @@ fn mailbox() -> (Session, Ids) {
         kind: AccountKind::Imap,
         incoming: server("outlook.office365.com"),
         outgoing: server("smtp.office365.com"),
-        oauth: Some(mailcraft_model::OAuth::default()),
+        oauth: Some(thoxmail_model::OAuth::default()),
         ..Default::default()
     });
     let inbox = mb.folder_of_kind(account, FolderKind::Inbox).unwrap();
@@ -138,7 +138,7 @@ fn only_a_microsoft_account_on_imap_is_asked() {
 fn switching_waits_while_anything_waits_for_the_imap_server() {
     let (mut s, ids) = mailbox();
     let dir = scratch("waits");
-    s.path = Some(dir.join("mailbox.mailcraft"));
+    s.path = Some(dir.join("mailbox.thoxmail"));
     // A flag changed here that the server hasn't been told, and a deletion it hasn't either.
     s.mailbox.message_mut(ids.on_server).unwrap().flag = FlagStatus::None;
     s.mailbox.pending.push(Pending::Delete {
@@ -167,7 +167,7 @@ fn switching_waits_while_anything_waits_for_the_imap_server() {
 fn switching_waits_for_the_original_of_mail_moved_out_until_it_is_gone() {
     let (mut s, ids) = mailbox();
     let dir = scratch("moved-out");
-    s.path = Some(dir.join("mailbox.mailcraft"));
+    s.path = Some(dir.join("mailbox.thoxmail"));
     let recipes = s.mailbox.message(ids.local_message).unwrap().folder;
     // Moved to this computer and not saved yet: its original stays on the server until it is,
     // and no Send/Receive could delete it now (#451).
@@ -197,7 +197,7 @@ fn switching_waits_for_the_original_of_mail_moved_out_until_it_is_gone() {
 fn switch_without_them_leaves_what_waits_in_the_backup() {
     let (mut s, ids) = mailbox();
     let dir = scratch("without");
-    s.path = Some(dir.join("mailbox.mailcraft"));
+    s.path = Some(dir.join("mailbox.thoxmail"));
     // A flag and a deletion the IMAP server can't be told (it is turned off, say).
     s.mailbox.message_mut(ids.on_server).unwrap().flag = FlagStatus::None;
     s.mailbox.pending.push(Pending::Delete {
@@ -213,7 +213,7 @@ fn switch_without_them_leaves_what_waits_in_the_backup() {
     let said = answer(&mut s, ids.account, "switchWithout").unwrap();
     assert_eq!((said["switched"].clone(), said["leftBehind"].clone()), (json!(true), json!(2)));
     // They are in the backup, as they were.
-    let backup = crate::io::open_path(&dir.join("mailbox (backup 2027-01-15).mailcraft")).unwrap();
+    let backup = crate::io::open_path(&dir.join("mailbox (backup 2027-01-15).thoxmail")).unwrap();
     assert_eq!(backup.message(ids.on_server).map(|m| m.flag), Some(FlagStatus::None));
     assert_eq!(backup.pending, before.pending);
     assert_eq!(s.mailbox.account(ids.account).unwrap().kind, AccountKind::Microsoft);
@@ -234,13 +234,13 @@ fn a_mailbox_that_isnt_in_a_file_isnt_switched() {
 fn switching_backs_up_first_and_keeps_what_only_is_here() {
     let (mut s, ids) = mailbox();
     let dir = scratch("switch");
-    let path = dir.join("mailbox.mailcraft");
+    let path = dir.join("mailbox.thoxmail");
     s.path = Some(path.clone());
     let before = s.mailbox.clone();
     let said = answer(&mut s, ids.account, "switch").unwrap();
     assert_eq!(said["switched"], json!(true));
     // The backup is the whole mailbox as it was, beside the file, with the date in its name.
-    let backup = dir.join("mailbox (backup 2027-01-15).mailcraft");
+    let backup = dir.join("mailbox (backup 2027-01-15).thoxmail");
     assert_eq!(said["backup"], json!(backup.to_string_lossy()));
     assert_eq!(crate::io::open_path(&backup).unwrap(), before);
     // A Microsoft account kept in step through Graph, with no mail servers and its sign-in.
@@ -282,7 +282,7 @@ fn switching_backs_up_first_and_keeps_what_only_is_here() {
     assert_eq!(s.mailbox.account(ids.account).unwrap().kind, AccountKind::Microsoft);
     // Switched again the next day (after going back to the backup), the copy has a name of its own.
     let next = backup_path(&path, "2027-01-15").unwrap();
-    assert_eq!(next, dir.join("mailbox (backup 2027-01-15, 2).mailcraft"));
+    assert_eq!(next, dir.join("mailbox (backup 2027-01-15, 2).thoxmail"));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -290,7 +290,7 @@ fn switching_backs_up_first_and_keeps_what_only_is_here() {
 fn graphs_first_complete_listing_finds_the_folders_by_path() {
     let (mut s, ids) = mailbox();
     let dir = scratch("listing");
-    s.path = Some(dir.join("mailbox.mailcraft"));
+    s.path = Some(dir.join("mailbox.thoxmail"));
     answer(&mut s, ids.account, "switch").unwrap();
     let server = vec![
         graph_folder("in", "", "Inbox", FolderKind::Inbox),
@@ -324,7 +324,7 @@ fn folders_one_name_once_cleaned_are_neither_taken_for_the_other() {
     for spaced_first in [false, true] {
         let (mut s, ids) = mailbox();
         let dir = scratch(&format!("alike-{spaced_first}"));
-        s.path = Some(dir.join("mailbox.mailcraft"));
+        s.path = Some(dir.join("mailbox.thoxmail"));
         let mut imap = |name: &str, remote: &str| {
             let id = s.mailbox.add_folder(ids.account, None, name).unwrap();
             s.mailbox.folder_mut(id).unwrap().remote = remote.into();
@@ -359,7 +359,7 @@ fn folders_one_name_once_cleaned_are_neither_taken_for_the_other() {
 fn an_unlisted_folder_that_holds_mail_is_kept() {
     let (mut s, ids) = mailbox();
     let dir = scratch("unlisted");
-    s.path = Some(dir.join("mailbox.mailcraft"));
+    s.path = Some(dir.join("mailbox.thoxmail"));
     answer(&mut s, ids.account, "switch").unwrap();
     // (Nothing should put mail there; if anything does, it isn't lost.)
     s.mailbox.add_message(message(ids.old, "Somehow here", 0)).unwrap();
@@ -375,7 +375,7 @@ fn a_mailbox_without_a_local_account_gets_one_for_what_only_is_here() {
     let (mut s, ids) = mailbox();
     s.mailbox.remove_account(ids.local).unwrap();
     let dir = scratch("nolocal");
-    s.path = Some(dir.join("mailbox.mailcraft"));
+    s.path = Some(dir.join("mailbox.thoxmail"));
     let said = answer(&mut s, ids.account, "switch").unwrap();
     let kept = s.mailbox.folder(said["keptIn"].as_u64().unwrap()).unwrap();
     let local = s.mailbox.account(kept.account).unwrap();
@@ -386,7 +386,7 @@ fn a_mailbox_without_a_local_account_gets_one_for_what_only_is_here() {
 #[test]
 fn a_message_whose_draft_went_with_the_switch_counts_as_not_saved() {
     let (mut s, ids) = mailbox();
-    s.path = Some(scratch("switch-draft").join("mailbox.mailcraft"));
+    s.path = Some(scratch("switch-draft").join("mailbox.thoxmail"));
     s.run("mail.editDraft", &json!({"id": ids.server_draft})).unwrap();
     assert!(s.compose.as_ref().is_some_and(|c| c.draft == Some(ids.server_draft) && !c.dirty));
     assert_eq!(answer(&mut s, ids.account, "switch").unwrap()["switched"], json!(true));
@@ -400,7 +400,7 @@ fn a_message_whose_draft_went_with_the_switch_counts_as_not_saved() {
 #[test]
 fn a_message_put_aside_whose_draft_went_with_the_switch_counts_as_not_saved_too() {
     let (mut s, ids) = mailbox();
-    s.path = Some(scratch("switch-draft-aside").join("mailbox.mailcraft"));
+    s.path = Some(scratch("switch-draft-aside").join("mailbox.thoxmail"));
     let aside = s.run("mail.editDraft", &json!({"id": ids.server_draft})).unwrap()["compose"].as_u64().unwrap();
     s.run("mail.new", &json!({})).unwrap();
     assert_ne!(s.compose_id(), Some(aside));
@@ -415,23 +415,23 @@ fn a_message_put_aside_whose_draft_went_with_the_switch_counts_as_not_saved_too(
 fn a_switched_account_has_no_calendar_and_contacts_server_of_its_own() {
     let (mut s, ids) = mailbox();
     const WORK: &str = "https://dav.example.org/cal/work/";
-    s.mailbox.account_mut(ids.account).unwrap().dav = Some(mailcraft_model::DavServer {
+    s.mailbox.account_mut(ids.account).unwrap().dav = Some(thoxmail_model::DavServer {
         calendar_homes: vec!["https://dav.example.org/cal/".into()],
-        collections: vec![mailcraft_model::DavCollectionState { href: WORK.into(), ..Default::default() }],
+        collections: vec![thoxmail_model::DavCollectionState { href: WORK.into(), ..Default::default() }],
         ..Default::default()
     });
     // What the server gave stays as the mailbox's own, pointing at no server (#2280 review).
-    let origin = mailcraft_model::Origin { account: ids.account, id: WORK.into(), ..Default::default() };
+    let origin = thoxmail_model::Origin { account: ids.account, id: WORK.into(), ..Default::default() };
     let calendar = s.mailbox.alloc_id();
-    s.mailbox.calendars.push(mailcraft_model::Calendar {
+    s.mailbox.calendars.push(thoxmail_model::Calendar {
         id: calendar,
         name: "Work".into(),
         origin,
-        rights: mailcraft_model::Rights::Read,
+        rights: thoxmail_model::Rights::Read,
         ..Default::default()
     });
     let dir = scratch("dav");
-    s.path = Some(dir.join("mailbox.mailcraft"));
+    s.path = Some(dir.join("mailbox.thoxmail"));
     s.dav_listed.insert(ids.account, 1);
     s.dav_asked.insert(ids.account, (1, 1));
     s.dav_seen.insert(ids.account, Default::default());

@@ -5,8 +5,8 @@
 
 use std::sync::atomic::Ordering;
 
-use mailcraft_engine::Session;
-use mailcraft_model::Mailbox;
+use thoxmail_engine::Session;
+use thoxmail_model::Mailbox;
 
 use super::*;
 

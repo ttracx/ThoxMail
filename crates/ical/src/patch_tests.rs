@@ -4,13 +4,13 @@
 use super::*;
 use proptest::prelude::*;
 
-/// A server's document of one event, with what MailCraft doesn't read: an alarm, an attachment,
+/// A server's document of one event, with what ThoxMail doesn't read: an alarm, an attachment,
 /// another program's property, a long folded line, and a zone.
 const RAW: &str = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Example//Server//EN\r\nBEGIN:VTIMEZONE\r\nTZID:Europe/Berlin\r\nBEGIN:STANDARD\r\nDTSTART:19701025T030000\r\nTZOFFSETFROM:+0200\r\nTZOFFSETTO:+0100\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\nBEGIN:VEVENT\r\nUID:abc-1\r\nDTSTAMP:20261101T080000Z\r\nDTSTART;TZID=Europe/Berlin:20261201T100000\r\nDTEND;TZID=Europe/Berlin:20261201T110000\r\nSUMMARY:Alt\r\nLOCATION:Raum 1\r\nSEQUENCE:3\r\nX-APPLE-TRAVEL-ADVISORY-BEHAVIOR:AUTOMATIC\r\nATTACH;FMTTYPE=application/pdf:https://example.org/a-very-long-address-that-is-folded-over\r\n -two-lines.pdf\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Erinnerung\r\nTRIGGER:-PT15M\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
 
 /// What the writer makes of the event as it is now: another title and time, no location, and a
 /// zone the server's document doesn't have.
-const FRESH: &str = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//MailCraft//MailCraft//EN\r\nBEGIN:VTIMEZONE\r\nTZID:Europe/Berlin\r\nEND:VTIMEZONE\r\nBEGIN:VTIMEZONE\r\nTZID:Asia/Bangkok\r\nBEGIN:STANDARD\r\nDTSTART:19700101T000000\r\nTZOFFSETFROM:+0700\r\nTZOFFSETTO:+0700\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\nBEGIN:VEVENT\r\nUID:abc-1\r\nDTSTAMP:20261122T120000Z\r\nDTSTART;TZID=Asia/Bangkok:20261202T090000\r\nDTEND;TZID=Asia/Bangkok:20261202T100000\r\nSUMMARY:Neu\r\nDESCRIPTION:Mit Notiz\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+const FRESH: &str = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//ThoxMail//ThoxMail//EN\r\nBEGIN:VTIMEZONE\r\nTZID:Europe/Berlin\r\nEND:VTIMEZONE\r\nBEGIN:VTIMEZONE\r\nTZID:Asia/Bangkok\r\nBEGIN:STANDARD\r\nDTSTART:19700101T000000\r\nTZOFFSETFROM:+0700\r\nTZOFFSETTO:+0700\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\nBEGIN:VEVENT\r\nUID:abc-1\r\nDTSTAMP:20261122T120000Z\r\nDTSTART;TZID=Asia/Bangkok:20261202T090000\r\nDTEND;TZID=Asia/Bangkok:20261202T100000\r\nSUMMARY:Neu\r\nDESCRIPTION:Mit Notiz\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
 
 #[test]
 fn only_what_changed_is_replaced_and_everything_else_stays_as_it_came() {
@@ -246,7 +246,7 @@ fn the_reminder_is_found_by_the_owners_clock() {
     assert!(out.contains("20261124T230000Z") && out.contains("TRIGGER:-P1D") && !out.contains("-PT20M"), "{out}");
 }
 
-/// Which rules say the same when MailCraft writes them anew.
+/// Which rules say the same when ThoxMail writes them anew.
 #[test]
 fn a_rule_is_held_only_when_all_of_it_is_written_back() {
     let with = |rule: &str| RAW.replace("SUMMARY:Alt\r\n", &format!("SUMMARY:Alt\r\nRRULE:{rule}\r\n"));
@@ -312,7 +312,7 @@ fn a_rule_that_ends_before_the_time_of_day_ends_a_day_earlier() {
 #[test]
 fn a_rule_that_ends_as_the_clocks_change_ends_that_day() {
     let until = |zone: &str, start: &str, end: &str| {
-        let zone = mailcraft_time::Zone::named(zone).unwrap();
+        let zone = thoxmail_time::Zone::named(zone).unwrap();
         let raw = format!(
             "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:u\r\nDTSTART:{start}\r\nRRULE:FREQ=WEEKLY;UNTIL={end}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
         );
@@ -334,7 +334,7 @@ fn a_rule_that_ends_as_the_clocks_change_ends_that_day() {
 
 #[test]
 fn a_day_skipped_no_longer_is_taken_out_and_the_rest_named_anew() {
-    let d = |day| mailcraft_time::Date::new(2026, 12, day).unwrap();
+    let d = |day| thoxmail_time::Date::new(2026, 12, day).unwrap();
     let raw = RAW.replace("SUMMARY:Alt\r\n", "SUMMARY:Alt\r\nRRULE:FREQ=DAILY\r\nEXDATE:20261202T090000Z,20261203T090000Z\r\n");
     let more = skip_days(&raw, d(1), &[d(2), d(3)], &[d(2), d(3), d(5)]).unwrap();
     assert!(more.contains("EXDATE:20261202T090000Z,20261203T090000Z\r\n") && more.matches("EXDATE").count() == 2, "{more}");
@@ -354,7 +354,7 @@ proptest! {
     fn any_rule_and_any_start_is_looked_at_without_a_panic(rule in "\\PC{0,60}", start in "\\PC{0,40}", from in -800_000i64..3_000_000, to in -800_000i64..3_000_000) {
         let raw = format!("BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART{start}\r\nRRULE:{rule}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n");
         let _ = rule_held(&raw);
-        let day = |n| mailcraft_time::Date::new(2026, 1, 1).unwrap().add_days(n);
+        let day = |n| thoxmail_time::Date::new(2026, 1, 1).unwrap().add_days(n);
         for doc in [raw.clone(), RAW.replace("SUMMARY:Alt\r\n", &format!("RRULE:{rule}\r\n"))] {
             let _ = (rule_held(&doc), skip_days(&doc, day(from), &[], &[day(to)]));
         }

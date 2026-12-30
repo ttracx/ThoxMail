@@ -15,10 +15,10 @@
 //! `t:DistinguishedFolderId` carries a `t:Mailbox` and every item is then read in that mailbox
 //! with the owner's own sign-in.
 
-use mailcraft_model::contact_sync::{self, ContactField};
-use mailcraft_model::remote::{RemoteContact, RemoteEvent, RemoteEventKind};
-use mailcraft_model::{Address, Attendee, Freq, Importance, Labeled, PostalAddress, Recurrence, Response, ResponseOptions, ShowAs};
-use mailcraft_time::{Date, DateTime, Timestamp, Weekday};
+use thoxmail_model::contact_sync::{self, ContactField};
+use thoxmail_model::remote::{RemoteContact, RemoteEvent, RemoteEventKind};
+use thoxmail_model::{Address, Attendee, Freq, Importance, Labeled, PostalAddress, Recurrence, Response, ResponseOptions, ShowAs};
+use thoxmail_time::{Date, DateTime, Timestamp, Weekday};
 
 use crate::error::Error;
 use crate::reply::Reply;
@@ -192,8 +192,8 @@ impl FindItems {
         }
         let page = match self.view {
             Some((from, to)) => Element::new("m:CalendarView")
-                .attr("StartDate", &mailcraft_time::format_iso_utc(from))
-                .attr("EndDate", &mailcraft_time::format_iso_utc(to))
+                .attr("StartDate", &thoxmail_time::format_iso_utc(from))
+                .attr("EndDate", &thoxmail_time::format_iso_utc(to))
                 .attr("MaxEntriesReturned", &self.max.to_string()),
             None => Element::new("m:IndexedPageItemView")
                 .attr("MaxEntriesReturned", &self.max.to_string())
@@ -237,7 +237,7 @@ const LIST_FIELDS: [&str; 6] =
     ["calendar:Start", "calendar:End", "calendar:IsAllDayEvent", "calendar:CalendarItemType", "calendar:UID", "item:LastModifiedTime"];
 
 /// What [`GetCalendarItems`] asks of each item beyond `AllProperties`: what a server leaves out of
-/// it (Grommunio's leaves out the body and the people invited) and what is MailCraft's own.
+/// it (Grommunio's leaves out the body and the people invited) and what is ThoxMail's own.
 const ITEM_FIELDS: [&str; 18] = [
     "item:Body",
     "item:Categories",
@@ -854,7 +854,7 @@ fn child_number<T: std::str::FromStr>(node: &Node, name: &str) -> Option<T> {
 
 /// An instant a child element says.
 fn child_time(node: &Node, name: &str) -> Option<Timestamp> {
-    node.child_in(TYPES, name).and_then(|child| mailcraft_time::iso_to_timestamp(child.text.trim(), 0))
+    node.child_in(TYPES, name).and_then(|child| thoxmail_time::iso_to_timestamp(child.text.trim(), 0))
 }
 
 /// The day a date-time says, without its time or zone.
@@ -871,8 +871,8 @@ fn day_of(text: &str) -> Option<Date> {
 /// its midnight is that instant there (`2026-11-22T23:00Z` for the 23rd in Europe), else the
 /// nearest midnight; without a zone, the day the mailbox's own clock makes of it.
 fn all_day_day(text: &str, zone: &str) -> Option<Date> {
-    let instant = mailcraft_time::iso_to_timestamp(text, 0)?;
-    if let Some(zone) = mailcraft_time::Zone::named(zone) {
+    let instant = thoxmail_time::iso_to_timestamp(text, 0)?;
+    if let Some(zone) = thoxmail_time::Zone::named(zone) {
         let wall = zone.wall(instant);
         if wall.seconds_of_day() == 0 {
             return Some(wall.date);
@@ -1026,12 +1026,12 @@ fn read_calendar(node: &Node) -> Option<RemoteEvent> {
         // The instants as the server gives them: an all-day event at midnight in its own zone is
         // often the evening before in UTC (`2026-11-22T23:00Z` for the 23rd), and which day it is
         // is read in its own zone (or here) by the mailbox (`whole_day`), never by UTC's date.
-        let start = mailcraft_time::iso_to_timestamp(start_text, 0)?;
-        let end = mailcraft_time::iso_to_timestamp(end_text, 0).unwrap_or(start);
+        let start = thoxmail_time::iso_to_timestamp(start_text, 0)?;
+        let end = thoxmail_time::iso_to_timestamp(end_text, 0).unwrap_or(start);
         (start, end.max(start))
     } else {
-        let start = mailcraft_time::iso_to_timestamp(start_text, 0)?;
-        let end = mailcraft_time::iso_to_timestamp(end_text, 0).unwrap_or(start);
+        let start = thoxmail_time::iso_to_timestamp(start_text, 0)?;
+        let end = thoxmail_time::iso_to_timestamp(end_text, 0).unwrap_or(start);
         (start, end.max(start))
     };
     let kind = match child_text(node, "CalendarItemType") {
@@ -1260,10 +1260,10 @@ const MAX_OCCURRENCES: u32 = 999;
 // ---- what goes up ----
 
 /// The property set of the mark a new event is made with ([`RemoteEvent::token`]): a name of
-/// MailCraft's own, so that an event whose making was not answered is found again rather than
+/// ThoxMail's own, so that an event whose making was not answered is found again rather than
 /// made twice ([`FindItems::marked`]).
 const TOKEN_SET: &str = "6f1c3d2e-8a4b-4c5d-9e7f-1a2b3c4d5e6f";
-const TOKEN_NAME: &str = "MailCraftToken";
+const TOKEN_NAME: &str = "ThoxMailToken";
 
 /// The `ExtendedFieldURI` of the mark.
 fn token_uri() -> Element {
@@ -1293,7 +1293,7 @@ fn read_token(node: &Node) -> String {
 /// ID could not be found." A zone Windows has no name for goes out as it came.
 fn server_zone(zone: &str) -> String {
     let zone = zone.trim();
-    mailcraft_time::Zone::named(zone).and_then(mailcraft_time::Zone::windows_name).unwrap_or(zone).to_owned()
+    thoxmail_time::Zone::named(zone).and_then(thoxmail_time::Zone::windows_name).unwrap_or(zone).to_owned()
 }
 
 /// The `t:CalendarItem` element of a new event, whole. Its parts are in the schema's order (the
@@ -1330,8 +1330,8 @@ pub fn calendar_item(event: &RemoteEvent, zone: &str, sender: Option<&Address>) 
         item = item.child(Element::new("t:ExtendedProperty").child(token_uri()).child(Element::new("t:Value").text(&event.token)));
     }
     item = item
-        .child(Element::new("t:Start").text(&mailcraft_time::format_iso_utc(event.start)))
-        .child(Element::new("t:End").text(&mailcraft_time::format_iso_utc(event.end.max(event.start))))
+        .child(Element::new("t:Start").text(&thoxmail_time::format_iso_utc(event.start)))
+        .child(Element::new("t:End").text(&thoxmail_time::format_iso_utc(event.end.max(event.start))))
         .child(Element::new("t:IsAllDayEvent").text(if event.all_day { "true" } else { "false" }))
         .child(Element::new("t:LegacyFreeBusyStatus").text(show_as_name(event.show_as)))
         .child(Element::new("t:Location").text(&line(&event.location, MAX_LINE)))
@@ -1396,11 +1396,11 @@ fn anchor_day(series_day: Option<Date>, start: Timestamp, all_day: bool, zone: &
         return series_day;
     }
     if all_day {
-        return all_day_day(&mailcraft_time::format_iso_utc(start), zone);
+        return all_day_day(&thoxmail_time::format_iso_utc(start), zone);
     }
-    match mailcraft_time::Zone::named(zone) {
+    match thoxmail_time::Zone::named(zone) {
         Some(zone) => Some(zone.wall(start).date),
-        None => day_of(&mailcraft_time::format_iso_utc(start)),
+        None => day_of(&thoxmail_time::format_iso_utc(start)),
     }
 }
 
@@ -1661,7 +1661,7 @@ fn with(item: Element, name: &str, value: &str) -> Element {
 /// name parts alone, as the contact form makes them, had none there (#2747).
 fn full_name(contact: &RemoteContact) -> String {
     match contact.display_name.trim() {
-        "" => mailcraft_model::full_name(&contact.first, &contact.middle, &contact.last),
+        "" => thoxmail_model::full_name(&contact.first, &contact.middle, &contact.last),
         name => name.to_owned(),
     }
 }
@@ -1670,7 +1670,7 @@ fn full_name(contact: &RemoteContact) -> String {
 /// schema has them. Entries beyond its places are left out here and kept on this computer
 /// ([`crate::contact_sync::ews_places`]).
 pub fn contact_item(contact: &RemoteContact) -> Element {
-    let places = mailcraft_model::contact_sync::ews_places(&contact.emails, &contact.phones, &contact.addresses, &contact.websites);
+    let places = thoxmail_model::contact_sync::ews_places(&contact.emails, &contact.phones, &contact.addresses, &contact.websites);
     // `Body` and `Categories` are inherited item fields: a server that validates the schema wants
     // them before the contact's own.
     let mut item = Element::new("t:Contact");
@@ -1691,7 +1691,7 @@ pub fn contact_item(contact: &RemoteContact) -> Element {
     item = with(item, "t:MiddleName", &line(&contact.middle, MAX_LINE));
     item = with(item, "t:Nickname", &line(&contact.nickname, MAX_LINE));
     item = with(item, "t:CompanyName", &line(&contact.company, MAX_LINE));
-    let entries = |list: &[mailcraft_model::Labeled], places: &[(usize, &'static str)]| {
+    let entries = |list: &[thoxmail_model::Labeled], places: &[(usize, &'static str)]| {
         let filled = places.iter().filter_map(|(at, key)| Some((*key, line(&list.get(*at)?.value, MAX_LINE)))).filter(|(_, value)| !value.is_empty());
         filled.map(|(key, value)| Element::new("t:Entry").attr("Key", key).text(&value)).collect::<Vec<_>>()
     };
@@ -1791,7 +1791,7 @@ const ADDRESS_PARTS: [(&str, &str); 5] = [
 /// newer copy on the server is refused (`ErrorIrresolvableConflict`) rather than buried. `None`
 /// without a version to name.
 pub fn update_contact(
-    fields: &std::collections::BTreeSet<mailcraft_model::contact_sync::ContactField>,
+    fields: &std::collections::BTreeSet<thoxmail_model::contact_sync::ContactField>,
     contact: &RemoteContact,
     id: &str,
     change_key: &str,
@@ -1799,7 +1799,7 @@ pub fn update_contact(
     if change_key.trim().is_empty() {
         return None;
     }
-    let places = mailcraft_model::contact_sync::ews_places(&contact.emails, &contact.phones, &contact.addresses, &contact.websites);
+    let places = thoxmail_model::contact_sync::ews_places(&contact.emails, &contact.phones, &contact.addresses, &contact.websites);
     let mut updates = Element::new("t:Updates");
     let mut put = |field: Element| updates = std::mem::take(&mut updates).child(field);
     let mut fields = fields.clone();
@@ -1807,8 +1807,8 @@ pub fn update_contact(
     if contact.display_name.trim().is_empty() && [ContactField::First, ContactField::Middle, ContactField::Last].iter().any(|f| fields.contains(f)) {
         fields.insert(ContactField::DisplayName);
     }
-    let named = |field: mailcraft_model::contact_sync::ContactField| fields.contains(&field);
-    let mut simple = |field: mailcraft_model::contact_sync::ContactField, uri: &str, name: &str, value: &str| {
+    let named = |field: thoxmail_model::contact_sync::ContactField| fields.contains(&field);
+    let mut simple = |field: thoxmail_model::contact_sync::ContactField, uri: &str, name: &str, value: &str| {
         if named(field) {
             match value.trim().is_empty() {
                 true => put(delete_field(uri)),
@@ -1937,7 +1937,7 @@ fn delete_field(uri: &str) -> Element {
 /// it (`ErrorIrresolvableConflict`, `NeverOverwrite`) rather than lose what was changed there. `None` when there is
 /// no such version to name: nothing is overwritten blind; nor is a rule the server can't keep as
 /// it is ([`repeat_kept`], which the caller asks first to say why).
-pub fn update_event(fields: &mailcraft_model::remote::EventFields, id: &str, change_key: &str, send: bool, zone: &str) -> Option<Element> {
+pub fn update_event(fields: &thoxmail_model::remote::EventFields, id: &str, change_key: &str, send: bool, zone: &str) -> Option<Element> {
     if change_key.trim().is_empty() {
         return None;
     }
@@ -1955,8 +1955,8 @@ pub fn update_event(fields: &mailcraft_model::remote::EventFields, id: &str, cha
     }
     let zone = fields.zones.as_ref().map(|zones| zones.start.as_str()).filter(|zone| !zone.trim().is_empty()).unwrap_or(zone).trim();
     if let Some(time) = fields.time {
-        put(set("calendar:Start", Element::new("t:Start").text(&mailcraft_time::format_iso_utc(time.start))));
-        put(set("calendar:End", Element::new("t:End").text(&mailcraft_time::format_iso_utc(time.end.max(time.start)))));
+        put(set("calendar:Start", Element::new("t:Start").text(&thoxmail_time::format_iso_utc(time.start))));
+        put(set("calendar:End", Element::new("t:End").text(&thoxmail_time::format_iso_utc(time.end.max(time.start)))));
         put(set("calendar:IsAllDayEvent", Element::new("t:IsAllDayEvent").text(if time.all_day { "true" } else { "false" })));
         if !zone.is_empty() {
             let zone = server_zone(zone);

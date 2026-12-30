@@ -6,8 +6,8 @@
 //!
 //! The people and domains are invented.
 
-use mailcraft_model::{Address, FolderKind, Message};
 use serde_json::{Value, json};
+use thoxmail_model::{Address, FolderKind, Message};
 
 use crate::Session;
 use crate::send_warnings::Lines;
@@ -169,7 +169,7 @@ fn hostile_send_params_never_panic() {
 #[test]
 fn padding_with_a_known_address_doesnt_get_a_lookalike_past_compose_send() {
     let mut s = session();
-    let padding = vec!["lin.zhao@harborworks.example"; mailcraft_model::send_warnings::MAX_RECIPIENTS + 1].join("; ");
+    let padding = vec!["lin.zhao@harborworks.example"; thoxmail_model::send_warnings::MAX_RECIPIENTS + 1].join("; ");
     write(&mut s, &format!("{padding}; lin.zhao@harborwork.example"), "");
     let e = s.run("compose.send", &json!({})).unwrap_err().to_string();
     assert!(e.contains("lookalikeRecipient lin.zhao@harborwork.example"), "{e}");
@@ -179,7 +179,7 @@ fn padding_with_a_known_address_doesnt_get_a_lookalike_past_compose_send() {
 #[test]
 fn more_recipients_than_are_checked_need_the_owners_say() {
     let mut s = session();
-    let many: Vec<String> = (0..=mailcraft_model::send_warnings::MAX_RECIPIENTS).map(|i| format!("p{i}@lumen.example")).collect();
+    let many: Vec<String> = (0..=thoxmail_model::send_warnings::MAX_RECIPIENTS).map(|i| format!("p{i}@lumen.example")).collect();
     write(&mut s, &many.join("; "), "");
     let e = s.run("compose.send", &json!({})).unwrap_err().to_string();
     assert!(e.contains("tooManyRecipients"), "{e}");

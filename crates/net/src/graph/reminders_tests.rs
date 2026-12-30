@@ -3,9 +3,9 @@
 //! A reminder dismissed or snoozed here, told to Microsoft's server (#2860), through the strict
 //! Graph stand-in. Nothing leaves this machine and everything is invented.
 
-use mailcraft_model::remote::{EventChangeKind, EventFields, EventOp, EventResult, EventTime, EventsUpload};
-use mailcraft_model::remote_reminders::{ReminderAction, ReminderDo, ReminderOutcome};
 use serde_json::json;
+use thoxmail_model::remote::{EventChangeKind, EventFields, EventOp, EventResult, EventTime, EventsUpload};
+use thoxmail_model::remote_reminders::{ReminderAction, ReminderDo, ReminderOutcome};
 
 use super::standin::{StandIn, TOKEN};
 use super::{EventOptions, push_events_at};

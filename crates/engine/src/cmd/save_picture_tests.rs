@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Save Picture As (#1420): a `cid:` part, a picture the window hands over, and what is refused.
 
-use mailcraft_model::{Address, Attachment, Body, FolderKind, Id, Message};
-use mailcraft_time::{Date, DateTime};
 use serde_json::{Value, json};
+use thoxmail_model::{Address, Attachment, Body, FolderKind, Id, Message};
+use thoxmail_time::{Date, DateTime};
 
 use crate::agent::{self, Verdict};
 use crate::cmd::base64_encode;
@@ -44,7 +44,7 @@ fn inline(name: &str, bytes: &[u8]) -> Attachment {
 }
 
 fn out(name: &str) -> std::path::PathBuf {
-    std::env::temp_dir().join(format!("mailcraft-save-picture-{}-{name}", std::process::id()))
+    std::env::temp_dir().join(format!("thoxmail-save-picture-{}-{name}", std::process::id()))
 }
 
 #[test]
@@ -102,7 +102,7 @@ fn what_is_not_a_picture_is_refused_and_nothing_is_written() {
         json!({"path": path}),
         json!({"data": base64_encode(PNG), "path": path, "other": 1}),
         json!({"data": "A".repeat(36 << 20), "path": path}),
-        json!({"data": base64_encode(&[PNG, &vec![0; mailcraft_model::shown::MAX_PICTURE_BYTES]].concat()), "path": path}),
+        json!({"data": base64_encode(&[PNG, &vec![0; thoxmail_model::shown::MAX_PICTURE_BYTES]].concat()), "path": path}),
     ];
     for params in refused {
         assert!(s.run("mail.savePicture", &params).is_err(), "{}", params.to_string().chars().take(100).collect::<String>());
@@ -157,7 +157,7 @@ fn a_shown_picture_over_the_written_cap_is_saved_and_one_past_the_panes_cap_is_n
     let r = s.run("mail.savePicture", &params).unwrap();
     assert_eq!(r["name"], "big.png");
     let mut s = session();
-    let huge = [PNG, &vec![0; mailcraft_model::shown::MAX_PICTURE_BYTES]].concat();
+    let huge = [PNG, &vec![0; thoxmail_model::shown::MAX_PICTURE_BYTES]].concat();
     let id = message(&mut s, vec![inline("huge.png", &huge)]);
     let params = json!({"id": id, "src": "cid:logo@example.org"});
     assert_eq!(suggested_name(&s, &params), None);

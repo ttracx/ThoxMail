@@ -37,7 +37,7 @@ impl HostChecker for Counting {
 fn the_paragraph_being_typed_in_is_checked_when_the_typing_pauses() {
     let asked = Arc::new(Mutex::new(Vec::new()));
     let mut app = MailApp::new(
-        mailcraft_engine::Session::at(mailcraft_engine::sample::mailbox(0, 0), 0, 0),
+        thoxmail_engine::Session::at(thoxmail_engine::sample::mailbox(0, 0), 0, 0),
         crate::Services { spelling: Some(Box::new(Counting(Arc::clone(&asked)))), ..Default::default() },
     );
     app.autosave = false;
@@ -89,7 +89,7 @@ fn the_paragraph_being_typed_in_is_checked_when_the_typing_pauses() {
 fn holding_backspace_in_a_long_paragraph_checks_it_once_at_the_pause() {
     let asked = Arc::new(Mutex::new(Vec::new()));
     let mut app = MailApp::new(
-        mailcraft_engine::Session::at(mailcraft_engine::sample::mailbox(0, 0), 0, 0),
+        thoxmail_engine::Session::at(thoxmail_engine::sample::mailbox(0, 0), 0, 0),
         crate::Services { spelling: Some(Box::new(Counting(Arc::clone(&asked)))), ..Default::default() },
     );
     app.autosave = false;

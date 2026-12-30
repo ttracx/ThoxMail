@@ -23,4 +23,5 @@ cargo run --release -p thoxmail-cli -- commands
 ## Your own mail
 
 Start without `--sample`, then Send / Receive, Add Account. Use an IMAP account with an app
-password. Sign in with Microsoft or Google is not available until THOX.ai's registrations exist.
+password. Sign in with Microsoft is offered but has not been tried on a live account yet. Sign in with
+Google is not available until THOX.ai registers its own app.

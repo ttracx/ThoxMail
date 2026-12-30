@@ -12,7 +12,7 @@ upstream's record as ThoxMail's.
 | Google verification, December 2026 | its registration | no registration |
 | CASA assessment, AL1 | passed December 2026 | not assessed |
 | DASA assessment | none | none |
-| Microsoft app registration | its own | no registration |
+| Microsoft app registration | its own | THOX.ai LLC's own, "THOX.ai Mail Client", 2026-12-30; publisher not verified |
 | Release signing keys | its own | none; both slots are empty |
 | Report relay | on its website | none |
 | Test records in `docs/` | its runs | see `.agents/HANDOFF.md` for ThoxMail's |

@@ -8,7 +8,8 @@ Send / Receive, Add Account. Enter your address; ThoxMail looks up the servers.
 
 - **IMAP and SMTP:** use your password, or an app password where the provider asks for one (Gmail, Yahoo, iCloud, Fastmail).
 - **JMAP and Exchange servers:** the same window finds them.
-- **Sign in with Microsoft or Google:** not available yet. An organisation with a registration of its own can set `THOXMAIL_MS_CLIENT_ID` before starting ThoxMail.
+- **Sign in with Microsoft:** ThoxMail opens Microsoft's own page in your browser, where it appears as "THOX.ai Mail Client". A work or school account may need its administrator's approval first. An organisation with a registration of its own can set `THOXMAIL_MS_CLIENT_ID` before starting ThoxMail.
+- **Sign in with Google:** not available yet.
 
 ## Mail
 

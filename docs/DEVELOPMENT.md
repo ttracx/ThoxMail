@@ -29,9 +29,6 @@ XTASK_CI_ONLY=test cargo xtask ci             # every test
 cargo xtask ci                                # the full gate; needs cargo-deny and the wasm32 target
 ```
 
-A bare `cargo test` needs `THOXMAIL_MS_CLIENT_ID` set to any made-up GUID, or the sign-in tests wait
-for a page that never opens; the xtask sets one.
-
 No GitHub Actions: run the checks locally.
 
 ## Brand

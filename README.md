@@ -25,7 +25,7 @@ command line, control channel and MCP server that let your own agents drive it. 
 identity and TXF 5 design tokens.
 
 **Status: pre-release source.** No ThoxMail build has been released. Sign in with Microsoft
-has THOX.ai's registration but has not been tried on a live account; see [Limits](#limits).
+works for reading a Microsoft 365 account; sending is not yet tested. See [Limits](#limits).
 
 ![The ThoxMail inbox, dark theme](docs/previews/mail-dark.png)
 
@@ -56,7 +56,7 @@ cargo run --release -p thoxmail -- --sample
 
 ## Limits
 
-- **Microsoft sign-in is untested.** Builds carry THOX.ai's own registration, shown on Microsoft's page as "THOX.ai Mail Client". It has no verified publisher, so in other organisations an administrator has to approve it.
+- **Microsoft sign-in is lightly tested.** On macOS, one live Microsoft account signed in and downloaded mail on 2026-12-30. Sending, personal accounts and other systems have not been tried. Microsoft's page shows the app as "THOX.ai Mail Client". It has no verified publisher, so in other organisations an administrator has to approve it.
 - **Google sign-in is off** until THOX.ai registers its own app. MailCraft's registrations are not shipped. IMAP with an app password works by design; it was not tested against a live account for this fork.
 - **No update channel.** The updater asks only this repository, and no release key is set, so nothing installs itself.
 - **No report relay.** Problem reports open on GitHub; none go to MailCraft's servers.

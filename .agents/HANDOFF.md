@@ -54,9 +54,12 @@ Run on Linux x86_64, 2026-12-29, on this tree.
 | 2026-12-30: the id in both debug programs, upstream's not in the desktop one | as expected |
 | 2026-12-30: Microsoft's sign-in page opened with the id and `http://localhost` | account picker, no error; nobody signed in |
 | 2026-12-30: fmt, xtask assets, baseline, spdx, test-files, layers, i18n, docs-log, release-notes, workflows | passed (clippy and wasm not rerun) |
+| 2026-12-30, macOS 27.4 arm64: `packaging/macos/package.sh --arch aarch64` on `53a33d8` | built app, DMG and CLI zip; ad-hoc signed, not notarized; signature verifies |
+| 2026-12-30, that app, a live Microsoft account | signed in; 14 folders and 300 messages in the first sync, stopped on request; 0 problems logged. Sending not tested |
+| Same run: certification authorities for S/MIME | none could be read, so digital signatures are not checked against them; not investigated |
 
-Not run: `cargo deny` (not installed; dependency versions are upstream's), Android, macOS, Windows and
-FreeBSD builds, installers, any live mail account, a real upstream sync.
+Not run: `cargo deny` (not installed; dependency versions are upstream's), Android, Windows, FreeBSD and
+Intel Mac builds, the installers themselves, sending from a live account, a real upstream sync.
 
 ```
 Security baseline: INCOMPLETE
@@ -68,7 +71,7 @@ Existing gaps (not blocking): upstream's FAIL and UNKNOWN rows in docs/casa-requ
 ```
 
 ## Development queue
-1. Sign in with a real Microsoft account from a desktop build and send and receive a message. Owner: Tommy.
+1. Send one message from the macOS build with the signed-in Microsoft account. Owner: Odette Lark, when Tommy's Mac is reachable.
 2. Verify the publisher in Entra (needs a Microsoft partner id), so people outside THOX.ai can approve the app themselves. Owner: Tommy.
 3. Have trademark counsel check the name ThoxMail before a public release. Owner: Tommy.
 4. Build Android, record new Paparazzi baselines, check the icon on a device. Owner: unassigned.
@@ -78,7 +81,7 @@ Existing gaps (not blocking): upstream's FAIL and UNKNOWN rows in docs/casa-requ
 8. Decide what replaces `CLA.md`, `GOVERNANCE.md` and `CONTRIBUTING.md`, still upstream's text. Owner: Tommy.
 
 ## Blockers and open questions
-- Microsoft sign-in: registered, not yet tried on a live account.
+- Microsoft sign-in: works for reading on macOS; sending not tested.
 - Google sign-in: blocked on a registration.
 
 ## Compliance
